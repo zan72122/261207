@@ -60,12 +60,12 @@ STATUS: IN PROGRESS
 | A08 | ガラスびんの粒の山と、花火・光の粒 | `js/scene/jar.js` `fx.js` | 16:29 合格（通しの絵と、粒90個の計算の検査） |
 | A09 | 遊びの決まり（段階・連鎖・蓄積）と、5歳児の模擬プレイ | `js/rules.js` `measure/playsim.mjs` `results/playsim.json` | 16:18 合格（8つの遊び方×24種で行き詰まり0。引き継ぎを main.js へ反映） |
 | A10 | 指の受け取り（複数の指・てのひら・すべり）と、手の合図 | `js/input.js` `js/hint.js` `measure/input.mjs` `results/input.json` | 16:17 合格（39/39） |
-| A11 | 問い1：本物の録音との照らし合わせ（作る側とは独立） | `measure/ref/` `results/likeness.json` | |
+| A11 | 問い1：本物の録音との照らし合わせ（作る側とは独立） | `measure/ref/` `results/likeness.json` | 16:34 合格（測り方と結果。判定の数字は線に届かず、そのまま載せた） |
 | A12 | 問い1：素材の表の調整、音量そろえ、パラメータ表 | `js/snd/material.js` `measure/calibrate.mjs` `measure/inspect.mjs` `PARAMS.md` | 16:33 合格（音量の線の内側、表とコードの数字が一致） |
 | A13 | 問い2：連打の比較（plinkfx 方式の写し・抑制なし・自作・部品抜き） | `measure/mash.mjs` `measure/policies.js` `results/mash.json` | |
 | A14 | 問い3：容量・生成時間・1回の手間・最初の音の出方 | `js/snd/start.js` `measure/size.mjs` `cost.mjs` `unlock.mjs` と結果 | 16:34 合格（最後の値は本体が測り直す） |
 | A16 | 人の耳で確かめるページ（素材当てクイズ、連打の目隠し比べ）。A05 の後を受けて 16:10 起動 | `listen.html` `measure/listen.mjs` `results/listen.json` | 16:30 合格（自動の確かめ31項目、画面を目視）。音の表が固まったら測り直す |
-| A15 | 合奏の曲と、出来事の音 | `js/snd/band.js` `js/snd/cues.js` `measure/band.mjs` `results/band.json` | |
+| A15 | 合奏の曲と、出来事の音 | `js/snd/band.js` `js/snd/cues.js` `measure/band.mjs` `results/band.json` | 16:35 合格（80曲の検査、音量の測定） |
 
 ## 記録のつづき
 - 16:07 本体：設計書 DESIGN.md、組み込み役 js/main.js、index.html を書き終えた。touch.js は8素材×20連打を書き出して、割れ・計算の破綻がないことを確認。音階の端で低い段へ飛ぶ動きを、折り返しに直した
@@ -76,7 +76,7 @@ STATUS: IN PROGRESS
 ## サブエージェントの担当（第2陣）
 | 番号 | 担当 | 成果物 | 検収 |
 |---|---|---|---|
-| B01 | 本物の指入力で1周を通す検査（5つの遊び方）。16:17 起動 | `measure/play.mjs` `results/play.json` | |
+| B01 | 本物の指入力で1周を通す検査（5つの遊び方）。16:17 起動 | `measure/play.mjs` `results/play.json` | 16:35 合格（6つの遊び方が次の周まで到達、エラー0。軽い2件も直した） |
 | B03 | iPad の Safari で動くかの点検（機能の表との突き合わせ）。16:27 起動 | `measure/compat.mjs` `results/compat.json` | 16:30 中止。止める前の速報3件（描画のシェーダ2件、コマ送り1件）は直しに反映 |
 | B04 | 1周まるごとの音の大きさと流れの実測。16:27 起動 | `measure/session.mjs` `results/session.json` `session.png` | 16:30 中止（所有者の指示。成果物なし） |
 | B05 | 画面の大きさ・向きの検査。16:28 起動 | `measure/screens.mjs` `results/screens.json`（必要なら `js/turn.js`） | 16:30 中止（所有者の指示。成果物なし） |

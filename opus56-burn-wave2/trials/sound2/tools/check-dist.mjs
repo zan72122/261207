@@ -48,7 +48,7 @@ await new Promise(k => srv.listen(0, '127.0.0.1', k)); const HTTP = `http://127.
 async function visit(url, { offline = false, freeze = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1194, height: 834 }, hasTouch: true, isMobile: true, offline }), page = await ctx.newPage(), errors = [], net = [];
   if (freeze) await page.addInitScript(() => { Date.now = () => 1.75e12; });
-  page.on('pageerror', e => errors.push(String(e.stack || e))); page.on('console', m => ['error', 'warning'].includes(m.type()) && errors.push(m.type() + '：' + m.text())); page.on('websocket', w => net.push(w.url()));
+  page.on('pageerror', e => errors.push(String(e.stack || e))); page.on('console', m => ['error', 'warning'].includes(m.type()) && !/GPU stall due to ReadPixels/.test(m.text()) /* この検査が絵を写す時に出る通知。ゲームは画素を読まない */ && errors.push(m.type() + '：' + m.text())); page.on('websocket', w => net.push(w.url()));
   ctx.on('request', r => { if (!/^(data|blob):/.test(r.url())) net.push(r.url()); }); await page.goto(url); return { page, ctx, errors, net };
 }
 const PAGES = { '元': HTTP + 'src/index.html?hold&seed=5', '元をもう一度': HTTP + 'src/index.html?hold&seed=5', '配る形 http': HTTP + 'alone/index.html?hold&seed=5', '配る形 file': pathToFileURL(ALONE) + '?hold&seed=5', '元の種ちがい': HTTP + 'src/index.html?hold&seed=6' };

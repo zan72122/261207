@@ -102,7 +102,7 @@ if (want.includes('touch')) {
 }
 if (want.includes('blend')) {
   // 触った音が合奏と濁るか：4音階×5曲×30秒、高さのある6種をでたらめに触る。にごり＝Touch.rough（0がきれい）
-  R.blend = await o.page.evaluate(all => { const out = {}, T = ['wood', 'metal', 'glass', 'water', 'drum', 'rubber'];
+  R.blend = await o.page.evaluate(all => { for (const m in VOL0) Band.part[m].v = VOL0[m]; const out = {}, T = ['wood', 'metal', 'glass', 'water', 'drum', 'rubber'];
     for (const [name, guard, snap] of [['何もしない', 0, 0], ['にごり止めだけ', 1, 0], ['和音へ寄せるだけ', 0, 1], ['両方', 1, 1]]) { let sum = 0, n = 0, most = 0, ok = 0; const old = Touch.CFG.guard; Touch.CFG.guard = guard;
       for (let sc = 0; sc < 4; sc++) for (let seed = 1; seed < 6; seed++) { const c = new OfflineAudioContext(2, 48000, 48000); Snd.build(c, c.destination, { seed: 3 }); Snd.scale(sc); Touch.reset(); Band.stop(); Band.start(0, seed); all.forEach(m => Band.join(m)); let t = 0, nx = 1; Touch.chord = snap ? d => Band.snap(d, t) : null; const r = Snd.stream(seed, 'tap');
         for (; t < 30; t += .02) { Snd.prune(t); Band.update(t); if (t < nx) continue; nx = t + .25 + r() * .8; const m = T[Math.floor(r() * 6)], q = Touch.tap(m, { now: t + .004 }); if (!q) continue; const me = Snd.live.pop(), x = Touch.rough(m, Snd.freq(q.deg), q.t); Snd.live.push(me); sum += x; most = Math.max(most, x); n++; if (Band.snap(q.deg, q.t) === q.deg) ok++; } }

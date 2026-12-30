@@ -117,8 +117,9 @@
   function step(dt) {
     T += dt; R.tick(dt); pump();
     for (const l of later.filter(l => l.t <= T)) l.f(); later = later.filter(l => l.t > T);
-    const to = (k, v, s) => { W[k] += (v - W[k]) * (1 - Math.exp(-dt * s)); }, st = W.down ? 0 : R.stage;
-    to('day', st + (st === 1 ? .55 * R.concert : 0), .9); to('open', st === 2 ? 1 : 0, 1.1); to('rise', st >= 1 || W.down && IDS.some(id => toys[id].pad != null) ? 1 : 0, 2); to('boxZ', st >= 1 ? -3.7 : -2.7, 2); to('lid', W.lidTo, 9); to('shake', 0, 2.2); to('full', 0, 1.2); to('link', W.linkTo || 0, .8); to('beat', 0, 6);
+    const to = (k, v, s) => { W[k] += (v - W[k]) * (1 - Math.exp(-dt * s)); }, st = W.down ? 0 : R.stage, up1 = st >= 1 || W.down && IDS.some(id => toys[id].pad != null);   // up1：最後の子が帰るまで、舞台は下げない
+    
+    to('day', st + (st === 1 ? .55 * R.concert : 0), .9); to('open', st === 2 ? 1 : 0, 1.1); to('rise', up1 ? 1 : 0, 2); to('boxZ', up1 ? -3.7 : -2.7, 2); to('lid', W.lidTo, 9); to('shake', 0, 2.2); to('full', 0, 1.2); to('link', W.linkTo || 0, .8); to('beat', 0, 6);
     W.spin += dt * .12 * W.rise;
     // 灯る前の電球も、ビーズが入るたびに少しずつ明るくする。進んでいることが見えるように
     for (let i = 0; i < 16; i++) { const v = W.lampOn[i] || (st === 1 && i === R.lamps ? .08 + .55 * R.lampFill : 0); W.lampHit[i] *= Math.exp(-dt * 6); W.lamps[i] += (Math.min(1, v + W.lampHit[i] * .35) - W.lamps[i]) * (1 - Math.exp(-dt * 9)); }
@@ -158,7 +159,7 @@
     if (hint) pointAt();
   }
   function pointAt() {
-    const at = (id, k) => { const t = toys[id]; return GL.project([t.x + Toy.all[id].r * .35, t.y + Toy.all[id].h * k, t.z]); };   // 顔をかくさないよう、右下を指す
+    const at = (id, k) => { const t = toys[id], d = Toy.all[id], p = GL.project([t.x + d.r * .35, t.y + d.h * k, t.z]); return pick(p[0], p[1]) === id ? p : GL.project([t.x, t.y + d.h * .5, t.z]); };   // 顔をかくさないよう右下を指す。手前の子に重なる時は、まん中
     if (hint.kind === 'tap') { const a = at(hint.id, .3); Hint.tap(a[0], a[1]); }
     else if (hint.kind === 'drag') {
       const free = i => !IDS.some(id => toys[id].pad === i), t = toys[hint.id], far = i => { const p = Stage.pad(i, W.spin, 1); return Math.hypot(p[0] - t.x, p[2] - t.z); };

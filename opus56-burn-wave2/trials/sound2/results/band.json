@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T07:30:16.754Z",
+ "at": "2026-12-30T07:32:06.935Z",
  "cal": {
   "wood": -2.2,
   "metal": -10.4,
@@ -659,83 +659,83 @@
   "wood": {
    "band": "320-500",
    "minOver": 0.5,
-   "meanOver": 20,
-   "oneTapM": -28.2
+   "meanOver": 18.5,
+   "oneTapM": -29.7
   },
   "metal": {
    "band": "800-1250",
-   "minOver": 10.1,
-   "meanOver": 19.6,
-   "oneTapM": -28.1
+   "minOver": 9.4,
+   "meanOver": 18.8,
+   "oneTapM": -28.9
   },
   "glass": {
    "band": "1250-2000",
-   "minOver": 10.1,
-   "meanOver": 22.4,
-   "oneTapM": -27.5
+   "minOver": 8.6,
+   "meanOver": 20.8,
+   "oneTapM": -29.1
   },
   "water": {
    "band": "1250-2000",
-   "minOver": 13,
-   "meanOver": 24.3,
-   "oneTapM": -26.9
+   "minOver": 11.6,
+   "meanOver": 22.9,
+   "oneTapM": -28.4
   },
   "paper": {
    "band": "8000-16000",
-   "minOver": 9.4,
-   "meanOver": 27,
-   "oneTapM": -27.8
+   "minOver": 8.6,
+   "meanOver": 26.2,
+   "oneTapM": -28.6
   },
   "drum": {
    "band": "120-200",
-   "minOver": 23.2,
-   "meanOver": 34.2,
-   "oneTapM": -27.1
+   "minOver": 21.6,
+   "meanOver": 32.6,
+   "oneTapM": -28.7
   },
   "rubber": {
    "band": "500-800",
-   "minOver": 12.6,
-   "meanOver": 14.8,
-   "oneTapM": -27.1
+   "minOver": 11.2,
+   "meanOver": 13.4,
+   "oneTapM": -28.5
   },
   "beans": {
    "band": "5000-8000",
-   "minOver": 14,
-   "meanOver": 22.9,
-   "oneTapM": -27.1
+   "minOver": 13.2,
+   "meanOver": 22.1,
+   "oneTapM": -28
   }
  },
  "touchAll": {
   "bandUnderTaps": -33.6,
   "together": {
-   "I": -29.8,
-   "M": -24.6
+   "I": -30.4,
+   "M": -25.5
   },
-  "peak": -8
+  "peak": -10
  },
  "blend": {
   "何もしない": {
-   "rough": 0.0011,
-   "most": 0.077,
+   "rough": 0.0511,
+   "most": 0.631,
    "inChord": 0.64,
    "taps": 872
   },
   "にごり止めだけ": {
-   "rough": 0.0006,
-   "most": 0.019,
-   "inChord": 0.65,
+   "rough": 0.0225,
+   "most": 0.342,
+   "inChord": 0.69,
    "taps": 872
   },
   "和音へ寄せるだけ": {
-   "rough": 0.0013,
-   "most": 0.063,
+   "rough": 0.0481,
+   "most": 0.621,
    "inChord": 1,
    "taps": 872
   },
   "両方": {
-   "rough": 0.0006,
-   "most": 0.028,
-   "inChord": 0.99,
+   "rough": 0.0232,
+   "most": 0.342,
+   "inChord": 0.86,
    "taps": 872
   }
  }
