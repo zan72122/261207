@@ -1,6 +1,6 @@
 // 描画の流れ：光の網 → 波 → 姫の影 → 不透明 → 空中の水 → 水面と透明物 → 光のにじみ → 仕上げ
 import * as THREE from 'three';
-import { G, COMMON } from './shared.js';
+import { G, CFG, COMMON } from './shared.js';
 const FS = `varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 export const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...o });
 export class Pass { // 画面いっぱいの三角形1枚
@@ -10,7 +10,7 @@ export class Pass { // 画面いっぱいの三角形1枚
 }
 export class Pipeline {
   constructor(canvas, opt = {}) {
-    this.opt = { msaa: 4, scale: 1, ...opt };
+    this.opt = { msaa: 4, scale: 1, ...opt }; CFG.a2c = this.opt.msaa > 0;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false, preserveDrawingBuffer: !!opt.keep });
     r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = false; r.info.autoReset = false; r.setPixelRatio(1);
     this.opaque = new THREE.Scene(); this.trans = new THREE.Scene(); this.falls = new THREE.Scene(); this.casters = new THREE.Scene(); for (const s of [this.opaque, this.trans, this.falls, this.casters]) s.matrixWorldAutoUpdate = true;

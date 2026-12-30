@@ -29107,13 +29107,19 @@ vec3 probeA(vec2 xz){return sq(texture2D(tProbeA,(xz-uProbeBox.xy)/uProbeBox.zw)
 int areaOf(vec3 p){return p.z>-17.4?0:p.z>-42.?1:p.z>-69.5?2:3;}
 `
 );
+var CFG = { a2c: true };
 var SEE = (
   /* glsl */
   `
-// \u59EB\u306E\u624B\u524D\u306B\u6765\u305F\u67F1\u3084\u58C1\u306F\u3001\u7DB2\u76EE\u72B6\u306B\u900F\u304B\u3059
-void seeThrough(vec3 wp,vec4 frag,vec3 cam){
-  if(uFocus.w<.5)return; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.9||t<0.)return;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.9,L-1.8,t);
-  if(k>.02){vec2 p=mod(frag.xy,4.);float b=mod(p.x*2.+floor(p.y)*3.+floor(p.x)*floor(p.y),8.)/8.;float m[16];m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;int q=int(p.x)+int(p.y)*4;for(int i=0;i<16;i++)if(i==q)b=(m[i]+.5)/16.;if(b<k*.93)discard;}
+// \u59EB\u306E\u624B\u524D\u306B\u6765\u305F\u67F1\u3084\u58C1\u306F\u3001\u900F\u304B\u3059\u30024\u500D\u30B5\u30F3\u30D7\u30EB\u306E\u63CF\u753B\u3067\u306F\u30011\u753B\u7D20\u306E\u4E2D\u306E\u8986\u3046\u5272\u5408\u3067\u534A\u900F\u660E\u306B\u3059\u308B\uFF08\u7DB2\u76EE\u304C\u51FA\u306A\u3044\uFF09
+float seeThrough(vec3 wp,vec4 frag,vec3 cam){
+  if(uFocus.w<.5)return 1.; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.42||t<0.)return 1.;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.42,L-.95,t);
+  if(k<.02)return 1.; float n=fract(52.9829189*fract(dot(floor(frag.xy),vec2(.06711056,.00583715))));
+#ifdef A2C
+  return clamp(1.-k*1.02+(n-.5)*.25,0.,1.);
+#else
+  if(n<k*.95)discard; return 1.;
+#endif
 }
 `
 );
@@ -29162,6 +29168,7 @@ var Pass = class _Pass {
 var Pipeline = class {
   constructor(canvas, opt = {}) {
     this.opt = { msaa: 4, scale: 1, ...opt };
+    CFG.a2c = this.opt.msaa > 0;
     const r = this.r = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance", stencil: false, depth: false, preserveDrawingBuffer: !!opt.keep });
     r.outputColorSpace = LinearSRGBColorSpace;
     r.toneMapping = NoToneMapping;
@@ -29309,7 +29316,7 @@ var TF = (
 uniform sampler2D tA,tN,tLA,tLB; uniform vec2 uLamp; uniform float uMetal,uGloss,uNs,uMacro; varying vec2 vUv,vUv1; varying vec3 vW,vN;
 vec3 bump(vec3 n,vec3 t){vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 u1=dFdx(vUv),u2=dFdy(vUv);vec3 a=cross(p2,n),b=cross(n,p1);vec3 T=a*u1.x+b*u2.x,B=a*u1.y+b*u2.y;float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));return normalize(T*k*t.x+B*k*t.y+n*t.z);}
 void main(){
-  seeThrough(vW,gl_FragCoord,cameraPosition);
+  float see=seeThrough(vW,gl_FragCoord,cameraPosition);
   vec3 alb=texture2D(tA,vUv).rgb; vec3 nr=texture2D(tN,vUv).rgb; vec2 xy=(nr.xy*2.-1.)*uNs; vec3 ng=normalize(vN);
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(ng,V)<0.&&!gl_FrontFacing)ng=-ng;
   vec3 n=bump(ng,vec3(xy,sqrt(max(1.-dot(xy,xy),.05)))); float rough=nr.b;
@@ -29328,15 +29335,16 @@ void main(){
   float f0=.04;float fr=f0+(1.-f0)*pow(1.-sat(dot(n,V)),5.)*(1.-rough)*(1.-rough*.6);
   vec3 R=reflect(-V,n); vec3 env=mix(seaBase(R.y*.8+.12),vec3(.16,.33,.36),rough*.8)*(.25+.75*occ)+uLampCol*lk*.35; col+=env*fr*(.4+occ*.8);
   col+=uSunCol*LB.b/gl*sh*ca*ggx(n,V,uSunDir,max(rough,.12))*.35*f0*2.2;
-  col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,1.);
+  col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,see);
 }`
 );
 function templeMat(tex, lm, area, o = {}) {
   return new ShaderMaterial({
     uniforms: shared({ tA: { value: tex.a }, tN: { value: tex.n }, tLA: { value: lm.a }, tLB: { value: lm.b }, uLamp: G.uLamps.value[area] ? { value: G.uLamps.value[area] } : { value: new Vector2() }, uMetal: { value: 0 }, uGloss: { value: 0 }, uNs: { value: o.ns ?? 1 }, uMacro: { value: o.macro ?? 0.55 } }),
     vertexShader: COMMON + TV,
-    fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true }) + COMMON + SEE + TF,
-    side: DoubleSide
+    fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true, A2C: CFG.a2c }) + COMMON + SEE + TF,
+    side: DoubleSide,
+    alphaToCoverage: CFG.a2c
   });
 }
 var PV = (
@@ -29384,8 +29392,9 @@ uniform float uRough,uSpec,uIri,uTrans,uGlow,uMetal,uRipple; uniform vec3 uTint;
 uniform sampler2D tN; uniform float uDs;
 #endif
 void main(){
+  float see=1.;
 #ifndef NOSEE
-  seeThrough(vW,gl_FragCoord,cameraPosition);
+  see=seeThrough(vW,gl_FragCoord,cameraPosition);
 #endif
   vec3 n=normalize(vN); vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(n,V)<-.05)n=-n; vec3 alb=vC*uTint;float rough=uRough;
 #ifdef DETAIL
@@ -29399,7 +29408,7 @@ void main(){
   vec3 env=mix(seaBase(R.y*.85+.10)*1.15,L.amb*.8,rough)+L.lamp*.6; 
   if(uIri>0.){float t=nv*1.6+.35*sin(vL.x*2.1+vL.y*3.)+vL.z*.4;vec3 ir=.5+.5*cos(6.2831*(t+vec3(.0,.33,.60)));col*=mix(vec3(1.),.72+.56*ir,uIri*.55);env*=mix(vec3(1.),.55+.9*ir,uIri);F+=uIri*.10;}
   col+=env*F*uSpec*(.35+.65*sat(L.amb.g)); col+=uSunCol*L.sun*sh*ca*ggx(n,V,uSunDir,max(rough,.10))*F*uSpec*.55;
-  col+=alb*uGlow; col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,1.);
+  col+=alb*uGlow; col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,see);
 }`
 );
 function propMat(o = {}) {
@@ -29408,7 +29417,7 @@ function propMat(o = {}) {
     u.tN = { value: o.detail };
     u.uDs = { value: o.ds ?? 1 };
   }
-  return new ShaderMaterial({ uniforms: shared({ ...u, ...o.u ?? {} }), vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace("/*ATTR*/", o.attr ?? "").replace("/*HOOK*/", o.hook ?? ""), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, NOSEE: o.nosee, PROBE_WIDE: o.wide }) + COMMON + SEE + PROBE_LIGHT + PF, side: o.side ?? DoubleSide });
+  return new ShaderMaterial({ uniforms: shared({ ...u, ...o.u ?? {} }), vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace("/*ATTR*/", o.attr ?? "").replace("/*HOOK*/", o.hook ?? ""), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, NOSEE: o.nosee, PROBE_WIDE: o.wide, A2C: CFG.a2c && !o.nosee }) + COMMON + SEE + PROBE_LIGHT + PF, side: o.side ?? DoubleSide, alphaToCoverage: CFG.a2c && !o.nosee });
 }
 function pearlMat(o = {}) {
   return new ShaderMaterial({ uniforms: shared({ uLampK: { value: o.lamp ?? 0 }, uHue: { value: o.hue ?? 0 }, uSel: { value: 1 } }), vertexShader: COMMON + `
@@ -33015,6 +33024,14 @@ var Beasts = class {
       const a = t * 0.35;
       g2.set(H.x + Math.cos(a) * 1.35, H.y + 1.25 + 0.16 * Math.sin(t * 1.3), H.z + Math.sin(a) * 1.35);
     }
+    if (!this.pose && !orbit) {
+      const c = this.pipe.cam.position, ax = H.x - c.x, az = H.z - c.z, l = Math.hypot(ax, az) || 1, rx = -az / l, rz = ax / l, dx = g2.x - H.x, dz = g2.z - H.z, f = (dx * ax + dz * az) / l, s = dx * rx + dz * rz;
+      if (f < 0.3 && Math.abs(s) < 1.25) {
+        const w = (s < 0 ? -1.25 : 1.25) - s;
+        g2.x += rx * w;
+        g2.z += rz * w;
+      }
+    }
     if (this.pp.distanceTo(g2) > 16) this.pp.copy(g2);
     const k = orbit ? 5 : 3.2;
     this.pv.addScaledVector(new V32().copy(g2).sub(this.pp), k * dt * 2.2);
@@ -33783,11 +33800,14 @@ var SEM = {
 function skyDome() {
   const m = new ShaderMaterial({ uniforms: shared(), side: BackSide, depthWrite: false, vertexShader: COMMON + `varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*200.,1.);gl_Position=p.xyww;}`, fragmentShader: COMMON + `varying vec3 d;void main(){vec3 D=normalize(d);vec3 c=seaBase(D.y);
     // \u9060\u304F\u306E\u6D77\u5E95\u306E\u5C71\u306A\u307F
-    float az=atan(D.x,-D.z);float h=.018+.050*noise(vec2(az*3.+9.,1.))+.022*noise(vec2(az*9.,4.));float h2=.045+.075*noise(vec2(az*2.2+3.,7.))+.02*noise(vec2(az*12.,2.));c=mix(c,seaBase(-.02)*.92,smoothstep(.012,-.012,D.y-h2)*.35);c=mix(c,seaBase(-.10)*.95,smoothstep(.008,-.008,D.y-h)*.55);
+    vec2 dn=normalize(D.xz+1e-5);float h=.018+.050*noise(dn*3.+9.)+.022*noise(dn*9.+4.)+.008*noise(dn*31.);float h2=.045+.075*noise(dn*2.2+23.)+.02*noise(dn*12.+2.)+.006*noise(dn*40.+5.);
+    // \u9060\u304F\u306E\u5CA9\u5C71\u3068\u3001\u304B\u3059\u3093\u3060\u53E4\u3044\u67F1\u306E\u5F71
+    float az=atan(D.x,-D.z)*.1591549;float cn=az*90.,ci=mod(floor(cn),90.),cf=fract(cn)-.5;float hs=hash(vec2(ci,3.)),cl=smoothstep(.50,.72,noise(dn*2.6+41.));float top=.050+.060*hs*cl;float w=.13+.05*hs;float col=step(.45,hash(vec2(ci,9.)))*cl*smoothstep(w+.05,w,abs(cf))*smoothstep(.004,-.002,D.y-top);float cap=step(.45,hash(vec2(ci,9.)))*cl*smoothstep(w+.17,w+.10,abs(cf))*smoothstep(.003,-.001,abs(D.y-top+.003)-.004);
+    c=mix(c,seaBase(-.02)*.92,smoothstep(.012,-.012,D.y-h2)*.35);c=mix(c,seaBase(-.06)*.90,max(col,cap)*.42);c=mix(c,seaBase(-.10)*.95,smoothstep(.008,-.008,D.y-h)*.55);
     if(D.y>.05){ // \u6C34\u9762\uFF1A\u9060\u8FD1\u306E\u3064\u3044\u305F\u6CE2\u306E\u7DB2\u3068\u3001\u592A\u967D\u306E\u306B\u3058\u307F
       vec2 p=D.xz/(D.y+.08)*1.15;float a=causAt(p*.16+uTime*.008),b=causAt(p.yx*.075-uTime*.005);float k=smoothstep(.10,.75,D.y);c+=vec3(.75,1.,.92)*(a*a*.55+b*.25)*k*.62;
       float s=sat(dot(D,uSunDir));vec2 q=(D.xz/D.y-uSunDir.xz/uSunDir.y);float dd=length(q);c+=vec3(1.,.96,.80)*(1.6*exp(-dd*dd*7.)*(.55+1.2*a)+.40*exp(-dd*1.9));
-      float an=atan(q.y,q.x);float ray=noise(vec2(an*7.,uTime*.10))*noise(vec2(an*19.+4.,-uTime*.13));c+=vec3(.62,.95,.90)*ray*exp(-dd*.85)*.75*smoothstep(.05,.35,D.y);}
+      vec2 qn=normalize(q+1e-5);float ray=noise(qn*7.+uTime*.10)*noise(qn*19.+4.-uTime*.13);c+=vec3(.62,.95,.90)*ray*exp(-dd*.85)*.75*smoothstep(.05,.35,D.y);}
     gl_FragColor=vec4(c,1.);}` });
   const s = new Mesh(new SphereGeometry(1, 48, 32), m);
   s.frustumCulled = false;

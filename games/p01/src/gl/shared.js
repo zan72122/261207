@@ -66,11 +66,17 @@ float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float a=r*r;a*=a;f
 vec3 probeA(vec2 xz){return sq(texture2D(tProbeA,(xz-uProbeBox.xy)/uProbeBox.zw).rgb)*2.4*uAmbT;} vec3 probeB(vec2 xz){return sq(texture2D(tProbeB,(xz-uProbeBox.xy)/uProbeBox.zw).rgb)*vec3(2.4,2.4,1.2);}
 int areaOf(vec3 p){return p.z>-17.4?0:p.z>-42.?1:p.z>-69.5?2:3;}
 `;
+export const CFG = { a2c: true };
 export const SEE = /* glsl */`
-// 姫の手前に来た柱や壁は、網目状に透かす
-void seeThrough(vec3 wp,vec4 frag,vec3 cam){
-  if(uFocus.w<.5)return; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.9||t<0.)return;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.9,L-1.8,t);
-  if(k>.02){vec2 p=mod(frag.xy,4.);float b=mod(p.x*2.+floor(p.y)*3.+floor(p.x)*floor(p.y),8.)/8.;float m[16];m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;int q=int(p.x)+int(p.y)*4;for(int i=0;i<16;i++)if(i==q)b=(m[i]+.5)/16.;if(b<k*.93)discard;}
+// 姫の手前に来た柱や壁は、透かす。4倍サンプルの描画では、1画素の中の覆う割合で半透明にする（網目が出ない）
+float seeThrough(vec3 wp,vec4 frag,vec3 cam){
+  if(uFocus.w<.5)return 1.; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.42||t<0.)return 1.;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.42,L-.95,t);
+  if(k<.02)return 1.; float n=fract(52.9829189*fract(dot(floor(frag.xy),vec2(.06711056,.00583715))));
+#ifdef A2C
+  return clamp(1.-k*1.02+(n-.5)*.25,0.,1.);
+#else
+  if(n<k*.95)discard; return 1.;
+#endif
 }
 `;
 // 物理寄りの簡略 PBR（動く物・部品）。光の地図から受けとる

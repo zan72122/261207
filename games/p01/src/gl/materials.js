@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { G, COMMON, SEE, PROBE_LIGHT, shared, defs } from './shared.js';
+import { G, CFG, COMMON, SEE, PROBE_LIGHT, shared, defs } from './shared.js';
 // ---------- 神殿：素材テクスチャ × 焼き込みの光 ----------
 const TV = /* glsl */`
 attribute vec2 uv1; varying vec2 vUv,vUv1; varying vec3 vW,vN;
@@ -8,7 +8,7 @@ const TF = /* glsl */`
 uniform sampler2D tA,tN,tLA,tLB; uniform vec2 uLamp; uniform float uMetal,uGloss,uNs,uMacro; varying vec2 vUv,vUv1; varying vec3 vW,vN;
 vec3 bump(vec3 n,vec3 t){vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 u1=dFdx(vUv),u2=dFdy(vUv);vec3 a=cross(p2,n),b=cross(n,p1);vec3 T=a*u1.x+b*u2.x,B=a*u1.y+b*u2.y;float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));return normalize(T*k*t.x+B*k*t.y+n*t.z);}
 void main(){
-  seeThrough(vW,gl_FragCoord,cameraPosition);
+  float see=seeThrough(vW,gl_FragCoord,cameraPosition);
   vec3 alb=texture2D(tA,vUv).rgb; vec3 nr=texture2D(tN,vUv).rgb; vec2 xy=(nr.xy*2.-1.)*uNs; vec3 ng=normalize(vN);
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(ng,V)<0.&&!gl_FrontFacing)ng=-ng;
   vec3 n=bump(ng,vec3(xy,sqrt(max(1.-dot(xy,xy),.05)))); float rough=nr.b;
@@ -27,11 +27,11 @@ void main(){
   float f0=.04;float fr=f0+(1.-f0)*pow(1.-sat(dot(n,V)),5.)*(1.-rough)*(1.-rough*.6);
   vec3 R=reflect(-V,n); vec3 env=mix(seaBase(R.y*.8+.12),vec3(.16,.33,.36),rough*.8)*(.25+.75*occ)+uLampCol*lk*.35; col+=env*fr*(.4+occ*.8);
   col+=uSunCol*LB.b/gl*sh*ca*ggx(n,V,uSunDir,max(rough,.12))*.35*f0*2.2;
-  col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,1.);
+  col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,see);
 }`;
 export function templeMat(tex, lm, area, o = {}) {
   return new THREE.ShaderMaterial({ uniforms: shared({ tA: { value: tex.a }, tN: { value: tex.n }, tLA: { value: lm.a }, tLB: { value: lm.b }, uLamp: G.uLamps.value[area] ? { value: G.uLamps.value[area] } : { value: new THREE.Vector2() }, uMetal: { value: 0 }, uGloss: { value: 0 }, uNs: { value: o.ns ?? 1 }, uMacro: { value: o.macro ?? .55 } }),
-    vertexShader: COMMON + TV, fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true }) + COMMON + SEE + TF, side: THREE.DoubleSide });
+    vertexShader: COMMON + TV, fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true, A2C: CFG.a2c }) + COMMON + SEE + TF, side: THREE.DoubleSide, alphaToCoverage: CFG.a2c });
 }
 // ---------- 部品：頂点色 × 光の地図 ----------
 const PV = /* glsl */`
@@ -74,8 +74,9 @@ uniform float uRough,uSpec,uIri,uTrans,uGlow,uMetal,uRipple; uniform vec3 uTint;
 uniform sampler2D tN; uniform float uDs;
 #endif
 void main(){
+  float see=1.;
 #ifndef NOSEE
-  seeThrough(vW,gl_FragCoord,cameraPosition);
+  see=seeThrough(vW,gl_FragCoord,cameraPosition);
 #endif
   vec3 n=normalize(vN); vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(n,V)<-.05)n=-n; vec3 alb=vC*uTint;float rough=uRough;
 #ifdef DETAIL
@@ -89,12 +90,12 @@ void main(){
   vec3 env=mix(seaBase(R.y*.85+.10)*1.15,L.amb*.8,rough)+L.lamp*.6; 
   if(uIri>0.){float t=nv*1.6+.35*sin(vL.x*2.1+vL.y*3.)+vL.z*.4;vec3 ir=.5+.5*cos(6.2831*(t+vec3(.0,.33,.60)));col*=mix(vec3(1.),.72+.56*ir,uIri*.55);env*=mix(vec3(1.),.55+.9*ir,uIri);F+=uIri*.10;}
   col+=env*F*uSpec*(.35+.65*sat(L.amb.g)); col+=uSunCol*L.sun*sh*ca*ggx(n,V,uSunDir,max(rough,.10))*F*uSpec*.55;
-  col+=alb*uGlow; col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,1.);
+  col+=alb*uGlow; col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,see);
 }`;
 export function propMat(o = {}) {
   const u = { uRough: { value: o.rough ?? .6 }, uSpec: { value: o.spec ?? 1 }, uIri: { value: o.iri ?? 0 }, uTrans: { value: o.trans ?? 0 }, uGlow: { value: o.glow ?? 0 }, uMetal: { value: o.metal ?? 0 }, uRipple: { value: 0 }, uTint: { value: o.tint ?? new THREE.Vector3(1, 1, 1) }, uSway: { value: o.sway ?? 0 } };
   if (o.detail) { u.tN = { value: o.detail }; u.uDs = { value: o.ds ?? 1 }; }
-  return new THREE.ShaderMaterial({ uniforms: shared({ ...u, ...(o.u ?? {}) }), vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, NOSEE: o.nosee, PROBE_WIDE: o.wide }) + COMMON + SEE + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide });
+  return new THREE.ShaderMaterial({ uniforms: shared({ ...u, ...(o.u ?? {}) }), vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, NOSEE: o.nosee, PROBE_WIDE: o.wide, A2C: CFG.a2c && !o.nosee }) + COMMON + SEE + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide, alphaToCoverage: CFG.a2c && !o.nosee });
 }
 // ---------- 真珠と灯り ----------
 export function pearlMat(o = {}) {

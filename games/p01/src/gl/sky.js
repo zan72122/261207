@@ -4,11 +4,14 @@ import { G, COMMON, shared } from './shared.js';
 export function skyDome() {
   const m = new THREE.ShaderMaterial({ uniforms: shared(), side: THREE.BackSide, depthWrite: false, vertexShader: COMMON + `varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*200.,1.);gl_Position=p.xyww;}`, fragmentShader: COMMON + `varying vec3 d;void main(){vec3 D=normalize(d);vec3 c=seaBase(D.y);
     // 遠くの海底の山なみ
-    float az=atan(D.x,-D.z);float h=.018+.050*noise(vec2(az*3.+9.,1.))+.022*noise(vec2(az*9.,4.));float h2=.045+.075*noise(vec2(az*2.2+3.,7.))+.02*noise(vec2(az*12.,2.));c=mix(c,seaBase(-.02)*.92,smoothstep(.012,-.012,D.y-h2)*.35);c=mix(c,seaBase(-.10)*.95,smoothstep(.008,-.008,D.y-h)*.55);
+    vec2 dn=normalize(D.xz+1e-5);float h=.018+.050*noise(dn*3.+9.)+.022*noise(dn*9.+4.)+.008*noise(dn*31.);float h2=.045+.075*noise(dn*2.2+23.)+.02*noise(dn*12.+2.)+.006*noise(dn*40.+5.);
+    // 遠くの岩山と、かすんだ古い柱の影
+    float az=atan(D.x,-D.z)*.1591549;float cn=az*90.,ci=mod(floor(cn),90.),cf=fract(cn)-.5;float hs=hash(vec2(ci,3.)),cl=smoothstep(.50,.72,noise(dn*2.6+41.));float top=.050+.060*hs*cl;float w=.13+.05*hs;float col=step(.45,hash(vec2(ci,9.)))*cl*smoothstep(w+.05,w,abs(cf))*smoothstep(.004,-.002,D.y-top);float cap=step(.45,hash(vec2(ci,9.)))*cl*smoothstep(w+.17,w+.10,abs(cf))*smoothstep(.003,-.001,abs(D.y-top+.003)-.004);
+    c=mix(c,seaBase(-.02)*.92,smoothstep(.012,-.012,D.y-h2)*.35);c=mix(c,seaBase(-.06)*.90,max(col,cap)*.42);c=mix(c,seaBase(-.10)*.95,smoothstep(.008,-.008,D.y-h)*.55);
     if(D.y>.05){ // 水面：遠近のついた波の網と、太陽のにじみ
       vec2 p=D.xz/(D.y+.08)*1.15;float a=causAt(p*.16+uTime*.008),b=causAt(p.yx*.075-uTime*.005);float k=smoothstep(.10,.75,D.y);c+=vec3(.75,1.,.92)*(a*a*.55+b*.25)*k*.62;
       float s=sat(dot(D,uSunDir));vec2 q=(D.xz/D.y-uSunDir.xz/uSunDir.y);float dd=length(q);c+=vec3(1.,.96,.80)*(1.6*exp(-dd*dd*7.)*(.55+1.2*a)+.40*exp(-dd*1.9));
-      float an=atan(q.y,q.x);float ray=noise(vec2(an*7.,uTime*.10))*noise(vec2(an*19.+4.,-uTime*.13));c+=vec3(.62,.95,.90)*ray*exp(-dd*.85)*.75*smoothstep(.05,.35,D.y);}
+      vec2 qn=normalize(q+1e-5);float ray=noise(qn*7.+uTime*.10)*noise(qn*19.+4.-uTime*.13);c+=vec3(.62,.95,.90)*ray*exp(-dd*.85)*.75*smoothstep(.05,.35,D.y);}
     gl_FragColor=vec4(c,1.);}` });
   const s = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), m); s.frustumCulled = false; s.renderOrder = -10; return s;
 }
