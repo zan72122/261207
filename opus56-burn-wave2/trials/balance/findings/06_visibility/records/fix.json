@@ -1,0 +1,87 @@
+[
+ {
+  "name": "原本のまま",
+  "errors": [
+   [
+    "起動前",
+    "TypeError: Cannot read properties of undefined (reading '5') |     at pick (http://game.test/index.html:1438:47)"
+   ]
+  ],
+  "bad": [],
+  "found": [],
+  "state": {
+   "t": 5.07,
+   "born": 32,
+   "grown": 0,
+   "climaxes": 0,
+   "phaseT": 0,
+   "phase": 0,
+   "pearls": 28,
+   "queue": 4,
+   "jars": 0,
+   "sum": 32,
+   "lamps": 0,
+   "lit": 0,
+   "fly": [],
+   "flowers": 46,
+   "seeds": 0,
+   "climaxT": null,
+   "floating": 32
+  }
+ },
+ {
+  "name": "pick の中だけ直す（LAMPS が空なら飛ばす）",
+  "errors": [
+   [
+    "起動前",
+    "TypeError: Cannot read properties of undefined (reading '0') |     at Object.mul (http://game.test/index.html:41:20)"
+   ]
+  ],
+  "bad": [],
+  "found": [],
+  "state": {
+   "t": 5.07,
+   "born": 32,
+   "grown": 0,
+   "climaxes": 0,
+   "phaseT": 0,
+   "phase": 0,
+   "pearls": 28,
+   "queue": 4,
+   "jars": 0,
+   "sum": 32,
+   "lamps": 0,
+   "lit": 0,
+   "fly": [],
+   "flowers": 46,
+   "seeds": 0,
+   "climaxT": null,
+   "floating": 32
+  }
+ },
+ {
+  "name": "最初の1コマを描くまで、触っても受けつけない",
+  "errors": [],
+  "bad": [],
+  "found": [],
+  "state": {
+   "t": 5.07,
+   "born": 32,
+   "grown": 0,
+   "climaxes": 0,
+   "phaseT": 0,
+   "phase": 0,
+   "pearls": 28,
+   "queue": 4,
+   "jars": 0,
+   "sum": 32,
+   "lamps": 0,
+   "lit": 0,
+   "fly": [],
+   "flowers": 46,
+   "seeds": 0,
+   "climaxT": null,
+   "floating": 32
+  }
+ }
+]

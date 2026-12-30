@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>しゃぼんだま あそびくらべ</title>
+<style>
+  :root { --ink: #1d3b47; --soft: #55717d; --line: #b9d2da; --paper: #edf5f6; --card: #fff; --deep: #1f5f75; --bar: 52px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "IPAPGothic", sans-serif; overscroll-behavior: none; touch-action: manipulation; }
+  body.playing { overflow: hidden; position: fixed; inset: 0; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  button:focus-visible, textarea:focus-visible { outline: 4px solid #e8a33d; outline-offset: 3px; }
+  p { margin: 0; line-height: 1.6; }
+  h1 { margin: 0; font-size: 38px; line-height: 1.25; letter-spacing: .01em; }
+  h2 { margin: 0 0 12px; font-size: 27px; line-height: 1.35; }
+  .nb { display: inline-block; } /* 文の切れ目でだけ折り返す */
+  section[hidden], [hidden] { display: none !important; }
+  .page { min-height: 100%; padding: calc(28px + env(safe-area-inset-top)) calc(40px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(40px + env(safe-area-inset-left)); max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; }
+
+  /* はじめの画面 */
+  .intro { display: grid; grid-template-columns: 1fr 380px; gap: 20px 44px; align-items: center; }
+  .intro p { font-size: 22px; margin-top: 14px; }
+  figure { margin: 0; } figure img { width: 100%; height: auto; display: block; border-radius: 18px; } figcaption { font-size: 20px; margin-top: 8px; text-align: center; }
+  .pick { display: flex; align-items: center; gap: 14px; margin-top: 22px; flex-wrap: wrap; }
+  .pick > span { font-size: 22px; min-width: 150px; }
+  .opt { min-height: 60px; padding: 0 26px; font-size: 22px; background: var(--card); border: 2px solid var(--line); border-radius: 16px; }
+  .opt[aria-pressed=true], .ans[aria-pressed=true] { background: var(--deep); border-color: var(--deep); color: #fff; }
+  .starts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 26px; }
+  .big { min-height: 96px; padding: 14px 22px; border-radius: 22px; background: var(--deep); color: #fff; font-size: 28px; line-height: 1.3; }
+  .big small { display: block; font-size: 19px; opacity: .92; }
+  .big.plain { background: var(--card); color: var(--ink); border: 2px solid var(--deep); }
+  .big:disabled { background: #cfdee2; color: #6d858e; }
+  .foot { margin-top: auto; padding-top: 18px; font-size: 18px; color: var(--soft); display: flex; gap: 8px 28px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+  .link { min-height: 44px; font-size: 18px; text-decoration: underline; text-underline-offset: 4px; color: var(--deep); }
+
+  /* 遊ぶ画面：ゲームの上には何も重ねない。上の細い帯だけ */
+  #play { position: fixed; inset: 0; display: flex; flex-direction: column; background: #dcebee; }
+  #bar { flex: none; height: calc(var(--bar) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) calc(12px + env(safe-area-inset-right)) 0 calc(20px + env(safe-area-inset-left)); display: flex; align-items: center; gap: 20px; font-size: 20px; }
+  #rest { flex: 1; height: 4px; border-radius: 2px; background: #c3d8de; overflow: hidden; } #rest i { display: block; height: 100%; width: 100%; background: #7fa9b7; transform-origin: left; }
+  #stop { min-height: 44px; padding: 0 22px; border-radius: 22px; background: var(--card); font-size: 19px; }
+  #stage { flex: 1; position: relative; min-height: 0; background: #a9cfe0; } #stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  #oops { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 22px; align-items: center; justify-content: center; font-size: 24px; background: var(--paper); text-align: center; padding: 30px; }
+
+  /* 質問の画面 */
+  #ask { justify-content: center; } #back { min-height: 60px; font-size: 22px; }
+  .q { margin-top: 30px; } .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .ans { min-height: 100px; padding: 8px 12px; font-size: 26px; line-height: 1.3; background: var(--card); border: 2px solid var(--line); border-radius: 20px; }
+  .next { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-top: 34px; } .next .big { min-width: 300px; min-height: 84px; }
+  .count { font-size: 21px; color: var(--soft); }
+
+  textarea { width: 100%; height: 190px; margin-top: 22px; font: 16px/1.5 ui-monospace, Menlo, monospace; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 14px; resize: none; }
+  #said { font-size: 22px; min-height: 36px; margin-top: 14px; }
+
+  @media (orientation: portrait) {
+    .intro { grid-template-columns: 1fr; } .intro figure { max-width: 520px; justify-self: center; } .q { margin-top: 44px; } .ans { min-height: 128px; } .next { margin-top: 56px; }
+  }
+  @media (max-width: 700px) { /* iPhone でも、はみ出さない */
+    :root { --bar: 48px; } .page { padding-left: 18px; padding-right: 18px; } h1 { font-size: 28px; } h2 { font-size: 21px; } .intro p, .pick > span { font-size: 18px; } .starts, .three { gap: 10px; } .big { font-size: 21px; min-height: 84px; padding: 10px; } .big small { font-size: 15px; } .ans { min-height: 78px; font-size: 18px; } .q { margin-top: 24px; } .next { margin-top: 26px; } .next .big { min-width: 0; flex: 1; } .opt { min-height: 50px; padding: 0 18px; font-size: 18px; }
+  }
+  @media (max-height: 560px) { .q { margin-top: 12px; } h2 { margin-bottom: 6px; } .ans { min-height: 56px; font-size: 19px; } .next { margin-top: 14px; } .next .big { min-height: 56px; font-size: 20px; } }
+</style>
+</head>
+<body>
+<section id="home" class="page">
+  <div class="intro">
+    <div>
+      <h1>しゃぼんだま あそびくらべ</h1>
+      <p><span class="nb">中の数値だけを変えた しゃぼんだまを、</span><span class="nb">1つずつ遊びます。</span><span class="nb">1回遊ぶたびに、</span><span class="nb">3つだけ答えてください。</span></p>
+      <p><span class="nb">時間が来ると、質問に変わります。</span><span class="nb">飽きたら、右上の「ここまで」で</span><span class="nb">早く終われます。</span></p>
+    </div>
+    <figure><img src="__YAMABA__" alt="大きな玉が空へのぼる場面" width="560" height="420"><figcaption>これが「山場」。<span class="nb">大きな玉が空へのぼります</span></figcaption></figure>
+  </div>
+  <div class="pick" id="who"><span>遊ぶ人</span><button class="opt" data-v="adult">大人</button><button class="opt" data-v="child">子ども</button></div>
+  <div class="pick" id="sec"><span>1回の長さ</span><button class="opt" data-v="90">90秒</button><button class="opt" data-v="180">180秒</button></div>
+  <div class="starts" id="fresh"><button class="big" data-mode="4">4回だけ<small></small></button><button class="big plain" data-mode="all">ぜんぶ（10回）<small></small></button></div>
+  <div class="starts" id="again"><button class="big" id="resume">つづきから<small></small></button><button class="big plain" id="reset">はじめから<small>途中までの答えは、結果に残ります</small></button></div>
+  <div class="foot"><span>名前は聞きません。記録はこの端末の中だけに残り、どこへも送りません。</span><button class="link" id="peek">これまでの結果を見る</button></div>
+</section>
+
+<section id="play" hidden>
+  <div id="bar"><span id="nth"></span><div id="rest" aria-hidden="true"><i></i></div><button id="stop">ここまで</button></div>
+  <div id="stage"><div id="oops" hidden><p>しゃぼんだまを開けませんでした。</p><button class="big" id="retry">もう一度ひらく</button><button class="link" id="skip">この回をとばす</button></div></div>
+</section>
+
+<section id="ask" class="page" hidden>
+  <p class="count" id="askN"></p><div id="qs"></div>
+  <div class="next"><button class="link" id="back">もう少し遊ぶ</button><button class="big" id="next">つぎへ</button></div>
+</section>
+
+<section id="end" class="page" hidden>
+  <h1 id="endT"></h1>
+  <p style="font-size:22px;margin-top:14px" id="endP"></p>
+  <div class="starts"><button class="big" id="copy">結果をコピー</button><button class="big plain" id="more"></button></div>
+  <p id="said" role="status"></p>
+  <textarea id="out" readonly aria-label="結果の文字列"></textarea>
+  <div class="foot"><span id="endF"></span><button class="link" id="toHome">はじめの画面へ</button></div>
+</section>
+
+<script>
+'use strict';
+const BUILD = __BUILD__, GAME = __GAME__, PARAMS = __PARAMS__, VERSIONS = __VERSIONS__, SHORT = __SHORT__;
+// 数値の差し替え。core/run.mjs の patchSource を、build.mjs がそのまま書き写している
+__PATCH__
+
+// ───────── このゲームだけの部分：状態の読み方（読むだけで、書きかえない） ─────────
+const M09 = {
+  ready: w => !!(w.__game && w.__game.R.fr >= 4),
+  read: w => { const S = w.__game.S; return { t: S.t, climaxes: S.climaxes, busy: !!S.climax, born: S.born, merges: S.merges, floating: S.B.length, touching: w.__game.PTR.size, frames: w.__game.R.fr }; },
+  // 触った物の種類を1文字で。S ストロー B 玉 A 空 N 動物 T 小鳥 J ビン L ランタン H 山場の玉
+  what: (w, x, y) => ({ straw: 'S', bubble: 'B', air: 'A', animal: 'N', bird: 'T', jar: 'J', lamp: 'L', hero: 'H' })[w.__game.pick(x, y).k] || 'X',
+  pause: (w, on) => w.__game.pause(on),
+  forget: () => { try { sessionStorage.removeItem('m09-keep'); } catch (_) { } }, // 前の版の続きが、次の版へ入りこまないように
+  words: {
+    adult: { t: ['山場（大きな玉がのぼる場面）が来るのは', [['early', '早すぎた'], ['ok', 'ちょうどよい'], ['late', '遅すぎた']]], t0: ['山場（大きな玉がのぼる場面）は、まだ来ませんでした', [['unknown', 'わからない'], ['ok', 'これでちょうどよい'], ['late', '遅すぎる']]], f: ['触ったかいは', [['yes', 'あった'], ['mid', 'ふつう'], ['no', 'なかった']]], a: ['もう一回やりたいですか', [['yes', 'はい'], ['mid', 'どちらでも'], ['no', 'いいえ']]] },
+    child: { t: ['おおきな たまが のぼるのは', [['early', 'はやすぎた'], ['ok', 'ちょうどよかった'], ['late', 'おそすぎた']]], t0: ['おおきな たまは、まだ のぼらなかったね', [['unknown', 'わからない'], ['ok', 'これで ちょうどいい'], ['late', 'おそすぎる']]], f: ['さわると、おもしろいことが おきた？', [['yes', 'おきた'], ['mid', 'ふつう'], ['no', 'あんまり']]], a: ['もういっかい やる？', [['yes', 'やる'], ['mid', 'どっちでも'], ['no', 'やらない']]] },
+  },
+};
+
+// ───────── 保存（できない環境では、開いているあいだだけ覚える） ─────────
+const KEY = 'm09-asobikurabe-1', $ = id => document.getElementById(id); let mem = null, canSave = true;
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || mem; } catch (_) { canSave = false; return mem; } };
+const save = () => { mem = DB; try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (_) { canSave = false; } };
+const DB = Object.assign({ who: 'adult', sec: 90, now: null, done: [] }, load());
+if (DB.now && DB.now.build !== BUILD) { if (DB.now.plays.length) DB.done.push(DB.now); DB.now = null; } // 版の中身が変わったら、続きとしては混ぜない
+
+// ───────── 順番 ─────────
+const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const between = (a, b) => a + (Math.random() * (b - a + 1) | 0);
+const CODES = VERSIONS.map(v => v.code);
+// 10回ぶんの順番：9つの版をまぜ、はじめの3回のどれか1つを、終わりの3回のどこかでもう一度出す
+const withRepeat = first9 => { const o = first9.slice(); o.splice(between(7, 9), 0, o[between(0, 2)]); return o; };
+const order = mode => mode === '4' ? mix(SHORT) : withRepeat(mix(CODES));
+const extend = o => withRepeat(o.concat(mix(CODES.filter(c => !o.includes(c)))));
+
+// ───────── 1回ぶんの遊び ─────────
+let P = null; // いま開いているゲーム
+const show = id => { for (const s of ['home', 'play', 'ask', 'end']) $(s).hidden = s !== id; document.body.classList.toggle('playing', id === 'play'); if (id !== 'play') scrollTo(0, 0); };
+function closeGame() {
+  if (!P) return; const w = P.frame.contentWindow; clearInterval(P.timer);
+  try { w.addEventListener('webglcontextlost', e => e.stopImmediatePropagation(), true); const g = w.document.querySelector('canvas').getContext('webgl2'); const x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (_) { } // 描画の記憶をすぐ返す（10回開いても重くならないように）
+  P.frame.remove(); P = null;
+}
+function openPlay() {
+  closeGame(); M09.forget(); const s = DB.now, code = s.order[s.plays.length], v = VERSIONS.find(q => q.code === code); show('play'); $('oops').hidden = true;
+  $('nth').textContent = `${s.plays.length + 1} / ${s.order.length}`; $('rest').firstElementChild.style.transform = 'none';
+  const frame = document.createElement('iframe'); frame.title = 'しゃぼんだま'; frame.allow = 'autoplay'; frame.srcdoc = patchSource(GAME, 'index.html', PARAMS, v.values); $('stage').append(frame);
+  const p = P = { frame, code, on: false, wall: 0, wait: 0, at: performance.now(), starts: [], firstWall: null, seen: 0, floatSum: 0, floatN: 0, taps: [], down: new Map(), paused: false, after: 0, last: null, base: 0, reloads: 0 };
+  s.tries = (s.tries || 0) + 1; save(); p.timer = setInterval(() => tick(p), 100);
+}
+function hook(p, w) { // 触った記録。ゲームの動きには手を出さない
+  w.__asobi = true; const T = () => p.base + w.__game.S.t;
+  w.addEventListener('pointerdown', e => { try { const q = { t: T(), k: M09.what(w, e.clientX, e.clientY), d: 0 }; p.down.set(e.pointerId, q); if (p.taps.length < 900) p.taps.push(q); } catch (_) { } }, { capture: true, passive: true });
+  for (const k of ['pointerup', 'pointercancel']) w.addEventListener(k, e => { const q = p.down.get(e.pointerId); if (q) { q.d = T() - q.t; p.down.delete(e.pointerId); } }, { capture: true, passive: true });
+}
+function tick(p) {
+  if (p !== P) return; const now = performance.now(), dt = Math.min(.5, (now - p.at) / 1000); p.at = now; if (document.hidden || p.paused) return;
+  const w = p.frame.contentWindow; let ok = false; try { ok = M09.ready(w); } catch (_) { }
+  if (!ok) { p.wait += dt; if (p.wait > 40) $('oops').hidden = false; return; }
+  $('oops').hidden = true; const s = M09.read(w), sec = DB.now.sec; p.wall += dt;
+  if (!w.__asobi) { if (p.on) { p.base = p.last.t; p.reloads++; } p.on = true; hook(p, w); } // 描画が止められてゲームが読み直されたときは、時刻をつなぐ
+  s.t += p.base; p.last = s; p.floatSum += s.floating; p.floatN++;
+  if (s.climaxes > p.seen) { p.seen = s.climaxes; p.starts.push(+s.t.toFixed(1)); if (p.firstWall === null) p.firstWall = +p.wall.toFixed(1); }
+  $('rest').firstElementChild.style.transform = `scaleX(${Math.max(0, 1 - p.wall / sec)})`;
+  p.after = s.busy ? 0 : p.after + dt; // 山場の途中と、指が触れているあいだは切らない（のばすのは25秒まで）
+  if (p.wall >= sec && (p.wall > sec + 25 || (!s.busy && p.after > 1.2 && !s.touching))) ask(true);
+}
+function ask(timeUp) {
+  const p = P, s = DB.now; if (!p) return; p.paused = true; try { M09.pause(p.frame.contentWindow, true); } catch (_) { } p.ans = {};
+  const L = M09.words[s.who]; $('askN').textContent = `${s.plays.length + 1}回目（全${s.order.length}回）`; $('qs').textContent = '';
+  for (const [key, [title, opts]] of [['t', p.starts.length ? L.t : L.t0], ['f', L.f], ['a', L.a]]) {
+    const q = document.createElement('div'); q.className = 'q'; const h = document.createElement('h2'), g = document.createElement('div'); h.textContent = title; h.id = 'h-' + key; g.className = 'three'; g.setAttribute('role', 'group'); g.setAttribute('aria-labelledby', h.id);
+    for (const [v, label] of opts) { const b = document.createElement('button'); b.className = 'ans'; b.dataset.q = key; b.dataset.v = v; b.textContent = label; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { p.ans[key] = v; for (const o of g.children) o.setAttribute('aria-pressed', String(o === b)); $('next').disabled = !(p.ans.t && p.ans.f && p.ans.a); }; g.append(b); }
+    q.append(h, g); $('qs').append(q);
+  }
+  $('back').style.visibility = timeUp ? 'hidden' : 'visible'; $('next').disabled = true; $('next').textContent = s.plays.length + 1 >= s.order.length ? 'おわり' : 'つぎへ'; show('ask');
+}
+const b36 = (n, len) => Math.min(36 ** len - 1, Math.max(0, Math.round(n))).toString(36).padStart(len, '0');
+function keep(ans) {
+  const p = P, s = DB.now, l = p.last || { t: 0, born: 0, merges: 0, frames: 0 };
+  s.plays.push({ c: p.code, t: ans.t, f: ans.f, a: ans.a, wall: +p.wall.toFixed(1), game: +l.t.toFixed(1), first: p.starts.length ? p.starts[0] : null, firstWall: p.firstWall, starts: p.starts, born: l.born, merges: l.merges, float: p.floatN ? Math.round(p.floatSum / p.floatN) : 0, fps: p.wall ? Math.round(l.frames / p.wall) : 0, tries: s.tries, reloads: p.reloads || undefined, taps: p.taps.length, log: p.taps.map(q => b36(q.t * 10, 3) + q.k + b36(q.d * 5, 1)).join('') });
+  s.tries = 0; closeGame(); if (s.plays.length >= s.order.length) finish(); else { save(); openPlay(); }
+}
+function finish() { DB.done.push(DB.now); DB.now = null; save(); end(DB.done[DB.done.length - 1]); }
+
+// ───────── 結果 ─────────
+const pub = s => JSON.stringify({ app: 'm09-asobikurabe', v: 1, id: s.id, build: s.build, who: s.who, sec: s.sec, day: s.day, size: s.size, auto: s.auto || undefined, plan: s.order.length, plays: s.plays });
+const text = () => DB.done.concat(DB.now && DB.now.plays.length ? [DB.now] : []).map(s => `しゃぼんだま あそびくらべ（${s.auto ? '機械の試運転。人の答えではない・' : ''}${s.who === 'adult' ? '大人' : '子ども'}・${s.plays.length}/${s.order.length}回）\n<<m09 ${pub(s)} m09>>`).join('\n');
+function end(s) {
+  const last = DB.done[DB.done.length - 1], short = !DB.now && last && last.mode === '4' && last.plays.length === 4 && last.build === BUILD ? last : null, full = s && s.order.length === 10 && s.plays.length === 10; show('end'); $('out').value = text(); $('said').textContent = '';
+  $('endT').textContent = s ? 'おつかれさまでした' : 'これまでの結果'; $('endP').textContent = 'ボタンでコピーして、Claude との会話に貼りつけてください。' + (full ? '10回のうち1つは、同じ版をもう一度出しています（答えのゆれを見るため）。' : '');
+  $('more').hidden = !short; $('more').textContent = 'のこりの6回も遊ぶ'; $('more').onclick = () => { DB.done.pop(); short.order = extend(short.order); short.mode = 'all'; DB.now = short; save(); openPlay(); };
+  $('endF').textContent = canSave ? '閉じても、結果はこの端末に残ります。' : 'この端末では保存できません。閉じる前にコピーしてください。';
+}
+$('copy').onclick = async () => {
+  const o = $('out'); let ok = false; try { await navigator.clipboard.writeText(o.value); ok = true; } catch (_) { try { o.focus(); o.setSelectionRange(0, o.value.length); ok = document.execCommand('copy'); } catch (_) { } }
+  $('said').textContent = ok ? 'コピーしました。' : 'コピーできませんでした。下の文字を長押しして「すべてを選択」→「コピー」してください。'; if (!ok) { o.focus(); o.setSelectionRange(0, o.value.length); }
+};
+
+// ───────── はじめの画面 ─────────
+function home() {
+  closeGame(); show('home'); for (const id of ['who', 'sec']) for (const b of $(id).querySelectorAll('.opt')) b.setAttribute('aria-pressed', String(String(DB[id]) === b.dataset.v));
+  const min = n => { const a = Math.round(n * DB.sec / 60 * .8), b = Math.round(n * (DB.sec + 20) / 60); return `およそ${a}〜${b}分`; }; for (const b of document.querySelectorAll('[data-mode]')) b.lastElementChild.textContent = min(b.dataset.mode === '4' ? 4 : 10);
+  const n = DB.now; $('fresh').hidden = !!n; $('again').hidden = !n; $('who').hidden = $('sec').hidden = !!n; if (n) $('resume').lastElementChild.textContent = `${n.who === 'adult' ? '大人' : '子ども'}・${n.plays.length + 1}回目から（全${n.order.length}回）`; $('peek').hidden = !text();
+}
+for (const id of ['who', 'sec']) for (const b of $(id).querySelectorAll('.opt')) b.onclick = () => { DB[id] = id === 'sec' ? +b.dataset.v : b.dataset.v; save(); home(); };
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => {
+  const d = new Date(), pad = x => String(x).padStart(2, '0'); DB.now = { id: Math.random().toString(36).slice(2, 7), build: BUILD, who: DB.who, sec: DB.sec, mode: b.dataset.mode, order: order(b.dataset.mode), plays: [], day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, size: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, auto: navigator.webdriver === true }; save(); openPlay(); };
+$('resume').onclick = openPlay; $('reset').onclick = () => { if (DB.now.plays.length) DB.done.push(DB.now); DB.now = null; save(); home(); };
+$('peek').onclick = () => end(null); $('toHome').onclick = home;
+$('stop').onclick = () => { if (P && P.on) ask(false); }; $('back').onclick = () => { const p = P; if (!p) return home(); show('play'); p.paused = false; p.at = performance.now(); try { M09.pause(p.frame.contentWindow, false); } catch (_) { } };
+$('next').onclick = () => { if (P && !$('next').disabled) keep(P.ans); }; $('retry').onclick = openPlay; $('skip').onclick = () => keep({ t: 'unknown', f: 'skip', a: 'skip' });
+home();
+</script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+[
+ {
+  "sample": true,
+  "code": "K",
+  "verdict": "ちょうどよい",
+  "penalty": 0,
+  "items": [
+   {
+    "id": "見本の線：はじめての子の最初の山場",
+    "who": "childA",
+    "key": "first",
+    "value": 36,
+    "min": 25,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "見本の線：なれた子の最初の山場",
+    "who": "childC",
+    "key": "first",
+    "value": 25,
+    "min": 15,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   }
+  ]
+ },
+ {
+  "sample": true,
+  "code": "R",
+  "verdict": "簡単すぎ",
+  "penalty": 1,
+  "items": [
+   {
+    "id": "見本の線：はじめての子の最初の山場",
+    "who": "childA",
+    "key": "first",
+    "value": 18,
+    "min": 25,
+    "max": 60,
+    "side": "easy",
+    "off": 0
+   },
+   {
+    "id": "見本の線：なれた子の最初の山場",
+    "who": "childC",
+    "key": "first",
+    "value": 16,
+    "min": 15,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   }
+  ]
+ },
+ {
+  "sample": true,
+  "code": "T",
+  "verdict": "簡単すぎ",
+  "penalty": 1,
+  "items": [
+   {
+    "id": "見本の線：はじめての子の最初の山場",
+    "who": "childA",
+    "key": "first",
+    "value": 23,
+    "min": 25,
+    "max": 60,
+    "side": "easy",
+    "off": 0
+   },
+   {
+    "id": "見本の線：なれた子の最初の山場",
+    "who": "childC",
+    "key": "first",
+    "value": 19,
+    "min": 15,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   }
+  ]
+ },
+ {
+  "sample": true,
+  "code": "M",
+  "verdict": "ちょうどよい",
+  "penalty": 0,
+  "items": [
+   {
+    "id": "見本の線：はじめての子の最初の山場",
+    "who": "childA",
+    "key": "first",
+    "value": 48,
+    "min": 25,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "見本の線：なれた子の最初の山場",
+    "who": "childC",
+    "key": "first",
+    "value": 34,
+    "min": 15,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   }
+  ]
+ },
+ {
+  "sample": true,
+  "code": "W",
+  "verdict": "難しすぎ",
+  "penalty": 1,
+  "items": [
+   {
+    "id": "見本の線：はじめての子の最初の山場",
+    "who": "childA",
+    "key": "first",
+    "value": 150,
+    "min": 25,
+    "max": 60,
+    "side": "hard",
+    "off": 0
+   },
+   {
+    "id": "見本の線：なれた子の最初の山場",
+    "who": "childC",
+    "key": "first",
+    "value": 90,
+    "min": 15,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   }
+  ]
+ },
+ {
+  "sample": true,
+  "code": "H",
+  "verdict": "ちょうどよい",
+  "penalty": 0,
+  "items": [
+   {
+    "id": "見本の線：はじめての子の最初の山場",
+    "who": "childA",
+    "key": "first",
+    "value": 33,
+    "min": 25,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "見本の線：なれた子の最初の山場",
+    "who": "childC",
+    "key": "first",
+    "value": 25,
+    "min": 15,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   }
+  ]
+ },
+ {
+  "sample": true,
+  "code": "P",
+  "verdict": "難しすぎ・触り損あり",
+  "penalty": 1,
+  "items": [
+   {
+    "id": "見本の線：はじめての子の最初の山場",
+    "who": "childA",
+    "key": "first",
+    "value": 66,
+    "min": 25,
+    "max": 60,
+    "side": "hard",
+    "off": 0
+   },
+   {
+    "id": "見本の線：なれた子の最初の山場",
+    "who": "childC",
+    "key": "first",
+    "value": 45,
+    "min": 15,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   }
+  ]
+ },
+ {
+  "sample": true,
+  "code": "D",
+  "verdict": "ちょうどよい",
+  "penalty": 0,
+  "items": [
+   {
+    "id": "見本の線：はじめての子の最初の山場",
+    "who": "childA",
+    "key": "first",
+    "value": 36,
+    "min": 25,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "見本の線：なれた子の最初の山場",
+    "who": "childC",
+    "key": "first",
+    "value": 25,
+    "min": 15,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   }
+  ]
+ },
+ {
+  "sample": true,
+  "code": "S",
+  "verdict": "まだら（簡単すぎと難しすぎが混ざる）",
+  "penalty": 1,
+  "items": [
+   {
+    "id": "見本の線：はじめての子の最初の山場",
+    "who": "childA",
+    "key": "first",
+    "value": 24,
+    "min": 25,
+    "max": 60,
+    "side": "easy",
+    "off": 0
+   },
+   {
+    "id": "見本の線：なれた子の最初の山場",
+    "who": "childC",
+    "key": "first",
+    "value": 20,
+    "min": 15,
+    "max": 60,
+    "side": "よい",
+    "off": 0
+   }
+  ]
+ }
+]

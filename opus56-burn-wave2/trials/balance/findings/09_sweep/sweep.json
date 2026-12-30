@@ -1,0 +1,2302 @@
+{
+ "game": "m09",
+ "secs": 180,
+ "seeds": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "runs": 40,
+ "note": "差はすべて、同じ種・同じ遊び手の原本との差。se は標準誤差、lo〜hi は95%の幅",
+ "metrics": {
+  "first": "最初の山場までの秒数（来なければ180とする）",
+  "gap": "山場の間隔の秒数（1回の中の中央値。2回来なければ数えない）",
+  "climaxes": "180秒の間に来た山場の回数",
+  "born": "出た玉の数",
+  "vsIdle": "玉の数が、放置の何倍か",
+  "loses": "玉の数で放置に負けた割合",
+  "vsIdleMerges": "くっついた回数が、放置の何倍か",
+  "losesMerges": "くっついた回数で放置に負けた割合",
+  "oneBorn": "連打の玉の数が、子ども3人の平均の何倍か",
+  "oneClimax": "連打の山場の回数 引く 子ども3人の平均",
+  "oneFirst": "連打の最初の山場 引く 子ども3人の平均（秒。小さいほど連打が早い）"
+ },
+ "inertChecks": [
+  {
+   "who": "idle",
+   "param": "birdIdle",
+   "checked": 0,
+   "same": 0
+  },
+  {
+   "who": "idle",
+   "param": "birdEvery",
+   "checked": 0,
+   "same": 0
+  },
+  {
+   "who": "idle",
+   "param": "handBlow",
+   "checked": 0,
+   "same": 0
+  },
+  {
+   "who": "one",
+   "param": "birdIdle",
+   "checked": 0,
+   "same": 0
+  },
+  {
+   "who": "one",
+   "param": "birdEvery",
+   "checked": 0,
+   "same": 0
+  }
+ ],
+ "bad": 0,
+ "base": {
+  "children": {
+   "first": {
+    "n": 12,
+    "mean": 40.733,
+    "min": 23.717,
+    "max": 61.15
+   },
+   "gap": {
+    "n": 12,
+    "mean": 24.19,
+    "min": 10.65,
+    "max": 41.43
+   },
+   "climaxes": {
+    "n": 12,
+    "mean": 4.083,
+    "min": 3,
+    "max": 6
+   },
+   "born": {
+    "n": 12,
+    "mean": 481.167,
+    "min": 388,
+    "max": 587
+   },
+   "vsIdle": {
+    "n": 12,
+    "mean": 1.09,
+    "min": 0.863,
+    "max": 1.304
+   },
+   "loses": {
+    "n": 12,
+    "mean": 0.333,
+    "min": 0,
+    "max": 1
+   },
+   "vsIdleMerges": {
+    "n": 12,
+    "mean": 1.068,
+    "min": 0.818,
+    "max": 1.306
+   },
+   "losesMerges": {
+    "n": 12,
+    "mean": 0.417,
+    "min": 0,
+    "max": 1
+   }
+  },
+  "childA": {
+   "first": {
+    "n": 4,
+    "mean": 55.442,
+    "min": 47.4,
+    "max": 61.15
+   },
+   "gap": {
+    "n": 4,
+    "mean": 34.514,
+    "min": 26.715,
+    "max": 41.43
+   },
+   "climaxes": {
+    "n": 4,
+    "mean": 3,
+    "min": 3,
+    "max": 3
+   },
+   "born": {
+    "n": 4,
+    "mean": 420.5,
+    "min": 388,
+    "max": 480
+   },
+   "vsIdle": {
+    "n": 4,
+    "mean": 0.954,
+    "min": 0.863,
+    "max": 1.111
+   },
+   "loses": {
+    "n": 4,
+    "mean": 0.75,
+    "min": 0,
+    "max": 1
+   },
+   "vsIdleMerges": {
+    "n": 4,
+    "mean": 0.953,
+    "min": 0.818,
+    "max": 1.166
+   },
+   "losesMerges": {
+    "n": 4,
+    "mean": 0.75,
+    "min": 0,
+    "max": 1
+   }
+  },
+  "childB": {
+   "first": {
+    "n": 4,
+    "mean": 36.958,
+    "min": 33.567,
+    "max": 40.217
+   },
+   "gap": {
+    "n": 4,
+    "mean": 24.552,
+    "min": 18.68,
+    "max": 27.8
+   },
+   "climaxes": {
+    "n": 4,
+    "mean": 4,
+    "min": 4,
+    "max": 4
+   },
+   "born": {
+    "n": 4,
+    "mean": 470,
+    "min": 435,
+    "max": 551
+   },
+   "vsIdle": {
+    "n": 4,
+    "mean": 1.063,
+    "min": 0.993,
+    "max": 1.195
+   },
+   "loses": {
+    "n": 4,
+    "mean": 0.25,
+    "min": 0,
+    "max": 1
+   },
+   "vsIdleMerges": {
+    "n": 4,
+    "mean": 1.027,
+    "min": 0.955,
+    "max": 1.147
+   },
+   "losesMerges": {
+    "n": 4,
+    "mean": 0.5,
+    "min": 0,
+    "max": 1
+   }
+  },
+  "childC": {
+   "first": {
+    "n": 4,
+    "mean": 29.8,
+    "min": 23.717,
+    "max": 36.567
+   },
+   "gap": {
+    "n": 4,
+    "mean": 13.504,
+    "min": 10.65,
+    "max": 17.765
+   },
+   "climaxes": {
+    "n": 4,
+    "mean": 5.25,
+    "min": 5,
+    "max": 6
+   },
+   "born": {
+    "n": 4,
+    "mean": 553,
+    "min": 532,
+    "max": 587
+   },
+   "vsIdle": {
+    "n": 4,
+    "mean": 1.254,
+    "min": 1.154,
+    "max": 1.304
+   },
+   "loses": {
+    "n": 4,
+    "mean": 0,
+    "min": 0,
+    "max": 0
+   },
+   "vsIdleMerges": {
+    "n": 4,
+    "mean": 1.225,
+    "min": 1.111,
+    "max": 1.306
+   },
+   "losesMerges": {
+    "n": 4,
+    "mean": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "idle": {
+   "first": {
+    "n": 4,
+    "mean": 59.521,
+    "min": 57.317,
+    "max": 62.717
+   },
+   "gap": {
+    "n": 4,
+    "mean": 50.751,
+    "min": 41.825,
+    "max": 65.5
+   },
+   "climaxes": {
+    "n": 4,
+    "mean": 2.25,
+    "min": 2,
+    "max": 3
+   },
+   "born": {
+    "n": 4,
+    "mean": 441.5,
+    "min": 423,
+    "max": 461
+   },
+   "vsIdle": {
+    "n": 4,
+    "mean": 1,
+    "min": 1,
+    "max": 1
+   },
+   "loses": {
+    "n": 4,
+    "mean": 0,
+    "min": 0,
+    "max": 0
+   },
+   "vsIdleMerges": {
+    "n": 4,
+    "mean": 1,
+    "min": 1,
+    "max": 1
+   },
+   "losesMerges": {
+    "n": 4,
+    "mean": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "one": {
+   "first": {
+    "n": 4,
+    "mean": 28.342,
+    "min": 23.6,
+    "max": 31.5
+   },
+   "gap": {
+    "n": 4,
+    "mean": 13.225,
+    "min": 12,
+    "max": 14.42
+   },
+   "climaxes": {
+    "n": 4,
+    "mean": 5.25,
+    "min": 5,
+    "max": 6
+   },
+   "born": {
+    "n": 4,
+    "mean": 2701.5,
+    "min": 2676,
+    "max": 2715
+   },
+   "vsIdle": {
+    "n": 4,
+    "mean": 6.126,
+    "min": 5.889,
+    "max": 6.385
+   },
+   "loses": {
+    "n": 4,
+    "mean": 0,
+    "min": 0,
+    "max": 0
+   },
+   "vsIdleMerges": {
+    "n": 4,
+    "mean": 5.331,
+    "min": 5.049,
+    "max": 5.573
+   },
+   "losesMerges": {
+    "n": 4,
+    "mean": 0,
+    "min": 0,
+    "max": 0
+   },
+   "oneBorn": {
+    "n": 4,
+    "mean": 5.618,
+    "min": 5.5,
+    "max": 5.863
+   },
+   "oneClimax": {
+    "n": 4,
+    "mean": 1.167,
+    "min": 0.667,
+    "max": 2
+   },
+   "oneFirst": {
+    "n": 4,
+    "mean": -12.392,
+    "min": -21.656,
+    "max": -4.228
+   }
+  }
+ },
+ "params": [
+  {
+   "id": "lv5",
+   "label": "山場になる玉の量",
+   "base": 56,
+   "values": [
+    {
+     "value": 28,
+     "runs": 3,
+     "changed": 3,
+     "d": {
+      "children": {
+       "first": {
+        "mean": 23.183,
+        "n": 3,
+        "d": -15.006,
+        "se": 5.279,
+        "lo": -37.705,
+        "hi": 7.693,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 13.412,
+        "n": 3,
+        "d": -9.912,
+        "se": 6.769,
+        "lo": -39.019,
+        "hi": 19.196,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 5.333,
+        "n": 3,
+        "d": 1.333,
+        "se": 0.333,
+        "lo": -0.1,
+        "hi": 2.767,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 466.333,
+        "n": 3,
+        "d": -27.333,
+        "se": 38.372,
+        "lo": -192.335,
+        "hi": 137.668,
+        "mark": "組が足りない"
+       }
+      },
+      "childA": {
+       "first": {
+        "mean": 28.067,
+        "n": 1,
+        "d": -24.05,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 10.785,
+        "n": 1,
+        "d": -22.74,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 5,
+        "n": 1,
+        "d": 2,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 412,
+        "n": 1,
+        "d": 14,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childB": {
+       "first": {
+        "mean": 22.783,
+        "n": 1,
+        "d": -15.2,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 18.93,
+        "n": 1,
+        "d": 0.25,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 5,
+        "n": 1,
+        "d": 1,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 447,
+        "n": 1,
+        "d": -104,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childC": {
+       "first": {
+        "mean": 18.7,
+        "n": 1,
+        "d": -5.767,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 10.52,
+        "n": 1,
+        "d": -7.245,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 6,
+        "n": 1,
+        "d": 1,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 540,
+        "n": 1,
+        "d": 8,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 40,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 80,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 112,
+     "runs": 3,
+     "changed": 3,
+     "d": {
+      "children": {
+       "first": {
+        "mean": 64.222,
+        "n": 3,
+        "d": 26.033,
+        "se": 11.039,
+        "lo": -21.434,
+        "hi": 73.5,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 34.89,
+        "n": 2,
+        "d": 16.668,
+        "se": 0.817,
+        "lo": 6.277,
+        "hi": 27.058,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 2.333,
+        "n": 3,
+        "d": -1.667,
+        "se": 0.333,
+        "lo": -3.1,
+        "hi": -0.233,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 517.333,
+        "n": 3,
+        "d": 23.667,
+        "se": 19.886,
+        "lo": -61.842,
+        "hi": 109.176,
+        "mark": "組が足りない"
+       }
+      },
+      "childA": {
+       "first": {
+        "mean": 100.083,
+        "n": 1,
+        "d": 47.967,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 1,
+        "n": 1,
+        "d": -2,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 439,
+        "n": 1,
+        "d": 41,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childB": {
+       "first": {
+        "mean": 50.867,
+        "n": 1,
+        "d": 12.883,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 36.165,
+        "n": 1,
+        "d": 17.485,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 3,
+        "n": 1,
+        "d": -1,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 535,
+        "n": 1,
+        "d": -16,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childC": {
+       "first": {
+        "mean": 41.717,
+        "n": 1,
+        "d": 17.25,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 33.615,
+        "n": 1,
+        "d": 15.85,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 3,
+        "n": 1,
+        "d": -2,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 578,
+        "n": 1,
+        "d": 46,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    }
+   ],
+   "trend": {
+    "children": {
+     "first": {
+      "n": 3,
+      "d": 40.755,
+      "se": 15.657,
+      "lo": -26.571,
+      "hi": 108.08,
+      "mark": "組が足りない"
+     },
+     "gap": {
+      "n": 2,
+      "d": 20.856,
+      "se": 2.336,
+      "lo": -8.838,
+      "hi": 50.55,
+      "mark": "組が足りない"
+     },
+     "climaxes": {
+      "n": 3,
+      "d": -2.929,
+      "se": 0.558,
+      "lo": -5.327,
+      "hi": -0.53,
+      "mark": "組が足りない"
+     },
+     "born": {
+      "n": 3,
+      "d": 48.786,
+      "se": 11.996,
+      "lo": -2.799,
+      "hi": 100.37,
+      "mark": "組が足りない"
+     }
+    },
+    "childA": {
+     "first": {
+      "n": 1,
+      "d": 72.007,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "climaxes": {
+      "n": 1,
+      "d": -3.857,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "born": {
+      "n": 1,
+      "d": 31.929,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     }
+    },
+    "childB": {
+     "first": {
+      "n": 1,
+      "d": 26.832,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "gap": {
+      "n": 1,
+      "d": 18.52,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "climaxes": {
+      "n": 1,
+      "d": -1.929,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "born": {
+      "n": 1,
+      "d": 72,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     }
+    },
+    "childC": {
+     "first": {
+      "n": 1,
+      "d": 23.425,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "gap": {
+      "n": 1,
+      "d": 23.192,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "climaxes": {
+      "n": 1,
+      "d": -3,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "born": {
+      "n": 1,
+      "d": 42.429,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     }
+    },
+    "idle": {},
+    "one": {}
+   }
+  },
+  {
+   "id": "rest",
+   "label": "山場のあと、次の山場まで最低あける秒数",
+   "base": 10,
+   "values": [
+    {
+     "value": 0,
+     "runs": 3,
+     "changed": 2,
+     "d": {
+      "children": {
+       "first": {
+        "mean": 38.189,
+        "n": 3,
+        "d": 0,
+        "se": 0,
+        "lo": 0,
+        "hi": 0,
+        "mark": "変わらない"
+       },
+       "gap": {
+        "mean": 23.598,
+        "n": 3,
+        "d": 0.275,
+        "se": 3.558,
+        "lo": -15.023,
+        "hi": 15.573,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 4.333,
+        "n": 3,
+        "d": 0.333,
+        "se": 0.333,
+        "lo": -1.1,
+        "hi": 1.767,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 486,
+        "n": 3,
+        "d": -7.667,
+        "se": 35.139,
+        "lo": -158.766,
+        "hi": 143.433,
+        "mark": "組が足りない"
+       }
+      },
+      "childA": {
+       "first": {
+        "mean": 52.117,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "gap": {
+        "mean": 33.525,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "climaxes": {
+        "mean": 3,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 398,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       }
+      },
+      "childB": {
+       "first": {
+        "mean": 37.983,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "gap": {
+        "mean": 25.25,
+        "n": 1,
+        "d": 6.57,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 4,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 479,
+        "n": 1,
+        "d": -72,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childC": {
+       "first": {
+        "mean": 24.467,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "gap": {
+        "mean": 12.02,
+        "n": 1,
+        "d": -5.745,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 6,
+        "n": 1,
+        "d": 1,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 581,
+        "n": 1,
+        "d": 49,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 5,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 20,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 30,
+     "runs": 3,
+     "changed": 2,
+     "d": {
+      "children": {
+       "first": {
+        "mean": 38.189,
+        "n": 3,
+        "d": 0,
+        "se": 0,
+        "lo": 0,
+        "hi": 0,
+        "mark": "変わらない"
+       },
+       "gap": {
+        "mean": 31.522,
+        "n": 3,
+        "d": 8.198,
+        "se": 4.1,
+        "lo": -9.431,
+        "hi": 25.828,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 3.333,
+        "n": 3,
+        "d": -0.667,
+        "se": 0.333,
+        "lo": -2.1,
+        "hi": 0.767,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 508.667,
+        "n": 3,
+        "d": 15,
+        "se": 25.658,
+        "lo": -95.329,
+        "hi": 125.329,
+        "mark": "組が足りない"
+       }
+      },
+      "childA": {
+       "first": {
+        "mean": 52.117,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "gap": {
+        "mean": 33.525,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "climaxes": {
+        "mean": 3,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 398,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       }
+      },
+      "childB": {
+       "first": {
+        "mean": 37.983,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "gap": {
+        "mean": 30.84,
+        "n": 1,
+        "d": 12.16,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 3,
+        "n": 1,
+        "d": -1,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 531,
+        "n": 1,
+        "d": -20,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childC": {
+       "first": {
+        "mean": 24.467,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "gap": {
+        "mean": 30.2,
+        "n": 1,
+        "d": 12.435,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 4,
+        "n": 1,
+        "d": -1,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "born": {
+        "mean": 597,
+        "n": 1,
+        "d": 65,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    }
+   ],
+   "trend": {
+    "children": {
+     "first": {
+      "n": 3,
+      "d": 0,
+      "se": 0,
+      "lo": 0,
+      "hi": 0,
+      "mark": "変わらない"
+     },
+     "gap": {
+      "n": 3,
+      "d": 8.548,
+      "se": 5.299,
+      "lo": -14.237,
+      "hi": 31.334,
+      "mark": "組が足りない"
+     },
+     "climaxes": {
+      "n": 3,
+      "d": -1,
+      "se": 0.558,
+      "lo": -3.399,
+      "hi": 1.399,
+      "mark": "組が足りない"
+     },
+     "born": {
+      "n": 3,
+      "d": 22.643,
+      "se": 11.895,
+      "lo": -28.506,
+      "hi": 73.792,
+      "mark": "組が足りない"
+     }
+    },
+    "childA": {
+     "first": {
+      "n": 1,
+      "d": 0,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "変わらない"
+     },
+     "gap": {
+      "n": 1,
+      "d": 0,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "変わらない"
+     },
+     "climaxes": {
+      "n": 1,
+      "d": 0,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "変わらない"
+     },
+     "born": {
+      "n": 1,
+      "d": 0,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "変わらない"
+     }
+    },
+    "childB": {
+     "first": {
+      "n": 1,
+      "d": 0,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "変わらない"
+     },
+     "gap": {
+      "n": 1,
+      "d": 7.397,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "climaxes": {
+      "n": 1,
+      "d": -1.071,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "born": {
+      "n": 1,
+      "d": 40.286,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     }
+    },
+    "childC": {
+     "first": {
+      "n": 1,
+      "d": 0,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "変わらない"
+     },
+     "gap": {
+      "n": 1,
+      "d": 18.247,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "climaxes": {
+      "n": 1,
+      "d": -1.929,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "born": {
+      "n": 1,
+      "d": 27.643,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     }
+    },
+    "idle": {},
+    "one": {}
+   }
+  },
+  {
+   "id": "handBlow",
+   "label": "ストロー1回で出る玉の数",
+   "base": 9,
+   "values": [
+    {
+     "value": 3,
+     "runs": 3,
+     "changed": 3,
+     "d": {
+      "children": {
+       "first": {
+        "mean": 40.333,
+        "n": 3,
+        "d": 2.144,
+        "se": 1.728,
+        "lo": -5.287,
+        "hi": 9.576,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 21.282,
+        "n": 3,
+        "d": -2.042,
+        "se": 2.058,
+        "lo": -10.89,
+        "hi": 6.807,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 4,
+        "n": 3,
+        "d": 0,
+        "se": 0,
+        "lo": 0,
+        "hi": 0,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 460.667,
+        "n": 3,
+        "d": -33,
+        "se": 26.577,
+        "lo": -147.281,
+        "hi": 81.281,
+        "mark": "組が足りない"
+       }
+      },
+      "childA": {
+       "first": {
+        "mean": 57.717,
+        "n": 1,
+        "d": 5.6,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 34,
+        "n": 1,
+        "d": 0.475,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 3,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 388,
+        "n": 1,
+        "d": -10,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childB": {
+       "first": {
+        "mean": 38.333,
+        "n": 1,
+        "d": 0.35,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 18.2,
+        "n": 1,
+        "d": -0.48,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 4,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 465,
+        "n": 1,
+        "d": -86,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childC": {
+       "first": {
+        "mean": 24.95,
+        "n": 1,
+        "d": 0.483,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 11.645,
+        "n": 1,
+        "d": -6.12,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 5,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 529,
+        "n": 1,
+        "d": -3,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 6,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 13,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 18,
+     "runs": 2,
+     "changed": 2,
+     "d": {
+      "children": {
+       "first": {
+        "mean": 38.833,
+        "n": 2,
+        "d": -6.217,
+        "se": 4.667,
+        "lo": -65.53,
+        "hi": 53.097,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 29.453,
+        "n": 2,
+        "d": 3.35,
+        "se": 0.45,
+        "lo": -2.369,
+        "hi": 9.069,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 3.5,
+        "n": 2,
+        "d": 0,
+        "se": 0,
+        "lo": 0,
+        "hi": 0,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 487.5,
+        "n": 2,
+        "d": 13,
+        "se": 45,
+        "lo": -558.95,
+        "hi": 584.95,
+        "mark": "組が足りない"
+       }
+      },
+      "childA": {
+       "first": {
+        "mean": 41.233,
+        "n": 1,
+        "d": -10.883,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 37.325,
+        "n": 1,
+        "d": 3.8,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 3,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 456,
+        "n": 1,
+        "d": 58,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childB": {
+       "first": {
+        "mean": 36.433,
+        "n": 1,
+        "d": -1.55,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 21.58,
+        "n": 1,
+        "d": 2.9,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 4,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 519,
+        "n": 1,
+        "d": -32,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    }
+   ],
+   "trend": {
+    "children": {
+     "first": {
+      "n": 2,
+      "d": -9.284,
+      "se": 7.33,
+      "lo": -102.449,
+      "hi": 83.881,
+      "mark": "組が足りない"
+     },
+     "gap": {
+      "n": 2,
+      "d": 3.529,
+      "se": 0.034,
+      "lo": 3.098,
+      "hi": 3.959,
+      "mark": "組が足りない"
+     },
+     "climaxes": {
+      "n": 2,
+      "d": 0,
+      "se": 0,
+      "lo": 0,
+      "hi": 0,
+      "mark": "変わらない"
+     },
+     "born": {
+      "n": 2,
+      "d": 57.895,
+      "se": 12.368,
+      "lo": -99.308,
+      "hi": 215.097,
+      "mark": "組が足りない"
+     }
+    },
+    "childA": {
+     "first": {
+      "n": 1,
+      "d": -16.614,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "gap": {
+      "n": 1,
+      "d": 3.563,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "climaxes": {
+      "n": 1,
+      "d": 0,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "変わらない"
+     },
+     "born": {
+      "n": 1,
+      "d": 70.263,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     }
+    },
+    "childB": {
+     "first": {
+      "n": 1,
+      "d": -1.954,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "gap": {
+      "n": 1,
+      "d": 3.495,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     },
+     "climaxes": {
+      "n": 1,
+      "d": 0,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "変わらない"
+     },
+     "born": {
+      "n": 1,
+      "d": 45.526,
+      "se": null,
+      "lo": null,
+      "hi": null,
+      "mark": "組が足りない"
+     }
+    },
+    "childC": {},
+    "idle": {},
+    "one": {}
+   }
+  },
+  {
+   "id": "autoCap",
+   "label": "ひとりでに吹くのを止める、漂う玉の数",
+   "base": 46,
+   "values": [
+    {
+     "value": 30,
+     "runs": 2,
+     "changed": 2,
+     "d": {
+      "children": {
+       "first": {
+        "mean": 35.933,
+        "n": 2,
+        "d": 4.708,
+        "se": 2.458,
+        "lo": -26.537,
+        "hi": 35.954,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 19.635,
+        "n": 2,
+        "d": 1.412,
+        "se": 5.237,
+        "lo": -65.156,
+        "hi": 67.981,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 4.5,
+        "n": 2,
+        "d": 0,
+        "se": 0,
+        "lo": 0,
+        "hi": 0,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 428.5,
+        "n": 2,
+        "d": -113,
+        "se": 59,
+        "lo": -862.89,
+        "hi": 636.89,
+        "mark": "組が足りない"
+       }
+      },
+      "childA": {},
+      "childB": {
+       "first": {
+        "mean": 40.233,
+        "n": 1,
+        "d": 2.25,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 25.33,
+        "n": 1,
+        "d": 6.65,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 4,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 379,
+        "n": 1,
+        "d": -172,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childC": {
+       "first": {
+        "mean": 31.633,
+        "n": 1,
+        "d": 7.167,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 13.94,
+        "n": 1,
+        "d": -3.825,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 5,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 478,
+        "n": 1,
+        "d": -54,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 38,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 54,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 62,
+     "runs": 1,
+     "changed": 1,
+     "d": {
+      "children": {
+       "first": {
+        "mean": 53.25,
+        "n": 1,
+        "d": 1.133,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 39.65,
+        "n": 1,
+        "d": 6.125,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 3,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 489,
+        "n": 1,
+        "d": 91,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childA": {
+       "first": {
+        "mean": 53.25,
+        "n": 1,
+        "d": 1.133,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "gap": {
+        "mean": 39.65,
+        "n": 1,
+        "d": 6.125,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       },
+       "climaxes": {
+        "mean": 3,
+        "n": 1,
+        "d": 0,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "変わらない"
+       },
+       "born": {
+        "mean": 489,
+        "n": 1,
+        "d": 91,
+        "se": null,
+        "lo": null,
+        "hi": null,
+        "mark": "組が足りない"
+       }
+      },
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    }
+   ],
+   "trend": {
+    "children": {},
+    "childA": {},
+    "childB": {},
+    "childC": {},
+    "idle": {},
+    "one": {}
+   }
+  },
+  {
+   "id": "lv4",
+   "label": "4段階目に育つのに要る玉の量",
+   "base": 22,
+   "values": [
+    {
+     "value": 12,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 16,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 30,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 40,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    }
+   ],
+   "trend": {
+    "children": {},
+    "childA": {},
+    "childB": {},
+    "childC": {},
+    "idle": {},
+    "one": {}
+   }
+  },
+  {
+   "id": "birdIdle",
+   "label": "小鳥が手伝いを始めるまでの、触っていない秒数",
+   "base": 4,
+   "values": [
+    {
+     "value": 0,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 1,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 2,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 6,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    }
+   ],
+   "trend": {
+    "children": {},
+    "childA": {},
+    "childB": {},
+    "childC": {},
+    "idle": {},
+    "one": {}
+   }
+  },
+  {
+   "id": "birdEvery",
+   "label": "小鳥が玉を吹く間隔（秒）",
+   "base": 6.5,
+   "values": [
+    {
+     "value": 3,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 4.6,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 9,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 13,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    }
+   ],
+   "trend": {
+    "children": {},
+    "childA": {},
+    "childB": {},
+    "childC": {},
+    "idle": {},
+    "one": {}
+   }
+  },
+  {
+   "id": "jarCap",
+   "label": "ビン1本に入る粒の数",
+   "base": 300,
+   "values": [
+    {
+     "value": 100,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    },
+    {
+     "value": 200,
+     "runs": 0,
+     "changed": 0,
+     "d": {
+      "children": {},
+      "childA": {},
+      "childB": {},
+      "childC": {},
+      "idle": {},
+      "one": {}
+     },
+     "noClimax": 0
+    }
+   ],
+   "trend": {
+    "children": {},
+    "childA": {},
+    "childB": {},
+    "childC": {},
+    "idle": {},
+    "one": {}
+   }
+  }
+ ]
+}

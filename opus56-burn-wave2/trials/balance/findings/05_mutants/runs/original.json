@@ -1,0 +1,293 @@
+{
+ "id": "original",
+ "suites": {
+  "monkey": {
+   "found": [],
+   "max": {
+    "floating": 65,
+    "motes": 2220
+   },
+   "probes": {
+    "dead-drag": [
+     "4/4 回"
+    ],
+    "dead-wind": [
+     "4/4 回"
+    ],
+    "nan-wind": [
+     "4/4 回"
+    ],
+    "crash-cat": [
+     "4/4 回"
+    ],
+    "second-ignored": [
+     "4/4 回"
+    ],
+    "dead-jar": [
+     "4/4 回"
+    ],
+    "second-up-clears": [
+     "4/4 回"
+    ],
+    "blow-seven": [
+     "4/4 回"
+    ],
+    "crash-swallowed": [
+     "2/4 回"
+    ],
+    "cancel-ignored": [
+     "4/4 回"
+    ],
+    "blow-forever": [
+     "3/4 回"
+    ],
+    "stop-after-hide": [
+     "4/4 回"
+    ],
+    "lamp-dark": [
+     "4/4 回"
+    ],
+    "climax-forever": [
+     "3/4 回"
+    ],
+    "lamps-reset": [
+     "3/4 回"
+    ],
+    "dead-after-climax": [
+     "3/4 回"
+    ]
+   },
+   "took": 132,
+   "at": "2026-12-30T07:18:03.729Z"
+  },
+  "errors": {
+   "found": [],
+   "states": [
+    {
+     "t": 61.70000000000029,
+     "born": 165,
+     "grown": 3,
+     "merges": 114,
+     "climaxes": 1,
+     "pearls": 163,
+     "jars": 0,
+     "floating": 37,
+     "motes": 1329,
+     "flowers": 120,
+     "lampsLit": 3,
+     "phase": 1,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 3,
+     "combo": 5,
+     "emitQ": 0,
+     "idle": 0.01666666666666424
+    },
+    {
+     "t": 62.96666666666688,
+     "born": 184,
+     "grown": 4,
+     "merges": 133,
+     "climaxes": 1,
+     "pearls": 182,
+     "jars": 0,
+     "floating": 38,
+     "motes": 50,
+     "flowers": 120,
+     "lampsLit": 4,
+     "phase": 1,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 8,
+     "combo": 18,
+     "emitQ": 0.049999999999847944,
+     "idle": 0.01666666666666424
+    },
+    {
+     "t": 63.150000000000205,
+     "born": 205,
+     "grown": 4,
+     "merges": 170,
+     "climaxes": 1,
+     "pearls": 203,
+     "jars": 0,
+     "floating": 34,
+     "motes": 38,
+     "flowers": 46,
+     "lampsLit": 4,
+     "phase": 0,
+     "inClimax": 1,
+     "climaxT": 7.566666666665515,
+     "guided": 8,
+     "combo": 169,
+     "emitQ": 0,
+     "idle": 0.01666666666666424
+    }
+   ],
+   "probes": {
+    "blow-seven": [
+     "種1",
+     "種2",
+     "種3"
+    ],
+    "dead-jar": [
+     "種1",
+     "種2",
+     "種3"
+    ],
+    "dead-drag": [
+     "種1",
+     "種2",
+     "種3"
+    ],
+    "dead-wind": [
+     "種1",
+     "種2",
+     "種3"
+    ],
+    "nan-wind": [
+     "種1",
+     "種2",
+     "種3"
+    ],
+    "second-ignored": [
+     "種1",
+     "種2",
+     "種3"
+    ],
+    "second-up-clears": [
+     "種1",
+     "種2",
+     "種3"
+    ],
+    "crash-swallowed": [
+     "種1",
+     "種2",
+     "種3"
+    ],
+    "crash-cat": [
+     "種1",
+     "種3"
+    ],
+    "lamp-dark": [
+     "種1",
+     "種2",
+     "種3"
+    ],
+    "climax-forever": [
+     "種1",
+     "種2"
+    ],
+    "lamps-reset": [
+     "種1",
+     "種2"
+    ],
+    "dead-after-climax": [
+     "種1",
+     "種2"
+    ],
+    "blow-forever": [
+     "種2"
+    ]
+   },
+   "took": 59,
+   "at": "2026-12-30T07:19:02.741Z"
+  },
+  "soak": {
+   "found": [],
+   "state": [
+    {
+     "name": "放置 3分",
+     "state": {
+      "t": 180.06666666662105,
+      "born": 427,
+      "grown": 9,
+      "merges": 370,
+      "climaxes": 3,
+      "pearls": 125,
+      "jars": 1,
+      "floating": 34,
+      "motes": 61,
+      "flowers": 194,
+      "lampsLit": 9,
+      "phase": 2,
+      "inClimax": 1,
+      "climaxT": 3.583333333331251,
+      "guided": 0,
+      "combo": 106,
+      "emitQ": 0,
+      "idle": 180.06666666662105
+     },
+     "ms": [
+      null,
+      1.1338
+     ]
+    },
+    {},
+    {
+     "name": "いろいろ 3分",
+     "state": {
+      "t": 182.46666666661886,
+      "born": 748,
+      "grown": 16,
+      "merges": 643,
+      "climaxes": 6,
+      "pearls": 146,
+      "jars": 2,
+      "floating": 38,
+      "motes": 43,
+      "flowers": 330,
+      "lampsLit": 16,
+      "phase": 5,
+      "inClimax": 1,
+      "climaxT": 5.540833333330118,
+      "guided": 0,
+      "combo": 413,
+      "emitQ": 0.4499999999798069,
+      "idle": 2.1333333333320956
+     },
+     "ms": [
+      null,
+      1.3956
+     ]
+    }
+   ],
+   "probes": {
+    "lamp-dark": [
+     "放置 3分",
+     "いろいろ 3分"
+    ],
+    "climax-forever": [
+     "放置 3分",
+     "いろいろ 3分"
+    ],
+    "lamps-reset": [
+     "放置 3分",
+     "いろいろ 3分"
+    ],
+    "crash-jarfull": [
+     "放置 3分",
+     "いろいろ 3分"
+    ],
+    "crash-climax2": [
+     "放置 3分",
+     "いろいろ 3分"
+    ],
+    "blow-seven": [
+     "いろいろ 3分"
+    ],
+    "blow-forever": [
+     "いろいろ 3分"
+    ],
+    "dead-drag": [
+     "いろいろ 3分"
+    ],
+    "dead-after-climax": [
+     "いろいろ 3分"
+    ]
+   },
+   "took": 610.9,
+   "at": "2026-12-30T07:29:13.678Z"
+  }
+ }
+}

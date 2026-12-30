@@ -1,0 +1,436 @@
+{
+ "made": "2026-12-30T07:24:10.476Z",
+ "runs": 27,
+ "own": {
+  "childB": {
+   "runs": 5,
+   "prints": [
+    "dd95799fbf47279b"
+   ]
+  },
+  "ace": {
+   "runs": 4,
+   "prints": [
+    "a3b2ceb233a0ebd5"
+   ]
+  }
+ },
+ "who": {
+  "mash": {
+   "runs": 2,
+   "touches": 1440,
+   "perMin": 240,
+   "perMinPeak": 240,
+   "minStart": 0.25,
+   "minGap": 0.167,
+   "minDown": 0.083,
+   "sd": "—",
+   "biasX": "—",
+   "biasY": "—",
+   "outside": 3,
+   "outMove": 0,
+   "hitShare": {
+    "air": 57.8,
+    "bubble": 23.8,
+    "animal": 9.1,
+    "lamp": 2.5,
+    "hero": 2.1,
+    "straw": 1.6,
+    "out": 1.6,
+    "jar": 1.2,
+    "bird": 0.3
+   },
+   "wantShare": {},
+   "sameKind": null,
+   "sameIfStill": null,
+   "sameBubble": null,
+   "hitRate": {},
+   "replied": 100,
+   "forward": 1.6,
+   "lost": {},
+   "broken": 0,
+   "first": 44.6,
+   "gap": 44.1,
+   "vsIdle": 0.97,
+   "goals": 2.5,
+   "weights": {
+    "over1": null,
+    "max": 0,
+    "shareOver": null
+   }
+  },
+  "one": {
+   "runs": 1,
+   "touches": 720,
+   "perMin": 240,
+   "perMinPeak": 240,
+   "minStart": 0.25,
+   "minGap": 0.167,
+   "minDown": 0.083,
+   "sd": 0,
+   "biasX": 0,
+   "biasY": 0,
+   "outside": 0,
+   "outMove": 0,
+   "hitShare": {
+    "straw": 100
+   },
+   "wantShare": {
+    "straw": 100
+   },
+   "sameKind": 100,
+   "sameIfStill": 100,
+   "sameBubble": null,
+   "hitRate": {
+    "straw": 100
+   },
+   "replied": 100,
+   "forward": 100,
+   "lost": {},
+   "broken": 0,
+   "first": 30,
+   "gap": 13.6,
+   "vsIdle": 5.89,
+   "goals": 5,
+   "weights": {
+    "over1": null,
+    "max": 0,
+    "shareOver": null
+   }
+  },
+  "childA": {
+   "runs": 2,
+   "touches": 91,
+   "perMin": 15.2,
+   "perMinPeak": 24,
+   "minStart": 1.75,
+   "minGap": 1.6,
+   "minDown": 0.083,
+   "sd": 37.4,
+   "biasX": 2.2,
+   "biasY": -2.4,
+   "outside": 0,
+   "outMove": 0,
+   "hitShare": {
+    "bubble": 28.6,
+    "animal": 22,
+    "air": 22,
+    "straw": 13.2,
+    "hero": 8.8,
+    "jar": 2.2,
+    "bird": 2.2,
+    "lamp": 1.1
+   },
+   "wantShare": {
+    "bubble": 30.8,
+    "animal": 23.1,
+    "air": 13.2,
+    "straw": 14.3,
+    "hero": 8.8,
+    "jar": 3.3,
+    "bird": 6.6
+   },
+   "sameKind": 78,
+   "sameIfStill": 95.6,
+   "sameBubble": 59.3,
+   "hitRate": {
+    "bubble": 78.6,
+    "animal": 90.5,
+    "air": 83.3,
+    "straw": 61.5,
+    "hero": 100,
+    "jar": 66.7,
+    "bird": 33.3
+   },
+   "replied": 100,
+   "forward": 29.7,
+   "lost": {},
+   "broken": 0,
+   "first": 49.8,
+   "gap": 31.3,
+   "vsIdle": 0.89,
+   "goals": 3,
+   "weights": {
+    "over1": 37.6,
+    "max": 4.17,
+    "shareOver": 53.3
+   },
+   "setGap": 1.483
+  },
+  "childB": {
+   "runs": 2,
+   "touches": 115,
+   "perMin": 19.2,
+   "perMinPeak": 30,
+   "minStart": 1.133,
+   "minGap": 0.883,
+   "minDown": 0.083,
+   "sd": 22.8,
+   "biasX": 0.2,
+   "biasY": 0.4,
+   "outside": 0,
+   "outMove": 0,
+   "hitShare": {
+    "bubble": 46.1,
+    "air": 15.7,
+    "straw": 14.8,
+    "animal": 9.6,
+    "hero": 7,
+    "bird": 5.2,
+    "jar": 0.9,
+    "lamp": 0.9
+   },
+   "wantShare": {
+    "bubble": 53,
+    "straw": 14.8,
+    "animal": 9.6,
+    "air": 10.4,
+    "hero": 6.1,
+    "bird": 5.2,
+    "jar": 0.9
+   },
+   "sameKind": 83.5,
+   "sameIfStill": 90.4,
+   "sameBubble": 81.5,
+   "hitRate": {
+    "bubble": 80.3,
+    "straw": 70.6,
+    "animal": 100,
+    "air": 83.3,
+    "hero": 100,
+    "bird": 100,
+    "jar": 100
+   },
+   "replied": 100,
+   "forward": 48.7,
+   "lost": {},
+   "broken": 0,
+   "first": 37,
+   "gap": 23,
+   "vsIdle": 1.09,
+   "goals": 4,
+   "weights": {
+    "over1": 39.2,
+    "max": 4.12,
+    "shareOver": 53.7
+   },
+   "setGap": 0.883
+  },
+  "childC": {
+   "runs": 2,
+   "touches": 133,
+   "perMin": 22.2,
+   "perMinPeak": 30,
+   "minStart": 0.75,
+   "minGap": 0.533,
+   "minDown": 0.083,
+   "sd": 14.1,
+   "biasX": 0,
+   "biasY": 0.3,
+   "outside": 0,
+   "outMove": 0,
+   "hitShare": {
+    "bubble": 69.9,
+    "straw": 13.5,
+    "hero": 6,
+    "air": 5.3,
+    "animal": 3.8,
+    "bird": 1.5
+   },
+   "wantShare": {
+    "bubble": 77.4,
+    "straw": 11.3,
+    "animal": 3.8,
+    "air": 3.8,
+    "hero": 1.5,
+    "bird": 2.3
+   },
+   "sameKind": 87.2,
+   "sameIfStill": 90.2,
+   "sameBubble": 87.5,
+   "hitRate": {
+    "bubble": 87.4,
+    "straw": 86.7,
+    "animal": 100,
+    "air": 80,
+    "hero": 100,
+    "bird": 66.7
+   },
+   "replied": 100,
+   "forward": 78.2,
+   "lost": {},
+   "broken": 0,
+   "first": 24.1,
+   "gap": 13,
+   "vsIdle": 1.23,
+   "goals": 5.5,
+   "weights": {
+    "over1": 30.6,
+    "max": 4.9,
+    "shareOver": 47.7
+   },
+   "setGap": 0.533
+  },
+  "ace": {
+   "runs": 1,
+   "touches": 75,
+   "perMin": 25,
+   "perMinPeak": 30,
+   "minStart": 1.283,
+   "minGap": 0.167,
+   "minDown": 1.05,
+   "sd": 0,
+   "biasX": 0,
+   "biasY": 0,
+   "outside": 0,
+   "outMove": 0,
+   "hitShare": {
+    "bubble": 88,
+    "straw": 9.3,
+    "hero": 2.7
+   },
+   "wantShare": {
+    "bubble": 93.3,
+    "straw": 6.7
+   },
+   "sameKind": 94.7,
+   "sameIfStill": 94.7,
+   "sameBubble": 98.5,
+   "hitRate": {
+    "bubble": 94.3,
+    "straw": 100
+   },
+   "replied": 100,
+   "forward": 96,
+   "lost": {},
+   "broken": 0,
+   "first": 19.9,
+   "gap": 10.8,
+   "vsIdle": 1.31,
+   "goals": 6,
+   "weights": {
+    "over1": null,
+    "max": 0,
+    "shareOver": null
+   },
+   "setGap": 0.167
+  }
+ },
+ "leak": {
+  "runs": 0,
+  "reads": {},
+  "gameReads": 0,
+  "bad": [],
+  "text": {
+   "touchesGame": false,
+   "paramNames": [
+    "rest"
+   ]
+  }
+ },
+ "circle": [],
+ "ace": [
+  {
+   "手": "ace のまま",
+   "回数": 1,
+   "最初の山場": 19.9,
+   "山場の間隔": 10.8,
+   "山場の数": 6,
+   "一番多い": 6,
+   "玉": 604,
+   "合体": 509
+  }
+ ],
+ "factor": {},
+ "speed": {},
+ "fix": {},
+ "equal": {},
+ "seeds": {},
+ "checks": [
+  {
+   "id": "この道具が結果を変えていない（計器あり・なし、軽い計算、2回目、自前の進行役）",
+   "ok": true,
+   "detail": "{\"childB\":{\"runs\":5,\"prints\":[\"dd95799fbf47279b\"]},\"ace\":{\"runs\":4,\"prints\":[\"a3b2ceb233a0ebd5\"]}}"
+  },
+  {
+   "id": "childA：指を離してから次に触るまでが、設定の最短（1.48秒）より短くならない",
+   "ok": true,
+   "detail": "実測の最短 1.6 秒"
+  },
+  {
+   "id": "childA：ねらいのずれが設定（38px）どおり",
+   "ok": true,
+   "detail": "実測 37.4px、かたより 横2.2 縦-2.4px"
+  },
+  {
+   "id": "childA：画面の外を触らない",
+   "ok": true,
+   "detail": "触り始め 0/91 回、動かしている途中 0 回が画面の外（端に寄せて届けられる）"
+  },
+  {
+   "id": "childA：前に触った物の「飽き」がもどっても、初めての物より目を引くことはない",
+   "ok": false,
+   "detail": "最大 4.17 倍、選ぶ機会にしめる割合 53.3%"
+  },
+  {
+   "id": "childB：指を離してから次に触るまでが、設定の最短（0.88秒）より短くならない",
+   "ok": true,
+   "detail": "実測の最短 0.883 秒"
+  },
+  {
+   "id": "childB：ねらいのずれが設定（24px）どおり",
+   "ok": true,
+   "detail": "実測 22.8px、かたより 横0.2 縦0.4px"
+  },
+  {
+   "id": "childB：画面の外を触らない",
+   "ok": true,
+   "detail": "触り始め 0/115 回、動かしている途中 0 回が画面の外（端に寄せて届けられる）"
+  },
+  {
+   "id": "childB：前に触った物の「飽き」がもどっても、初めての物より目を引くことはない",
+   "ok": false,
+   "detail": "最大 4.12 倍、選ぶ機会にしめる割合 53.7%"
+  },
+  {
+   "id": "childC：指を離してから次に触るまでが、設定の最短（0.53秒）より短くならない",
+   "ok": true,
+   "detail": "実測の最短 0.533 秒"
+  },
+  {
+   "id": "childC：ねらいのずれが設定（14px）どおり",
+   "ok": true,
+   "detail": "実測 14.1px、かたより 横0 縦0.3px"
+  },
+  {
+   "id": "childC：画面の外を触らない",
+   "ok": true,
+   "detail": "触り始め 0/133 回、動かしている途中 0 回が画面の外（端に寄せて届けられる）"
+  },
+  {
+   "id": "childC：前に触った物の「飽き」がもどっても、初めての物より目を引くことはない",
+   "ok": false,
+   "detail": "最大 4.9 倍、選ぶ機会にしめる割合 47.7%"
+  },
+  {
+   "id": "ace：指を離してから次に触るまでが、設定の最短（0.17秒）より短くならない",
+   "ok": true,
+   "detail": "実測の最短 0.167 秒"
+  },
+  {
+   "id": "ace：ねらいのずれが設定（0px）どおり",
+   "ok": true,
+   "detail": "実測 0px、かたより 横0 縦0px"
+  },
+  {
+   "id": "ace：画面の外を触らない",
+   "ok": true,
+   "detail": "触り始め 0/75 回、動かしている途中 0 回が画面の外（端に寄せて届けられる）"
+  },
+  {
+   "id": "ace：前に触った物の「飽き」がもどっても、初めての物より目を引くことはない",
+   "ok": true,
+   "detail": "最大 0 倍、選ぶ機会にしめる割合 null%"
+  }
+ ]
+}

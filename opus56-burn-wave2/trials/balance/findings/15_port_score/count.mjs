@@ -1,0 +1,5 @@
+// 書いた行数を数える（空行と、注釈だけの行を除く）。 node findings/15_port_score/count.mjs
+import { readFileSync } from 'node:fs'; import { join, resolve, dirname } from 'node:path'; import { fileURLToPath } from 'node:url';
+const R = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), n = f => { let block = false; const L = readFileSync(join(R, f), 'utf8').split('\n').filter(l => { l = l.trim(); if (block) { if (l.includes('*/')) block = false; return false; } if (l.startsWith('/*')) { block = !l.includes('*/'); return false; } return l && !l.startsWith('//'); }); return [L.length, L.join('').length]; };
+const show = (t, list) => { let a = 0, b = 0; for (const f of list) { const [l, c] = n(f); a += l; b += c; console.log(`${t}\t${f}\t${l} 行\t${c} 字`); } console.log(`${t}\t合計\t${a} 行\t${b} 字\n`); };
+show('共通部分', ['core/page.js', 'core/ops.js', 'core/hands.js', 'core/run.mjs', 'core/smoke.mjs', 'core/balance.mjs']); show('c74 固有', ['game.mjs', 'adapter.js', 'smoke.mjs', 'play.js', 'balance.mjs', 'lines.json', 'sweep.mjs'].map(f => 'games/c74/' + f)); show('m09 固有', ['game.mjs', 'adapter.js', 'smoke.mjs', 'play.js', 'balance.mjs'].map(f => 'games/m09/' + f));

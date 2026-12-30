@@ -1,0 +1,52 @@
+{
+  "書いた時刻": "2026-12-30 16:08 JST（180秒の測定を始める前。K を含め、どの版の数字もまだ見ていない）",
+  "向きの決め方": {
+    "くらべ方": "同じ遊び手・同じ種の K との差。6つの種の中央の値で向きを決める（下の基準も測る前に決めた）",
+    "first": "最初の山場までの秒数。中央の差が5%をこえたら +（遅い）／-（早い）、以内なら 0。来なかった回は270秒とみなす（core/balance.mjs と同じ）",
+    "goals": "180秒のあいだの山場の回数。平均の差が0.5回以上なら +／-",
+    "gap": "山場が終わってから次の山場までの秒数（全部の間の中央の値）。差が5%をこえたら +／-。間が1つも無い版は数えない",
+    "born": "生まれた玉の数。中央の差が5%をこえたら +／-",
+    "floating": "漂っている玉の数の平均（10秒ごとの記録から）。中央の差が5%をこえたら +／-",
+    "pecks": "小鳥が玉を吹いた回数。平均の差が1回以上なら +／-",
+    "help": "小鳥とストローの自動が出した玉の数（自分の手以外）。中央の差が5%をこえたら +／-"
+  },
+  "ゲームの理屈（コードを読んで分かったこと）": [
+    "山場は、くっついた玉1個の量が lv5 に届いた瞬間に始まる。玉1個は量1なので、lv5 が小さいほど早い",
+    "山場のあいだ（18.6秒）は、大きい玉どうしが指なしではくっつかない。だから山場が多い版ほど、くっつく数も、減った分を補って生まれる玉も少し減るはず",
+    "ストローの自動は、漂う玉が autoCap 未満のときだけ吹き、42個→28個と減るほど速く吹く。つまり玉の数を一定に保とうとする。手や小鳥で増やしても、その分だけ自動が休む",
+    "小鳥は、まだストローか小鳥に触っていないあいだは4.6秒ごとに必ず吹く。触ったあとは birdIdle 秒より長く手を休めたときだけ動き、birdEvery〜+3秒ごと。よって birdIdle と birdEvery は放置（idle）には効かない",
+    "ストローの連打（1秒4回）は 9個×4=36個/秒を頼むが、出口は毎秒20個弱で、待ち行列も40個まで。handBlow を増やしても連打（one）には効かず、3個に減らすと12個/秒で初めて効く",
+    "rest は最初の山場が終わってからしか効かない。最初の山場までは K と1コマも違わないはず"
+  ],
+  "予想": {
+    "R": { "理屈": "山場の量が半分、あき時間なし。山場が早く、何度も来る。山場のあいだはくっつきにくいので、玉はやや減る",
+      "first": { "idle": "-", "one": "-", "childA": "-", "childB": "-", "childC": "-" }, "goals": { "idle": "+", "one": "+", "childA": "+", "childB": "+", "childC": "+" }, "gap": { "idle": "-", "one": "-", "childA": "-", "childB": "-", "childC": "-" },
+      "born": { "idle": "-", "one": "0", "childA": "-", "childB": "-", "childC": "-" }, "floating": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "pecks": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "help": { "idle": "-", "one": "0", "childA": "-", "childB": "-", "childC": "-" } },
+    "T": { "理屈": "山場の量が56→40。早まるが、R ほどではない",
+      "first": { "idle": "-", "one": "-", "childA": "-", "childB": "-", "childC": "-" }, "goals": { "idle": "+", "one": "+", "childA": "+", "childB": "+", "childC": "+" }, "gap": { "idle": "-", "one": "-", "childA": "-", "childB": "-", "childC": "-" },
+      "born": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "floating": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "pecks": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "help": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" } },
+    "M": { "理屈": "山場の量が56→80。遅くなる",
+      "first": { "idle": "+", "one": "+", "childA": "+", "childB": "+", "childC": "+" }, "goals": { "idle": "-", "one": "-", "childA": "-", "childB": "-", "childC": "-" }, "gap": { "idle": "+", "one": "+", "childA": "+", "childB": "+", "childC": "+" },
+      "born": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "floating": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "pecks": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "help": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" } },
+    "W": { "理屈": "山場の量が56→160、4段階目も40。山場は180秒で1回来るかどうか。山場の「くっつかない時間」が無いので、玉はよく減り、よく生まれる",
+      "first": { "idle": "+", "one": "+", "childA": "+", "childB": "+", "childC": "+" }, "goals": { "idle": "-", "one": "-", "childA": "-", "childB": "-", "childC": "-" }, "gap": { "idle": "+", "one": "+", "childA": "+", "childB": "+", "childC": "+" },
+      "born": { "idle": "+", "one": "0", "childA": "+", "childB": "+", "childC": "+" }, "floating": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "pecks": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "help": { "idle": "+", "one": "0", "childA": "+", "childB": "+", "childC": "+" } },
+    "H": { "理屈": "触っていても小鳥が手伝う。放置は K と1コマも違わないはず。連打は出口がいっぱいなので変わらない。子どもは玉が増えて、山場が少し早まる",
+      "first": { "idle": "0", "one": "0", "childA": "-", "childB": "-", "childC": "-" }, "goals": { "idle": "0", "one": "0", "childA": "+", "childB": "+", "childC": "0" }, "gap": { "idle": "0", "one": "0", "childA": "-", "childB": "-", "childC": "0" },
+      "born": { "idle": "0", "one": "0", "childA": "+", "childB": "+", "childC": "+" }, "floating": { "idle": "0", "one": "0", "childA": "+", "childB": "+", "childC": "+" }, "pecks": { "idle": "0", "one": "+", "childA": "+", "childB": "+", "childC": "+" }, "help": { "idle": "0", "one": "+", "childA": "+", "childB": "+", "childC": "+" } },
+    "P": { "理屈": "ストロー1回が3個、小鳥の間隔が2倍、自動は30個で止まる。玉が少なく、くっつきも減り、山場が遅れる",
+      "first": { "idle": "+", "one": "+", "childA": "+", "childB": "+", "childC": "+" }, "goals": { "idle": "-", "one": "-", "childA": "-", "childB": "-", "childC": "-" }, "gap": { "idle": "+", "one": "+", "childA": "+", "childB": "+", "childC": "+" },
+      "born": { "idle": "-", "one": "-", "childA": "-", "childB": "-", "childC": "-" }, "floating": { "idle": "-", "one": "-", "childA": "-", "childB": "-", "childC": "-" }, "pecks": { "idle": "0", "one": "0", "childA": "-", "childB": "-", "childC": "0" }, "help": { "idle": "-", "one": "0", "childA": "-", "childB": "-", "childC": "-" } },
+    "D": { "理屈": "山場のあと30秒は次が来ない。最初の山場は同じ、回数は減り、間は延びる",
+      "first": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "goals": { "idle": "-", "one": "-", "childA": "-", "childB": "-", "childC": "-" }, "gap": { "idle": "+", "one": "+", "childA": "+", "childB": "+", "childC": "+" },
+      "born": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "floating": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "pecks": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "help": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" } },
+    "S": { "理屈": "ストロー1回が18個、自動は62個まで。子どもは玉が増えて山場が早まり、その分だけ自動は休む。放置は46個をこえた分しか変わらない。連打は出口がいっぱいなので変わらない",
+      "first": { "idle": "0", "one": "0", "childA": "-", "childB": "-", "childC": "-" }, "goals": { "idle": "0", "one": "0", "childA": "+", "childB": "+", "childC": "+" }, "gap": { "idle": "0", "one": "0", "childA": "-", "childB": "-", "childC": "-" },
+      "born": { "idle": "0", "one": "0", "childA": "+", "childB": "+", "childC": "+" }, "floating": { "idle": "+", "one": "0", "childA": "+", "childB": "+", "childC": "+" }, "pecks": { "idle": "0", "one": "0", "childA": "0", "childB": "0", "childC": "0" }, "help": { "idle": "0", "one": "0", "childA": "-", "childB": "-", "childC": "-" } }
+  },
+  "並びの予想（簡単→難しい）": {
+    "順": ["R", "T", "S", "H", "K", "D", "P", "M", "W"],
+    "理屈": "子ども3人が山場に着く早さと回数。lv5 の差は量そのものなので効きが大きく、手数や手伝いの差は自動の吹き足しが打ち消すので効きが小さいはず。D は最初の山場が K と同じで回数だけ減るので、K のすぐ後ろ",
+    "くらべる相手": "判定の「難しすぎ側の外れ具合の合計 − 簡単すぎ側の外れ具合の合計」の順、最初の山場の早さ（子ども3人の中央）の順、山場の回数の順"
+  }
+}

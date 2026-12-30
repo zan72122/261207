@@ -1,0 +1,350 @@
+[
+ {
+  "suite": "script",
+  "name": "ストローをタップ → 玉が9個",
+  "need": "数の差",
+  "ops": 1,
+  "sec": 3,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "ストローを3秒長押し → 出続ける",
+  "need": "数の差",
+  "ops": 1,
+  "sec": 5.3,
+  "down": 1,
+  "heldSec": 3,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "ストローから右上へドラッグ → 向きを変えて出続ける",
+  "need": "数の差",
+  "ops": 1,
+  "sec": 4.3,
+  "down": 1,
+  "heldSec": 2,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "空をドラッグ → 風",
+  "need": "見張り",
+  "ops": 1,
+  "sec": 9.2,
+  "down": 1,
+  "heldSec": 0.7,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "何もない所をタップ → 返事",
+  "need": "返事",
+  "ops": 1,
+  "sec": 8.5,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "玉をタップ → はずむ",
+  "need": "返事",
+  "ops": 1,
+  "sec": 10.5,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "玉をつかんで集める → 合体がふえる",
+  "need": "数の差",
+  "ops": 1,
+  "sec": 19,
+  "down": 1,
+  "heldSec": 6,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "ビンをタップ",
+  "need": "返事",
+  "ops": 1,
+  "sec": 5.5,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "動物をタップ: bird",
+  "need": "返事",
+  "ops": 1,
+  "sec": 5.5,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "動物をタップ: rabbit",
+  "need": "返事",
+  "ops": 1,
+  "sec": 5.5,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "動物をタップ: bear",
+  "need": "返事",
+  "ops": 1,
+  "sec": 5.5,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "動物をタップ: cat",
+  "need": "返事",
+  "ops": 1,
+  "sec": 5.5,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "ランタンをタップ",
+  "need": "返事",
+  "ops": 1,
+  "sec": 40.5,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "山場の玉をタップ",
+  "need": "返事",
+  "ops": 1,
+  "sec": 64.1,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "山場のあいだにストロー",
+  "need": "数の差",
+  "ops": 1,
+  "sec": 65.3,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "空まで引いた画でストロー",
+  "need": "数の差",
+  "ops": 1,
+  "sec": 73.3,
+  "down": 1,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "2本指：ストロー長押し＋玉をつかむ",
+  "need": "数の差",
+  "ops": 1,
+  "sec": 16.5,
+  "down": 2,
+  "heldSec": 3,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "2本指で、同じ玉をつかむ",
+  "need": "見張り",
+  "ops": 1,
+  "sec": 17.5,
+  "down": 2,
+  "heldSec": 2,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "長押しの途中で OS に指を取りあげられる",
+  "need": "見張り",
+  "ops": 1,
+  "sec": 9.2,
+  "down": 1,
+  "heldSec": 1.2,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "玉をつかんだまま別アプリへ → 60秒後にもどる",
+  "need": "見張り",
+  "ops": 1,
+  "sec": 17.6,
+  "down": 1,
+  "heldSec": 0.6,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "ストロー長押しのまま別アプリへ → もどる",
+  "need": "見張り",
+  "ops": 1,
+  "sec": 8.8,
+  "down": 1,
+  "heldSec": 0.8,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "ストローを1秒に12回連打",
+  "need": "数の差",
+  "ops": 1,
+  "sec": 10,
+  "down": 60,
+  "heldSec": 2,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "画面の四すみをタップ",
+  "need": "返事",
+  "ops": 4,
+  "sec": 7.3,
+  "down": 4,
+  "heldSec": 0.3,
+  "missed": []
+ },
+ {
+  "suite": "script",
+  "name": "起動しおわる前にタップ",
+  "need": "数の差",
+  "ops": 1,
+  "sec": 2.7,
+  "down": 3,
+  "heldSec": 0.1,
+  "missed": []
+ },
+ {
+  "suite": "lost",
+  "name": "ふつうの庭で",
+  "ops": 0,
+  "sec": 45,
+  "down": 0,
+  "heldSec": 0,
+  "missed": []
+ },
+ {
+  "suite": "lost",
+  "name": "玉をつかんでいる最中に",
+  "ops": 1,
+  "sec": 37.5,
+  "down": 1,
+  "heldSec": 0.5,
+  "missed": []
+ },
+ {
+  "suite": "lost",
+  "name": "ランタンへ光が飛んでいる最中に",
+  "ops": 0,
+  "sec": 61.3,
+  "down": 0,
+  "heldSec": 0,
+  "missed": []
+ },
+ {
+  "suite": "lost",
+  "name": "山場の最中に",
+  "ops": 0,
+  "sec": 89.6,
+  "down": 0,
+  "heldSec": 0,
+  "missed": []
+ },
+ {
+  "suite": "lost",
+  "name": "ビンが300粒になった瞬間に",
+  "ops": 1,
+  "sec": 90.9,
+  "down": 1,
+  "heldSec": 65.9,
+  "missed": []
+ },
+ {
+  "suite": "lost",
+  "name": "玉をつかんだまま、画面の向きを4回変える",
+  "ops": 1,
+  "sec": 33.5,
+  "down": 1,
+  "heldSec": 0.5,
+  "missed": []
+ },
+ {
+  "suite": "map",
+  "name": "はじめ（2秒）",
+  "ops": 0,
+  "sec": 1.9,
+  "down": 0,
+  "heldSec": 0,
+  "missed": []
+ },
+ {
+  "suite": "map",
+  "name": "庭（25秒）",
+  "ops": 0,
+  "sec": 24.9,
+  "down": 0,
+  "heldSec": 0,
+  "missed": []
+ },
+ {
+  "suite": "map",
+  "name": "山場・ながめる",
+  "ops": 0,
+  "sec": 63.6,
+  "down": 0,
+  "heldSec": 0,
+  "missed": []
+ },
+ {
+  "suite": "map",
+  "name": "山場・昇る",
+  "ops": 0,
+  "sec": 69.1,
+  "down": 0,
+  "heldSec": 0,
+  "missed": []
+ },
+ {
+  "suite": "map",
+  "name": "山場・ほどける",
+  "ops": 0,
+  "sec": 72.6,
+  "down": 0,
+  "heldSec": 0,
+  "missed": []
+ },
+ {
+  "suite": "map",
+  "name": "夕やけの庭",
+  "ops": 0,
+  "sec": 85,
+  "down": 0,
+  "heldSec": 0,
+  "missed": []
+ }
+]
