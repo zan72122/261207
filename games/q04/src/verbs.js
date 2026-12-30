@@ -41,7 +41,7 @@ export const Verbs = {
     if (!bed.count()) yield* this.watering(bed);
     const all = Object.values(this.beds).filter(b => b.open);
     for (const b of all) b.slots.forEach((s, j) => { hots.push(this.hotAdd({ at: () => s.off ? s.g.position : b.worldPos(j), r: .34, can: () => s.tgt && !s.off && !act && s.grow > .7, down: () => { act = { b, s, j, off: false, p0: this.pt(1.6) }; s.held = true; this.audio.grab(); this.fx.burst('leaf', b.worldPos(j, .1), 2, { c: okl(.6, .13, 135), v: .6, s: .08, g: 2 }); }, up: () => { if (!act || act.s !== s) return; s.held = false; if (act.off) act.back = true; else act = null; } })); });
-    const near = () => bed.slots.findIndex(s => s.tgt && !s.off); this.setGoal({ kind: 'drag', from: () => bed.worldPos(Math.max(0, near()), .25), to, halo: () => act ? null : bed.worldPos(Math.max(0, near()), .3), hr: .42, via: v3(0, 1, 0) }); let lastT = 0;
+    const near = () => bed.slots.findLastIndex(s => s.tgt && !s.off); this.setGoal({ kind: 'drag', from: () => bed.worldPos(Math.max(0, near()), .25), to, halo: () => act ? null : bed.worldPos(Math.max(0, near()), .3), hr: .42, via: v3(0, 1, 0) }); let lastT = 0;
     yield dt => {
       if (!act) return false; const { b, s } = act;
       if (!act.off) { const q = this.pt(1.6), dx = q.x - act.p0.x, dy = q.y - act.p0.y, d = Math.hypot(dx, Math.max(0, dy)); s.st = clamp(d / .5, 0, 1.15); s.bend.set(clamp(dx, -.5, .5) * .9, 0, 0); if (Math.floor(s.st * 6) !== lastT) { lastT = Math.floor(s.st * 6); this.audio.pluck(s.st); }
