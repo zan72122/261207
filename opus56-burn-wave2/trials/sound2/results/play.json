@@ -87,7 +87,7 @@
    "おかしな様子": {},
    "エラー": [],
    "警告": [
-    "[.WebGL-0xc6400387600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    "[.WebGL-0x362c00ab8200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
    ],
    "検査の失敗": null,
    "音の仕組み": {
@@ -539,7 +539,7 @@
      ]
     ]
    },
-   "実時間の秒": 9.1
+   "実時間の秒": 7.1
   },
   "futsu#1": {
    "型": "ふつうの子（1〜2秒に1回。合図が出たら、その通りにする）",
@@ -580,25 +580,11 @@
     "sky": 1
    },
    "従って届いた": {
-    "tap": 3,
+    "tap": 4,
     "drag": 6,
     "sky": 1
    },
-   "届かない例": [
-    {
-     "秒": 175.2,
-     "段階": 1,
-     "kind": "tap",
-     "id": "beans",
-     "p": [
-      411,
-      440
-     ],
-     "age": 1.450000000001154,
-     "鳴った": "metal",
-     "起きた事": "hintOff bead"
-    }
-   ],
+   "届かない例": [],
    "乗せ下ろし": {
     "乗せる": 0,
     "下ろす": 0
@@ -642,7 +628,7 @@
    "おかしな様子": {},
    "エラー": [],
    "警告": [
-    "[.WebGL-0x14bc00377600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    "[.WebGL-0x2b1c003c3e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
    ],
    "検査の失敗": null,
    "音の仕組み": {
@@ -1142,7 +1128,7 @@
      ]
     ]
    },
-   "実時間の秒": 14.4
+   "実時間の秒": 12.4
   },
   "nihon#1": {
    "型": "2本指でばんばん叩く子（毎秒3〜4回。ねらわず、指も少しずれる）",
@@ -1231,7 +1217,7 @@
    "おかしな様子": {},
    "エラー": [],
    "警告": [
-    "[.WebGL-0x2d7400372e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    "[.WebGL-0x3640038e400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
    ],
    "検査の失敗": null,
    "音の仕組み": {
@@ -1555,7 +1541,7 @@
      ]
     ]
    },
-   "実時間の秒": 31.7
+   "実時間の秒": 30.8
   },
   "hitotsu#1": {
    "型": "1つの物だけ連打する子（毎秒6〜8回）",
@@ -1578,8 +1564,8 @@
     "箱から出た": 1
    },
    "触れた指": 1205,
-   "鳴った": 1170,
-   "空や床": 35,
+   "鳴った": 1169,
+   "空や床": 36,
    "つかんだ": 0,
    "離した": 0,
    "ねらい通り": 1157,
@@ -1591,39 +1577,39 @@
      "ねらい": "wood",
      "鳴った": null,
      "x": 582,
-     "y": 282
+     "y": 261
     },
     {
      "秒": 170.6,
      "段階": 2,
      "ねらい": "wood",
      "鳴った": "metal",
-     "x": 581,
-     "y": 293
+     "x": 582,
+     "y": 272
     },
     {
      "秒": 170.8,
      "段階": 2,
      "ねらい": "wood",
      "鳴った": "paper",
-     "x": 586,
-     "y": 286
+     "x": 587,
+     "y": 265
     },
     {
      "秒": 170.9,
      "段階": 2,
      "ねらい": "wood",
      "鳴った": "water",
-     "x": 594,
-     "y": 289
+     "x": 595,
+     "y": 268
     },
     {
      "秒": 171.1,
      "段階": 2,
      "ねらい": "wood",
      "鳴った": "glass",
-     "x": 599,
-     "y": 293
+     "x": 600,
+     "y": 272
     },
     {
      "秒": 171.2,
@@ -1631,23 +1617,23 @@
      "ねらい": "wood",
      "鳴った": "paper",
      "x": 594,
-     "y": 274
+     "y": 253
     },
     {
      "秒": 171.4,
      "段階": 2,
      "ねらい": "wood",
      "鳴った": null,
-     "x": 578,
-     "y": 287
+     "x": 579,
+     "y": 266
     },
     {
      "秒": 171.5,
      "段階": 2,
      "ねらい": "wood",
-     "鳴った": "glass",
-     "x": 579,
-     "y": 288
+     "鳴った": null,
+     "x": 580,
+     "y": 266
     }
    ],
    "合図": {
@@ -1709,7 +1695,7 @@
    "おかしな様子": {},
    "エラー": [],
    "警告": [
-    "[.WebGL-0xed4003c9600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    "[.WebGL-0x225c003b1600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
    ],
    "検査の失敗": null,
    "音の仕組み": {
@@ -2017,7 +2003,7 @@
      ]
     ]
    },
-   "実時間の秒": 41.4
+   "実時間の秒": 40.7
   },
   "hanasanai#1": {
    "型": "つかんだまま放さない子（6〜14秒持ち続ける。ほかの指は使わない）",
@@ -2983,7 +2969,7 @@
    "おかしな様子": {},
    "エラー": [],
    "警告": [
-    "[.WebGL-0x273c0037e600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    "[.WebGL-0x20fc00372400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
    ],
    "検査の失敗": null,
    "音の仕組み": {
@@ -3491,9 +3477,9 @@
      ]
     ]
    },
-   "実時間の秒": 56.4
+   "実時間の秒": 55.4
   }
  },
- "作った時刻": "2026-12-30T07:33:42.889Z",
+ "作った時刻": "2026-12-30T07:41:14.436Z",
  "方法": "Playwright の Chromium（1194×834）に CDP Input.dispatchTouchEvent で本物の指入力を送り、Game.step(1/60) で早送り。iPad の実機ではない。音の時計だけは実時間"
 }

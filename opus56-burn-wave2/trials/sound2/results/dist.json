@@ -1,9 +1,7 @@
 {
- "測った時刻": "2026-12-30T07:36:01.279Z",
- "合否": "不合格",
- "通らなかった事": [
-  "元のエラー0件"
- ],
+ "測った時刻": "2026-12-30T07:39:23.854Z",
+ "合否": "合格",
+ "通らなかった事": [],
  "確かめた後に元が書きかわった": false,
  "dist": {
   "バイト": 174463,
@@ -28,12 +26,7 @@
     1194,
     834
    ],
-   "エラーと警告": [
-    "warning：[.WebGL-0x1ccc00b56000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "warning：[.WebGL-0x1ccc00b56000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "warning：[.WebGL-0x1ccc00b56000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "warning：[.WebGL-0x1ccc00b56000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
-   ],
+   "エラーと警告": [],
    "読んだファイル数": 27,
    "音の山": 0.5654
   },
