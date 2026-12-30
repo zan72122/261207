@@ -15,6 +15,8 @@ const make = (thing = null) => { const L = [], st = { held: 0, T: 0 }; const h =
 { const t = make(); t.g.down(1, 200, 400); t.wait(70); t.g.down(2, 700, 400); t.wait(60); t.g.up(1); t.wait(40); t.g.up(2); ok(t.names() === 'tap' && t.L.length === 2, '離れた2か所をほぼ同時に触れたら、タップ2回'); }
 { const t = make({}); t.g.down(1, 300, 300); t.wait(150); t.g.move(1, 340, 300); t.g.up(1); ok(t.names() === 'grab carry drop tap' && t.L.some((q) => q[0] === 'drop' && q[1] === 'tap'), '物の上ですべったタップは、つかんでもすぐ離してタップになる'); }
 { const t = make({}); t.g.down(1, 300, 300); t.wait(150); t.g.move(1, 340, 300); t.g.move(1, 500, 300); t.g.move(1, 310, 300); t.g.up(1); ok(t.names() === 'grab carry drop', '大きく運んで戻したときは、タップにしない'); }
+{ const t = make(); t.g.down(1, 20, 700); for (let i = 1; i <= 80; i++) { t.wait(50); t.g.move(1, 20 + i * 0.5, 700); } t.g.down(2, 300, 300); for (let x = 310; x <= 400; x += 10) { t.wait(16); t.g.move(2, x, 300); } t.g.up(2); ok(t.names() === 'orbit', '置いた手が4秒かけて40pxずれても、もう一方の手は見回し（拡大にならず、置いた手でカメラも動かない）'); }
+{ const t = make(); t.g.down(1, 20, 700); t.wait(3000); for (let x = 25; x <= 140; x += 5) { t.wait(16); t.g.move(1, x, 700); } ok(t.names() === 'orbit', '長く置いたあとでも、はっきり動かせば見回しになる'); }
 // ---- でたらめな指の動き。どんな順でも守るべき約束
 let s = 12345; const R = () => (s = (s * 48271) % 2147483647) / 2147483647, broke = {}, note = (k) => { broke[k] = (broke[k] || 0) + 1; }; let ev = 0;
 for (let n = 0; n < 40000; n++) { const t = make(R() < 0.5 ? {} : null), on = new Map(); let id = 1; for (let k = 0; k < 40; k++) { ev++; t.wait(R() < 0.1 ? R() * 5000 : R() * 60); const q = R(), ids = [...on.keys()], i = ids[Math.floor(R() * ids.length)], b = t.L.length, held = t.st.held;

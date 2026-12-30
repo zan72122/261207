@@ -9,7 +9,7 @@ export const minPitch = (D) => lerp(-0.30, 0.10, sstep(24, 80, D));
 export class Camera {
   constructor() { this.yaw = 0; this.pitch = 0.3; this.dist = 10; this.tyaw = 0; this.tpitch = 0.3; this.tdist = 10; this.pan = [0, 0]; this.tgt = [0, 53, 0]; this.d = 10; this.eye = [0, 60, 10]; this.fov = 0.80; this.solids = []; this.limbs = []; this.canopy = null; this.w = 4; this.h = 3; this.lift = 0; this.aim = [0, 0, 0]; this.ck = 0; this.cine = null; this.look = [0, 0, 0]; this.fy = this.fov; this.gm = 0.32; this.top = null; this.frozen = false; this.follow = 1; this.catch = false; }
   // 物をつかんでいる間は止める。離したら、向きと距離はすぐ、姫を追う動きはゆっくり戻す
-  freeze(v) { this.frozen = v; if (v) { this.follow = 0; this.catch = true; } }
+  freeze(v) { this.frozen = v; if (v) { this.follow = 0; this.catch = true; this.tyaw = this.yaw; this.tpitch = this.pitch; this.tdist = this.dist; /* 回した勢いの残りも、ここで止める */ } }
   // 目標値へなめらかに寄せる。p：姫の位置
   update(dt, p, hold) {
     if (this.frozen) return this.cineMix(dt); if (this.follow < 1) this.follow = Math.min(1, this.follow + dt / 2.2); const fo = sstep(0, 1, this.follow);

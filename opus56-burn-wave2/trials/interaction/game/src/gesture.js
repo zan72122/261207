@@ -14,10 +14,11 @@ export const DEFAULTS = {
   rest: 2000,       // これより長く止まっている指は「置いた手」。タップにも、つまむ相手にもしない（ミリ秒）
   restEdge: 500,    // 画面の端では、これだけで「置いた手」とみなす（ミリ秒）
   edge: 0.1,        // 端とみなす幅。画面の短い辺に対する割合
+  recent: 400,      // 置いた手は、直前のこの間に動いた量だけで見る。長く触れているうちに少しずつずれても、動かしたとはみなさない（ミリ秒）
   partner: 0.45,    // もう1本の指が、閾値のこの割合より動いていれば、つまむ相手とみなす
   together: 160,    // これより短い間に、
   near: 200,        // これより近くに触れた指は、同じ手のひとまとまりのタップ（ミリ秒、CSSピクセル）
-  flick: 500,       // つかんでから、閾値の2倍より動かさずにこれより早く離したら、タップとして扱う（ミリ秒）
+  flick: 500,       // 物をつかんでも、閾値の2倍より動かさず、触れてからこれより早く離したら、タップとして扱う（ミリ秒）
   settle: 250,      // つまんだあと、残りの指の動きを無視する間。指は同時には離れない（ミリ秒）
   stale: 4000,      // 次の指が触れたとき、役を持ったままこれより長く動きのない指は、もう離れたとみなす（ミリ秒）
 };
@@ -35,6 +36,11 @@ export class Gesture {
   slopOf(f) { return this.opt.slop[f.type] ?? this.opt.slop.touch; }
   restOf(f) { return f.edge ? this.opt.restEdge : this.opt.rest; }
 
+  // つかんでいるが、まだ「すべったタップ」かもしれない
+  flicky(f = this.own[0]) { return this.mode === 'grab' && this.now() - f.t <= this.opt.flick && f.far <= this.slopOf(f) * 2; }
+  // 置いた手になった指の出発点を、少し前の位置へ進める
+  ease(f, t) { const l = f.trail; while (l.length > 1 && l[1][0] <= t - this.opt.recent) l.shift(); if (!f.moved && t - f.t > this.restOf(f)) { f.x0 = l[0][1]; f.y0 = l[0][2]; } }
+
   atEdge(x, y) { const z = this.h.size && this.h.size(); if (!z) return false; const m = this.opt.edge * Math.min(z[0], z[1]); return Math.min(x, y, z[0] - x, z[1] - y) < m; }
 
   // primary：ほかに触れている指がない、とブラウザーが言っている
@@ -42,7 +48,7 @@ export class Gesture {
     const t = this.now();
     // 離した知らせが届かなかった指の記録を片づける。役を持ったまま長く動きのない指も外す（カメラを止めたままにしない）
     for (const o of [...this.f.values()]) if (o.id === id || (primary && o.type === type) || (this.own.includes(o) && t - o.seen > this.opt.stale)) this.cancel(o.id, 'lost');
-    const f = { id, type, pan, t, seen: t, x, y, x0: x, y0: y, sx: x, sy: y, far: 0, calm: 0, edge: type === 'touch' && this.atEdge(x, y), moved: false, mute: false, group: null };
+    const f = { id, type, pan, t, seen: t, x, y, x0: x, y0: y, sx: x, sy: y, trail: [[t, x, y]], far: 0, calm: 0, edge: type === 'touch' && this.atEdge(x, y), moved: false, mute: false, group: null };
     if (this.mode === 'idle' || this.mode === 'wait') {
       const g = this.last;
       if (!g || t - g.t >= this.opt.together || Math.hypot(x - g.x, y - g.y) > this.opt.near) this.last = { t, x, y, done: false, first: null };
@@ -62,9 +68,9 @@ export class Gesture {
       const o = this.own[0] === f ? this.own[1] : this.own[0], a = Math.hypot(f.x - o.x, f.y - o.y); f.x = x; f.y = y;
       const b = Math.hypot(x - o.x, y - o.y); this.h.pinch(a > 8 && b > 8 ? a / b : 1, dx / 2, dy / 2); return;
     }
-    f.x = x; f.y = y; if (f.seen < f.calm) { f.x0 = x; f.y0 = y; return; }
+    f.x = x; f.y = y; if (f.seen < f.calm) return this.origin(f);
     if (this.own[0] === f) { if (m === 'grab') this.h.carry(x, y); else if (m === 'pan') this.h.pan(dx, dy); else this.h.orbit(dx, dy); return; }
-    if (!f.moved && Math.hypot(x - f.x0, y - f.y0) > this.slopOf(f)) f.moved = true;
+    if (!f.moved) { f.trail.push([f.seen, x, y]); this.ease(f, f.seen); f.moved = Math.hypot(x - f.x0, y - f.y0) > this.slopOf(f); }
     if (!f.moved) return;
     if (m === 'wait') this.decide(f);
     else if (m === 'orbit') this.pinch(this.own[0], f); // 回している途中で、別の指もはっきり動いた
@@ -72,7 +78,7 @@ export class Gesture {
 
   // 待ちの間に、指 f が閾値を超えた。役を決める
   decide(f) {
-    let o = null; for (const q of this.f.values()) if (q !== f && !q.dead) o = q; // いちばん後に触れた、ほかの指
+    let o = null; for (const q of this.f.values()) if (q !== f && !q.dead) { this.ease(q, this.now()); o = q; } // いちばん後に触れた、ほかの指
     // 触れた時刻が近いか、相手も動いているなら、2本で1つの操作。相手が前から止まっているなら、置いた手
     if (o && (Math.abs(f.t - o.t) < this.restOf(o) || Math.hypot(o.x - o.x0, o.y - o.y0) > this.slopOf(o) * this.opt.partner)) return this.pinch(f, o);
     for (const q of this.f.values()) if (q !== f) this.rest(q);
@@ -92,7 +98,8 @@ export class Gesture {
   }
 
   // 指を「ここから数え直し・タップにはしない」に戻す
-  rest(f) { f.x0 = f.x; f.y0 = f.y; f.moved = false; f.mute = true; f.thing = null; }
+  origin(f) { f.x0 = f.x; f.y0 = f.y; f.trail = [[this.now(), f.x, f.y]]; }
+  rest(f) { this.origin(f); f.moved = false; f.mute = true; f.thing = null; }
 
   up(id, x, y) {
     const f = this.f.get(id); if (!f) return;
@@ -102,7 +109,7 @@ export class Gesture {
       f.group.done = true; for (const o of this.f.values()) if (f.t - o.t >= this.opt.restEdge) o.mute = true; // 先に触れていた指は、置いた手だった
       this.leave(f, 'up'); this.h.tap(f.group.first); return;
     }
-    if (this.mode === 'grab' && this.own[0] === f && held <= this.opt.flick && f.far <= this.slopOf(f) * 2) { this.leave(f, 'tap'); this.h.tap(f.group.first); return; } // すべったタップ
+    if (this.own[0] === f && this.flicky(f)) { this.leave(f, 'tap'); this.h.tap(f.group.first); return; } // すべったタップ
     this.leave(f, 'up');
   }
 

@@ -1,7 +1,7 @@
 // results/*.json から ../RESULTS.md を作る（数字は手で書かない）
 import fs from 'node:fs'; import path from 'node:path'; import { GROUP, bad, avg } from './show.mjs';
 const J = (f) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'results', f + '.json'))), SEEDS = [1001, 1002, 1003, 1004], F = SEEDS.map((s) => J('final_' + s));
-const NAME = { tap: 'ふつうのタップ', slip: '指がすべるタップ（8〜45px）', long: '押しっぱなしのタップ（0.5〜4秒）', restTap: '別の手を置いたままタップ', twoTap: '2本指で1回タップ（時間差 0〜0.25秒）', drum: '両手で交互にたたく（間隔 0.06〜0.4秒）', handOnly: '手が触れていただけ（0.3〜8秒）', look: '大きく見回す（80〜400px）', lookMid: '画面の中央から大きく見回す', nudge: '小さく見回す（15〜70px）', waitLook: '押さえてから見回す（0.3〜2.5秒）', restLook: '別の手を置いたまま見回す', pinch: 'つまむ・広げる', slowPinch: '2本目が遅れるつまむ操作（0.15〜2秒）', tailPinch: 'つまんだあと、残りの指がすべる', anchorPinch: '1本目を止めたまま広げる（0.02〜2.5秒）', dragWisp: 'つむじ風を動かす（30〜300px）', dragPrincess: '姫の手を引く（30〜300px）' };
+const NAME = { tap: 'ふつうのタップ', slip: '指がすべるタップ（8〜60px）', long: '押しっぱなしのタップ（0.5〜4秒）', restTap: '別の手を置いたままタップ（手の揺れ 0〜48px）', twoTap: '2本指で1回タップ（時間差 0〜0.25秒）', drum: '両手で交互にたたく（間隔 0.06〜0.4秒）', handOnly: '手が触れていただけ（0.3〜8秒）', look: '大きく見回す（80〜400px）', lookMid: '画面の中央から大きく見回す', nudge: '小さく見回す（15〜70px）', waitLook: '押さえてから見回す（0.3〜2.5秒）', restLook: '別の手を置いたまま見回す（手の揺れ 0〜48px）', pinch: 'つまむ・広げる', slowPinch: '2本目が遅れるつまむ操作（0.15〜4秒）', unevenPinch: '片方だけ大きく動くつまむ操作（遅れ 0.05〜4秒）', pinchLook: 'つまんだあと、残した指で見回す', tailPinch: 'つまんだあと、残りの指がすべる（3〜60px）', anchorPinch: '1本目を止めたまま広げる（0.02〜4秒）', dragWisp: 'つむじ風を動かす（30〜300px）', dragPrincess: '姫の手を引く（30〜300px）' };
 const sum = (w, i) => { const o = {}; for (const f of F) for (const [k, z] of Object.entries(f[w][i])) for (const [r, n] of Object.entries(z)) { o[k] = o[k] || {}; o[k][r] = (o[k][r] || 0) + n; } return o; }, tot = (z) => Object.values(z).reduce((a, b) => a + b, 0), pc = (x) => (isNaN(x) ? '—' : x.toFixed(1) + '%'), miss = (z) => `${tot(z) - (z.ok || 0)}/${tot(z)}`;
 const B = sum('before', 0), N = sum('before', 4), A = sum('after', 0), all = Object.values(GROUP).flat(), det = (z) => Object.entries(z).filter(([k]) => k !== 'ok').sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join('、') || 'なし', O = F[0].opt;
 let t = `# RESULTS：誤判定の測定結果
@@ -10,7 +10,7 @@ let t = `# RESULTS：誤判定の測定結果
 
 - **誤判定**：つもりと違う結果になった操作の割合。小さいほどよい
 - 入力は、自分で決めた分布から作った模擬の操作。**本物の子どもの記録ではない**
-- **率は、操作の範囲の決め方で大きく変わる。** 閾値の両側へまたがるように範囲を決めたので、どんな閾値でも必ず失敗する操作が入っている。「実際の遊びで何%失敗するか」は、この表からは分からない
+- **率は、操作の範囲の決め方で大きく変わる。** 値を小さくしても大きくしても失敗が増えるように範囲を決めたので、どんな値でも必ず失敗する操作が入っている。「実際の遊びで何%失敗するか」は、この表からは分からない
 - 見てほしいのは、同じ操作での改良前後の差と、値を動かしたときに何と何が引き換えになるか
 - 画面は1180×820（iPad 相当）、場面は種ごとに10通り
 
@@ -33,11 +33,13 @@ t += `
 { const C = SEEDS.flatMap((s) => J('carry_' + s)), near = (e, k) => e[k] <= Math.max(44, e.r); t += `
 ## 2. つかんだ物を、指の下まで運べたか（改良後）
 
-1節の「物を動かす」と同じ操作を、物を本当に動かして流しました。「指の下」は、画面の上でのずれが、当たりの半径か44pxの大きいほうより小さいことです。指が空か、${32}m より遠くを指しているときは、横のずれだけを見ました。姫は歩いて追いつくので、向かっている場所で見ました。
+1節の「物を動かす」と同じ操作を、物を本当に動かして流しました。「指の下」は、画面の上でのずれが、当たりの半径か44pxの大きいほうより小さいことです。指が空か、カメラから32m より遠くを指しているときは、縦は合いようがないので、横のずれだけを見ました。姫は歩いて追いつくので、向かっている場所で見ました。
 
-| 物 | 回数 | つかんだままだった | うち、離す瞬間に指の下 | 運ぶ途中で姫が花びらを拾いきった | つかめなかった |
-|---|---:|---:|---:|---:|---:|
-`; for (const [k, n] of [['dragWisp', 'つむじ風'], ['dragPrincess', '姫']]) { const l = C.filter((x) => x.kind === k), g = l.filter((x) => x.mode === 'grab'), ok = g.filter((x) => near(x.now, x.sky ? 'dx' : 'd')).length, gone = l.filter((x) => x.gone).length; t += `| ${n} | ${l.length} | ${g.length} | ${ok}（${pc((100 * ok) / g.length)}） | ${gone} | ${l.length - g.length - gone} |\n`; } }
+「途中で消えた」は、運ぶ途中で姫が花びらを拾いきった回です。
+
+| 物 | 回数 | つかめなかった | 途中で消えた | 地面を指して離した回 | うち、指の下 | 空や遠くを指して離した回 | うち、横が合った |
+|---|---:|---:|---:|---:|---:|---:|---:|
+`; for (const [k, n] of [['dragWisp', 'つむじ風'], ['dragPrincess', '姫']]) { const l = C.filter((x) => x.kind === k), g = l.filter((x) => x.mode === 'grab'), v = g.filter((x) => !x.sky), s = g.filter((x) => x.sky), a = v.filter((x) => near(x.now, 'd')).length, b = s.filter((x) => near(x.now, 'dx')).length, gone = l.filter((x) => x.gone).length; t += `| ${n} | ${l.length} | ${l.length - g.length - gone} | ${gone} | ${v.length} | ${a}（${pc((100 * a) / v.length)}） | ${s.length} | ${b}（${pc((100 * b) / s.length)}） |\n`; } }
 const tbl = (f, w, lab, fmt) => { const d = J(f), H = { slip: 'すべるタップ', long: '押しっぱなし', nudge: '小さく見回す', handOnly: '手が触れただけ', restLook: '手を置いて見回す', anchorPinch: '止めたまま広げる' }, ks = Object.keys(H); return `| ${lab} | タップの平均 | カメラの平均 | ${ks.map((k) => H[k]).join(' | ')} |\n|---|---:|---:|${ks.map(() => '---:').join('|')}|\n` + d.sets.map((s, i) => { const z = d[w][i]; return `| ${fmt(s)} | ${pc(avg(z, GROUP.タップ))} | ${pc(avg(z, GROUP.カメラ))} | ${ks.map((k) => pc(bad(z[k]))).join(' | ')} |`; }).join('\n') + '\n'; };
 const px = (s) => `${s.D}px`, ms = (s) => (s.T > 1e8 ? '上限なし' : `${s.T}ミリ秒`);
 t += `
@@ -75,14 +77,17 @@ ${two('tune_together', 'together', ['twoTap', 'drum'], '時間')}
 ${two('tune_near', 'near', ['twoTap', 'drum'], '距離')}
 ### つまむ相手とみなす動き（移動の閾値に対する割合）
 
-${two('tune_partner', 'partner', ['restLook', 'slowPinch'], '割合')}
+${two('tune_partner', 'partner', ['restLook', 'unevenPinch', 'slowPinch'], '割合')}
+### 置いた手の動きを、直前どれだけの間で見るか（ミリ秒）
+
+${two('tune_recent', 'recent', ['restTap', 'restLook', 'handOnly', 'waitLook', 'slowPinch', 'unevenPinch'], '時間', (v) => (v > 1e8 ? '触れてからの全部' : v))}
 ### つかんですぐ離したらタップに直す時間（ミリ秒）
 
 ${two('tune_flick', 'flick', ['slip', 'dragWisp', 'dragPrincess'], '時間')}
 ### つまんだあと、残りの指を無視する時間（ミリ秒）
 
-${two('tune_settle', 'settle', ['tailPinch'], '時間')}`;
-{ const d = J('tune_parts'), L = ['（全部あり）', '閾値までの動きを足す', '触れた瞬間に相手を決める', '「置いた手」と、つまむ相手を見分ける', '近くへほぼ同時に触れた指をまとめる', '画面の端を特別に扱う', 'つかんですぐ離したらタップに直す', 'つまんだあと、残りの指を待つ'], ch = (i) => all.map((k) => [k, bad(d.after[i][k]) - bad(d.after[0][k])]).filter(([, v]) => Math.abs(v) >= 3).sort((a, b) => b[1] - a[1]); t += `
+${two('tune_settle', 'settle', ['tailPinch', 'pinchLook'], '時間')}`;
+{ const d = J('tune_parts'), L = ['（全部あり）', '閾値までの動きを足す', '触れた瞬間に相手を決める', '「置いた手」と、つまむ相手を見分ける', '近くへほぼ同時に触れた指をまとめる', '画面の端を特別に扱う', 'つかんですぐ離したらタップに直す', 'つまんだあと、残りの指を待つ', '置いた手は、直前の動きだけで見る'], ch = (i) => all.map((k) => [k, bad(d.after[i][k]) - bad(d.after[0][k])]).filter(([, v]) => Math.abs(v) >= 3).sort((a, b) => b[1] - a[1]); t += `
 ## 4. 作りを1つずつ外した場合（改良後）
 
 差が3ポイント以上の操作だけを載せました。プラスは、外すと失敗が増える（その作りが効いている）ことです。
