@@ -2,7 +2,7 @@
 // 動物の人形。体の部品を先に1枚ずつ描いておき（bake）、毎コマは回す・伸ばす・ずらすだけで動かす。
 // 座標は足もとが (0,0)、上がマイナス。大きさの目安は、うさぎが高さ約290（耳を含む。頭の上までは約205）。
 globalThis.Animals = (() => {
-  const { TAU, clamp, lerp, rng, cv, col, shade, blob, ell } = U, all = {}, baked = {}; let res = 1;
+  const { TAU, clamp, lerp, rng, cv, col, shade, blob, ell } = U, all = {}, baked = {}, base = {}; let res = 1;
   // 部品を1枚の絵にする。(ox,oy) は回す中心。draw は中心を (0,0) として描く
   function part(w, h, ox, oy, draw) { const c = cv(w * res, h * res), g = c.getContext('2d'); g.scale(res, res); g.translate(ox, oy); g.lineCap = g.lineJoin = 'round'; draw(g); return { c, w, h, ox, oy }; }
   const put = (g, p, x = 0, y = 0, rot = 0, sx = 1, sy = sx) => { g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (sx !== 1 || sy !== 1) g.scale(sx, sy); g.drawImage(p.c, -p.ox, -p.oy, p.w, p.h); g.restore(); };
@@ -20,13 +20,16 @@ globalThis.Animals = (() => {
   const mouth = (g, x, y, w, open, c = '#5a2f42') => { g.strokeStyle = c; g.lineWidth = 2.4; g.lineCap = g.lineJoin = 'round'; if (open > .15) { g.fillStyle = '#a8405a'; g.beginPath(); g.moveTo(x - w * .8, y); g.quadraticCurveTo(x, y + 2, x + w * .8, y); g.quadraticCurveTo(x + w * .6, y + w * 1.5 * open + 2, x, y + w * 1.6 * open + 2); g.quadraticCurveTo(x - w * .6, y + w * 1.5 * open + 2, x - w * .8, y); g.fill(); g.stroke(); } else { g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * .5, y + w * .7, x, y); g.quadraticCurveTo(x + w * .5, y + w * .7, x + w, y); g.stroke(); } };
   const kit = { part, put, soft, eyes, cheeks, mouth, blob, ell, col, shade, clamp, lerp, rng, TAU };
   function def(id, d) { d.id = id; all[id] = d; }
-  // S＝1単位あたりの画素数。人形は最大 1.2 倍で描かれるので、その分だけ細かく焼く
-  function bake(id, S) { if (S) res = S * 1.2 * (all[id].size || 1); return baked[id] = all[id].bake(kit); }
+  // S＝1単位あたりの画素数。人形は最大 0.8 倍で描かれるので、その分だけ細かく焼く
+  function bake(id, S) { if (S) res = S * .9 * (all[id].size || 1); return baked[id] = base[id] = all[id].bake(kit); }
+  // 場面の色に染める。部品の絵を1回だけ染め直すので、毎コマの手間は増えない
+  function tint(id, color, a) { const from = base[id], to = {}; if (!from) return; for (const k in from) { const p = from[k]; if (!a || !p || !p.c || !p.c.getContext) { to[k] = Array.isArray(p) && p[0] && p[0].c ? p.map(q => dye(q, color, a)) : p; continue; } to[k] = dye(p, color, a); } baked[id] = to; }
+  function dye(p, color, a) { if (!a) return p; const c = cv(p.c.width, p.c.height), g = c.getContext('2d'); g.drawImage(p.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = col(color, a); g.fillRect(0, 0, c.width, c.height); return { ...p, c }; }
   const ready = id => !!baked[id];
   // s＝{t 秒, beat 拍(小数), hit 直前の音からの勢い1→0, n 鳴らした回数, side ±1（鳴らすたび交互）, m 音の高さ, sus のびている音の残り0〜1, lift 持ち上げ0〜1, happy 0〜1, blink 0〜1, look -1〜1, solo 0〜1 主役のとき}
   function draw(g, id, x, y, scale, s) { const d = all[id], k = scale * (d.size || 1); g.save(); g.translate(x, y); g.scale(k, k); if (s.lift) g.rotate(Math.sin(s.t * 7) * .07 * s.lift); d.draw(g, baked[id], s, kit); g.restore(); }
   function peek(g, id, x, y, scale, s) { const d = all[id], k = scale * (d.size || 1); g.save(); g.translate(x, y); g.scale(k, k); d.peek(g, baked[id], s, kit); g.restore(); }
-  return { def, bake, ready, draw, peek, all, kit };
+  return { def, bake, tint, ready, draw, peek, all, kit };
 })();
 
 // ==== 手本：うさぎ（木琴）====
