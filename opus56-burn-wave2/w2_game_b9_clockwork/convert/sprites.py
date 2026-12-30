@@ -28,7 +28,7 @@ def cell(kind, v, C=C):
         for i in range(K):
             f = i / K; ang = r.uniform(0, 2 * np.pi); rad = np.sqrt(r.random()) * .33 * n; c = np.array([.5 * n + rad * np.cos(ang), .5 * n + rad * np.sin(ang)]); R = r.uniform(.83, 1.17) * Rm * n; a0 = r.uniform(0, 6.28); sq = r.uniform(.72, 1.0); val = 98 + 34 * f + r.normal(0, 6)
             for k in range(5):
-                P = rot(petal(R, R * .42), a0 + k * 2 * np.pi / 5); P[:, 1] *= sq; P = np.clip(P + c, 6, n - 6); put(P, val * (1 + .10 * np.cos(a0 + k * 1.256 + .8)), (1.02, .98, 1.0)); Q = rot(petal(R * .5, R * .17), a0 + k * 2 * np.pi / 5); Q[:, 1] *= sq; put(Q + c, val * .86, (1.04, .92, .98))
+                P = rot(petal(R, R * .42), a0 + k * 2 * np.pi / 5); P[:, 1] *= sq; P = np.clip(P + c, 6, n - 6); put(P, val * (1 + .10 * np.cos(a0 + k * 1.256 + .8)), (1.07, .95, .93)); Q = rot(petal(R * .5, R * .17), a0 + k * 2 * np.pi / 5); Q[:, 1] *= sq; put(Q + c, val * .86, (1.04, .92, .98))
             d.ellipse([c[0] - R * .16, n - c[1] - R * .16, c[0] + R * .16, n - c[1] + R * .16], fill=(168, 142, 84))
     else:  # 立つ草：根元は暗く、穂先は明るい
         wm = max(.015, .85 / C); K = max(5, int(34 * .015 / wm))
