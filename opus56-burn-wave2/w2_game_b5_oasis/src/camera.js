@@ -17,11 +17,11 @@ export class Camera {
   dir(yaw = this.ey, pitch = this.ep) { const c = Math.cos(pitch); return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c]; }
   // 目を置いてよい余白（m）。0 以上なら安全。建物は「屋根の上」と「屋根の下の空き」の2つの高さで見る
   low(e) { return e[1] - Math.max(W.H(e[0], e[2]), W.pool) - this.gm; }
-  free(e) { let m = this.low(e); if (W.block) { const b = W.block, i = Math.round(e[0] / b.c + b.o), j = Math.round(e[2] / b.c + b.o); if (i > 0 && j > 0 && i < b.N - 1 && j < b.N - 1) { const k = j * b.N + i; m = Math.min(m, Math.max(e[1] - b.h[k] - 0.18, W.ceil ? Math.min(W.ceil.h[k] - 0.20 - e[1], e[1] - W.surf.h[k] - 0.12) : -9)); } } return m; }
+  free(e) { let m = this.low(e); if (W.block) { const b = W.block, i = Math.round(e[0] / b.c + b.o), j = Math.round(e[2] / b.c + b.o); if (i > 0 && j > 0 && i < b.N - 1 && j < b.N - 1) { const k = j * b.N + i; this.bh = b.h[k] - W.H(e[0], e[2]); m = Math.min(m, Math.max(e[1] - b.h[k] - 0.18, W.ceil ? Math.min(W.ceil.h[k] - 0.20 - e[1], e[1] - W.surf.h[k] - 0.12) : -9)); } } return m; }
   // その向きで、どこまで下がれるか。柱や塀のような薄い物（合わせて 0.9m まで）は点描で透けるので通り抜ける
   scan(yaw) {
-    const d = this.dir(yaw), T = this.tgt, D = this.D, t0 = 0.75, n = 44, st = (D - t0) / n, at = (t) => [T[0] + d[0] * t, T[1] + d[1] * t, T[2] + d[2] * t]; if (st <= 0) return D; let cum = 0, ok = t0, hit = false;
-    for (let i = 1; i <= n; i++) { const t = t0 + st * i; if (this.free(at(t)) >= 0) { if (cum > 0.9) break; ok = t; } else { cum += st; hit = true; } }
+    const d = this.dir(yaw), T = this.tgt, D = this.D, t0 = 0.75, n = 44, st = (D - t0) / n, at = (t) => [T[0] + d[0] * t, T[1] + d[1] * t, T[2] + d[2] * t]; if (st <= 0) return D; let cum = 0, ok = t0, hit = false, tall = 0;
+    for (let i = 1; i <= n; i++) { const t = t0 + st * i; if (this.free(at(t)) >= 0) { if (cum > (tall < 3 ? 2.0 : 0.9)) break; ok = t; } else { cum += st; hit = true; tall = Math.max(tall, this.bh); /* 荷らくだや荷車ほどの高さの物は、寄らずに透かして見る */ } }
     if (hit && ok < D) { let a = ok, b = ok + st; for (let q = 0; q < 5; q++) { const m = (a + b) / 2; this.free(at(m)) < 0 ? (b = m) : (a = m); } ok = a; }
     // 遠くまで見渡す時は、間に建物があっても目の位置さえ空いていれば通す
     if (ok < D * 0.6 && D > 9 && this.free(at(D)) > 0.4) ok = D; return ok;
