@@ -21,5 +21,7 @@ async function boot(){try{await MeshoptDecoder.ready;say('場面を読み込み�
 // 検証と撮影の窓口
 window.__app={st,CAMS,goal,state:()=>({ready,mode:st.mode,t:st.t,fps,frame:W&&W.cur,waterTriangles:W&&W.ni/3,particles:W&&W.js.frames[Math.max(0,W.cur)].particles,drops:W&&W.dn,wheel:W?thetaAt(st.t):0,glError:gl.getError()}),go,mode,loadParts,manual:v=>{manual=v},
   still:(c,w,h,spp,o={})=>{manual=true;if(o.t!==undefined)st.t=o.t;if(o.mode)st.mode=o.mode;cv.width=w;cv.height=h;const q=typeof c==='string'?CAMS[c]:c;st.sway=o.sway===undefined?1:o.sway;if(spp<=1)render(w,h,q);else for(let i=0;i<spp;i++)render(w,h,q,i,{show:i===spp-1});gl.finish();return gl.getError()},
+  // 再生中と同じ描き方で n コマ続けて描く（時間方向の平滑化が効いた、実際に見える画）
+  live:(c,w,h,n,t,mode)=>{manual=true;if(mode)st.mode=mode;cv.width!==w&&(cv.width=w);cv.height!==h&&(cv.height=h);const q=typeof c==='string'?CAMS[c]:c;for(let i=0;i<n;i++){st.t=t-(n-1-i)/60;render(w,h,q)}gl.finish()},
   step:(c,w,h,i,n)=>{manual=true;cv.width!==w&&(cv.width=w);cv.height!==h&&(cv.height=h);const q=typeof c==='string'?CAMS[c]:c;const t0=st.t;const ex=q.exp_===undefined?.014:q.exp_;st.t=t0+ex*(((i*.61803)%1)-.5);render(w,h,q,i,{show:i===n-1});st.t=t0;gl.finish()}};
 boot();requestAnimationFrame(tick);
