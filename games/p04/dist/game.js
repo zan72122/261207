@@ -1,14 +1,465 @@
+var __defProp = Object.defineProperty;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+
+// src/bench.js
+var bench_exports = {};
+__export(bench_exports, {
+  bench: () => bench
+});
+async function bench() {
+}
+var init_bench = __esm({
+  "src/bench.js"() {
+  }
+});
+
 // ../../../../../tmp/claude-0/s/536156171213/scratchpad/npm/node_modules/three/build/three.module.js
+var three_module_exports = {};
+__export(three_module_exports, {
+  ACESFilmicToneMapping: () => ACESFilmicToneMapping,
+  AddEquation: () => AddEquation,
+  AddOperation: () => AddOperation,
+  AdditiveAnimationBlendMode: () => AdditiveAnimationBlendMode,
+  AdditiveBlending: () => AdditiveBlending,
+  AgXToneMapping: () => AgXToneMapping,
+  AlphaFormat: () => AlphaFormat,
+  AlwaysCompare: () => AlwaysCompare,
+  AlwaysDepth: () => AlwaysDepth,
+  AlwaysStencilFunc: () => AlwaysStencilFunc,
+  AmbientLight: () => AmbientLight,
+  AnimationAction: () => AnimationAction,
+  AnimationClip: () => AnimationClip,
+  AnimationLoader: () => AnimationLoader,
+  AnimationMixer: () => AnimationMixer,
+  AnimationObjectGroup: () => AnimationObjectGroup,
+  AnimationUtils: () => AnimationUtils,
+  ArcCurve: () => ArcCurve,
+  ArrayCamera: () => ArrayCamera,
+  ArrowHelper: () => ArrowHelper,
+  AttachedBindMode: () => AttachedBindMode,
+  Audio: () => Audio,
+  AudioAnalyser: () => AudioAnalyser,
+  AudioContext: () => AudioContext,
+  AudioListener: () => AudioListener,
+  AudioLoader: () => AudioLoader,
+  AxesHelper: () => AxesHelper,
+  BackSide: () => BackSide,
+  BasicDepthPacking: () => BasicDepthPacking,
+  BasicShadowMap: () => BasicShadowMap,
+  BatchedMesh: () => BatchedMesh,
+  Bone: () => Bone,
+  BooleanKeyframeTrack: () => BooleanKeyframeTrack,
+  Box2: () => Box2,
+  Box3: () => Box3,
+  Box3Helper: () => Box3Helper,
+  BoxGeometry: () => BoxGeometry,
+  BoxHelper: () => BoxHelper,
+  BufferAttribute: () => BufferAttribute,
+  BufferGeometry: () => BufferGeometry,
+  BufferGeometryLoader: () => BufferGeometryLoader,
+  ByteType: () => ByteType,
+  Cache: () => Cache,
+  Camera: () => Camera,
+  CameraHelper: () => CameraHelper,
+  CanvasTexture: () => CanvasTexture,
+  CapsuleGeometry: () => CapsuleGeometry,
+  CatmullRomCurve3: () => CatmullRomCurve3,
+  CineonToneMapping: () => CineonToneMapping,
+  CircleGeometry: () => CircleGeometry,
+  ClampToEdgeWrapping: () => ClampToEdgeWrapping,
+  Clock: () => Clock,
+  Color: () => Color,
+  ColorKeyframeTrack: () => ColorKeyframeTrack,
+  ColorManagement: () => ColorManagement,
+  CompressedArrayTexture: () => CompressedArrayTexture,
+  CompressedCubeTexture: () => CompressedCubeTexture,
+  CompressedTexture: () => CompressedTexture,
+  CompressedTextureLoader: () => CompressedTextureLoader,
+  ConeGeometry: () => ConeGeometry,
+  ConstantAlphaFactor: () => ConstantAlphaFactor,
+  ConstantColorFactor: () => ConstantColorFactor,
+  CubeCamera: () => CubeCamera,
+  CubeReflectionMapping: () => CubeReflectionMapping,
+  CubeRefractionMapping: () => CubeRefractionMapping,
+  CubeTexture: () => CubeTexture,
+  CubeTextureLoader: () => CubeTextureLoader,
+  CubeUVReflectionMapping: () => CubeUVReflectionMapping,
+  CubicBezierCurve: () => CubicBezierCurve,
+  CubicBezierCurve3: () => CubicBezierCurve3,
+  CubicInterpolant: () => CubicInterpolant,
+  CullFaceBack: () => CullFaceBack,
+  CullFaceFront: () => CullFaceFront,
+  CullFaceFrontBack: () => CullFaceFrontBack,
+  CullFaceNone: () => CullFaceNone,
+  Curve: () => Curve,
+  CurvePath: () => CurvePath,
+  CustomBlending: () => CustomBlending,
+  CustomToneMapping: () => CustomToneMapping,
+  CylinderGeometry: () => CylinderGeometry,
+  Cylindrical: () => Cylindrical,
+  Data3DTexture: () => Data3DTexture,
+  DataArrayTexture: () => DataArrayTexture,
+  DataTexture: () => DataTexture,
+  DataTextureLoader: () => DataTextureLoader,
+  DataUtils: () => DataUtils,
+  DecrementStencilOp: () => DecrementStencilOp,
+  DecrementWrapStencilOp: () => DecrementWrapStencilOp,
+  DefaultLoadingManager: () => DefaultLoadingManager,
+  DepthFormat: () => DepthFormat,
+  DepthStencilFormat: () => DepthStencilFormat,
+  DepthTexture: () => DepthTexture,
+  DetachedBindMode: () => DetachedBindMode,
+  DirectionalLight: () => DirectionalLight,
+  DirectionalLightHelper: () => DirectionalLightHelper,
+  DiscreteInterpolant: () => DiscreteInterpolant,
+  DisplayP3ColorSpace: () => DisplayP3ColorSpace,
+  DodecahedronGeometry: () => DodecahedronGeometry,
+  DoubleSide: () => DoubleSide,
+  DstAlphaFactor: () => DstAlphaFactor,
+  DstColorFactor: () => DstColorFactor,
+  DynamicCopyUsage: () => DynamicCopyUsage,
+  DynamicDrawUsage: () => DynamicDrawUsage,
+  DynamicReadUsage: () => DynamicReadUsage,
+  EdgesGeometry: () => EdgesGeometry,
+  EllipseCurve: () => EllipseCurve,
+  EqualCompare: () => EqualCompare,
+  EqualDepth: () => EqualDepth,
+  EqualStencilFunc: () => EqualStencilFunc,
+  EquirectangularReflectionMapping: () => EquirectangularReflectionMapping,
+  EquirectangularRefractionMapping: () => EquirectangularRefractionMapping,
+  Euler: () => Euler,
+  EventDispatcher: () => EventDispatcher,
+  ExtrudeGeometry: () => ExtrudeGeometry,
+  FileLoader: () => FileLoader,
+  Float16BufferAttribute: () => Float16BufferAttribute,
+  Float32BufferAttribute: () => Float32BufferAttribute,
+  Float64BufferAttribute: () => Float64BufferAttribute,
+  FloatType: () => FloatType,
+  Fog: () => Fog,
+  FogExp2: () => FogExp2,
+  FramebufferTexture: () => FramebufferTexture,
+  FrontSide: () => FrontSide,
+  Frustum: () => Frustum,
+  GLBufferAttribute: () => GLBufferAttribute,
+  GLSL1: () => GLSL1,
+  GLSL3: () => GLSL3,
+  GreaterCompare: () => GreaterCompare,
+  GreaterDepth: () => GreaterDepth,
+  GreaterEqualCompare: () => GreaterEqualCompare,
+  GreaterEqualDepth: () => GreaterEqualDepth,
+  GreaterEqualStencilFunc: () => GreaterEqualStencilFunc,
+  GreaterStencilFunc: () => GreaterStencilFunc,
+  GridHelper: () => GridHelper,
+  Group: () => Group,
+  HalfFloatType: () => HalfFloatType,
+  HemisphereLight: () => HemisphereLight,
+  HemisphereLightHelper: () => HemisphereLightHelper,
+  IcosahedronGeometry: () => IcosahedronGeometry,
+  ImageBitmapLoader: () => ImageBitmapLoader,
+  ImageLoader: () => ImageLoader,
+  ImageUtils: () => ImageUtils,
+  IncrementStencilOp: () => IncrementStencilOp,
+  IncrementWrapStencilOp: () => IncrementWrapStencilOp,
+  InstancedBufferAttribute: () => InstancedBufferAttribute,
+  InstancedBufferGeometry: () => InstancedBufferGeometry,
+  InstancedInterleavedBuffer: () => InstancedInterleavedBuffer,
+  InstancedMesh: () => InstancedMesh,
+  Int16BufferAttribute: () => Int16BufferAttribute,
+  Int32BufferAttribute: () => Int32BufferAttribute,
+  Int8BufferAttribute: () => Int8BufferAttribute,
+  IntType: () => IntType,
+  InterleavedBuffer: () => InterleavedBuffer,
+  InterleavedBufferAttribute: () => InterleavedBufferAttribute,
+  Interpolant: () => Interpolant,
+  InterpolateDiscrete: () => InterpolateDiscrete,
+  InterpolateLinear: () => InterpolateLinear,
+  InterpolateSmooth: () => InterpolateSmooth,
+  InvertStencilOp: () => InvertStencilOp,
+  KeepStencilOp: () => KeepStencilOp,
+  KeyframeTrack: () => KeyframeTrack,
+  LOD: () => LOD,
+  LatheGeometry: () => LatheGeometry,
+  Layers: () => Layers,
+  LessCompare: () => LessCompare,
+  LessDepth: () => LessDepth,
+  LessEqualCompare: () => LessEqualCompare,
+  LessEqualDepth: () => LessEqualDepth,
+  LessEqualStencilFunc: () => LessEqualStencilFunc,
+  LessStencilFunc: () => LessStencilFunc,
+  Light: () => Light,
+  LightProbe: () => LightProbe,
+  Line: () => Line,
+  Line3: () => Line3,
+  LineBasicMaterial: () => LineBasicMaterial,
+  LineCurve: () => LineCurve,
+  LineCurve3: () => LineCurve3,
+  LineDashedMaterial: () => LineDashedMaterial,
+  LineLoop: () => LineLoop,
+  LineSegments: () => LineSegments,
+  LinearDisplayP3ColorSpace: () => LinearDisplayP3ColorSpace,
+  LinearEncoding: () => LinearEncoding,
+  LinearFilter: () => LinearFilter,
+  LinearInterpolant: () => LinearInterpolant,
+  LinearMipMapLinearFilter: () => LinearMipMapLinearFilter,
+  LinearMipMapNearestFilter: () => LinearMipMapNearestFilter,
+  LinearMipmapLinearFilter: () => LinearMipmapLinearFilter,
+  LinearMipmapNearestFilter: () => LinearMipmapNearestFilter,
+  LinearSRGBColorSpace: () => LinearSRGBColorSpace,
+  LinearToneMapping: () => LinearToneMapping,
+  LinearTransfer: () => LinearTransfer,
+  Loader: () => Loader,
+  LoaderUtils: () => LoaderUtils,
+  LoadingManager: () => LoadingManager,
+  LoopOnce: () => LoopOnce,
+  LoopPingPong: () => LoopPingPong,
+  LoopRepeat: () => LoopRepeat,
+  LuminanceAlphaFormat: () => LuminanceAlphaFormat,
+  LuminanceFormat: () => LuminanceFormat,
+  MOUSE: () => MOUSE,
+  Material: () => Material,
+  MaterialLoader: () => MaterialLoader,
+  MathUtils: () => MathUtils,
+  Matrix3: () => Matrix3,
+  Matrix4: () => Matrix4,
+  MaxEquation: () => MaxEquation,
+  Mesh: () => Mesh,
+  MeshBasicMaterial: () => MeshBasicMaterial,
+  MeshDepthMaterial: () => MeshDepthMaterial,
+  MeshDistanceMaterial: () => MeshDistanceMaterial,
+  MeshLambertMaterial: () => MeshLambertMaterial,
+  MeshMatcapMaterial: () => MeshMatcapMaterial,
+  MeshNormalMaterial: () => MeshNormalMaterial,
+  MeshPhongMaterial: () => MeshPhongMaterial,
+  MeshPhysicalMaterial: () => MeshPhysicalMaterial,
+  MeshStandardMaterial: () => MeshStandardMaterial,
+  MeshToonMaterial: () => MeshToonMaterial,
+  MinEquation: () => MinEquation,
+  MirroredRepeatWrapping: () => MirroredRepeatWrapping,
+  MixOperation: () => MixOperation,
+  MultiplyBlending: () => MultiplyBlending,
+  MultiplyOperation: () => MultiplyOperation,
+  NearestFilter: () => NearestFilter,
+  NearestMipMapLinearFilter: () => NearestMipMapLinearFilter,
+  NearestMipMapNearestFilter: () => NearestMipMapNearestFilter,
+  NearestMipmapLinearFilter: () => NearestMipmapLinearFilter,
+  NearestMipmapNearestFilter: () => NearestMipmapNearestFilter,
+  NeverCompare: () => NeverCompare,
+  NeverDepth: () => NeverDepth,
+  NeverStencilFunc: () => NeverStencilFunc,
+  NoBlending: () => NoBlending,
+  NoColorSpace: () => NoColorSpace,
+  NoToneMapping: () => NoToneMapping,
+  NormalAnimationBlendMode: () => NormalAnimationBlendMode,
+  NormalBlending: () => NormalBlending,
+  NotEqualCompare: () => NotEqualCompare,
+  NotEqualDepth: () => NotEqualDepth,
+  NotEqualStencilFunc: () => NotEqualStencilFunc,
+  NumberKeyframeTrack: () => NumberKeyframeTrack,
+  Object3D: () => Object3D,
+  ObjectLoader: () => ObjectLoader,
+  ObjectSpaceNormalMap: () => ObjectSpaceNormalMap,
+  OctahedronGeometry: () => OctahedronGeometry,
+  OneFactor: () => OneFactor,
+  OneMinusConstantAlphaFactor: () => OneMinusConstantAlphaFactor,
+  OneMinusConstantColorFactor: () => OneMinusConstantColorFactor,
+  OneMinusDstAlphaFactor: () => OneMinusDstAlphaFactor,
+  OneMinusDstColorFactor: () => OneMinusDstColorFactor,
+  OneMinusSrcAlphaFactor: () => OneMinusSrcAlphaFactor,
+  OneMinusSrcColorFactor: () => OneMinusSrcColorFactor,
+  OrthographicCamera: () => OrthographicCamera,
+  P3Primaries: () => P3Primaries,
+  PCFShadowMap: () => PCFShadowMap,
+  PCFSoftShadowMap: () => PCFSoftShadowMap,
+  PMREMGenerator: () => PMREMGenerator,
+  Path: () => Path,
+  PerspectiveCamera: () => PerspectiveCamera,
+  Plane: () => Plane,
+  PlaneGeometry: () => PlaneGeometry,
+  PlaneHelper: () => PlaneHelper,
+  PointLight: () => PointLight,
+  PointLightHelper: () => PointLightHelper,
+  Points: () => Points,
+  PointsMaterial: () => PointsMaterial,
+  PolarGridHelper: () => PolarGridHelper,
+  PolyhedronGeometry: () => PolyhedronGeometry,
+  PositionalAudio: () => PositionalAudio,
+  PropertyBinding: () => PropertyBinding,
+  PropertyMixer: () => PropertyMixer,
+  QuadraticBezierCurve: () => QuadraticBezierCurve,
+  QuadraticBezierCurve3: () => QuadraticBezierCurve3,
+  Quaternion: () => Quaternion,
+  QuaternionKeyframeTrack: () => QuaternionKeyframeTrack,
+  QuaternionLinearInterpolant: () => QuaternionLinearInterpolant,
+  RED_GREEN_RGTC2_Format: () => RED_GREEN_RGTC2_Format,
+  RED_RGTC1_Format: () => RED_RGTC1_Format,
+  REVISION: () => REVISION,
+  RGBADepthPacking: () => RGBADepthPacking,
+  RGBAFormat: () => RGBAFormat,
+  RGBAIntegerFormat: () => RGBAIntegerFormat,
+  RGBA_ASTC_10x10_Format: () => RGBA_ASTC_10x10_Format,
+  RGBA_ASTC_10x5_Format: () => RGBA_ASTC_10x5_Format,
+  RGBA_ASTC_10x6_Format: () => RGBA_ASTC_10x6_Format,
+  RGBA_ASTC_10x8_Format: () => RGBA_ASTC_10x8_Format,
+  RGBA_ASTC_12x10_Format: () => RGBA_ASTC_12x10_Format,
+  RGBA_ASTC_12x12_Format: () => RGBA_ASTC_12x12_Format,
+  RGBA_ASTC_4x4_Format: () => RGBA_ASTC_4x4_Format,
+  RGBA_ASTC_5x4_Format: () => RGBA_ASTC_5x4_Format,
+  RGBA_ASTC_5x5_Format: () => RGBA_ASTC_5x5_Format,
+  RGBA_ASTC_6x5_Format: () => RGBA_ASTC_6x5_Format,
+  RGBA_ASTC_6x6_Format: () => RGBA_ASTC_6x6_Format,
+  RGBA_ASTC_8x5_Format: () => RGBA_ASTC_8x5_Format,
+  RGBA_ASTC_8x6_Format: () => RGBA_ASTC_8x6_Format,
+  RGBA_ASTC_8x8_Format: () => RGBA_ASTC_8x8_Format,
+  RGBA_BPTC_Format: () => RGBA_BPTC_Format,
+  RGBA_ETC2_EAC_Format: () => RGBA_ETC2_EAC_Format,
+  RGBA_PVRTC_2BPPV1_Format: () => RGBA_PVRTC_2BPPV1_Format,
+  RGBA_PVRTC_4BPPV1_Format: () => RGBA_PVRTC_4BPPV1_Format,
+  RGBA_S3TC_DXT1_Format: () => RGBA_S3TC_DXT1_Format,
+  RGBA_S3TC_DXT3_Format: () => RGBA_S3TC_DXT3_Format,
+  RGBA_S3TC_DXT5_Format: () => RGBA_S3TC_DXT5_Format,
+  RGB_BPTC_SIGNED_Format: () => RGB_BPTC_SIGNED_Format,
+  RGB_BPTC_UNSIGNED_Format: () => RGB_BPTC_UNSIGNED_Format,
+  RGB_ETC1_Format: () => RGB_ETC1_Format,
+  RGB_ETC2_Format: () => RGB_ETC2_Format,
+  RGB_PVRTC_2BPPV1_Format: () => RGB_PVRTC_2BPPV1_Format,
+  RGB_PVRTC_4BPPV1_Format: () => RGB_PVRTC_4BPPV1_Format,
+  RGB_S3TC_DXT1_Format: () => RGB_S3TC_DXT1_Format,
+  RGFormat: () => RGFormat,
+  RGIntegerFormat: () => RGIntegerFormat,
+  RawShaderMaterial: () => RawShaderMaterial,
+  Ray: () => Ray,
+  Raycaster: () => Raycaster,
+  Rec709Primaries: () => Rec709Primaries,
+  RectAreaLight: () => RectAreaLight,
+  RedFormat: () => RedFormat,
+  RedIntegerFormat: () => RedIntegerFormat,
+  ReinhardToneMapping: () => ReinhardToneMapping,
+  RenderTarget: () => RenderTarget,
+  RepeatWrapping: () => RepeatWrapping,
+  ReplaceStencilOp: () => ReplaceStencilOp,
+  ReverseSubtractEquation: () => ReverseSubtractEquation,
+  RingGeometry: () => RingGeometry,
+  SIGNED_RED_GREEN_RGTC2_Format: () => SIGNED_RED_GREEN_RGTC2_Format,
+  SIGNED_RED_RGTC1_Format: () => SIGNED_RED_RGTC1_Format,
+  SRGBColorSpace: () => SRGBColorSpace,
+  SRGBTransfer: () => SRGBTransfer,
+  Scene: () => Scene,
+  ShaderChunk: () => ShaderChunk,
+  ShaderLib: () => ShaderLib,
+  ShaderMaterial: () => ShaderMaterial,
+  ShadowMaterial: () => ShadowMaterial,
+  Shape: () => Shape,
+  ShapeGeometry: () => ShapeGeometry,
+  ShapePath: () => ShapePath,
+  ShapeUtils: () => ShapeUtils,
+  ShortType: () => ShortType,
+  Skeleton: () => Skeleton,
+  SkeletonHelper: () => SkeletonHelper,
+  SkinnedMesh: () => SkinnedMesh,
+  Source: () => Source,
+  Sphere: () => Sphere,
+  SphereGeometry: () => SphereGeometry,
+  Spherical: () => Spherical,
+  SphericalHarmonics3: () => SphericalHarmonics3,
+  SplineCurve: () => SplineCurve,
+  SpotLight: () => SpotLight,
+  SpotLightHelper: () => SpotLightHelper,
+  Sprite: () => Sprite,
+  SpriteMaterial: () => SpriteMaterial,
+  SrcAlphaFactor: () => SrcAlphaFactor,
+  SrcAlphaSaturateFactor: () => SrcAlphaSaturateFactor,
+  SrcColorFactor: () => SrcColorFactor,
+  StaticCopyUsage: () => StaticCopyUsage,
+  StaticDrawUsage: () => StaticDrawUsage,
+  StaticReadUsage: () => StaticReadUsage,
+  StereoCamera: () => StereoCamera,
+  StreamCopyUsage: () => StreamCopyUsage,
+  StreamDrawUsage: () => StreamDrawUsage,
+  StreamReadUsage: () => StreamReadUsage,
+  StringKeyframeTrack: () => StringKeyframeTrack,
+  SubtractEquation: () => SubtractEquation,
+  SubtractiveBlending: () => SubtractiveBlending,
+  TOUCH: () => TOUCH,
+  TangentSpaceNormalMap: () => TangentSpaceNormalMap,
+  TetrahedronGeometry: () => TetrahedronGeometry,
+  Texture: () => Texture,
+  TextureLoader: () => TextureLoader,
+  TorusGeometry: () => TorusGeometry,
+  TorusKnotGeometry: () => TorusKnotGeometry,
+  Triangle: () => Triangle,
+  TriangleFanDrawMode: () => TriangleFanDrawMode,
+  TriangleStripDrawMode: () => TriangleStripDrawMode,
+  TrianglesDrawMode: () => TrianglesDrawMode,
+  TubeGeometry: () => TubeGeometry,
+  TwoPassDoubleSide: () => TwoPassDoubleSide,
+  UVMapping: () => UVMapping,
+  Uint16BufferAttribute: () => Uint16BufferAttribute,
+  Uint32BufferAttribute: () => Uint32BufferAttribute,
+  Uint8BufferAttribute: () => Uint8BufferAttribute,
+  Uint8ClampedBufferAttribute: () => Uint8ClampedBufferAttribute,
+  Uniform: () => Uniform,
+  UniformsGroup: () => UniformsGroup,
+  UniformsLib: () => UniformsLib,
+  UniformsUtils: () => UniformsUtils,
+  UnsignedByteType: () => UnsignedByteType,
+  UnsignedInt248Type: () => UnsignedInt248Type,
+  UnsignedIntType: () => UnsignedIntType,
+  UnsignedShort4444Type: () => UnsignedShort4444Type,
+  UnsignedShort5551Type: () => UnsignedShort5551Type,
+  UnsignedShortType: () => UnsignedShortType,
+  VSMShadowMap: () => VSMShadowMap,
+  Vector2: () => Vector2,
+  Vector3: () => Vector3,
+  Vector4: () => Vector4,
+  VectorKeyframeTrack: () => VectorKeyframeTrack,
+  VideoTexture: () => VideoTexture,
+  WebGL1Renderer: () => WebGL1Renderer,
+  WebGL3DRenderTarget: () => WebGL3DRenderTarget,
+  WebGLArrayRenderTarget: () => WebGLArrayRenderTarget,
+  WebGLCoordinateSystem: () => WebGLCoordinateSystem,
+  WebGLCubeRenderTarget: () => WebGLCubeRenderTarget,
+  WebGLMultipleRenderTargets: () => WebGLMultipleRenderTargets,
+  WebGLRenderTarget: () => WebGLRenderTarget,
+  WebGLRenderer: () => WebGLRenderer,
+  WebGLUtils: () => WebGLUtils,
+  WebGPUCoordinateSystem: () => WebGPUCoordinateSystem,
+  WireframeGeometry: () => WireframeGeometry,
+  WrapAroundEnding: () => WrapAroundEnding,
+  ZeroCurvatureEnding: () => ZeroCurvatureEnding,
+  ZeroFactor: () => ZeroFactor,
+  ZeroSlopeEnding: () => ZeroSlopeEnding,
+  ZeroStencilOp: () => ZeroStencilOp,
+  _SRGBAFormat: () => _SRGBAFormat,
+  createCanvasElement: () => createCanvasElement,
+  sRGBEncoding: () => sRGBEncoding
+});
 var REVISION = "160";
+var MOUSE = { LEFT: 0, MIDDLE: 1, RIGHT: 2, ROTATE: 0, DOLLY: 1, PAN: 2 };
+var TOUCH = { ROTATE: 0, PAN: 1, DOLLY_PAN: 2, DOLLY_ROTATE: 3 };
 var CullFaceNone = 0;
 var CullFaceBack = 1;
 var CullFaceFront = 2;
+var CullFaceFrontBack = 3;
+var BasicShadowMap = 0;
 var PCFShadowMap = 1;
 var PCFSoftShadowMap = 2;
 var VSMShadowMap = 3;
 var FrontSide = 0;
 var BackSide = 1;
 var DoubleSide = 2;
+var TwoPassDoubleSide = 2;
 var NoBlending = 0;
 var NormalBlending = 1;
 var AdditiveBlending = 2;
@@ -66,10 +517,14 @@ var ClampToEdgeWrapping = 1001;
 var MirroredRepeatWrapping = 1002;
 var NearestFilter = 1003;
 var NearestMipmapNearestFilter = 1004;
+var NearestMipMapNearestFilter = 1004;
 var NearestMipmapLinearFilter = 1005;
+var NearestMipMapLinearFilter = 1005;
 var LinearFilter = 1006;
 var LinearMipmapNearestFilter = 1007;
+var LinearMipMapNearestFilter = 1007;
 var LinearMipmapLinearFilter = 1008;
+var LinearMipMapLinearFilter = 1008;
 var UnsignedByteType = 1009;
 var ByteType = 1010;
 var ShortType = 1011;
@@ -124,12 +579,20 @@ var RED_RGTC1_Format = 36283;
 var SIGNED_RED_RGTC1_Format = 36284;
 var RED_GREEN_RGTC2_Format = 36285;
 var SIGNED_RED_GREEN_RGTC2_Format = 36286;
+var LoopOnce = 2200;
+var LoopRepeat = 2201;
+var LoopPingPong = 2202;
 var InterpolateDiscrete = 2300;
 var InterpolateLinear = 2301;
 var InterpolateSmooth = 2302;
 var ZeroCurvatureEnding = 2400;
 var ZeroSlopeEnding = 2401;
 var WrapAroundEnding = 2402;
+var NormalAnimationBlendMode = 2500;
+var AdditiveAnimationBlendMode = 2501;
+var TrianglesDrawMode = 0;
+var TriangleStripDrawMode = 1;
+var TriangleFanDrawMode = 2;
 var LinearEncoding = 3e3;
 var sRGBEncoding = 3001;
 var BasicDepthPacking = 3200;
@@ -145,7 +608,21 @@ var LinearTransfer = "linear";
 var SRGBTransfer = "srgb";
 var Rec709Primaries = "rec709";
 var P3Primaries = "p3";
+var ZeroStencilOp = 0;
 var KeepStencilOp = 7680;
+var ReplaceStencilOp = 7681;
+var IncrementStencilOp = 7682;
+var DecrementStencilOp = 7683;
+var IncrementWrapStencilOp = 34055;
+var DecrementWrapStencilOp = 34056;
+var InvertStencilOp = 5386;
+var NeverStencilFunc = 512;
+var LessStencilFunc = 513;
+var EqualStencilFunc = 514;
+var LessEqualStencilFunc = 515;
+var GreaterStencilFunc = 516;
+var NotEqualStencilFunc = 517;
+var GreaterEqualStencilFunc = 518;
 var AlwaysStencilFunc = 519;
 var NeverCompare = 512;
 var LessCompare = 513;
@@ -156,6 +633,15 @@ var NotEqualCompare = 517;
 var GreaterEqualCompare = 518;
 var AlwaysCompare = 519;
 var StaticDrawUsage = 35044;
+var DynamicDrawUsage = 35048;
+var StreamDrawUsage = 35040;
+var StaticReadUsage = 35045;
+var DynamicReadUsage = 35049;
+var StreamReadUsage = 35041;
+var StaticCopyUsage = 35046;
+var DynamicCopyUsage = 35050;
+var StreamCopyUsage = 35042;
+var GLSL1 = "100";
 var GLSL3 = "300 es";
 var _SRGBAFormat = 1035;
 var WebGLCoordinateSystem = 2e3;
@@ -202,6 +688,7 @@ var EventDispatcher = class {
   }
 };
 var _lut = ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "0a", "0b", "0c", "0d", "0e", "0f", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "1a", "1b", "1c", "1d", "1e", "1f", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "2a", "2b", "2c", "2d", "2e", "2f", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "3a", "3b", "3c", "3d", "3e", "3f", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "4a", "4b", "4c", "4d", "4e", "4f", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "5a", "5b", "5c", "5d", "5e", "5f", "60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "6a", "6b", "6c", "6d", "6e", "6f", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "7a", "7b", "7c", "7d", "7e", "7f", "80", "81", "82", "83", "84", "85", "86", "87", "88", "89", "8a", "8b", "8c", "8d", "8e", "8f", "90", "91", "92", "93", "94", "95", "96", "97", "98", "99", "9a", "9b", "9c", "9d", "9e", "9f", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "aa", "ab", "ac", "ad", "ae", "af", "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "ba", "bb", "bc", "bd", "be", "bf", "c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "ca", "cb", "cc", "cd", "ce", "cf", "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "da", "db", "dc", "dd", "de", "df", "e0", "e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9", "ea", "eb", "ec", "ed", "ee", "ef", "f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "fa", "fb", "fc", "fd", "fe", "ff"];
+var _seed = 1234567;
 var DEG2RAD = Math.PI / 180;
 var RAD2DEG = 180 / Math.PI;
 function generateUUID() {
@@ -218,14 +705,101 @@ function clamp(value, min, max) {
 function euclideanModulo(n, m) {
   return (n % m + m) % m;
 }
+function mapLinear(x, a1, a2, b1, b2) {
+  return b1 + (x - a1) * (b2 - b1) / (a2 - a1);
+}
+function inverseLerp(x, y, value) {
+  if (x !== y) {
+    return (value - x) / (y - x);
+  } else {
+    return 0;
+  }
+}
 function lerp(x, y, t) {
   return (1 - t) * x + t * y;
+}
+function damp(x, y, lambda, dt) {
+  return lerp(x, y, 1 - Math.exp(-lambda * dt));
+}
+function pingpong(x, length = 1) {
+  return length - Math.abs(euclideanModulo(x, length * 2) - length);
+}
+function smoothstep(x, min, max) {
+  if (x <= min) return 0;
+  if (x >= max) return 1;
+  x = (x - min) / (max - min);
+  return x * x * (3 - 2 * x);
+}
+function smootherstep(x, min, max) {
+  if (x <= min) return 0;
+  if (x >= max) return 1;
+  x = (x - min) / (max - min);
+  return x * x * x * (x * (x * 6 - 15) + 10);
+}
+function randInt(low, high) {
+  return low + Math.floor(Math.random() * (high - low + 1));
+}
+function randFloat(low, high) {
+  return low + Math.random() * (high - low);
+}
+function randFloatSpread(range) {
+  return range * (0.5 - Math.random());
+}
+function seededRandom(s) {
+  if (s !== void 0) _seed = s;
+  let t = _seed += 1831565813;
+  t = Math.imul(t ^ t >>> 15, t | 1);
+  t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+function degToRad(degrees) {
+  return degrees * DEG2RAD;
+}
+function radToDeg(radians) {
+  return radians * RAD2DEG;
 }
 function isPowerOfTwo(value) {
   return (value & value - 1) === 0 && value !== 0;
 }
+function ceilPowerOfTwo(value) {
+  return Math.pow(2, Math.ceil(Math.log(value) / Math.LN2));
+}
 function floorPowerOfTwo(value) {
   return Math.pow(2, Math.floor(Math.log(value) / Math.LN2));
+}
+function setQuaternionFromProperEuler(q, a, b, c, order) {
+  const cos = Math.cos;
+  const sin = Math.sin;
+  const c2 = cos(b / 2);
+  const s2 = sin(b / 2);
+  const c13 = cos((a + c) / 2);
+  const s13 = sin((a + c) / 2);
+  const c1_3 = cos((a - c) / 2);
+  const s1_3 = sin((a - c) / 2);
+  const c3_1 = cos((c - a) / 2);
+  const s3_1 = sin((c - a) / 2);
+  switch (order) {
+    case "XYX":
+      q.set(c2 * s13, s2 * c1_3, s2 * s1_3, c2 * c13);
+      break;
+    case "YZY":
+      q.set(s2 * s1_3, c2 * s13, s2 * c1_3, c2 * c13);
+      break;
+    case "ZXZ":
+      q.set(s2 * c1_3, s2 * s1_3, c2 * s13, c2 * c13);
+      break;
+    case "XZX":
+      q.set(c2 * s13, s2 * s3_1, s2 * c3_1, c2 * c13);
+      break;
+    case "YXY":
+      q.set(s2 * c3_1, c2 * s13, s2 * s3_1, c2 * c13);
+      break;
+    case "ZYZ":
+      q.set(s2 * s3_1, s2 * c3_1, c2 * s13, c2 * c13);
+      break;
+    default:
+      console.warn("THREE.MathUtils: .setQuaternionFromProperEuler() encountered an unknown order: " + order);
+  }
 }
 function denormalize(value, array) {
   switch (array.constructor) {
@@ -267,6 +841,32 @@ function normalize(value, array) {
       throw new Error("Invalid component type.");
   }
 }
+var MathUtils = {
+  DEG2RAD,
+  RAD2DEG,
+  generateUUID,
+  clamp,
+  euclideanModulo,
+  mapLinear,
+  inverseLerp,
+  lerp,
+  damp,
+  pingpong,
+  smoothstep,
+  smootherstep,
+  randInt,
+  randFloat,
+  randFloatSpread,
+  seededRandom,
+  degToRad,
+  radToDeg,
+  isPowerOfTwo,
+  ceilPowerOfTwo,
+  floorPowerOfTwo,
+  setQuaternionFromProperEuler,
+  normalize,
+  denormalize
+};
 var Vector2 = class _Vector2 {
   constructor(x = 0, y = 0) {
     _Vector2.prototype.isVector2 = true;
@@ -671,17 +1271,17 @@ var Matrix3 = class _Matrix3 {
     return this;
   }
   transpose() {
-    let tmp;
+    let tmp2;
     const m = this.elements;
-    tmp = m[1];
+    tmp2 = m[1];
     m[1] = m[3];
-    m[3] = tmp;
-    tmp = m[2];
+    m[3] = tmp2;
+    tmp2 = m[2];
     m[2] = m[6];
-    m[6] = tmp;
-    tmp = m[5];
+    m[6] = tmp2;
+    tmp2 = m[5];
     m[5] = m[7];
-    m[7] = tmp;
+    m[7] = tmp2;
     return this;
   }
   getNormalMatrix(matrix4) {
@@ -826,6 +1426,20 @@ function arrayNeedsUint32(array) {
     if (array[i] >= 65535) return true;
   }
   return false;
+}
+var TYPED_ARRAYS = {
+  Int8Array,
+  Uint8Array,
+  Uint8ClampedArray,
+  Int16Array,
+  Uint16Array,
+  Int32Array,
+  Uint32Array,
+  Float32Array,
+  Float64Array
+};
+function getTypedArray(type, buffer) {
+  return new TYPED_ARRAYS[type](buffer);
 }
 function createElementNS(name) {
   return document.createElementNS("http://www.w3.org/1999/xhtml", name);
@@ -1707,6 +2321,15 @@ var DataArrayTexture = class extends Texture {
     this.unpackAlignment = 1;
   }
 };
+var WebGLArrayRenderTarget = class extends WebGLRenderTarget {
+  constructor(width = 1, height = 1, depth = 1, options = {}) {
+    super(width, height, options);
+    this.isWebGLArrayRenderTarget = true;
+    this.depth = depth;
+    this.texture = new DataArrayTexture(null, width, height, depth);
+    this.texture.isRenderTargetTexture = true;
+  }
+};
 var Data3DTexture = class extends Texture {
   constructor(data = null, width = 1, height = 1, depth = 1) {
     super(null);
@@ -1718,6 +2341,60 @@ var Data3DTexture = class extends Texture {
     this.generateMipmaps = false;
     this.flipY = false;
     this.unpackAlignment = 1;
+  }
+};
+var WebGL3DRenderTarget = class extends WebGLRenderTarget {
+  constructor(width = 1, height = 1, depth = 1, options = {}) {
+    super(width, height, options);
+    this.isWebGL3DRenderTarget = true;
+    this.depth = depth;
+    this.texture = new Data3DTexture(null, width, height, depth);
+    this.texture.isRenderTargetTexture = true;
+  }
+};
+var WebGLMultipleRenderTargets = class extends WebGLRenderTarget {
+  constructor(width = 1, height = 1, count2 = 1, options = {}) {
+    super(width, height, options);
+    this.isWebGLMultipleRenderTargets = true;
+    const texture = this.texture;
+    this.texture = [];
+    for (let i = 0; i < count2; i++) {
+      this.texture[i] = texture.clone();
+      this.texture[i].isRenderTargetTexture = true;
+    }
+  }
+  setSize(width, height, depth = 1) {
+    if (this.width !== width || this.height !== height || this.depth !== depth) {
+      this.width = width;
+      this.height = height;
+      this.depth = depth;
+      for (let i = 0, il = this.texture.length; i < il; i++) {
+        this.texture[i].image.width = width;
+        this.texture[i].image.height = height;
+        this.texture[i].image.depth = depth;
+      }
+      this.dispose();
+    }
+    this.viewport.set(0, 0, width, height);
+    this.scissor.set(0, 0, width, height);
+  }
+  copy(source) {
+    this.dispose();
+    this.width = source.width;
+    this.height = source.height;
+    this.depth = source.depth;
+    this.scissor.copy(source.scissor);
+    this.scissorTest = source.scissorTest;
+    this.viewport.copy(source.viewport);
+    this.depthBuffer = source.depthBuffer;
+    this.stencilBuffer = source.stencilBuffer;
+    if (source.depthTexture !== null) this.depthTexture = source.depthTexture.clone();
+    this.texture.length = 0;
+    for (let i = 0, il = source.texture.length; i < il; i++) {
+      this.texture[i] = source.texture[i].clone();
+      this.texture[i].isRenderTargetTexture = true;
+    }
+    return this;
   }
 };
 var Quaternion = class {
@@ -3146,29 +3823,29 @@ var Ray = class {
     _edge2.subVectors(c, a);
     _normal$1.crossVectors(_edge1, _edge2);
     let DdN = this.direction.dot(_normal$1);
-    let sign;
+    let sign2;
     if (DdN > 0) {
       if (backfaceCulling) return null;
-      sign = 1;
+      sign2 = 1;
     } else if (DdN < 0) {
-      sign = -1;
+      sign2 = -1;
       DdN = -DdN;
     } else {
       return null;
     }
     _diff.subVectors(this.origin, a);
-    const DdQxE2 = sign * this.direction.dot(_edge2.crossVectors(_diff, _edge2));
+    const DdQxE2 = sign2 * this.direction.dot(_edge2.crossVectors(_diff, _edge2));
     if (DdQxE2 < 0) {
       return null;
     }
-    const DdE1xQ = sign * this.direction.dot(_edge1.cross(_diff));
+    const DdE1xQ = sign2 * this.direction.dot(_edge1.cross(_diff));
     if (DdE1xQ < 0) {
       return null;
     }
     if (DdQxE2 + DdE1xQ > DdN) {
       return null;
     }
-    const QdN = -sign * _diff.dot(_normal$1);
+    const QdN = -sign2 * _diff.dot(_normal$1);
     if (QdN < 0) {
       return null;
     }
@@ -3537,25 +4214,25 @@ var Matrix4 = class _Matrix4 {
   }
   transpose() {
     const te = this.elements;
-    let tmp;
-    tmp = te[1];
+    let tmp2;
+    tmp2 = te[1];
     te[1] = te[4];
-    te[4] = tmp;
-    tmp = te[2];
+    te[4] = tmp2;
+    tmp2 = te[2];
     te[2] = te[8];
-    te[8] = tmp;
-    tmp = te[6];
+    te[8] = tmp2;
+    tmp2 = te[6];
     te[6] = te[9];
-    te[9] = tmp;
-    tmp = te[3];
+    te[9] = tmp2;
+    tmp2 = te[3];
     te[3] = te[12];
-    te[12] = tmp;
-    tmp = te[7];
+    te[12] = tmp2;
+    tmp2 = te[7];
     te[7] = te[13];
-    te[13] = tmp;
-    tmp = te[11];
+    te[13] = tmp2;
+    tmp2 = te[11];
     te[11] = te[14];
-    te[14] = tmp;
+    te[14] = tmp2;
     return this;
   }
   setPosition(x, y, z) {
@@ -5760,6 +6437,100 @@ var MeshBasicMaterial = class extends Material {
     return this;
   }
 };
+var _tables = /* @__PURE__ */ _generateTables();
+function _generateTables() {
+  const buffer = new ArrayBuffer(4);
+  const floatView = new Float32Array(buffer);
+  const uint32View = new Uint32Array(buffer);
+  const baseTable = new Uint32Array(512);
+  const shiftTable = new Uint32Array(512);
+  for (let i = 0; i < 256; ++i) {
+    const e = i - 127;
+    if (e < -27) {
+      baseTable[i] = 0;
+      baseTable[i | 256] = 32768;
+      shiftTable[i] = 24;
+      shiftTable[i | 256] = 24;
+    } else if (e < -14) {
+      baseTable[i] = 1024 >> -e - 14;
+      baseTable[i | 256] = 1024 >> -e - 14 | 32768;
+      shiftTable[i] = -e - 1;
+      shiftTable[i | 256] = -e - 1;
+    } else if (e <= 15) {
+      baseTable[i] = e + 15 << 10;
+      baseTable[i | 256] = e + 15 << 10 | 32768;
+      shiftTable[i] = 13;
+      shiftTable[i | 256] = 13;
+    } else if (e < 128) {
+      baseTable[i] = 31744;
+      baseTable[i | 256] = 64512;
+      shiftTable[i] = 24;
+      shiftTable[i | 256] = 24;
+    } else {
+      baseTable[i] = 31744;
+      baseTable[i | 256] = 64512;
+      shiftTable[i] = 13;
+      shiftTable[i | 256] = 13;
+    }
+  }
+  const mantissaTable = new Uint32Array(2048);
+  const exponentTable = new Uint32Array(64);
+  const offsetTable = new Uint32Array(64);
+  for (let i = 1; i < 1024; ++i) {
+    let m = i << 13;
+    let e = 0;
+    while ((m & 8388608) === 0) {
+      m <<= 1;
+      e -= 8388608;
+    }
+    m &= ~8388608;
+    e += 947912704;
+    mantissaTable[i] = m | e;
+  }
+  for (let i = 1024; i < 2048; ++i) {
+    mantissaTable[i] = 939524096 + (i - 1024 << 13);
+  }
+  for (let i = 1; i < 31; ++i) {
+    exponentTable[i] = i << 23;
+  }
+  exponentTable[31] = 1199570944;
+  exponentTable[32] = 2147483648;
+  for (let i = 33; i < 63; ++i) {
+    exponentTable[i] = 2147483648 + (i - 32 << 23);
+  }
+  exponentTable[63] = 3347054592;
+  for (let i = 1; i < 64; ++i) {
+    if (i !== 32) {
+      offsetTable[i] = 1024;
+    }
+  }
+  return {
+    floatView,
+    uint32View,
+    baseTable,
+    shiftTable,
+    mantissaTable,
+    exponentTable,
+    offsetTable
+  };
+}
+function toHalfFloat(val) {
+  if (Math.abs(val) > 65504) console.warn("THREE.DataUtils.toHalfFloat(): Value out of range.");
+  val = clamp(val, -65504, 65504);
+  _tables.floatView[0] = val;
+  const f = _tables.uint32View[0];
+  const e = f >> 23 & 511;
+  return _tables.baseTable[e] + ((f & 8388607) >> _tables.shiftTable[e]);
+}
+function fromHalfFloat(val) {
+  const m = val >> 10;
+  _tables.uint32View[0] = _tables.mantissaTable[_tables.offsetTable[m] + (val & 1023)] + _tables.exponentTable[m];
+  return _tables.floatView[0];
+}
+var DataUtils = {
+  toHalfFloat,
+  fromHalfFloat
+};
 var _vector$9 = /* @__PURE__ */ new Vector3();
 var _vector2$1 = /* @__PURE__ */ new Vector2();
 var BufferAttribute = class {
@@ -5969,9 +6740,34 @@ var BufferAttribute = class {
     return data;
   }
 };
+var Int8BufferAttribute = class extends BufferAttribute {
+  constructor(array, itemSize, normalized) {
+    super(new Int8Array(array), itemSize, normalized);
+  }
+};
+var Uint8BufferAttribute = class extends BufferAttribute {
+  constructor(array, itemSize, normalized) {
+    super(new Uint8Array(array), itemSize, normalized);
+  }
+};
+var Uint8ClampedBufferAttribute = class extends BufferAttribute {
+  constructor(array, itemSize, normalized) {
+    super(new Uint8ClampedArray(array), itemSize, normalized);
+  }
+};
+var Int16BufferAttribute = class extends BufferAttribute {
+  constructor(array, itemSize, normalized) {
+    super(new Int16Array(array), itemSize, normalized);
+  }
+};
 var Uint16BufferAttribute = class extends BufferAttribute {
   constructor(array, itemSize, normalized) {
     super(new Uint16Array(array), itemSize, normalized);
+  }
+};
+var Int32BufferAttribute = class extends BufferAttribute {
+  constructor(array, itemSize, normalized) {
+    super(new Int32Array(array), itemSize, normalized);
   }
 };
 var Uint32BufferAttribute = class extends BufferAttribute {
@@ -5979,9 +6775,96 @@ var Uint32BufferAttribute = class extends BufferAttribute {
     super(new Uint32Array(array), itemSize, normalized);
   }
 };
+var Float16BufferAttribute = class extends BufferAttribute {
+  constructor(array, itemSize, normalized) {
+    super(new Uint16Array(array), itemSize, normalized);
+    this.isFloat16BufferAttribute = true;
+  }
+  getX(index) {
+    let x = fromHalfFloat(this.array[index * this.itemSize]);
+    if (this.normalized) x = denormalize(x, this.array);
+    return x;
+  }
+  setX(index, x) {
+    if (this.normalized) x = normalize(x, this.array);
+    this.array[index * this.itemSize] = toHalfFloat(x);
+    return this;
+  }
+  getY(index) {
+    let y = fromHalfFloat(this.array[index * this.itemSize + 1]);
+    if (this.normalized) y = denormalize(y, this.array);
+    return y;
+  }
+  setY(index, y) {
+    if (this.normalized) y = normalize(y, this.array);
+    this.array[index * this.itemSize + 1] = toHalfFloat(y);
+    return this;
+  }
+  getZ(index) {
+    let z = fromHalfFloat(this.array[index * this.itemSize + 2]);
+    if (this.normalized) z = denormalize(z, this.array);
+    return z;
+  }
+  setZ(index, z) {
+    if (this.normalized) z = normalize(z, this.array);
+    this.array[index * this.itemSize + 2] = toHalfFloat(z);
+    return this;
+  }
+  getW(index) {
+    let w = fromHalfFloat(this.array[index * this.itemSize + 3]);
+    if (this.normalized) w = denormalize(w, this.array);
+    return w;
+  }
+  setW(index, w) {
+    if (this.normalized) w = normalize(w, this.array);
+    this.array[index * this.itemSize + 3] = toHalfFloat(w);
+    return this;
+  }
+  setXY(index, x, y) {
+    index *= this.itemSize;
+    if (this.normalized) {
+      x = normalize(x, this.array);
+      y = normalize(y, this.array);
+    }
+    this.array[index + 0] = toHalfFloat(x);
+    this.array[index + 1] = toHalfFloat(y);
+    return this;
+  }
+  setXYZ(index, x, y, z) {
+    index *= this.itemSize;
+    if (this.normalized) {
+      x = normalize(x, this.array);
+      y = normalize(y, this.array);
+      z = normalize(z, this.array);
+    }
+    this.array[index + 0] = toHalfFloat(x);
+    this.array[index + 1] = toHalfFloat(y);
+    this.array[index + 2] = toHalfFloat(z);
+    return this;
+  }
+  setXYZW(index, x, y, z, w) {
+    index *= this.itemSize;
+    if (this.normalized) {
+      x = normalize(x, this.array);
+      y = normalize(y, this.array);
+      z = normalize(z, this.array);
+      w = normalize(w, this.array);
+    }
+    this.array[index + 0] = toHalfFloat(x);
+    this.array[index + 1] = toHalfFloat(y);
+    this.array[index + 2] = toHalfFloat(z);
+    this.array[index + 3] = toHalfFloat(w);
+    return this;
+  }
+};
 var Float32BufferAttribute = class extends BufferAttribute {
   constructor(array, itemSize, normalized) {
     super(new Float32Array(array), itemSize, normalized);
+  }
+};
+var Float64BufferAttribute = class extends BufferAttribute {
+  constructor(array, itemSize, normalized) {
+    super(new Float64Array(array), itemSize, normalized);
   }
 };
 var _id$2 = 0;
@@ -6280,20 +7163,20 @@ var BufferGeometry = class _BufferGeometry extends EventDispatcher {
         );
       }
     }
-    const tmp = new Vector3(), tmp2 = new Vector3();
+    const tmp2 = new Vector3(), tmp22 = new Vector3();
     const n = new Vector3(), n2 = new Vector3();
     function handleVertex(v) {
       n.fromArray(normals, v * 3);
       n2.copy(n);
       const t = tan1[v];
-      tmp.copy(t);
-      tmp.sub(n.multiplyScalar(n.dot(t))).normalize();
-      tmp2.crossVectors(n2, t);
-      const test = tmp2.dot(tan2[v]);
+      tmp2.copy(t);
+      tmp2.sub(n.multiplyScalar(n.dot(t))).normalize();
+      tmp22.crossVectors(n2, t);
+      const test = tmp22.dot(tan2[v]);
       const w = test < 0 ? -1 : 1;
-      tangents[v * 4] = tmp.x;
-      tangents[v * 4 + 1] = tmp.y;
-      tangents[v * 4 + 2] = tmp.z;
+      tangents[v * 4] = tmp2.x;
+      tangents[v * 4 + 1] = tmp2.y;
+      tangents[v * 4 + 2] = tmp2.z;
       tangents[v * 4 + 3] = w;
     }
     for (let i = 0, il = groups.length; i < il; ++i) {
@@ -6614,7 +7497,7 @@ var Mesh = class extends Object3D {
     }
     return target;
   }
-  raycast(raycaster, intersects) {
+  raycast(raycaster, intersects2) {
     const geometry = this.geometry;
     const material = this.material;
     const matrixWorld = this.matrixWorld;
@@ -6632,9 +7515,9 @@ var Mesh = class extends Object3D {
     if (geometry.boundingBox !== null) {
       if (_ray$3.intersectsBox(geometry.boundingBox) === false) return;
     }
-    this._computeIntersections(raycaster, intersects, _ray$3);
+    this._computeIntersections(raycaster, intersects2, _ray$3);
   }
-  _computeIntersections(raycaster, intersects, rayLocalSpace) {
+  _computeIntersections(raycaster, intersects2, rayLocalSpace) {
     let intersection;
     const geometry = this.geometry;
     const material = this.material;
@@ -6660,7 +7543,7 @@ var Mesh = class extends Object3D {
             if (intersection) {
               intersection.faceIndex = Math.floor(j / 3);
               intersection.face.materialIndex = group.materialIndex;
-              intersects.push(intersection);
+              intersects2.push(intersection);
             }
           }
         }
@@ -6674,7 +7557,7 @@ var Mesh = class extends Object3D {
           intersection = checkGeometryIntersection(this, material, raycaster, rayLocalSpace, uv, uv1, normal, a, b, c);
           if (intersection) {
             intersection.faceIndex = Math.floor(i / 3);
-            intersects.push(intersection);
+            intersects2.push(intersection);
           }
         }
       }
@@ -6693,7 +7576,7 @@ var Mesh = class extends Object3D {
             if (intersection) {
               intersection.faceIndex = Math.floor(j / 3);
               intersection.face.materialIndex = group.materialIndex;
-              intersects.push(intersection);
+              intersects2.push(intersection);
             }
           }
         }
@@ -6707,7 +7590,7 @@ var Mesh = class extends Object3D {
           intersection = checkGeometryIntersection(this, material, raycaster, rayLocalSpace, uv, uv1, normal, a, b, c);
           if (intersection) {
             intersection.faceIndex = Math.floor(i / 3);
-            intersects.push(intersection);
+            intersects2.push(intersection);
           }
         }
       }
@@ -6882,9 +7765,9 @@ function cloneUniforms(src) {
 function mergeUniforms(uniforms) {
   const merged = {};
   for (let u = 0; u < uniforms.length; u++) {
-    const tmp = cloneUniforms(uniforms[u]);
-    for (const p in tmp) {
-      merged[p] = tmp[p];
+    const tmp2 = cloneUniforms(uniforms[u]);
+    for (const p in tmp2) {
+      merged[p] = tmp2[p];
     }
   }
   return merged;
@@ -11235,9 +12118,9 @@ var programIdCount = 0;
 function handleSource(string, errorLine) {
   const lines = string.split("\n");
   const lines2 = [];
-  const from = Math.max(errorLine - 6, 0);
+  const from2 = Math.max(errorLine - 6, 0);
   const to = Math.min(errorLine + 6, lines.length);
-  for (let i = from; i < to; i++) {
+  for (let i = from2; i < to; i++) {
     const line = i + 1;
     lines2.push(`${line === errorLine ? ">" : " "} ${line}: ${lines[i]}`);
   }
@@ -13025,7 +13908,7 @@ var MeshDistanceMaterial = class extends Material {
 var vertex = "void main() {\n	gl_Position = vec4( position, 1.0 );\n}";
 var fragment = "uniform sampler2D shadow_pass;\nuniform vec2 resolution;\nuniform float radius;\n#include <packing>\nvoid main() {\n	const float samples = float( VSM_SAMPLES );\n	float mean = 0.0;\n	float squared_mean = 0.0;\n	float uvStride = samples <= 1.0 ? 0.0 : 2.0 / ( samples - 1.0 );\n	float uvStart = samples <= 1.0 ? 0.0 : - 1.0;\n	for ( float i = 0.0; i < samples; i ++ ) {\n		float uvOffset = uvStart + i * uvStride;\n		#ifdef HORIZONTAL_PASS\n			vec2 distribution = unpackRGBATo2Half( texture2D( shadow_pass, ( gl_FragCoord.xy + vec2( uvOffset, 0.0 ) * radius ) / resolution ) );\n			mean += distribution.x;\n			squared_mean += distribution.y * distribution.y + distribution.x * distribution.x;\n		#else\n			float depth = unpackRGBAToDepth( texture2D( shadow_pass, ( gl_FragCoord.xy + vec2( 0.0, uvOffset ) * radius ) / resolution ) );\n			mean += depth;\n			squared_mean += depth * depth;\n		#endif\n	}\n	mean = mean / samples;\n	squared_mean = squared_mean / samples;\n	float std_dev = sqrt( squared_mean - mean * mean );\n	gl_FragColor = pack2HalfToRGBA( vec2( mean, std_dev ) );\n}";
 function WebGLShadowMap(_renderer, _objects, _capabilities) {
-  let _frustum = new Frustum();
+  let _frustum2 = new Frustum();
   const _shadowMapSize = new Vector2(), _viewportSize = new Vector2(), _viewport = new Vector4(), _depthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), _distanceMaterial = new MeshDistanceMaterial(), _materialCache = {}, _maxTextureSize = _capabilities.maxTextureSize;
   const shadowSide = { [FrontSide]: BackSide, [BackSide]: FrontSide, [DoubleSide]: DoubleSide };
   const shadowMaterialVertical = new ShaderMaterial({
@@ -13117,7 +14000,7 @@ function WebGLShadowMap(_renderer, _objects, _capabilities) {
         );
         _state.viewport(_viewport);
         shadow.updateMatrices(light, vp);
-        _frustum = shadow.getFrustum();
+        _frustum2 = shadow.getFrustum();
         renderObject(scene2, camera2, shadow.camera, light, this.type);
       }
       if (shadow.isPointLightShadow !== true && this.type === VSMShadowMap) {
@@ -13204,7 +14087,7 @@ function WebGLShadowMap(_renderer, _objects, _capabilities) {
     if (object.visible === false) return;
     const visible = object.layers.test(camera2.layers);
     if (visible && (object.isMesh || object.isLine || object.isPoints)) {
-      if ((object.castShadow || object.receiveShadow && type === VSMShadowMap) && (!object.frustumCulled || _frustum.intersectsObject(object))) {
+      if ((object.castShadow || object.receiveShadow && type === VSMShadowMap) && (!object.frustumCulled || _frustum2.intersectsObject(object))) {
         object.modelViewMatrix.multiplyMatrices(shadowCamera.matrixWorldInverse, object.matrixWorld);
         const geometry = _objects.update(object);
         const material = object.material;
@@ -16415,11 +17298,11 @@ var WebGLRenderer = class {
     const _viewport = new Vector4(0, 0, _width, _height);
     const _scissor = new Vector4(0, 0, _width, _height);
     let _scissorTest = false;
-    const _frustum = new Frustum();
+    const _frustum2 = new Frustum();
     let _clippingEnabled = false;
     let _localClippingEnabled = false;
     let _transmissionRenderTarget = null;
-    const _projScreenMatrix = new Matrix4();
+    const _projScreenMatrix2 = new Matrix4();
     const _vector22 = new Vector2();
     const _vector32 = new Vector3();
     const _emptyScene = { background: null, fog: null, environment: null, overrideMaterial: null, isScene: true };
@@ -16922,8 +17805,8 @@ var WebGLRenderer = class {
       currentRenderState = renderStates.get(scene2, renderStateStack.length);
       currentRenderState.init();
       renderStateStack.push(currentRenderState);
-      _projScreenMatrix.multiplyMatrices(camera2.projectionMatrix, camera2.matrixWorldInverse);
-      _frustum.setFromProjectionMatrix(_projScreenMatrix);
+      _projScreenMatrix2.multiplyMatrices(camera2.projectionMatrix, camera2.matrixWorldInverse);
+      _frustum2.setFromProjectionMatrix(_projScreenMatrix2);
       _localClippingEnabled = this.localClippingEnabled;
       _clippingEnabled = clipping.init(this.clippingPlanes, _localClippingEnabled);
       currentRenderList = renderLists.get(scene2, renderListStack.length);
@@ -16986,9 +17869,9 @@ var WebGLRenderer = class {
             currentRenderState.pushShadow(object);
           }
         } else if (object.isSprite) {
-          if (!object.frustumCulled || _frustum.intersectsSprite(object)) {
+          if (!object.frustumCulled || _frustum2.intersectsSprite(object)) {
             if (sortObjects) {
-              _vector32.setFromMatrixPosition(object.matrixWorld).applyMatrix4(_projScreenMatrix);
+              _vector32.setFromMatrixPosition(object.matrixWorld).applyMatrix4(_projScreenMatrix2);
             }
             const geometry = objects.update(object);
             const material = object.material;
@@ -16997,7 +17880,7 @@ var WebGLRenderer = class {
             }
           }
         } else if (object.isMesh || object.isLine || object.isPoints) {
-          if (!object.frustumCulled || _frustum.intersectsObject(object)) {
+          if (!object.frustumCulled || _frustum2.intersectsObject(object)) {
             const geometry = objects.update(object);
             const material = object.material;
             if (sortObjects) {
@@ -17008,7 +17891,7 @@ var WebGLRenderer = class {
                 if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
                 _vector32.copy(geometry.boundingSphere.center);
               }
-              _vector32.applyMatrix4(object.matrixWorld).applyMatrix4(_projScreenMatrix);
+              _vector32.applyMatrix4(object.matrixWorld).applyMatrix4(_projScreenMatrix2);
             }
             if (Array.isArray(material)) {
               const groups = geometry.groups;
@@ -17679,6 +18562,46 @@ var WebGLRenderer = class {
 var WebGL1Renderer = class extends WebGLRenderer {
 };
 WebGL1Renderer.prototype.isWebGL1Renderer = true;
+var FogExp2 = class _FogExp2 {
+  constructor(color, density = 25e-5) {
+    this.isFogExp2 = true;
+    this.name = "";
+    this.color = new Color(color);
+    this.density = density;
+  }
+  clone() {
+    return new _FogExp2(this.color, this.density);
+  }
+  toJSON() {
+    return {
+      type: "FogExp2",
+      name: this.name,
+      color: this.color.getHex(),
+      density: this.density
+    };
+  }
+};
+var Fog = class _Fog {
+  constructor(color, near = 1, far = 1e3) {
+    this.isFog = true;
+    this.name = "";
+    this.color = new Color(color);
+    this.near = near;
+    this.far = far;
+  }
+  clone() {
+    return new _Fog(this.color, this.near, this.far);
+  }
+  toJSON() {
+    return {
+      type: "Fog",
+      name: this.name,
+      color: this.color.getHex(),
+      near: this.near,
+      far: this.far
+    };
+  }
+};
 var Scene = class extends Object3D {
   constructor() {
     super();
@@ -17710,6 +18633,516 @@ var Scene = class extends Object3D {
     if (this.fog !== null) data.object.fog = this.fog.toJSON();
     if (this.backgroundBlurriness > 0) data.object.backgroundBlurriness = this.backgroundBlurriness;
     if (this.backgroundIntensity !== 1) data.object.backgroundIntensity = this.backgroundIntensity;
+    return data;
+  }
+};
+var InterleavedBuffer = class {
+  constructor(array, stride) {
+    this.isInterleavedBuffer = true;
+    this.array = array;
+    this.stride = stride;
+    this.count = array !== void 0 ? array.length / stride : 0;
+    this.usage = StaticDrawUsage;
+    this._updateRange = { offset: 0, count: -1 };
+    this.updateRanges = [];
+    this.version = 0;
+    this.uuid = generateUUID();
+  }
+  onUploadCallback() {
+  }
+  set needsUpdate(value) {
+    if (value === true) this.version++;
+  }
+  get updateRange() {
+    console.warn("THREE.InterleavedBuffer: updateRange() is deprecated and will be removed in r169. Use addUpdateRange() instead.");
+    return this._updateRange;
+  }
+  setUsage(value) {
+    this.usage = value;
+    return this;
+  }
+  addUpdateRange(start, count2) {
+    this.updateRanges.push({ start, count: count2 });
+  }
+  clearUpdateRanges() {
+    this.updateRanges.length = 0;
+  }
+  copy(source) {
+    this.array = new source.array.constructor(source.array);
+    this.count = source.count;
+    this.stride = source.stride;
+    this.usage = source.usage;
+    return this;
+  }
+  copyAt(index1, attribute, index2) {
+    index1 *= this.stride;
+    index2 *= attribute.stride;
+    for (let i = 0, l = this.stride; i < l; i++) {
+      this.array[index1 + i] = attribute.array[index2 + i];
+    }
+    return this;
+  }
+  set(value, offset = 0) {
+    this.array.set(value, offset);
+    return this;
+  }
+  clone(data) {
+    if (data.arrayBuffers === void 0) {
+      data.arrayBuffers = {};
+    }
+    if (this.array.buffer._uuid === void 0) {
+      this.array.buffer._uuid = generateUUID();
+    }
+    if (data.arrayBuffers[this.array.buffer._uuid] === void 0) {
+      data.arrayBuffers[this.array.buffer._uuid] = this.array.slice(0).buffer;
+    }
+    const array = new this.array.constructor(data.arrayBuffers[this.array.buffer._uuid]);
+    const ib = new this.constructor(array, this.stride);
+    ib.setUsage(this.usage);
+    return ib;
+  }
+  onUpload(callback) {
+    this.onUploadCallback = callback;
+    return this;
+  }
+  toJSON(data) {
+    if (data.arrayBuffers === void 0) {
+      data.arrayBuffers = {};
+    }
+    if (this.array.buffer._uuid === void 0) {
+      this.array.buffer._uuid = generateUUID();
+    }
+    if (data.arrayBuffers[this.array.buffer._uuid] === void 0) {
+      data.arrayBuffers[this.array.buffer._uuid] = Array.from(new Uint32Array(this.array.buffer));
+    }
+    return {
+      uuid: this.uuid,
+      buffer: this.array.buffer._uuid,
+      type: this.array.constructor.name,
+      stride: this.stride
+    };
+  }
+};
+var _vector$6 = /* @__PURE__ */ new Vector3();
+var InterleavedBufferAttribute = class _InterleavedBufferAttribute {
+  constructor(interleavedBuffer, itemSize, offset, normalized = false) {
+    this.isInterleavedBufferAttribute = true;
+    this.name = "";
+    this.data = interleavedBuffer;
+    this.itemSize = itemSize;
+    this.offset = offset;
+    this.normalized = normalized;
+  }
+  get count() {
+    return this.data.count;
+  }
+  get array() {
+    return this.data.array;
+  }
+  set needsUpdate(value) {
+    this.data.needsUpdate = value;
+  }
+  applyMatrix4(m) {
+    for (let i = 0, l = this.data.count; i < l; i++) {
+      _vector$6.fromBufferAttribute(this, i);
+      _vector$6.applyMatrix4(m);
+      this.setXYZ(i, _vector$6.x, _vector$6.y, _vector$6.z);
+    }
+    return this;
+  }
+  applyNormalMatrix(m) {
+    for (let i = 0, l = this.count; i < l; i++) {
+      _vector$6.fromBufferAttribute(this, i);
+      _vector$6.applyNormalMatrix(m);
+      this.setXYZ(i, _vector$6.x, _vector$6.y, _vector$6.z);
+    }
+    return this;
+  }
+  transformDirection(m) {
+    for (let i = 0, l = this.count; i < l; i++) {
+      _vector$6.fromBufferAttribute(this, i);
+      _vector$6.transformDirection(m);
+      this.setXYZ(i, _vector$6.x, _vector$6.y, _vector$6.z);
+    }
+    return this;
+  }
+  setX(index, x) {
+    if (this.normalized) x = normalize(x, this.array);
+    this.data.array[index * this.data.stride + this.offset] = x;
+    return this;
+  }
+  setY(index, y) {
+    if (this.normalized) y = normalize(y, this.array);
+    this.data.array[index * this.data.stride + this.offset + 1] = y;
+    return this;
+  }
+  setZ(index, z) {
+    if (this.normalized) z = normalize(z, this.array);
+    this.data.array[index * this.data.stride + this.offset + 2] = z;
+    return this;
+  }
+  setW(index, w) {
+    if (this.normalized) w = normalize(w, this.array);
+    this.data.array[index * this.data.stride + this.offset + 3] = w;
+    return this;
+  }
+  getX(index) {
+    let x = this.data.array[index * this.data.stride + this.offset];
+    if (this.normalized) x = denormalize(x, this.array);
+    return x;
+  }
+  getY(index) {
+    let y = this.data.array[index * this.data.stride + this.offset + 1];
+    if (this.normalized) y = denormalize(y, this.array);
+    return y;
+  }
+  getZ(index) {
+    let z = this.data.array[index * this.data.stride + this.offset + 2];
+    if (this.normalized) z = denormalize(z, this.array);
+    return z;
+  }
+  getW(index) {
+    let w = this.data.array[index * this.data.stride + this.offset + 3];
+    if (this.normalized) w = denormalize(w, this.array);
+    return w;
+  }
+  setXY(index, x, y) {
+    index = index * this.data.stride + this.offset;
+    if (this.normalized) {
+      x = normalize(x, this.array);
+      y = normalize(y, this.array);
+    }
+    this.data.array[index + 0] = x;
+    this.data.array[index + 1] = y;
+    return this;
+  }
+  setXYZ(index, x, y, z) {
+    index = index * this.data.stride + this.offset;
+    if (this.normalized) {
+      x = normalize(x, this.array);
+      y = normalize(y, this.array);
+      z = normalize(z, this.array);
+    }
+    this.data.array[index + 0] = x;
+    this.data.array[index + 1] = y;
+    this.data.array[index + 2] = z;
+    return this;
+  }
+  setXYZW(index, x, y, z, w) {
+    index = index * this.data.stride + this.offset;
+    if (this.normalized) {
+      x = normalize(x, this.array);
+      y = normalize(y, this.array);
+      z = normalize(z, this.array);
+      w = normalize(w, this.array);
+    }
+    this.data.array[index + 0] = x;
+    this.data.array[index + 1] = y;
+    this.data.array[index + 2] = z;
+    this.data.array[index + 3] = w;
+    return this;
+  }
+  clone(data) {
+    if (data === void 0) {
+      console.log("THREE.InterleavedBufferAttribute.clone(): Cloning an interleaved buffer attribute will de-interleave buffer data.");
+      const array = [];
+      for (let i = 0; i < this.count; i++) {
+        const index = i * this.data.stride + this.offset;
+        for (let j = 0; j < this.itemSize; j++) {
+          array.push(this.data.array[index + j]);
+        }
+      }
+      return new BufferAttribute(new this.array.constructor(array), this.itemSize, this.normalized);
+    } else {
+      if (data.interleavedBuffers === void 0) {
+        data.interleavedBuffers = {};
+      }
+      if (data.interleavedBuffers[this.data.uuid] === void 0) {
+        data.interleavedBuffers[this.data.uuid] = this.data.clone(data);
+      }
+      return new _InterleavedBufferAttribute(data.interleavedBuffers[this.data.uuid], this.itemSize, this.offset, this.normalized);
+    }
+  }
+  toJSON(data) {
+    if (data === void 0) {
+      console.log("THREE.InterleavedBufferAttribute.toJSON(): Serializing an interleaved buffer attribute will de-interleave buffer data.");
+      const array = [];
+      for (let i = 0; i < this.count; i++) {
+        const index = i * this.data.stride + this.offset;
+        for (let j = 0; j < this.itemSize; j++) {
+          array.push(this.data.array[index + j]);
+        }
+      }
+      return {
+        itemSize: this.itemSize,
+        type: this.array.constructor.name,
+        array,
+        normalized: this.normalized
+      };
+    } else {
+      if (data.interleavedBuffers === void 0) {
+        data.interleavedBuffers = {};
+      }
+      if (data.interleavedBuffers[this.data.uuid] === void 0) {
+        data.interleavedBuffers[this.data.uuid] = this.data.toJSON(data);
+      }
+      return {
+        isInterleavedBufferAttribute: true,
+        itemSize: this.itemSize,
+        data: this.data.uuid,
+        offset: this.offset,
+        normalized: this.normalized
+      };
+    }
+  }
+};
+var SpriteMaterial = class extends Material {
+  constructor(parameters) {
+    super();
+    this.isSpriteMaterial = true;
+    this.type = "SpriteMaterial";
+    this.color = new Color(16777215);
+    this.map = null;
+    this.alphaMap = null;
+    this.rotation = 0;
+    this.sizeAttenuation = true;
+    this.transparent = true;
+    this.fog = true;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.color.copy(source.color);
+    this.map = source.map;
+    this.alphaMap = source.alphaMap;
+    this.rotation = source.rotation;
+    this.sizeAttenuation = source.sizeAttenuation;
+    this.fog = source.fog;
+    return this;
+  }
+};
+var _geometry;
+var _intersectPoint = /* @__PURE__ */ new Vector3();
+var _worldScale = /* @__PURE__ */ new Vector3();
+var _mvPosition = /* @__PURE__ */ new Vector3();
+var _alignedPosition = /* @__PURE__ */ new Vector2();
+var _rotatedPosition = /* @__PURE__ */ new Vector2();
+var _viewWorldMatrix = /* @__PURE__ */ new Matrix4();
+var _vA = /* @__PURE__ */ new Vector3();
+var _vB = /* @__PURE__ */ new Vector3();
+var _vC = /* @__PURE__ */ new Vector3();
+var _uvA = /* @__PURE__ */ new Vector2();
+var _uvB = /* @__PURE__ */ new Vector2();
+var _uvC = /* @__PURE__ */ new Vector2();
+var Sprite = class extends Object3D {
+  constructor(material = new SpriteMaterial()) {
+    super();
+    this.isSprite = true;
+    this.type = "Sprite";
+    if (_geometry === void 0) {
+      _geometry = new BufferGeometry();
+      const float32Array = new Float32Array([
+        -0.5,
+        -0.5,
+        0,
+        0,
+        0,
+        0.5,
+        -0.5,
+        0,
+        1,
+        0,
+        0.5,
+        0.5,
+        0,
+        1,
+        1,
+        -0.5,
+        0.5,
+        0,
+        0,
+        1
+      ]);
+      const interleavedBuffer = new InterleavedBuffer(float32Array, 5);
+      _geometry.setIndex([0, 1, 2, 0, 2, 3]);
+      _geometry.setAttribute("position", new InterleavedBufferAttribute(interleavedBuffer, 3, 0, false));
+      _geometry.setAttribute("uv", new InterleavedBufferAttribute(interleavedBuffer, 2, 3, false));
+    }
+    this.geometry = _geometry;
+    this.material = material;
+    this.center = new Vector2(0.5, 0.5);
+  }
+  raycast(raycaster, intersects2) {
+    if (raycaster.camera === null) {
+      console.error('THREE.Sprite: "Raycaster.camera" needs to be set in order to raycast against sprites.');
+    }
+    _worldScale.setFromMatrixScale(this.matrixWorld);
+    _viewWorldMatrix.copy(raycaster.camera.matrixWorld);
+    this.modelViewMatrix.multiplyMatrices(raycaster.camera.matrixWorldInverse, this.matrixWorld);
+    _mvPosition.setFromMatrixPosition(this.modelViewMatrix);
+    if (raycaster.camera.isPerspectiveCamera && this.material.sizeAttenuation === false) {
+      _worldScale.multiplyScalar(-_mvPosition.z);
+    }
+    const rotation = this.material.rotation;
+    let sin, cos;
+    if (rotation !== 0) {
+      cos = Math.cos(rotation);
+      sin = Math.sin(rotation);
+    }
+    const center = this.center;
+    transformVertex(_vA.set(-0.5, -0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+    transformVertex(_vB.set(0.5, -0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+    transformVertex(_vC.set(0.5, 0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+    _uvA.set(0, 0);
+    _uvB.set(1, 0);
+    _uvC.set(1, 1);
+    let intersect = raycaster.ray.intersectTriangle(_vA, _vB, _vC, false, _intersectPoint);
+    if (intersect === null) {
+      transformVertex(_vB.set(-0.5, 0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+      _uvB.set(0, 1);
+      intersect = raycaster.ray.intersectTriangle(_vA, _vC, _vB, false, _intersectPoint);
+      if (intersect === null) {
+        return;
+      }
+    }
+    const distance = raycaster.ray.origin.distanceTo(_intersectPoint);
+    if (distance < raycaster.near || distance > raycaster.far) return;
+    intersects2.push({
+      distance,
+      point: _intersectPoint.clone(),
+      uv: Triangle.getInterpolation(_intersectPoint, _vA, _vB, _vC, _uvA, _uvB, _uvC, new Vector2()),
+      face: null,
+      object: this
+    });
+  }
+  copy(source, recursive) {
+    super.copy(source, recursive);
+    if (source.center !== void 0) this.center.copy(source.center);
+    this.material = source.material;
+    return this;
+  }
+};
+function transformVertex(vertexPosition, mvPosition, center, scale, sin, cos) {
+  _alignedPosition.subVectors(vertexPosition, center).addScalar(0.5).multiply(scale);
+  if (sin !== void 0) {
+    _rotatedPosition.x = cos * _alignedPosition.x - sin * _alignedPosition.y;
+    _rotatedPosition.y = sin * _alignedPosition.x + cos * _alignedPosition.y;
+  } else {
+    _rotatedPosition.copy(_alignedPosition);
+  }
+  vertexPosition.copy(mvPosition);
+  vertexPosition.x += _rotatedPosition.x;
+  vertexPosition.y += _rotatedPosition.y;
+  vertexPosition.applyMatrix4(_viewWorldMatrix);
+}
+var _v1$2 = /* @__PURE__ */ new Vector3();
+var _v2$1 = /* @__PURE__ */ new Vector3();
+var LOD = class extends Object3D {
+  constructor() {
+    super();
+    this._currentLevel = 0;
+    this.type = "LOD";
+    Object.defineProperties(this, {
+      levels: {
+        enumerable: true,
+        value: []
+      },
+      isLOD: {
+        value: true
+      }
+    });
+    this.autoUpdate = true;
+  }
+  copy(source) {
+    super.copy(source, false);
+    const levels = source.levels;
+    for (let i = 0, l = levels.length; i < l; i++) {
+      const level = levels[i];
+      this.addLevel(level.object.clone(), level.distance, level.hysteresis);
+    }
+    this.autoUpdate = source.autoUpdate;
+    return this;
+  }
+  addLevel(object, distance = 0, hysteresis = 0) {
+    distance = Math.abs(distance);
+    const levels = this.levels;
+    let l;
+    for (l = 0; l < levels.length; l++) {
+      if (distance < levels[l].distance) {
+        break;
+      }
+    }
+    levels.splice(l, 0, { distance, hysteresis, object });
+    this.add(object);
+    return this;
+  }
+  getCurrentLevel() {
+    return this._currentLevel;
+  }
+  getObjectForDistance(distance) {
+    const levels = this.levels;
+    if (levels.length > 0) {
+      let i, l;
+      for (i = 1, l = levels.length; i < l; i++) {
+        let levelDistance = levels[i].distance;
+        if (levels[i].object.visible) {
+          levelDistance -= levelDistance * levels[i].hysteresis;
+        }
+        if (distance < levelDistance) {
+          break;
+        }
+      }
+      return levels[i - 1].object;
+    }
+    return null;
+  }
+  raycast(raycaster, intersects2) {
+    const levels = this.levels;
+    if (levels.length > 0) {
+      _v1$2.setFromMatrixPosition(this.matrixWorld);
+      const distance = raycaster.ray.origin.distanceTo(_v1$2);
+      this.getObjectForDistance(distance).raycast(raycaster, intersects2);
+    }
+  }
+  update(camera2) {
+    const levels = this.levels;
+    if (levels.length > 1) {
+      _v1$2.setFromMatrixPosition(camera2.matrixWorld);
+      _v2$1.setFromMatrixPosition(this.matrixWorld);
+      const distance = _v1$2.distanceTo(_v2$1) / camera2.zoom;
+      levels[0].object.visible = true;
+      let i, l;
+      for (i = 1, l = levels.length; i < l; i++) {
+        let levelDistance = levels[i].distance;
+        if (levels[i].object.visible) {
+          levelDistance -= levelDistance * levels[i].hysteresis;
+        }
+        if (distance >= levelDistance) {
+          levels[i - 1].object.visible = false;
+          levels[i].object.visible = true;
+        } else {
+          break;
+        }
+      }
+      this._currentLevel = i - 1;
+      for (; i < l; i++) {
+        levels[i].object.visible = false;
+      }
+    }
+  }
+  toJSON(meta) {
+    const data = super.toJSON(meta);
+    if (this.autoUpdate === false) data.object.autoUpdate = false;
+    data.object.levels = [];
+    const levels = this.levels;
+    for (let i = 0, l = levels.length; i < l; i++) {
+      const level = levels[i];
+      data.object.levels.push({
+        object: level.object.uuid,
+        distance: level.distance,
+        hysteresis: level.hysteresis
+      });
+    }
     return data;
   }
 };
@@ -17767,7 +19200,7 @@ var SkinnedMesh = class extends Mesh {
     if (source.boundingSphere !== null) this.boundingSphere = source.boundingSphere.clone();
     return this;
   }
-  raycast(raycaster, intersects) {
+  raycast(raycaster, intersects2) {
     const material = this.material;
     const matrixWorld = this.matrixWorld;
     if (material === void 0) return;
@@ -17780,7 +19213,7 @@ var SkinnedMesh = class extends Mesh {
     if (this.boundingBox !== null) {
       if (_ray$2.intersectsBox(this.boundingBox) === false) return;
     }
-    this._computeIntersections(raycaster, intersects, _ray$2);
+    this._computeIntersections(raycaster, intersects2, _ray$2);
   }
   getVertexPosition(index, target) {
     super.getVertexPosition(index, target);
@@ -18019,6 +19452,861 @@ var InstancedBufferAttribute = class extends BufferAttribute {
     return data;
   }
 };
+var _instanceLocalMatrix = /* @__PURE__ */ new Matrix4();
+var _instanceWorldMatrix = /* @__PURE__ */ new Matrix4();
+var _instanceIntersects = [];
+var _box3 = /* @__PURE__ */ new Box3();
+var _identity = /* @__PURE__ */ new Matrix4();
+var _mesh$1 = /* @__PURE__ */ new Mesh();
+var _sphere$3 = /* @__PURE__ */ new Sphere();
+var InstancedMesh = class extends Mesh {
+  constructor(geometry, material, count2) {
+    super(geometry, material);
+    this.isInstancedMesh = true;
+    this.instanceMatrix = new InstancedBufferAttribute(new Float32Array(count2 * 16), 16);
+    this.instanceColor = null;
+    this.count = count2;
+    this.boundingBox = null;
+    this.boundingSphere = null;
+    for (let i = 0; i < count2; i++) {
+      this.setMatrixAt(i, _identity);
+    }
+  }
+  computeBoundingBox() {
+    const geometry = this.geometry;
+    const count2 = this.count;
+    if (this.boundingBox === null) {
+      this.boundingBox = new Box3();
+    }
+    if (geometry.boundingBox === null) {
+      geometry.computeBoundingBox();
+    }
+    this.boundingBox.makeEmpty();
+    for (let i = 0; i < count2; i++) {
+      this.getMatrixAt(i, _instanceLocalMatrix);
+      _box3.copy(geometry.boundingBox).applyMatrix4(_instanceLocalMatrix);
+      this.boundingBox.union(_box3);
+    }
+  }
+  computeBoundingSphere() {
+    const geometry = this.geometry;
+    const count2 = this.count;
+    if (this.boundingSphere === null) {
+      this.boundingSphere = new Sphere();
+    }
+    if (geometry.boundingSphere === null) {
+      geometry.computeBoundingSphere();
+    }
+    this.boundingSphere.makeEmpty();
+    for (let i = 0; i < count2; i++) {
+      this.getMatrixAt(i, _instanceLocalMatrix);
+      _sphere$3.copy(geometry.boundingSphere).applyMatrix4(_instanceLocalMatrix);
+      this.boundingSphere.union(_sphere$3);
+    }
+  }
+  copy(source, recursive) {
+    super.copy(source, recursive);
+    this.instanceMatrix.copy(source.instanceMatrix);
+    if (source.instanceColor !== null) this.instanceColor = source.instanceColor.clone();
+    this.count = source.count;
+    if (source.boundingBox !== null) this.boundingBox = source.boundingBox.clone();
+    if (source.boundingSphere !== null) this.boundingSphere = source.boundingSphere.clone();
+    return this;
+  }
+  getColorAt(index, color) {
+    color.fromArray(this.instanceColor.array, index * 3);
+  }
+  getMatrixAt(index, matrix) {
+    matrix.fromArray(this.instanceMatrix.array, index * 16);
+  }
+  raycast(raycaster, intersects2) {
+    const matrixWorld = this.matrixWorld;
+    const raycastTimes = this.count;
+    _mesh$1.geometry = this.geometry;
+    _mesh$1.material = this.material;
+    if (_mesh$1.material === void 0) return;
+    if (this.boundingSphere === null) this.computeBoundingSphere();
+    _sphere$3.copy(this.boundingSphere);
+    _sphere$3.applyMatrix4(matrixWorld);
+    if (raycaster.ray.intersectsSphere(_sphere$3) === false) return;
+    for (let instanceId = 0; instanceId < raycastTimes; instanceId++) {
+      this.getMatrixAt(instanceId, _instanceLocalMatrix);
+      _instanceWorldMatrix.multiplyMatrices(matrixWorld, _instanceLocalMatrix);
+      _mesh$1.matrixWorld = _instanceWorldMatrix;
+      _mesh$1.raycast(raycaster, _instanceIntersects);
+      for (let i = 0, l = _instanceIntersects.length; i < l; i++) {
+        const intersect = _instanceIntersects[i];
+        intersect.instanceId = instanceId;
+        intersect.object = this;
+        intersects2.push(intersect);
+      }
+      _instanceIntersects.length = 0;
+    }
+  }
+  setColorAt(index, color) {
+    if (this.instanceColor === null) {
+      this.instanceColor = new InstancedBufferAttribute(new Float32Array(this.instanceMatrix.count * 3), 3);
+    }
+    color.toArray(this.instanceColor.array, index * 3);
+  }
+  setMatrixAt(index, matrix) {
+    matrix.toArray(this.instanceMatrix.array, index * 16);
+  }
+  updateMorphTargets() {
+  }
+  dispose() {
+    this.dispatchEvent({ type: "dispose" });
+  }
+};
+function sortOpaque(a, b) {
+  return a.z - b.z;
+}
+function sortTransparent(a, b) {
+  return b.z - a.z;
+}
+var MultiDrawRenderList = class {
+  constructor() {
+    this.index = 0;
+    this.pool = [];
+    this.list = [];
+  }
+  push(drawRange, z) {
+    const pool = this.pool;
+    const list = this.list;
+    if (this.index >= pool.length) {
+      pool.push({
+        start: -1,
+        count: -1,
+        z: -1
+      });
+    }
+    const item = pool[this.index];
+    list.push(item);
+    this.index++;
+    item.start = drawRange.start;
+    item.count = drawRange.count;
+    item.z = z;
+  }
+  reset() {
+    this.list.length = 0;
+    this.index = 0;
+  }
+};
+var ID_ATTR_NAME = "batchId";
+var _matrix = /* @__PURE__ */ new Matrix4();
+var _invMatrixWorld = /* @__PURE__ */ new Matrix4();
+var _identityMatrix = /* @__PURE__ */ new Matrix4();
+var _projScreenMatrix$2 = /* @__PURE__ */ new Matrix4();
+var _frustum = /* @__PURE__ */ new Frustum();
+var _box$1 = /* @__PURE__ */ new Box3();
+var _sphere$2 = /* @__PURE__ */ new Sphere();
+var _vector$5 = /* @__PURE__ */ new Vector3();
+var _renderList = /* @__PURE__ */ new MultiDrawRenderList();
+var _mesh = /* @__PURE__ */ new Mesh();
+var _batchIntersects = [];
+function copyAttributeData(src, target, targetOffset = 0) {
+  const itemSize = target.itemSize;
+  if (src.isInterleavedBufferAttribute || src.array.constructor !== target.array.constructor) {
+    const vertexCount = src.count;
+    for (let i = 0; i < vertexCount; i++) {
+      for (let c = 0; c < itemSize; c++) {
+        target.setComponent(i + targetOffset, c, src.getComponent(i, c));
+      }
+    }
+  } else {
+    target.array.set(src.array, targetOffset * itemSize);
+  }
+  target.needsUpdate = true;
+}
+var BatchedMesh = class extends Mesh {
+  get maxGeometryCount() {
+    return this._maxGeometryCount;
+  }
+  constructor(maxGeometryCount, maxVertexCount, maxIndexCount = maxVertexCount * 2, material) {
+    super(new BufferGeometry(), material);
+    this.isBatchedMesh = true;
+    this.perObjectFrustumCulled = true;
+    this.sortObjects = true;
+    this.boundingBox = null;
+    this.boundingSphere = null;
+    this.customSort = null;
+    this._drawRanges = [];
+    this._reservedRanges = [];
+    this._visibility = [];
+    this._active = [];
+    this._bounds = [];
+    this._maxGeometryCount = maxGeometryCount;
+    this._maxVertexCount = maxVertexCount;
+    this._maxIndexCount = maxIndexCount;
+    this._geometryInitialized = false;
+    this._geometryCount = 0;
+    this._multiDrawCounts = new Int32Array(maxGeometryCount);
+    this._multiDrawStarts = new Int32Array(maxGeometryCount);
+    this._multiDrawCount = 0;
+    this._visibilityChanged = true;
+    this._matricesTexture = null;
+    this._initMatricesTexture();
+  }
+  _initMatricesTexture() {
+    let size = Math.sqrt(this._maxGeometryCount * 4);
+    size = Math.ceil(size / 4) * 4;
+    size = Math.max(size, 4);
+    const matricesArray = new Float32Array(size * size * 4);
+    const matricesTexture = new DataTexture(matricesArray, size, size, RGBAFormat, FloatType);
+    this._matricesTexture = matricesTexture;
+  }
+  _initializeGeometry(reference) {
+    const geometry = this.geometry;
+    const maxVertexCount = this._maxVertexCount;
+    const maxGeometryCount = this._maxGeometryCount;
+    const maxIndexCount = this._maxIndexCount;
+    if (this._geometryInitialized === false) {
+      for (const attributeName in reference.attributes) {
+        const srcAttribute = reference.getAttribute(attributeName);
+        const { array, itemSize, normalized } = srcAttribute;
+        const dstArray = new array.constructor(maxVertexCount * itemSize);
+        const dstAttribute = new srcAttribute.constructor(dstArray, itemSize, normalized);
+        dstAttribute.setUsage(srcAttribute.usage);
+        geometry.setAttribute(attributeName, dstAttribute);
+      }
+      if (reference.getIndex() !== null) {
+        const indexArray = maxVertexCount > 65536 ? new Uint32Array(maxIndexCount) : new Uint16Array(maxIndexCount);
+        geometry.setIndex(new BufferAttribute(indexArray, 1));
+      }
+      const idArray = maxGeometryCount > 65536 ? new Uint32Array(maxVertexCount) : new Uint16Array(maxVertexCount);
+      geometry.setAttribute(ID_ATTR_NAME, new BufferAttribute(idArray, 1));
+      this._geometryInitialized = true;
+    }
+  }
+  // Make sure the geometry is compatible with the existing combined geometry atributes
+  _validateGeometry(geometry) {
+    if (geometry.getAttribute(ID_ATTR_NAME)) {
+      throw new Error(`BatchedMesh: Geometry cannot use attribute "${ID_ATTR_NAME}"`);
+    }
+    const batchGeometry = this.geometry;
+    if (Boolean(geometry.getIndex()) !== Boolean(batchGeometry.getIndex())) {
+      throw new Error('BatchedMesh: All geometries must consistently have "index".');
+    }
+    for (const attributeName in batchGeometry.attributes) {
+      if (attributeName === ID_ATTR_NAME) {
+        continue;
+      }
+      if (!geometry.hasAttribute(attributeName)) {
+        throw new Error(`BatchedMesh: Added geometry missing "${attributeName}". All geometries must have consistent attributes.`);
+      }
+      const srcAttribute = geometry.getAttribute(attributeName);
+      const dstAttribute = batchGeometry.getAttribute(attributeName);
+      if (srcAttribute.itemSize !== dstAttribute.itemSize || srcAttribute.normalized !== dstAttribute.normalized) {
+        throw new Error("BatchedMesh: All attributes must have a consistent itemSize and normalized value.");
+      }
+    }
+  }
+  setCustomSort(func) {
+    this.customSort = func;
+    return this;
+  }
+  computeBoundingBox() {
+    if (this.boundingBox === null) {
+      this.boundingBox = new Box3();
+    }
+    const geometryCount = this._geometryCount;
+    const boundingBox = this.boundingBox;
+    const active = this._active;
+    boundingBox.makeEmpty();
+    for (let i = 0; i < geometryCount; i++) {
+      if (active[i] === false) continue;
+      this.getMatrixAt(i, _matrix);
+      this.getBoundingBoxAt(i, _box$1).applyMatrix4(_matrix);
+      boundingBox.union(_box$1);
+    }
+  }
+  computeBoundingSphere() {
+    if (this.boundingSphere === null) {
+      this.boundingSphere = new Sphere();
+    }
+    const geometryCount = this._geometryCount;
+    const boundingSphere = this.boundingSphere;
+    const active = this._active;
+    boundingSphere.makeEmpty();
+    for (let i = 0; i < geometryCount; i++) {
+      if (active[i] === false) continue;
+      this.getMatrixAt(i, _matrix);
+      this.getBoundingSphereAt(i, _sphere$2).applyMatrix4(_matrix);
+      boundingSphere.union(_sphere$2);
+    }
+  }
+  addGeometry(geometry, vertexCount = -1, indexCount = -1) {
+    this._initializeGeometry(geometry);
+    this._validateGeometry(geometry);
+    if (this._geometryCount >= this._maxGeometryCount) {
+      throw new Error("BatchedMesh: Maximum geometry count reached.");
+    }
+    const reservedRange = {
+      vertexStart: -1,
+      vertexCount: -1,
+      indexStart: -1,
+      indexCount: -1
+    };
+    let lastRange = null;
+    const reservedRanges = this._reservedRanges;
+    const drawRanges = this._drawRanges;
+    const bounds = this._bounds;
+    if (this._geometryCount !== 0) {
+      lastRange = reservedRanges[reservedRanges.length - 1];
+    }
+    if (vertexCount === -1) {
+      reservedRange.vertexCount = geometry.getAttribute("position").count;
+    } else {
+      reservedRange.vertexCount = vertexCount;
+    }
+    if (lastRange === null) {
+      reservedRange.vertexStart = 0;
+    } else {
+      reservedRange.vertexStart = lastRange.vertexStart + lastRange.vertexCount;
+    }
+    const index = geometry.getIndex();
+    const hasIndex = index !== null;
+    if (hasIndex) {
+      if (indexCount === -1) {
+        reservedRange.indexCount = index.count;
+      } else {
+        reservedRange.indexCount = indexCount;
+      }
+      if (lastRange === null) {
+        reservedRange.indexStart = 0;
+      } else {
+        reservedRange.indexStart = lastRange.indexStart + lastRange.indexCount;
+      }
+    }
+    if (reservedRange.indexStart !== -1 && reservedRange.indexStart + reservedRange.indexCount > this._maxIndexCount || reservedRange.vertexStart + reservedRange.vertexCount > this._maxVertexCount) {
+      throw new Error("BatchedMesh: Reserved space request exceeds the maximum buffer size.");
+    }
+    const visibility = this._visibility;
+    const active = this._active;
+    const matricesTexture = this._matricesTexture;
+    const matricesArray = this._matricesTexture.image.data;
+    visibility.push(true);
+    active.push(true);
+    const geometryId = this._geometryCount;
+    this._geometryCount++;
+    _identityMatrix.toArray(matricesArray, geometryId * 16);
+    matricesTexture.needsUpdate = true;
+    reservedRanges.push(reservedRange);
+    drawRanges.push({
+      start: hasIndex ? reservedRange.indexStart : reservedRange.vertexStart,
+      count: -1
+    });
+    bounds.push({
+      boxInitialized: false,
+      box: new Box3(),
+      sphereInitialized: false,
+      sphere: new Sphere()
+    });
+    const idAttribute = this.geometry.getAttribute(ID_ATTR_NAME);
+    for (let i = 0; i < reservedRange.vertexCount; i++) {
+      idAttribute.setX(reservedRange.vertexStart + i, geometryId);
+    }
+    idAttribute.needsUpdate = true;
+    this.setGeometryAt(geometryId, geometry);
+    return geometryId;
+  }
+  setGeometryAt(id, geometry) {
+    if (id >= this._geometryCount) {
+      throw new Error("BatchedMesh: Maximum geometry count reached.");
+    }
+    this._validateGeometry(geometry);
+    const batchGeometry = this.geometry;
+    const hasIndex = batchGeometry.getIndex() !== null;
+    const dstIndex = batchGeometry.getIndex();
+    const srcIndex = geometry.getIndex();
+    const reservedRange = this._reservedRanges[id];
+    if (hasIndex && srcIndex.count > reservedRange.indexCount || geometry.attributes.position.count > reservedRange.vertexCount) {
+      throw new Error("BatchedMesh: Reserved space not large enough for provided geometry.");
+    }
+    const vertexStart = reservedRange.vertexStart;
+    const vertexCount = reservedRange.vertexCount;
+    for (const attributeName in batchGeometry.attributes) {
+      if (attributeName === ID_ATTR_NAME) {
+        continue;
+      }
+      const srcAttribute = geometry.getAttribute(attributeName);
+      const dstAttribute = batchGeometry.getAttribute(attributeName);
+      copyAttributeData(srcAttribute, dstAttribute, vertexStart);
+      const itemSize = srcAttribute.itemSize;
+      for (let i = srcAttribute.count, l = vertexCount; i < l; i++) {
+        const index = vertexStart + i;
+        for (let c = 0; c < itemSize; c++) {
+          dstAttribute.setComponent(index, c, 0);
+        }
+      }
+      dstAttribute.needsUpdate = true;
+    }
+    if (hasIndex) {
+      const indexStart = reservedRange.indexStart;
+      for (let i = 0; i < srcIndex.count; i++) {
+        dstIndex.setX(indexStart + i, vertexStart + srcIndex.getX(i));
+      }
+      for (let i = srcIndex.count, l = reservedRange.indexCount; i < l; i++) {
+        dstIndex.setX(indexStart + i, vertexStart);
+      }
+      dstIndex.needsUpdate = true;
+    }
+    const bound = this._bounds[id];
+    if (geometry.boundingBox !== null) {
+      bound.box.copy(geometry.boundingBox);
+      bound.boxInitialized = true;
+    } else {
+      bound.boxInitialized = false;
+    }
+    if (geometry.boundingSphere !== null) {
+      bound.sphere.copy(geometry.boundingSphere);
+      bound.sphereInitialized = true;
+    } else {
+      bound.sphereInitialized = false;
+    }
+    const drawRange = this._drawRanges[id];
+    const posAttr = geometry.getAttribute("position");
+    drawRange.count = hasIndex ? srcIndex.count : posAttr.count;
+    this._visibilityChanged = true;
+    return id;
+  }
+  deleteGeometry(geometryId) {
+    const active = this._active;
+    if (geometryId >= active.length || active[geometryId] === false) {
+      return this;
+    }
+    active[geometryId] = false;
+    this._visibilityChanged = true;
+    return this;
+  }
+  // get bounding box and compute it if it doesn't exist
+  getBoundingBoxAt(id, target) {
+    const active = this._active;
+    if (active[id] === false) {
+      return this;
+    }
+    const bound = this._bounds[id];
+    const box = bound.box;
+    const geometry = this.geometry;
+    if (bound.boxInitialized === false) {
+      box.makeEmpty();
+      const index = geometry.index;
+      const position = geometry.attributes.position;
+      const drawRange = this._drawRanges[id];
+      for (let i = drawRange.start, l = drawRange.start + drawRange.count; i < l; i++) {
+        let iv = i;
+        if (index) {
+          iv = index.getX(iv);
+        }
+        box.expandByPoint(_vector$5.fromBufferAttribute(position, iv));
+      }
+      bound.boxInitialized = true;
+    }
+    target.copy(box);
+    return target;
+  }
+  // get bounding sphere and compute it if it doesn't exist
+  getBoundingSphereAt(id, target) {
+    const active = this._active;
+    if (active[id] === false) {
+      return this;
+    }
+    const bound = this._bounds[id];
+    const sphere = bound.sphere;
+    const geometry = this.geometry;
+    if (bound.sphereInitialized === false) {
+      sphere.makeEmpty();
+      this.getBoundingBoxAt(id, _box$1);
+      _box$1.getCenter(sphere.center);
+      const index = geometry.index;
+      const position = geometry.attributes.position;
+      const drawRange = this._drawRanges[id];
+      let maxRadiusSq = 0;
+      for (let i = drawRange.start, l = drawRange.start + drawRange.count; i < l; i++) {
+        let iv = i;
+        if (index) {
+          iv = index.getX(iv);
+        }
+        _vector$5.fromBufferAttribute(position, iv);
+        maxRadiusSq = Math.max(maxRadiusSq, sphere.center.distanceToSquared(_vector$5));
+      }
+      sphere.radius = Math.sqrt(maxRadiusSq);
+      bound.sphereInitialized = true;
+    }
+    target.copy(sphere);
+    return target;
+  }
+  setMatrixAt(geometryId, matrix) {
+    const active = this._active;
+    const matricesTexture = this._matricesTexture;
+    const matricesArray = this._matricesTexture.image.data;
+    const geometryCount = this._geometryCount;
+    if (geometryId >= geometryCount || active[geometryId] === false) {
+      return this;
+    }
+    matrix.toArray(matricesArray, geometryId * 16);
+    matricesTexture.needsUpdate = true;
+    return this;
+  }
+  getMatrixAt(geometryId, matrix) {
+    const active = this._active;
+    const matricesArray = this._matricesTexture.image.data;
+    const geometryCount = this._geometryCount;
+    if (geometryId >= geometryCount || active[geometryId] === false) {
+      return null;
+    }
+    return matrix.fromArray(matricesArray, geometryId * 16);
+  }
+  setVisibleAt(geometryId, value) {
+    const visibility = this._visibility;
+    const active = this._active;
+    const geometryCount = this._geometryCount;
+    if (geometryId >= geometryCount || active[geometryId] === false || visibility[geometryId] === value) {
+      return this;
+    }
+    visibility[geometryId] = value;
+    this._visibilityChanged = true;
+    return this;
+  }
+  getVisibleAt(geometryId) {
+    const visibility = this._visibility;
+    const active = this._active;
+    const geometryCount = this._geometryCount;
+    if (geometryId >= geometryCount || active[geometryId] === false) {
+      return false;
+    }
+    return visibility[geometryId];
+  }
+  raycast(raycaster, intersects2) {
+    const visibility = this._visibility;
+    const active = this._active;
+    const drawRanges = this._drawRanges;
+    const geometryCount = this._geometryCount;
+    const matrixWorld = this.matrixWorld;
+    const batchGeometry = this.geometry;
+    _mesh.material = this.material;
+    _mesh.geometry.index = batchGeometry.index;
+    _mesh.geometry.attributes = batchGeometry.attributes;
+    if (_mesh.geometry.boundingBox === null) {
+      _mesh.geometry.boundingBox = new Box3();
+    }
+    if (_mesh.geometry.boundingSphere === null) {
+      _mesh.geometry.boundingSphere = new Sphere();
+    }
+    for (let i = 0; i < geometryCount; i++) {
+      if (!visibility[i] || !active[i]) {
+        continue;
+      }
+      const drawRange = drawRanges[i];
+      _mesh.geometry.setDrawRange(drawRange.start, drawRange.count);
+      this.getMatrixAt(i, _mesh.matrixWorld).premultiply(matrixWorld);
+      this.getBoundingBoxAt(i, _mesh.geometry.boundingBox);
+      this.getBoundingSphereAt(i, _mesh.geometry.boundingSphere);
+      _mesh.raycast(raycaster, _batchIntersects);
+      for (let j = 0, l = _batchIntersects.length; j < l; j++) {
+        const intersect = _batchIntersects[j];
+        intersect.object = this;
+        intersect.batchId = i;
+        intersects2.push(intersect);
+      }
+      _batchIntersects.length = 0;
+    }
+    _mesh.material = null;
+    _mesh.geometry.index = null;
+    _mesh.geometry.attributes = {};
+    _mesh.geometry.setDrawRange(0, Infinity);
+  }
+  copy(source) {
+    super.copy(source);
+    this.geometry = source.geometry.clone();
+    this.perObjectFrustumCulled = source.perObjectFrustumCulled;
+    this.sortObjects = source.sortObjects;
+    this.boundingBox = source.boundingBox !== null ? source.boundingBox.clone() : null;
+    this.boundingSphere = source.boundingSphere !== null ? source.boundingSphere.clone() : null;
+    this._drawRanges = source._drawRanges.map((range) => ({ ...range }));
+    this._reservedRanges = source._reservedRanges.map((range) => ({ ...range }));
+    this._visibility = source._visibility.slice();
+    this._active = source._active.slice();
+    this._bounds = source._bounds.map((bound) => ({
+      boxInitialized: bound.boxInitialized,
+      box: bound.box.clone(),
+      sphereInitialized: bound.sphereInitialized,
+      sphere: bound.sphere.clone()
+    }));
+    this._maxGeometryCount = source._maxGeometryCount;
+    this._maxVertexCount = source._maxVertexCount;
+    this._maxIndexCount = source._maxIndexCount;
+    this._geometryInitialized = source._geometryInitialized;
+    this._geometryCount = source._geometryCount;
+    this._multiDrawCounts = source._multiDrawCounts.slice();
+    this._multiDrawStarts = source._multiDrawStarts.slice();
+    this._matricesTexture = source._matricesTexture.clone();
+    this._matricesTexture.image.data = this._matricesTexture.image.slice();
+    return this;
+  }
+  dispose() {
+    this.geometry.dispose();
+    this._matricesTexture.dispose();
+    this._matricesTexture = null;
+    return this;
+  }
+  onBeforeRender(renderer2, scene2, camera2, geometry, material) {
+    if (!this._visibilityChanged && !this.perObjectFrustumCulled && !this.sortObjects) {
+      return;
+    }
+    const index = geometry.getIndex();
+    const bytesPerElement = index === null ? 1 : index.array.BYTES_PER_ELEMENT;
+    const visibility = this._visibility;
+    const multiDrawStarts = this._multiDrawStarts;
+    const multiDrawCounts = this._multiDrawCounts;
+    const drawRanges = this._drawRanges;
+    const perObjectFrustumCulled = this.perObjectFrustumCulled;
+    if (perObjectFrustumCulled) {
+      _projScreenMatrix$2.multiplyMatrices(camera2.projectionMatrix, camera2.matrixWorldInverse).multiply(this.matrixWorld);
+      _frustum.setFromProjectionMatrix(
+        _projScreenMatrix$2,
+        renderer2.isWebGPURenderer ? WebGPUCoordinateSystem : WebGLCoordinateSystem
+      );
+    }
+    let count2 = 0;
+    if (this.sortObjects) {
+      _invMatrixWorld.copy(this.matrixWorld).invert();
+      _vector$5.setFromMatrixPosition(camera2.matrixWorld).applyMatrix4(_invMatrixWorld);
+      for (let i = 0, l = visibility.length; i < l; i++) {
+        if (visibility[i]) {
+          this.getMatrixAt(i, _matrix);
+          this.getBoundingSphereAt(i, _sphere$2).applyMatrix4(_matrix);
+          let culled = false;
+          if (perObjectFrustumCulled) {
+            culled = !_frustum.intersectsSphere(_sphere$2);
+          }
+          if (!culled) {
+            const z = _vector$5.distanceTo(_sphere$2.center);
+            _renderList.push(drawRanges[i], z);
+          }
+        }
+      }
+      const list = _renderList.list;
+      const customSort = this.customSort;
+      if (customSort === null) {
+        list.sort(material.transparent ? sortTransparent : sortOpaque);
+      } else {
+        customSort.call(this, list, camera2);
+      }
+      for (let i = 0, l = list.length; i < l; i++) {
+        const item = list[i];
+        multiDrawStarts[count2] = item.start * bytesPerElement;
+        multiDrawCounts[count2] = item.count;
+        count2++;
+      }
+      _renderList.reset();
+    } else {
+      for (let i = 0, l = visibility.length; i < l; i++) {
+        if (visibility[i]) {
+          let culled = false;
+          if (perObjectFrustumCulled) {
+            this.getMatrixAt(i, _matrix);
+            this.getBoundingSphereAt(i, _sphere$2).applyMatrix4(_matrix);
+            culled = !_frustum.intersectsSphere(_sphere$2);
+          }
+          if (!culled) {
+            const range = drawRanges[i];
+            multiDrawStarts[count2] = range.start * bytesPerElement;
+            multiDrawCounts[count2] = range.count;
+            count2++;
+          }
+        }
+      }
+    }
+    this._multiDrawCount = count2;
+    this._visibilityChanged = false;
+  }
+  onBeforeShadow(renderer2, object, camera2, shadowCamera, geometry, depthMaterial) {
+    this.onBeforeRender(renderer2, null, shadowCamera, geometry, depthMaterial);
+  }
+};
+var LineBasicMaterial = class extends Material {
+  constructor(parameters) {
+    super();
+    this.isLineBasicMaterial = true;
+    this.type = "LineBasicMaterial";
+    this.color = new Color(16777215);
+    this.map = null;
+    this.linewidth = 1;
+    this.linecap = "round";
+    this.linejoin = "round";
+    this.fog = true;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.color.copy(source.color);
+    this.map = source.map;
+    this.linewidth = source.linewidth;
+    this.linecap = source.linecap;
+    this.linejoin = source.linejoin;
+    this.fog = source.fog;
+    return this;
+  }
+};
+var _start$1 = /* @__PURE__ */ new Vector3();
+var _end$1 = /* @__PURE__ */ new Vector3();
+var _inverseMatrix$1 = /* @__PURE__ */ new Matrix4();
+var _ray$1 = /* @__PURE__ */ new Ray();
+var _sphere$1 = /* @__PURE__ */ new Sphere();
+var Line = class extends Object3D {
+  constructor(geometry = new BufferGeometry(), material = new LineBasicMaterial()) {
+    super();
+    this.isLine = true;
+    this.type = "Line";
+    this.geometry = geometry;
+    this.material = material;
+    this.updateMorphTargets();
+  }
+  copy(source, recursive) {
+    super.copy(source, recursive);
+    this.material = Array.isArray(source.material) ? source.material.slice() : source.material;
+    this.geometry = source.geometry;
+    return this;
+  }
+  computeLineDistances() {
+    const geometry = this.geometry;
+    if (geometry.index === null) {
+      const positionAttribute = geometry.attributes.position;
+      const lineDistances = [0];
+      for (let i = 1, l = positionAttribute.count; i < l; i++) {
+        _start$1.fromBufferAttribute(positionAttribute, i - 1);
+        _end$1.fromBufferAttribute(positionAttribute, i);
+        lineDistances[i] = lineDistances[i - 1];
+        lineDistances[i] += _start$1.distanceTo(_end$1);
+      }
+      geometry.setAttribute("lineDistance", new Float32BufferAttribute(lineDistances, 1));
+    } else {
+      console.warn("THREE.Line.computeLineDistances(): Computation only possible with non-indexed BufferGeometry.");
+    }
+    return this;
+  }
+  raycast(raycaster, intersects2) {
+    const geometry = this.geometry;
+    const matrixWorld = this.matrixWorld;
+    const threshold = raycaster.params.Line.threshold;
+    const drawRange = geometry.drawRange;
+    if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
+    _sphere$1.copy(geometry.boundingSphere);
+    _sphere$1.applyMatrix4(matrixWorld);
+    _sphere$1.radius += threshold;
+    if (raycaster.ray.intersectsSphere(_sphere$1) === false) return;
+    _inverseMatrix$1.copy(matrixWorld).invert();
+    _ray$1.copy(raycaster.ray).applyMatrix4(_inverseMatrix$1);
+    const localThreshold = threshold / ((this.scale.x + this.scale.y + this.scale.z) / 3);
+    const localThresholdSq = localThreshold * localThreshold;
+    const vStart = new Vector3();
+    const vEnd = new Vector3();
+    const interSegment = new Vector3();
+    const interRay = new Vector3();
+    const step2 = this.isLineSegments ? 2 : 1;
+    const index = geometry.index;
+    const attributes = geometry.attributes;
+    const positionAttribute = attributes.position;
+    if (index !== null) {
+      const start = Math.max(0, drawRange.start);
+      const end = Math.min(index.count, drawRange.start + drawRange.count);
+      for (let i = start, l = end - 1; i < l; i += step2) {
+        const a = index.getX(i);
+        const b = index.getX(i + 1);
+        vStart.fromBufferAttribute(positionAttribute, a);
+        vEnd.fromBufferAttribute(positionAttribute, b);
+        const distSq = _ray$1.distanceSqToSegment(vStart, vEnd, interRay, interSegment);
+        if (distSq > localThresholdSq) continue;
+        interRay.applyMatrix4(this.matrixWorld);
+        const distance = raycaster.ray.origin.distanceTo(interRay);
+        if (distance < raycaster.near || distance > raycaster.far) continue;
+        intersects2.push({
+          distance,
+          // What do we want? intersection point on the ray or on the segment??
+          // point: raycaster.ray.at( distance ),
+          point: interSegment.clone().applyMatrix4(this.matrixWorld),
+          index: i,
+          face: null,
+          faceIndex: null,
+          object: this
+        });
+      }
+    } else {
+      const start = Math.max(0, drawRange.start);
+      const end = Math.min(positionAttribute.count, drawRange.start + drawRange.count);
+      for (let i = start, l = end - 1; i < l; i += step2) {
+        vStart.fromBufferAttribute(positionAttribute, i);
+        vEnd.fromBufferAttribute(positionAttribute, i + 1);
+        const distSq = _ray$1.distanceSqToSegment(vStart, vEnd, interRay, interSegment);
+        if (distSq > localThresholdSq) continue;
+        interRay.applyMatrix4(this.matrixWorld);
+        const distance = raycaster.ray.origin.distanceTo(interRay);
+        if (distance < raycaster.near || distance > raycaster.far) continue;
+        intersects2.push({
+          distance,
+          // What do we want? intersection point on the ray or on the segment??
+          // point: raycaster.ray.at( distance ),
+          point: interSegment.clone().applyMatrix4(this.matrixWorld),
+          index: i,
+          face: null,
+          faceIndex: null,
+          object: this
+        });
+      }
+    }
+  }
+  updateMorphTargets() {
+    const geometry = this.geometry;
+    const morphAttributes = geometry.morphAttributes;
+    const keys = Object.keys(morphAttributes);
+    if (keys.length > 0) {
+      const morphAttribute = morphAttributes[keys[0]];
+      if (morphAttribute !== void 0) {
+        this.morphTargetInfluences = [];
+        this.morphTargetDictionary = {};
+        for (let m = 0, ml = morphAttribute.length; m < ml; m++) {
+          const name = morphAttribute[m].name || String(m);
+          this.morphTargetInfluences.push(0);
+          this.morphTargetDictionary[name] = m;
+        }
+      }
+    }
+  }
+};
+var _start = /* @__PURE__ */ new Vector3();
+var _end = /* @__PURE__ */ new Vector3();
+var LineSegments = class extends Line {
+  constructor(geometry, material) {
+    super(geometry, material);
+    this.isLineSegments = true;
+    this.type = "LineSegments";
+  }
+  computeLineDistances() {
+    const geometry = this.geometry;
+    if (geometry.index === null) {
+      const positionAttribute = geometry.attributes.position;
+      const lineDistances = [];
+      for (let i = 0, l = positionAttribute.count; i < l; i += 2) {
+        _start.fromBufferAttribute(positionAttribute, i);
+        _end.fromBufferAttribute(positionAttribute, i + 1);
+        lineDistances[i] = i === 0 ? 0 : lineDistances[i - 1];
+        lineDistances[i + 1] = lineDistances[i] + _start.distanceTo(_end);
+      }
+      geometry.setAttribute("lineDistance", new Float32BufferAttribute(lineDistances, 1));
+    } else {
+      console.warn("THREE.LineSegments.computeLineDistances(): Computation only possible with non-indexed BufferGeometry.");
+    }
+    return this;
+  }
+};
+var LineLoop = class extends Line {
+  constructor(geometry, material) {
+    super(geometry, material);
+    this.isLineLoop = true;
+    this.type = "LineLoop";
+  }
+};
 var PointsMaterial = class extends Material {
   constructor(parameters) {
     super();
@@ -18062,7 +20350,7 @@ var Points = class extends Object3D {
     this.geometry = source.geometry;
     return this;
   }
-  raycast(raycaster, intersects) {
+  raycast(raycaster, intersects2) {
     const geometry = this.geometry;
     const matrixWorld = this.matrixWorld;
     const threshold = raycaster.params.Points.threshold;
@@ -18085,14 +20373,14 @@ var Points = class extends Object3D {
       for (let i = start, il = end; i < il; i++) {
         const a = index.getX(i);
         _position$2.fromBufferAttribute(positionAttribute, a);
-        testPoint(_position$2, a, localThresholdSq, matrixWorld, raycaster, intersects, this);
+        testPoint(_position$2, a, localThresholdSq, matrixWorld, raycaster, intersects2, this);
       }
     } else {
       const start = Math.max(0, drawRange.start);
       const end = Math.min(positionAttribute.count, drawRange.start + drawRange.count);
       for (let i = start, l = end; i < l; i++) {
         _position$2.fromBufferAttribute(positionAttribute, i);
-        testPoint(_position$2, i, localThresholdSq, matrixWorld, raycaster, intersects, this);
+        testPoint(_position$2, i, localThresholdSq, matrixWorld, raycaster, intersects2, this);
       }
     }
   }
@@ -18114,7 +20402,7 @@ var Points = class extends Object3D {
     }
   }
 };
-function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, intersects, object) {
+function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, intersects2, object) {
   const rayPointDistanceSq = _ray.distanceSqToPoint(point);
   if (rayPointDistanceSq < localThresholdSq) {
     const intersectPoint = new Vector3();
@@ -18122,7 +20410,7 @@ function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, inter
     intersectPoint.applyMatrix4(matrixWorld);
     const distance = raycaster.ray.origin.distanceTo(intersectPoint);
     if (distance < raycaster.near || distance > raycaster.far) return;
-    intersects.push({
+    intersects2.push({
       distance,
       distanceToRay: Math.sqrt(rayPointDistanceSq),
       point: intersectPoint,
@@ -18132,6 +20420,1402 @@ function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, inter
     });
   }
 }
+var VideoTexture = class extends Texture {
+  constructor(video, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy) {
+    super(video, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy);
+    this.isVideoTexture = true;
+    this.minFilter = minFilter !== void 0 ? minFilter : LinearFilter;
+    this.magFilter = magFilter !== void 0 ? magFilter : LinearFilter;
+    this.generateMipmaps = false;
+    const scope = this;
+    function updateVideo() {
+      scope.needsUpdate = true;
+      video.requestVideoFrameCallback(updateVideo);
+    }
+    if ("requestVideoFrameCallback" in video) {
+      video.requestVideoFrameCallback(updateVideo);
+    }
+  }
+  clone() {
+    return new this.constructor(this.image).copy(this);
+  }
+  update() {
+    const video = this.image;
+    const hasVideoFrameCallback = "requestVideoFrameCallback" in video;
+    if (hasVideoFrameCallback === false && video.readyState >= video.HAVE_CURRENT_DATA) {
+      this.needsUpdate = true;
+    }
+  }
+};
+var FramebufferTexture = class extends Texture {
+  constructor(width, height) {
+    super({ width, height });
+    this.isFramebufferTexture = true;
+    this.magFilter = NearestFilter;
+    this.minFilter = NearestFilter;
+    this.generateMipmaps = false;
+    this.needsUpdate = true;
+  }
+};
+var CompressedTexture = class extends Texture {
+  constructor(mipmaps, width, height, format, type, mapping, wrapS, wrapT, magFilter, minFilter, anisotropy, colorSpace) {
+    super(null, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy, colorSpace);
+    this.isCompressedTexture = true;
+    this.image = { width, height };
+    this.mipmaps = mipmaps;
+    this.flipY = false;
+    this.generateMipmaps = false;
+  }
+};
+var CompressedArrayTexture = class extends CompressedTexture {
+  constructor(mipmaps, width, height, depth, format, type) {
+    super(mipmaps, width, height, format, type);
+    this.isCompressedArrayTexture = true;
+    this.image.depth = depth;
+    this.wrapR = ClampToEdgeWrapping;
+  }
+};
+var CompressedCubeTexture = class extends CompressedTexture {
+  constructor(images, format, type) {
+    super(void 0, images[0].width, images[0].height, format, type, CubeReflectionMapping);
+    this.isCompressedCubeTexture = true;
+    this.isCubeTexture = true;
+    this.image = images;
+  }
+};
+var CanvasTexture = class extends Texture {
+  constructor(canvas2, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy) {
+    super(canvas2, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy);
+    this.isCanvasTexture = true;
+    this.needsUpdate = true;
+  }
+};
+var Curve = class {
+  constructor() {
+    this.type = "Curve";
+    this.arcLengthDivisions = 200;
+  }
+  // Virtual base class method to overwrite and implement in subclasses
+  //	- t [0 .. 1]
+  getPoint() {
+    console.warn("THREE.Curve: .getPoint() not implemented.");
+    return null;
+  }
+  // Get point at relative position in curve according to arc length
+  // - u [0 .. 1]
+  getPointAt(u, optionalTarget) {
+    const t = this.getUtoTmapping(u);
+    return this.getPoint(t, optionalTarget);
+  }
+  // Get sequence of points using getPoint( t )
+  getPoints(divisions = 5) {
+    const points = [];
+    for (let d = 0; d <= divisions; d++) {
+      points.push(this.getPoint(d / divisions));
+    }
+    return points;
+  }
+  // Get sequence of points using getPointAt( u )
+  getSpacedPoints(divisions = 5) {
+    const points = [];
+    for (let d = 0; d <= divisions; d++) {
+      points.push(this.getPointAt(d / divisions));
+    }
+    return points;
+  }
+  // Get total curve arc length
+  getLength() {
+    const lengths = this.getLengths();
+    return lengths[lengths.length - 1];
+  }
+  // Get list of cumulative segment lengths
+  getLengths(divisions = this.arcLengthDivisions) {
+    if (this.cacheArcLengths && this.cacheArcLengths.length === divisions + 1 && !this.needsUpdate) {
+      return this.cacheArcLengths;
+    }
+    this.needsUpdate = false;
+    const cache = [];
+    let current, last = this.getPoint(0);
+    let sum = 0;
+    cache.push(0);
+    for (let p = 1; p <= divisions; p++) {
+      current = this.getPoint(p / divisions);
+      sum += current.distanceTo(last);
+      cache.push(sum);
+      last = current;
+    }
+    this.cacheArcLengths = cache;
+    return cache;
+  }
+  updateArcLengths() {
+    this.needsUpdate = true;
+    this.getLengths();
+  }
+  // Given u ( 0 .. 1 ), get a t to find p. This gives you points which are equidistant
+  getUtoTmapping(u, distance) {
+    const arcLengths = this.getLengths();
+    let i = 0;
+    const il = arcLengths.length;
+    let targetArcLength;
+    if (distance) {
+      targetArcLength = distance;
+    } else {
+      targetArcLength = u * arcLengths[il - 1];
+    }
+    let low = 0, high = il - 1, comparison;
+    while (low <= high) {
+      i = Math.floor(low + (high - low) / 2);
+      comparison = arcLengths[i] - targetArcLength;
+      if (comparison < 0) {
+        low = i + 1;
+      } else if (comparison > 0) {
+        high = i - 1;
+      } else {
+        high = i;
+        break;
+      }
+    }
+    i = high;
+    if (arcLengths[i] === targetArcLength) {
+      return i / (il - 1);
+    }
+    const lengthBefore = arcLengths[i];
+    const lengthAfter = arcLengths[i + 1];
+    const segmentLength = lengthAfter - lengthBefore;
+    const segmentFraction = (targetArcLength - lengthBefore) / segmentLength;
+    const t = (i + segmentFraction) / (il - 1);
+    return t;
+  }
+  // Returns a unit vector tangent at t
+  // In case any sub curve does not implement its tangent derivation,
+  // 2 points a small delta apart will be used to find its gradient
+  // which seems to give a reasonable approximation
+  getTangent(t, optionalTarget) {
+    const delta = 1e-4;
+    let t1 = t - delta;
+    let t2 = t + delta;
+    if (t1 < 0) t1 = 0;
+    if (t2 > 1) t2 = 1;
+    const pt1 = this.getPoint(t1);
+    const pt2 = this.getPoint(t2);
+    const tangent = optionalTarget || (pt1.isVector2 ? new Vector2() : new Vector3());
+    tangent.copy(pt2).sub(pt1).normalize();
+    return tangent;
+  }
+  getTangentAt(u, optionalTarget) {
+    const t = this.getUtoTmapping(u);
+    return this.getTangent(t, optionalTarget);
+  }
+  computeFrenetFrames(segments, closed) {
+    const normal = new Vector3();
+    const tangents = [];
+    const normals = [];
+    const binormals = [];
+    const vec = new Vector3();
+    const mat = new Matrix4();
+    for (let i = 0; i <= segments; i++) {
+      const u = i / segments;
+      tangents[i] = this.getTangentAt(u, new Vector3());
+    }
+    normals[0] = new Vector3();
+    binormals[0] = new Vector3();
+    let min = Number.MAX_VALUE;
+    const tx = Math.abs(tangents[0].x);
+    const ty = Math.abs(tangents[0].y);
+    const tz = Math.abs(tangents[0].z);
+    if (tx <= min) {
+      min = tx;
+      normal.set(1, 0, 0);
+    }
+    if (ty <= min) {
+      min = ty;
+      normal.set(0, 1, 0);
+    }
+    if (tz <= min) {
+      normal.set(0, 0, 1);
+    }
+    vec.crossVectors(tangents[0], normal).normalize();
+    normals[0].crossVectors(tangents[0], vec);
+    binormals[0].crossVectors(tangents[0], normals[0]);
+    for (let i = 1; i <= segments; i++) {
+      normals[i] = normals[i - 1].clone();
+      binormals[i] = binormals[i - 1].clone();
+      vec.crossVectors(tangents[i - 1], tangents[i]);
+      if (vec.length() > Number.EPSILON) {
+        vec.normalize();
+        const theta = Math.acos(clamp(tangents[i - 1].dot(tangents[i]), -1, 1));
+        normals[i].applyMatrix4(mat.makeRotationAxis(vec, theta));
+      }
+      binormals[i].crossVectors(tangents[i], normals[i]);
+    }
+    if (closed === true) {
+      let theta = Math.acos(clamp(normals[0].dot(normals[segments]), -1, 1));
+      theta /= segments;
+      if (tangents[0].dot(vec.crossVectors(normals[0], normals[segments])) > 0) {
+        theta = -theta;
+      }
+      for (let i = 1; i <= segments; i++) {
+        normals[i].applyMatrix4(mat.makeRotationAxis(tangents[i], theta * i));
+        binormals[i].crossVectors(tangents[i], normals[i]);
+      }
+    }
+    return {
+      tangents,
+      normals,
+      binormals
+    };
+  }
+  clone() {
+    return new this.constructor().copy(this);
+  }
+  copy(source) {
+    this.arcLengthDivisions = source.arcLengthDivisions;
+    return this;
+  }
+  toJSON() {
+    const data = {
+      metadata: {
+        version: 4.6,
+        type: "Curve",
+        generator: "Curve.toJSON"
+      }
+    };
+    data.arcLengthDivisions = this.arcLengthDivisions;
+    data.type = this.type;
+    return data;
+  }
+  fromJSON(json) {
+    this.arcLengthDivisions = json.arcLengthDivisions;
+    return this;
+  }
+};
+var EllipseCurve = class extends Curve {
+  constructor(aX = 0, aY = 0, xRadius = 1, yRadius = 1, aStartAngle = 0, aEndAngle = Math.PI * 2, aClockwise = false, aRotation = 0) {
+    super();
+    this.isEllipseCurve = true;
+    this.type = "EllipseCurve";
+    this.aX = aX;
+    this.aY = aY;
+    this.xRadius = xRadius;
+    this.yRadius = yRadius;
+    this.aStartAngle = aStartAngle;
+    this.aEndAngle = aEndAngle;
+    this.aClockwise = aClockwise;
+    this.aRotation = aRotation;
+  }
+  getPoint(t, optionalTarget) {
+    const point = optionalTarget || new Vector2();
+    const twoPi = Math.PI * 2;
+    let deltaAngle = this.aEndAngle - this.aStartAngle;
+    const samePoints = Math.abs(deltaAngle) < Number.EPSILON;
+    while (deltaAngle < 0) deltaAngle += twoPi;
+    while (deltaAngle > twoPi) deltaAngle -= twoPi;
+    if (deltaAngle < Number.EPSILON) {
+      if (samePoints) {
+        deltaAngle = 0;
+      } else {
+        deltaAngle = twoPi;
+      }
+    }
+    if (this.aClockwise === true && !samePoints) {
+      if (deltaAngle === twoPi) {
+        deltaAngle = -twoPi;
+      } else {
+        deltaAngle = deltaAngle - twoPi;
+      }
+    }
+    const angle = this.aStartAngle + t * deltaAngle;
+    let x = this.aX + this.xRadius * Math.cos(angle);
+    let y = this.aY + this.yRadius * Math.sin(angle);
+    if (this.aRotation !== 0) {
+      const cos = Math.cos(this.aRotation);
+      const sin = Math.sin(this.aRotation);
+      const tx = x - this.aX;
+      const ty = y - this.aY;
+      x = tx * cos - ty * sin + this.aX;
+      y = tx * sin + ty * cos + this.aY;
+    }
+    return point.set(x, y);
+  }
+  copy(source) {
+    super.copy(source);
+    this.aX = source.aX;
+    this.aY = source.aY;
+    this.xRadius = source.xRadius;
+    this.yRadius = source.yRadius;
+    this.aStartAngle = source.aStartAngle;
+    this.aEndAngle = source.aEndAngle;
+    this.aClockwise = source.aClockwise;
+    this.aRotation = source.aRotation;
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.aX = this.aX;
+    data.aY = this.aY;
+    data.xRadius = this.xRadius;
+    data.yRadius = this.yRadius;
+    data.aStartAngle = this.aStartAngle;
+    data.aEndAngle = this.aEndAngle;
+    data.aClockwise = this.aClockwise;
+    data.aRotation = this.aRotation;
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.aX = json.aX;
+    this.aY = json.aY;
+    this.xRadius = json.xRadius;
+    this.yRadius = json.yRadius;
+    this.aStartAngle = json.aStartAngle;
+    this.aEndAngle = json.aEndAngle;
+    this.aClockwise = json.aClockwise;
+    this.aRotation = json.aRotation;
+    return this;
+  }
+};
+var ArcCurve = class extends EllipseCurve {
+  constructor(aX, aY, aRadius, aStartAngle, aEndAngle, aClockwise) {
+    super(aX, aY, aRadius, aRadius, aStartAngle, aEndAngle, aClockwise);
+    this.isArcCurve = true;
+    this.type = "ArcCurve";
+  }
+};
+function CubicPoly() {
+  let c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+  function init(x0, x1, t0, t1) {
+    c0 = x0;
+    c1 = t0;
+    c2 = -3 * x0 + 3 * x1 - 2 * t0 - t1;
+    c3 = 2 * x0 - 2 * x1 + t0 + t1;
+  }
+  return {
+    initCatmullRom: function(x0, x1, x2, x3, tension) {
+      init(x1, x2, tension * (x2 - x0), tension * (x3 - x1));
+    },
+    initNonuniformCatmullRom: function(x0, x1, x2, x3, dt0, dt1, dt2) {
+      let t1 = (x1 - x0) / dt0 - (x2 - x0) / (dt0 + dt1) + (x2 - x1) / dt1;
+      let t2 = (x2 - x1) / dt1 - (x3 - x1) / (dt1 + dt2) + (x3 - x2) / dt2;
+      t1 *= dt1;
+      t2 *= dt1;
+      init(x1, x2, t1, t2);
+    },
+    calc: function(t) {
+      const t2 = t * t;
+      const t3 = t2 * t;
+      return c0 + c1 * t + c2 * t2 + c3 * t3;
+    }
+  };
+}
+var tmp = /* @__PURE__ */ new Vector3();
+var px = /* @__PURE__ */ new CubicPoly();
+var py = /* @__PURE__ */ new CubicPoly();
+var pz = /* @__PURE__ */ new CubicPoly();
+var CatmullRomCurve3 = class extends Curve {
+  constructor(points = [], closed = false, curveType = "centripetal", tension = 0.5) {
+    super();
+    this.isCatmullRomCurve3 = true;
+    this.type = "CatmullRomCurve3";
+    this.points = points;
+    this.closed = closed;
+    this.curveType = curveType;
+    this.tension = tension;
+  }
+  getPoint(t, optionalTarget = new Vector3()) {
+    const point = optionalTarget;
+    const points = this.points;
+    const l = points.length;
+    const p = (l - (this.closed ? 0 : 1)) * t;
+    let intPoint = Math.floor(p);
+    let weight = p - intPoint;
+    if (this.closed) {
+      intPoint += intPoint > 0 ? 0 : (Math.floor(Math.abs(intPoint) / l) + 1) * l;
+    } else if (weight === 0 && intPoint === l - 1) {
+      intPoint = l - 2;
+      weight = 1;
+    }
+    let p0, p3;
+    if (this.closed || intPoint > 0) {
+      p0 = points[(intPoint - 1) % l];
+    } else {
+      tmp.subVectors(points[0], points[1]).add(points[0]);
+      p0 = tmp;
+    }
+    const p1 = points[intPoint % l];
+    const p2 = points[(intPoint + 1) % l];
+    if (this.closed || intPoint + 2 < l) {
+      p3 = points[(intPoint + 2) % l];
+    } else {
+      tmp.subVectors(points[l - 1], points[l - 2]).add(points[l - 1]);
+      p3 = tmp;
+    }
+    if (this.curveType === "centripetal" || this.curveType === "chordal") {
+      const pow = this.curveType === "chordal" ? 0.5 : 0.25;
+      let dt0 = Math.pow(p0.distanceToSquared(p1), pow);
+      let dt1 = Math.pow(p1.distanceToSquared(p2), pow);
+      let dt2 = Math.pow(p2.distanceToSquared(p3), pow);
+      if (dt1 < 1e-4) dt1 = 1;
+      if (dt0 < 1e-4) dt0 = dt1;
+      if (dt2 < 1e-4) dt2 = dt1;
+      px.initNonuniformCatmullRom(p0.x, p1.x, p2.x, p3.x, dt0, dt1, dt2);
+      py.initNonuniformCatmullRom(p0.y, p1.y, p2.y, p3.y, dt0, dt1, dt2);
+      pz.initNonuniformCatmullRom(p0.z, p1.z, p2.z, p3.z, dt0, dt1, dt2);
+    } else if (this.curveType === "catmullrom") {
+      px.initCatmullRom(p0.x, p1.x, p2.x, p3.x, this.tension);
+      py.initCatmullRom(p0.y, p1.y, p2.y, p3.y, this.tension);
+      pz.initCatmullRom(p0.z, p1.z, p2.z, p3.z, this.tension);
+    }
+    point.set(
+      px.calc(weight),
+      py.calc(weight),
+      pz.calc(weight)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.points = [];
+    for (let i = 0, l = source.points.length; i < l; i++) {
+      const point = source.points[i];
+      this.points.push(point.clone());
+    }
+    this.closed = source.closed;
+    this.curveType = source.curveType;
+    this.tension = source.tension;
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.points = [];
+    for (let i = 0, l = this.points.length; i < l; i++) {
+      const point = this.points[i];
+      data.points.push(point.toArray());
+    }
+    data.closed = this.closed;
+    data.curveType = this.curveType;
+    data.tension = this.tension;
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.points = [];
+    for (let i = 0, l = json.points.length; i < l; i++) {
+      const point = json.points[i];
+      this.points.push(new Vector3().fromArray(point));
+    }
+    this.closed = json.closed;
+    this.curveType = json.curveType;
+    this.tension = json.tension;
+    return this;
+  }
+};
+function CatmullRom(t, p0, p1, p2, p3) {
+  const v0 = (p2 - p0) * 0.5;
+  const v1 = (p3 - p1) * 0.5;
+  const t2 = t * t;
+  const t3 = t * t2;
+  return (2 * p1 - 2 * p2 + v0 + v1) * t3 + (-3 * p1 + 3 * p2 - 2 * v0 - v1) * t2 + v0 * t + p1;
+}
+function QuadraticBezierP0(t, p) {
+  const k = 1 - t;
+  return k * k * p;
+}
+function QuadraticBezierP1(t, p) {
+  return 2 * (1 - t) * t * p;
+}
+function QuadraticBezierP2(t, p) {
+  return t * t * p;
+}
+function QuadraticBezier(t, p0, p1, p2) {
+  return QuadraticBezierP0(t, p0) + QuadraticBezierP1(t, p1) + QuadraticBezierP2(t, p2);
+}
+function CubicBezierP0(t, p) {
+  const k = 1 - t;
+  return k * k * k * p;
+}
+function CubicBezierP1(t, p) {
+  const k = 1 - t;
+  return 3 * k * k * t * p;
+}
+function CubicBezierP2(t, p) {
+  return 3 * (1 - t) * t * t * p;
+}
+function CubicBezierP3(t, p) {
+  return t * t * t * p;
+}
+function CubicBezier(t, p0, p1, p2, p3) {
+  return CubicBezierP0(t, p0) + CubicBezierP1(t, p1) + CubicBezierP2(t, p2) + CubicBezierP3(t, p3);
+}
+var CubicBezierCurve = class extends Curve {
+  constructor(v0 = new Vector2(), v1 = new Vector2(), v2 = new Vector2(), v32 = new Vector2()) {
+    super();
+    this.isCubicBezierCurve = true;
+    this.type = "CubicBezierCurve";
+    this.v0 = v0;
+    this.v1 = v1;
+    this.v2 = v2;
+    this.v3 = v32;
+  }
+  getPoint(t, optionalTarget = new Vector2()) {
+    const point = optionalTarget;
+    const v0 = this.v0, v1 = this.v1, v2 = this.v2, v32 = this.v3;
+    point.set(
+      CubicBezier(t, v0.x, v1.x, v2.x, v32.x),
+      CubicBezier(t, v0.y, v1.y, v2.y, v32.y)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.v0.copy(source.v0);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    this.v3.copy(source.v3);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v0 = this.v0.toArray();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    data.v3 = this.v3.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v0.fromArray(json.v0);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    this.v3.fromArray(json.v3);
+    return this;
+  }
+};
+var CubicBezierCurve3 = class extends Curve {
+  constructor(v0 = new Vector3(), v1 = new Vector3(), v2 = new Vector3(), v32 = new Vector3()) {
+    super();
+    this.isCubicBezierCurve3 = true;
+    this.type = "CubicBezierCurve3";
+    this.v0 = v0;
+    this.v1 = v1;
+    this.v2 = v2;
+    this.v3 = v32;
+  }
+  getPoint(t, optionalTarget = new Vector3()) {
+    const point = optionalTarget;
+    const v0 = this.v0, v1 = this.v1, v2 = this.v2, v32 = this.v3;
+    point.set(
+      CubicBezier(t, v0.x, v1.x, v2.x, v32.x),
+      CubicBezier(t, v0.y, v1.y, v2.y, v32.y),
+      CubicBezier(t, v0.z, v1.z, v2.z, v32.z)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.v0.copy(source.v0);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    this.v3.copy(source.v3);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v0 = this.v0.toArray();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    data.v3 = this.v3.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v0.fromArray(json.v0);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    this.v3.fromArray(json.v3);
+    return this;
+  }
+};
+var LineCurve = class extends Curve {
+  constructor(v1 = new Vector2(), v2 = new Vector2()) {
+    super();
+    this.isLineCurve = true;
+    this.type = "LineCurve";
+    this.v1 = v1;
+    this.v2 = v2;
+  }
+  getPoint(t, optionalTarget = new Vector2()) {
+    const point = optionalTarget;
+    if (t === 1) {
+      point.copy(this.v2);
+    } else {
+      point.copy(this.v2).sub(this.v1);
+      point.multiplyScalar(t).add(this.v1);
+    }
+    return point;
+  }
+  // Line curve is linear, so we can overwrite default getPointAt
+  getPointAt(u, optionalTarget) {
+    return this.getPoint(u, optionalTarget);
+  }
+  getTangent(t, optionalTarget = new Vector2()) {
+    return optionalTarget.subVectors(this.v2, this.v1).normalize();
+  }
+  getTangentAt(u, optionalTarget) {
+    return this.getTangent(u, optionalTarget);
+  }
+  copy(source) {
+    super.copy(source);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    return this;
+  }
+};
+var LineCurve3 = class extends Curve {
+  constructor(v1 = new Vector3(), v2 = new Vector3()) {
+    super();
+    this.isLineCurve3 = true;
+    this.type = "LineCurve3";
+    this.v1 = v1;
+    this.v2 = v2;
+  }
+  getPoint(t, optionalTarget = new Vector3()) {
+    const point = optionalTarget;
+    if (t === 1) {
+      point.copy(this.v2);
+    } else {
+      point.copy(this.v2).sub(this.v1);
+      point.multiplyScalar(t).add(this.v1);
+    }
+    return point;
+  }
+  // Line curve is linear, so we can overwrite default getPointAt
+  getPointAt(u, optionalTarget) {
+    return this.getPoint(u, optionalTarget);
+  }
+  getTangent(t, optionalTarget = new Vector3()) {
+    return optionalTarget.subVectors(this.v2, this.v1).normalize();
+  }
+  getTangentAt(u, optionalTarget) {
+    return this.getTangent(u, optionalTarget);
+  }
+  copy(source) {
+    super.copy(source);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    return this;
+  }
+};
+var QuadraticBezierCurve = class extends Curve {
+  constructor(v0 = new Vector2(), v1 = new Vector2(), v2 = new Vector2()) {
+    super();
+    this.isQuadraticBezierCurve = true;
+    this.type = "QuadraticBezierCurve";
+    this.v0 = v0;
+    this.v1 = v1;
+    this.v2 = v2;
+  }
+  getPoint(t, optionalTarget = new Vector2()) {
+    const point = optionalTarget;
+    const v0 = this.v0, v1 = this.v1, v2 = this.v2;
+    point.set(
+      QuadraticBezier(t, v0.x, v1.x, v2.x),
+      QuadraticBezier(t, v0.y, v1.y, v2.y)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.v0.copy(source.v0);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v0 = this.v0.toArray();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v0.fromArray(json.v0);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    return this;
+  }
+};
+var QuadraticBezierCurve3 = class extends Curve {
+  constructor(v0 = new Vector3(), v1 = new Vector3(), v2 = new Vector3()) {
+    super();
+    this.isQuadraticBezierCurve3 = true;
+    this.type = "QuadraticBezierCurve3";
+    this.v0 = v0;
+    this.v1 = v1;
+    this.v2 = v2;
+  }
+  getPoint(t, optionalTarget = new Vector3()) {
+    const point = optionalTarget;
+    const v0 = this.v0, v1 = this.v1, v2 = this.v2;
+    point.set(
+      QuadraticBezier(t, v0.x, v1.x, v2.x),
+      QuadraticBezier(t, v0.y, v1.y, v2.y),
+      QuadraticBezier(t, v0.z, v1.z, v2.z)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.v0.copy(source.v0);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v0 = this.v0.toArray();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v0.fromArray(json.v0);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    return this;
+  }
+};
+var SplineCurve = class extends Curve {
+  constructor(points = []) {
+    super();
+    this.isSplineCurve = true;
+    this.type = "SplineCurve";
+    this.points = points;
+  }
+  getPoint(t, optionalTarget = new Vector2()) {
+    const point = optionalTarget;
+    const points = this.points;
+    const p = (points.length - 1) * t;
+    const intPoint = Math.floor(p);
+    const weight = p - intPoint;
+    const p0 = points[intPoint === 0 ? intPoint : intPoint - 1];
+    const p1 = points[intPoint];
+    const p2 = points[intPoint > points.length - 2 ? points.length - 1 : intPoint + 1];
+    const p3 = points[intPoint > points.length - 3 ? points.length - 1 : intPoint + 2];
+    point.set(
+      CatmullRom(weight, p0.x, p1.x, p2.x, p3.x),
+      CatmullRom(weight, p0.y, p1.y, p2.y, p3.y)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.points = [];
+    for (let i = 0, l = source.points.length; i < l; i++) {
+      const point = source.points[i];
+      this.points.push(point.clone());
+    }
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.points = [];
+    for (let i = 0, l = this.points.length; i < l; i++) {
+      const point = this.points[i];
+      data.points.push(point.toArray());
+    }
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.points = [];
+    for (let i = 0, l = json.points.length; i < l; i++) {
+      const point = json.points[i];
+      this.points.push(new Vector2().fromArray(point));
+    }
+    return this;
+  }
+};
+var Curves = /* @__PURE__ */ Object.freeze({
+  __proto__: null,
+  ArcCurve,
+  CatmullRomCurve3,
+  CubicBezierCurve,
+  CubicBezierCurve3,
+  EllipseCurve,
+  LineCurve,
+  LineCurve3,
+  QuadraticBezierCurve,
+  QuadraticBezierCurve3,
+  SplineCurve
+});
+var CurvePath = class extends Curve {
+  constructor() {
+    super();
+    this.type = "CurvePath";
+    this.curves = [];
+    this.autoClose = false;
+  }
+  add(curve) {
+    this.curves.push(curve);
+  }
+  closePath() {
+    const startPoint = this.curves[0].getPoint(0);
+    const endPoint = this.curves[this.curves.length - 1].getPoint(1);
+    if (!startPoint.equals(endPoint)) {
+      const lineType = startPoint.isVector2 === true ? "LineCurve" : "LineCurve3";
+      this.curves.push(new Curves[lineType](endPoint, startPoint));
+    }
+    return this;
+  }
+  // To get accurate point with reference to
+  // entire path distance at time t,
+  // following has to be done:
+  // 1. Length of each sub path have to be known
+  // 2. Locate and identify type of curve
+  // 3. Get t for the curve
+  // 4. Return curve.getPointAt(t')
+  getPoint(t, optionalTarget) {
+    const d = t * this.getLength();
+    const curveLengths = this.getCurveLengths();
+    let i = 0;
+    while (i < curveLengths.length) {
+      if (curveLengths[i] >= d) {
+        const diff = curveLengths[i] - d;
+        const curve = this.curves[i];
+        const segmentLength = curve.getLength();
+        const u = segmentLength === 0 ? 0 : 1 - diff / segmentLength;
+        return curve.getPointAt(u, optionalTarget);
+      }
+      i++;
+    }
+    return null;
+  }
+  // We cannot use the default THREE.Curve getPoint() with getLength() because in
+  // THREE.Curve, getLength() depends on getPoint() but in THREE.CurvePath
+  // getPoint() depends on getLength
+  getLength() {
+    const lens = this.getCurveLengths();
+    return lens[lens.length - 1];
+  }
+  // cacheLengths must be recalculated.
+  updateArcLengths() {
+    this.needsUpdate = true;
+    this.cacheLengths = null;
+    this.getCurveLengths();
+  }
+  // Compute lengths and cache them
+  // We cannot overwrite getLengths() because UtoT mapping uses it.
+  getCurveLengths() {
+    if (this.cacheLengths && this.cacheLengths.length === this.curves.length) {
+      return this.cacheLengths;
+    }
+    const lengths = [];
+    let sums = 0;
+    for (let i = 0, l = this.curves.length; i < l; i++) {
+      sums += this.curves[i].getLength();
+      lengths.push(sums);
+    }
+    this.cacheLengths = lengths;
+    return lengths;
+  }
+  getSpacedPoints(divisions = 40) {
+    const points = [];
+    for (let i = 0; i <= divisions; i++) {
+      points.push(this.getPoint(i / divisions));
+    }
+    if (this.autoClose) {
+      points.push(points[0]);
+    }
+    return points;
+  }
+  getPoints(divisions = 12) {
+    const points = [];
+    let last;
+    for (let i = 0, curves = this.curves; i < curves.length; i++) {
+      const curve = curves[i];
+      const resolution = curve.isEllipseCurve ? divisions * 2 : curve.isLineCurve || curve.isLineCurve3 ? 1 : curve.isSplineCurve ? divisions * curve.points.length : divisions;
+      const pts = curve.getPoints(resolution);
+      for (let j = 0; j < pts.length; j++) {
+        const point = pts[j];
+        if (last && last.equals(point)) continue;
+        points.push(point);
+        last = point;
+      }
+    }
+    if (this.autoClose && points.length > 1 && !points[points.length - 1].equals(points[0])) {
+      points.push(points[0]);
+    }
+    return points;
+  }
+  copy(source) {
+    super.copy(source);
+    this.curves = [];
+    for (let i = 0, l = source.curves.length; i < l; i++) {
+      const curve = source.curves[i];
+      this.curves.push(curve.clone());
+    }
+    this.autoClose = source.autoClose;
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.autoClose = this.autoClose;
+    data.curves = [];
+    for (let i = 0, l = this.curves.length; i < l; i++) {
+      const curve = this.curves[i];
+      data.curves.push(curve.toJSON());
+    }
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.autoClose = json.autoClose;
+    this.curves = [];
+    for (let i = 0, l = json.curves.length; i < l; i++) {
+      const curve = json.curves[i];
+      this.curves.push(new Curves[curve.type]().fromJSON(curve));
+    }
+    return this;
+  }
+};
+var Path = class extends CurvePath {
+  constructor(points) {
+    super();
+    this.type = "Path";
+    this.currentPoint = new Vector2();
+    if (points) {
+      this.setFromPoints(points);
+    }
+  }
+  setFromPoints(points) {
+    this.moveTo(points[0].x, points[0].y);
+    for (let i = 1, l = points.length; i < l; i++) {
+      this.lineTo(points[i].x, points[i].y);
+    }
+    return this;
+  }
+  moveTo(x, y) {
+    this.currentPoint.set(x, y);
+    return this;
+  }
+  lineTo(x, y) {
+    const curve = new LineCurve(this.currentPoint.clone(), new Vector2(x, y));
+    this.curves.push(curve);
+    this.currentPoint.set(x, y);
+    return this;
+  }
+  quadraticCurveTo(aCPx, aCPy, aX, aY) {
+    const curve = new QuadraticBezierCurve(
+      this.currentPoint.clone(),
+      new Vector2(aCPx, aCPy),
+      new Vector2(aX, aY)
+    );
+    this.curves.push(curve);
+    this.currentPoint.set(aX, aY);
+    return this;
+  }
+  bezierCurveTo(aCP1x, aCP1y, aCP2x, aCP2y, aX, aY) {
+    const curve = new CubicBezierCurve(
+      this.currentPoint.clone(),
+      new Vector2(aCP1x, aCP1y),
+      new Vector2(aCP2x, aCP2y),
+      new Vector2(aX, aY)
+    );
+    this.curves.push(curve);
+    this.currentPoint.set(aX, aY);
+    return this;
+  }
+  splineThru(pts) {
+    const npts = [this.currentPoint.clone()].concat(pts);
+    const curve = new SplineCurve(npts);
+    this.curves.push(curve);
+    this.currentPoint.copy(pts[pts.length - 1]);
+    return this;
+  }
+  arc(aX, aY, aRadius, aStartAngle, aEndAngle, aClockwise) {
+    const x0 = this.currentPoint.x;
+    const y0 = this.currentPoint.y;
+    this.absarc(
+      aX + x0,
+      aY + y0,
+      aRadius,
+      aStartAngle,
+      aEndAngle,
+      aClockwise
+    );
+    return this;
+  }
+  absarc(aX, aY, aRadius, aStartAngle, aEndAngle, aClockwise) {
+    this.absellipse(aX, aY, aRadius, aRadius, aStartAngle, aEndAngle, aClockwise);
+    return this;
+  }
+  ellipse(aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation) {
+    const x0 = this.currentPoint.x;
+    const y0 = this.currentPoint.y;
+    this.absellipse(aX + x0, aY + y0, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation);
+    return this;
+  }
+  absellipse(aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation) {
+    const curve = new EllipseCurve(aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation);
+    if (this.curves.length > 0) {
+      const firstPoint = curve.getPoint(0);
+      if (!firstPoint.equals(this.currentPoint)) {
+        this.lineTo(firstPoint.x, firstPoint.y);
+      }
+    }
+    this.curves.push(curve);
+    const lastPoint = curve.getPoint(1);
+    this.currentPoint.copy(lastPoint);
+    return this;
+  }
+  copy(source) {
+    super.copy(source);
+    this.currentPoint.copy(source.currentPoint);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.currentPoint = this.currentPoint.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.currentPoint.fromArray(json.currentPoint);
+    return this;
+  }
+};
+var LatheGeometry = class _LatheGeometry extends BufferGeometry {
+  constructor(points = [new Vector2(0, -0.5), new Vector2(0.5, 0), new Vector2(0, 0.5)], segments = 12, phiStart = 0, phiLength = Math.PI * 2) {
+    super();
+    this.type = "LatheGeometry";
+    this.parameters = {
+      points,
+      segments,
+      phiStart,
+      phiLength
+    };
+    segments = Math.floor(segments);
+    phiLength = clamp(phiLength, 0, Math.PI * 2);
+    const indices = [];
+    const vertices = [];
+    const uvs = [];
+    const initNormals = [];
+    const normals = [];
+    const inverseSegments = 1 / segments;
+    const vertex2 = new Vector3();
+    const uv = new Vector2();
+    const normal = new Vector3();
+    const curNormal = new Vector3();
+    const prevNormal = new Vector3();
+    let dx = 0;
+    let dy = 0;
+    for (let j = 0; j <= points.length - 1; j++) {
+      switch (j) {
+        case 0:
+          dx = points[j + 1].x - points[j].x;
+          dy = points[j + 1].y - points[j].y;
+          normal.x = dy * 1;
+          normal.y = -dx;
+          normal.z = dy * 0;
+          prevNormal.copy(normal);
+          normal.normalize();
+          initNormals.push(normal.x, normal.y, normal.z);
+          break;
+        case points.length - 1:
+          initNormals.push(prevNormal.x, prevNormal.y, prevNormal.z);
+          break;
+        default:
+          dx = points[j + 1].x - points[j].x;
+          dy = points[j + 1].y - points[j].y;
+          normal.x = dy * 1;
+          normal.y = -dx;
+          normal.z = dy * 0;
+          curNormal.copy(normal);
+          normal.x += prevNormal.x;
+          normal.y += prevNormal.y;
+          normal.z += prevNormal.z;
+          normal.normalize();
+          initNormals.push(normal.x, normal.y, normal.z);
+          prevNormal.copy(curNormal);
+      }
+    }
+    for (let i = 0; i <= segments; i++) {
+      const phi = phiStart + i * inverseSegments * phiLength;
+      const sin = Math.sin(phi);
+      const cos = Math.cos(phi);
+      for (let j = 0; j <= points.length - 1; j++) {
+        vertex2.x = points[j].x * sin;
+        vertex2.y = points[j].y;
+        vertex2.z = points[j].x * cos;
+        vertices.push(vertex2.x, vertex2.y, vertex2.z);
+        uv.x = i / segments;
+        uv.y = j / (points.length - 1);
+        uvs.push(uv.x, uv.y);
+        const x = initNormals[3 * j + 0] * sin;
+        const y = initNormals[3 * j + 1];
+        const z = initNormals[3 * j + 0] * cos;
+        normals.push(x, y, z);
+      }
+    }
+    for (let i = 0; i < segments; i++) {
+      for (let j = 0; j < points.length - 1; j++) {
+        const base = j + i * points.length;
+        const a = base;
+        const b = base + points.length;
+        const c = base + points.length + 1;
+        const d = base + 1;
+        indices.push(a, b, d);
+        indices.push(c, d, b);
+      }
+    }
+    this.setIndex(indices);
+    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  static fromJSON(data) {
+    return new _LatheGeometry(data.points, data.segments, data.phiStart, data.phiLength);
+  }
+};
+var CapsuleGeometry = class _CapsuleGeometry extends LatheGeometry {
+  constructor(radius = 1, length = 1, capSegments = 4, radialSegments = 8) {
+    const path = new Path();
+    path.absarc(0, -length / 2, radius, Math.PI * 1.5, 0);
+    path.absarc(0, length / 2, radius, 0, Math.PI * 0.5);
+    super(path.getPoints(capSegments), radialSegments);
+    this.type = "CapsuleGeometry";
+    this.parameters = {
+      radius,
+      length,
+      capSegments,
+      radialSegments
+    };
+  }
+  static fromJSON(data) {
+    return new _CapsuleGeometry(data.radius, data.length, data.capSegments, data.radialSegments);
+  }
+};
+var CircleGeometry = class _CircleGeometry extends BufferGeometry {
+  constructor(radius = 1, segments = 32, thetaStart = 0, thetaLength = Math.PI * 2) {
+    super();
+    this.type = "CircleGeometry";
+    this.parameters = {
+      radius,
+      segments,
+      thetaStart,
+      thetaLength
+    };
+    segments = Math.max(3, segments);
+    const indices = [];
+    const vertices = [];
+    const normals = [];
+    const uvs = [];
+    const vertex2 = new Vector3();
+    const uv = new Vector2();
+    vertices.push(0, 0, 0);
+    normals.push(0, 0, 1);
+    uvs.push(0.5, 0.5);
+    for (let s = 0, i = 3; s <= segments; s++, i += 3) {
+      const segment = thetaStart + s / segments * thetaLength;
+      vertex2.x = radius * Math.cos(segment);
+      vertex2.y = radius * Math.sin(segment);
+      vertices.push(vertex2.x, vertex2.y, vertex2.z);
+      normals.push(0, 0, 1);
+      uv.x = (vertices[i] / radius + 1) / 2;
+      uv.y = (vertices[i + 1] / radius + 1) / 2;
+      uvs.push(uv.x, uv.y);
+    }
+    for (let i = 1; i <= segments; i++) {
+      indices.push(i, i + 1, 0);
+    }
+    this.setIndex(indices);
+    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  static fromJSON(data) {
+    return new _CircleGeometry(data.radius, data.segments, data.thetaStart, data.thetaLength);
+  }
+};
+var CylinderGeometry = class _CylinderGeometry extends BufferGeometry {
+  constructor(radiusTop = 1, radiusBottom = 1, height = 1, radialSegments = 32, heightSegments = 1, openEnded = false, thetaStart = 0, thetaLength = Math.PI * 2) {
+    super();
+    this.type = "CylinderGeometry";
+    this.parameters = {
+      radiusTop,
+      radiusBottom,
+      height,
+      radialSegments,
+      heightSegments,
+      openEnded,
+      thetaStart,
+      thetaLength
+    };
+    const scope = this;
+    radialSegments = Math.floor(radialSegments);
+    heightSegments = Math.floor(heightSegments);
+    const indices = [];
+    const vertices = [];
+    const normals = [];
+    const uvs = [];
+    let index = 0;
+    const indexArray = [];
+    const halfHeight = height / 2;
+    let groupStart = 0;
+    generateTorso();
+    if (openEnded === false) {
+      if (radiusTop > 0) generateCap(true);
+      if (radiusBottom > 0) generateCap(false);
+    }
+    this.setIndex(indices);
+    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    function generateTorso() {
+      const normal = new Vector3();
+      const vertex2 = new Vector3();
+      let groupCount = 0;
+      const slope = (radiusBottom - radiusTop) / height;
+      for (let y = 0; y <= heightSegments; y++) {
+        const indexRow = [];
+        const v = y / heightSegments;
+        const radius = v * (radiusBottom - radiusTop) + radiusTop;
+        for (let x = 0; x <= radialSegments; x++) {
+          const u = x / radialSegments;
+          const theta = u * thetaLength + thetaStart;
+          const sinTheta = Math.sin(theta);
+          const cosTheta = Math.cos(theta);
+          vertex2.x = radius * sinTheta;
+          vertex2.y = -v * height + halfHeight;
+          vertex2.z = radius * cosTheta;
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+          normal.set(sinTheta, slope, cosTheta).normalize();
+          normals.push(normal.x, normal.y, normal.z);
+          uvs.push(u, 1 - v);
+          indexRow.push(index++);
+        }
+        indexArray.push(indexRow);
+      }
+      for (let x = 0; x < radialSegments; x++) {
+        for (let y = 0; y < heightSegments; y++) {
+          const a = indexArray[y][x];
+          const b = indexArray[y + 1][x];
+          const c = indexArray[y + 1][x + 1];
+          const d = indexArray[y][x + 1];
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+          groupCount += 6;
+        }
+      }
+      scope.addGroup(groupStart, groupCount, 0);
+      groupStart += groupCount;
+    }
+    function generateCap(top) {
+      const centerIndexStart = index;
+      const uv = new Vector2();
+      const vertex2 = new Vector3();
+      let groupCount = 0;
+      const radius = top === true ? radiusTop : radiusBottom;
+      const sign2 = top === true ? 1 : -1;
+      for (let x = 1; x <= radialSegments; x++) {
+        vertices.push(0, halfHeight * sign2, 0);
+        normals.push(0, sign2, 0);
+        uvs.push(0.5, 0.5);
+        index++;
+      }
+      const centerIndexEnd = index;
+      for (let x = 0; x <= radialSegments; x++) {
+        const u = x / radialSegments;
+        const theta = u * thetaLength + thetaStart;
+        const cosTheta = Math.cos(theta);
+        const sinTheta = Math.sin(theta);
+        vertex2.x = radius * sinTheta;
+        vertex2.y = halfHeight * sign2;
+        vertex2.z = radius * cosTheta;
+        vertices.push(vertex2.x, vertex2.y, vertex2.z);
+        normals.push(0, sign2, 0);
+        uv.x = cosTheta * 0.5 + 0.5;
+        uv.y = sinTheta * 0.5 * sign2 + 0.5;
+        uvs.push(uv.x, uv.y);
+        index++;
+      }
+      for (let x = 0; x < radialSegments; x++) {
+        const c = centerIndexStart + x;
+        const i = centerIndexEnd + x;
+        if (top === true) {
+          indices.push(i, i + 1, c);
+        } else {
+          indices.push(i + 1, i, c);
+        }
+        groupCount += 3;
+      }
+      scope.addGroup(groupStart, groupCount, top === true ? 1 : 2);
+      groupStart += groupCount;
+    }
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  static fromJSON(data) {
+    return new _CylinderGeometry(data.radiusTop, data.radiusBottom, data.height, data.radialSegments, data.heightSegments, data.openEnded, data.thetaStart, data.thetaLength);
+  }
+};
+var ConeGeometry = class _ConeGeometry extends CylinderGeometry {
+  constructor(radius = 1, height = 1, radialSegments = 32, heightSegments = 1, openEnded = false, thetaStart = 0, thetaLength = Math.PI * 2) {
+    super(0, radius, height, radialSegments, heightSegments, openEnded, thetaStart, thetaLength);
+    this.type = "ConeGeometry";
+    this.parameters = {
+      radius,
+      height,
+      radialSegments,
+      heightSegments,
+      openEnded,
+      thetaStart,
+      thetaLength
+    };
+  }
+  static fromJSON(data) {
+    return new _ConeGeometry(data.radius, data.height, data.radialSegments, data.heightSegments, data.openEnded, data.thetaStart, data.thetaLength);
+  }
+};
 var PolyhedronGeometry = class _PolyhedronGeometry extends BufferGeometry {
   constructor(vertices = [], indices = [], radius = 1, detail = 0) {
     super();
@@ -18291,6 +21975,1156 @@ var PolyhedronGeometry = class _PolyhedronGeometry extends BufferGeometry {
     return new _PolyhedronGeometry(data.vertices, data.indices, data.radius, data.details);
   }
 };
+var DodecahedronGeometry = class _DodecahedronGeometry extends PolyhedronGeometry {
+  constructor(radius = 1, detail = 0) {
+    const t = (1 + Math.sqrt(5)) / 2;
+    const r = 1 / t;
+    const vertices = [
+      // (±1, ±1, ±1)
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      // (0, ±1/φ, ±φ)
+      0,
+      -r,
+      -t,
+      0,
+      -r,
+      t,
+      0,
+      r,
+      -t,
+      0,
+      r,
+      t,
+      // (±1/φ, ±φ, 0)
+      -r,
+      -t,
+      0,
+      -r,
+      t,
+      0,
+      r,
+      -t,
+      0,
+      r,
+      t,
+      0,
+      // (±φ, 0, ±1/φ)
+      -t,
+      0,
+      -r,
+      t,
+      0,
+      -r,
+      -t,
+      0,
+      r,
+      t,
+      0,
+      r
+    ];
+    const indices = [
+      3,
+      11,
+      7,
+      3,
+      7,
+      15,
+      3,
+      15,
+      13,
+      7,
+      19,
+      17,
+      7,
+      17,
+      6,
+      7,
+      6,
+      15,
+      17,
+      4,
+      8,
+      17,
+      8,
+      10,
+      17,
+      10,
+      6,
+      8,
+      0,
+      16,
+      8,
+      16,
+      2,
+      8,
+      2,
+      10,
+      0,
+      12,
+      1,
+      0,
+      1,
+      18,
+      0,
+      18,
+      16,
+      6,
+      10,
+      2,
+      6,
+      2,
+      13,
+      6,
+      13,
+      15,
+      2,
+      16,
+      18,
+      2,
+      18,
+      3,
+      2,
+      3,
+      13,
+      18,
+      1,
+      9,
+      18,
+      9,
+      11,
+      18,
+      11,
+      3,
+      4,
+      14,
+      12,
+      4,
+      12,
+      0,
+      4,
+      0,
+      8,
+      11,
+      9,
+      5,
+      11,
+      5,
+      19,
+      11,
+      19,
+      7,
+      19,
+      5,
+      14,
+      19,
+      14,
+      4,
+      19,
+      4,
+      17,
+      1,
+      12,
+      14,
+      1,
+      14,
+      5,
+      1,
+      5,
+      9
+    ];
+    super(vertices, indices, radius, detail);
+    this.type = "DodecahedronGeometry";
+    this.parameters = {
+      radius,
+      detail
+    };
+  }
+  static fromJSON(data) {
+    return new _DodecahedronGeometry(data.radius, data.detail);
+  }
+};
+var _v0 = /* @__PURE__ */ new Vector3();
+var _v1$1 = /* @__PURE__ */ new Vector3();
+var _normal = /* @__PURE__ */ new Vector3();
+var _triangle = /* @__PURE__ */ new Triangle();
+var EdgesGeometry = class extends BufferGeometry {
+  constructor(geometry = null, thresholdAngle = 1) {
+    super();
+    this.type = "EdgesGeometry";
+    this.parameters = {
+      geometry,
+      thresholdAngle
+    };
+    if (geometry !== null) {
+      const precisionPoints = 4;
+      const precision = Math.pow(10, precisionPoints);
+      const thresholdDot = Math.cos(DEG2RAD * thresholdAngle);
+      const indexAttr = geometry.getIndex();
+      const positionAttr = geometry.getAttribute("position");
+      const indexCount = indexAttr ? indexAttr.count : positionAttr.count;
+      const indexArr = [0, 0, 0];
+      const vertKeys = ["a", "b", "c"];
+      const hashes = new Array(3);
+      const edgeData = {};
+      const vertices = [];
+      for (let i = 0; i < indexCount; i += 3) {
+        if (indexAttr) {
+          indexArr[0] = indexAttr.getX(i);
+          indexArr[1] = indexAttr.getX(i + 1);
+          indexArr[2] = indexAttr.getX(i + 2);
+        } else {
+          indexArr[0] = i;
+          indexArr[1] = i + 1;
+          indexArr[2] = i + 2;
+        }
+        const { a, b, c } = _triangle;
+        a.fromBufferAttribute(positionAttr, indexArr[0]);
+        b.fromBufferAttribute(positionAttr, indexArr[1]);
+        c.fromBufferAttribute(positionAttr, indexArr[2]);
+        _triangle.getNormal(_normal);
+        hashes[0] = `${Math.round(a.x * precision)},${Math.round(a.y * precision)},${Math.round(a.z * precision)}`;
+        hashes[1] = `${Math.round(b.x * precision)},${Math.round(b.y * precision)},${Math.round(b.z * precision)}`;
+        hashes[2] = `${Math.round(c.x * precision)},${Math.round(c.y * precision)},${Math.round(c.z * precision)}`;
+        if (hashes[0] === hashes[1] || hashes[1] === hashes[2] || hashes[2] === hashes[0]) {
+          continue;
+        }
+        for (let j = 0; j < 3; j++) {
+          const jNext = (j + 1) % 3;
+          const vecHash0 = hashes[j];
+          const vecHash1 = hashes[jNext];
+          const v0 = _triangle[vertKeys[j]];
+          const v1 = _triangle[vertKeys[jNext]];
+          const hash = `${vecHash0}_${vecHash1}`;
+          const reverseHash = `${vecHash1}_${vecHash0}`;
+          if (reverseHash in edgeData && edgeData[reverseHash]) {
+            if (_normal.dot(edgeData[reverseHash].normal) <= thresholdDot) {
+              vertices.push(v0.x, v0.y, v0.z);
+              vertices.push(v1.x, v1.y, v1.z);
+            }
+            edgeData[reverseHash] = null;
+          } else if (!(hash in edgeData)) {
+            edgeData[hash] = {
+              index0: indexArr[j],
+              index1: indexArr[jNext],
+              normal: _normal.clone()
+            };
+          }
+        }
+      }
+      for (const key in edgeData) {
+        if (edgeData[key]) {
+          const { index0, index1 } = edgeData[key];
+          _v0.fromBufferAttribute(positionAttr, index0);
+          _v1$1.fromBufferAttribute(positionAttr, index1);
+          vertices.push(_v0.x, _v0.y, _v0.z);
+          vertices.push(_v1$1.x, _v1$1.y, _v1$1.z);
+        }
+      }
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    }
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+};
+var Shape = class extends Path {
+  constructor(points) {
+    super(points);
+    this.uuid = generateUUID();
+    this.type = "Shape";
+    this.holes = [];
+  }
+  getPointsHoles(divisions) {
+    const holesPts = [];
+    for (let i = 0, l = this.holes.length; i < l; i++) {
+      holesPts[i] = this.holes[i].getPoints(divisions);
+    }
+    return holesPts;
+  }
+  // get points of shape and holes (keypoints based on segments parameter)
+  extractPoints(divisions) {
+    return {
+      shape: this.getPoints(divisions),
+      holes: this.getPointsHoles(divisions)
+    };
+  }
+  copy(source) {
+    super.copy(source);
+    this.holes = [];
+    for (let i = 0, l = source.holes.length; i < l; i++) {
+      const hole = source.holes[i];
+      this.holes.push(hole.clone());
+    }
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.uuid = this.uuid;
+    data.holes = [];
+    for (let i = 0, l = this.holes.length; i < l; i++) {
+      const hole = this.holes[i];
+      data.holes.push(hole.toJSON());
+    }
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.uuid = json.uuid;
+    this.holes = [];
+    for (let i = 0, l = json.holes.length; i < l; i++) {
+      const hole = json.holes[i];
+      this.holes.push(new Path().fromJSON(hole));
+    }
+    return this;
+  }
+};
+var Earcut = {
+  triangulate: function(data, holeIndices, dim = 2) {
+    const hasHoles = holeIndices && holeIndices.length;
+    const outerLen = hasHoles ? holeIndices[0] * dim : data.length;
+    let outerNode = linkedList(data, 0, outerLen, dim, true);
+    const triangles = [];
+    if (!outerNode || outerNode.next === outerNode.prev) return triangles;
+    let minX, minY, maxX, maxY, x, y, invSize;
+    if (hasHoles) outerNode = eliminateHoles(data, holeIndices, outerNode, dim);
+    if (data.length > 80 * dim) {
+      minX = maxX = data[0];
+      minY = maxY = data[1];
+      for (let i = dim; i < outerLen; i += dim) {
+        x = data[i];
+        y = data[i + 1];
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+      invSize = Math.max(maxX - minX, maxY - minY);
+      invSize = invSize !== 0 ? 32767 / invSize : 0;
+    }
+    earcutLinked(outerNode, triangles, dim, minX, minY, invSize, 0);
+    return triangles;
+  }
+};
+function linkedList(data, start, end, dim, clockwise) {
+  let i, last;
+  if (clockwise === signedArea(data, start, end, dim) > 0) {
+    for (i = start; i < end; i += dim) last = insertNode(i, data[i], data[i + 1], last);
+  } else {
+    for (i = end - dim; i >= start; i -= dim) last = insertNode(i, data[i], data[i + 1], last);
+  }
+  if (last && equals(last, last.next)) {
+    removeNode(last);
+    last = last.next;
+  }
+  return last;
+}
+function filterPoints(start, end) {
+  if (!start) return start;
+  if (!end) end = start;
+  let p = start, again;
+  do {
+    again = false;
+    if (!p.steiner && (equals(p, p.next) || area(p.prev, p, p.next) === 0)) {
+      removeNode(p);
+      p = end = p.prev;
+      if (p === p.next) break;
+      again = true;
+    } else {
+      p = p.next;
+    }
+  } while (again || p !== end);
+  return end;
+}
+function earcutLinked(ear, triangles, dim, minX, minY, invSize, pass) {
+  if (!ear) return;
+  if (!pass && invSize) indexCurve(ear, minX, minY, invSize);
+  let stop = ear, prev, next;
+  while (ear.prev !== ear.next) {
+    prev = ear.prev;
+    next = ear.next;
+    if (invSize ? isEarHashed(ear, minX, minY, invSize) : isEar(ear)) {
+      triangles.push(prev.i / dim | 0);
+      triangles.push(ear.i / dim | 0);
+      triangles.push(next.i / dim | 0);
+      removeNode(ear);
+      ear = next.next;
+      stop = next.next;
+      continue;
+    }
+    ear = next;
+    if (ear === stop) {
+      if (!pass) {
+        earcutLinked(filterPoints(ear), triangles, dim, minX, minY, invSize, 1);
+      } else if (pass === 1) {
+        ear = cureLocalIntersections(filterPoints(ear), triangles, dim);
+        earcutLinked(ear, triangles, dim, minX, minY, invSize, 2);
+      } else if (pass === 2) {
+        splitEarcut(ear, triangles, dim, minX, minY, invSize);
+      }
+      break;
+    }
+  }
+}
+function isEar(ear) {
+  const a = ear.prev, b = ear, c = ear.next;
+  if (area(a, b, c) >= 0) return false;
+  const ax = a.x, bx = b.x, cx = c.x, ay = a.y, by = b.y, cy = c.y;
+  const x0 = ax < bx ? ax < cx ? ax : cx : bx < cx ? bx : cx, y0 = ay < by ? ay < cy ? ay : cy : by < cy ? by : cy, x1 = ax > bx ? ax > cx ? ax : cx : bx > cx ? bx : cx, y1 = ay > by ? ay > cy ? ay : cy : by > cy ? by : cy;
+  let p = c.next;
+  while (p !== a) {
+    if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && pointInTriangle(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+    p = p.next;
+  }
+  return true;
+}
+function isEarHashed(ear, minX, minY, invSize) {
+  const a = ear.prev, b = ear, c = ear.next;
+  if (area(a, b, c) >= 0) return false;
+  const ax = a.x, bx = b.x, cx = c.x, ay = a.y, by = b.y, cy = c.y;
+  const x0 = ax < bx ? ax < cx ? ax : cx : bx < cx ? bx : cx, y0 = ay < by ? ay < cy ? ay : cy : by < cy ? by : cy, x1 = ax > bx ? ax > cx ? ax : cx : bx > cx ? bx : cx, y1 = ay > by ? ay > cy ? ay : cy : by > cy ? by : cy;
+  const minZ = zOrder(x0, y0, minX, minY, invSize), maxZ = zOrder(x1, y1, minX, minY, invSize);
+  let p = ear.prevZ, n = ear.nextZ;
+  while (p && p.z >= minZ && n && n.z <= maxZ) {
+    if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p !== a && p !== c && pointInTriangle(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+    p = p.prevZ;
+    if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 && n !== a && n !== c && pointInTriangle(ax, ay, bx, by, cx, cy, n.x, n.y) && area(n.prev, n, n.next) >= 0) return false;
+    n = n.nextZ;
+  }
+  while (p && p.z >= minZ) {
+    if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p !== a && p !== c && pointInTriangle(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+    p = p.prevZ;
+  }
+  while (n && n.z <= maxZ) {
+    if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 && n !== a && n !== c && pointInTriangle(ax, ay, bx, by, cx, cy, n.x, n.y) && area(n.prev, n, n.next) >= 0) return false;
+    n = n.nextZ;
+  }
+  return true;
+}
+function cureLocalIntersections(start, triangles, dim) {
+  let p = start;
+  do {
+    const a = p.prev, b = p.next.next;
+    if (!equals(a, b) && intersects(a, p, p.next, b) && locallyInside(a, b) && locallyInside(b, a)) {
+      triangles.push(a.i / dim | 0);
+      triangles.push(p.i / dim | 0);
+      triangles.push(b.i / dim | 0);
+      removeNode(p);
+      removeNode(p.next);
+      p = start = b;
+    }
+    p = p.next;
+  } while (p !== start);
+  return filterPoints(p);
+}
+function splitEarcut(start, triangles, dim, minX, minY, invSize) {
+  let a = start;
+  do {
+    let b = a.next.next;
+    while (b !== a.prev) {
+      if (a.i !== b.i && isValidDiagonal(a, b)) {
+        let c = splitPolygon(a, b);
+        a = filterPoints(a, a.next);
+        c = filterPoints(c, c.next);
+        earcutLinked(a, triangles, dim, minX, minY, invSize, 0);
+        earcutLinked(c, triangles, dim, minX, minY, invSize, 0);
+        return;
+      }
+      b = b.next;
+    }
+    a = a.next;
+  } while (a !== start);
+}
+function eliminateHoles(data, holeIndices, outerNode, dim) {
+  const queue = [];
+  let i, len, start, end, list;
+  for (i = 0, len = holeIndices.length; i < len; i++) {
+    start = holeIndices[i] * dim;
+    end = i < len - 1 ? holeIndices[i + 1] * dim : data.length;
+    list = linkedList(data, start, end, dim, false);
+    if (list === list.next) list.steiner = true;
+    queue.push(getLeftmost(list));
+  }
+  queue.sort(compareX);
+  for (i = 0; i < queue.length; i++) {
+    outerNode = eliminateHole(queue[i], outerNode);
+  }
+  return outerNode;
+}
+function compareX(a, b) {
+  return a.x - b.x;
+}
+function eliminateHole(hole, outerNode) {
+  const bridge = findHoleBridge(hole, outerNode);
+  if (!bridge) {
+    return outerNode;
+  }
+  const bridgeReverse = splitPolygon(bridge, hole);
+  filterPoints(bridgeReverse, bridgeReverse.next);
+  return filterPoints(bridge, bridge.next);
+}
+function findHoleBridge(hole, outerNode) {
+  let p = outerNode, qx = -Infinity, m;
+  const hx = hole.x, hy = hole.y;
+  do {
+    if (hy <= p.y && hy >= p.next.y && p.next.y !== p.y) {
+      const x = p.x + (hy - p.y) * (p.next.x - p.x) / (p.next.y - p.y);
+      if (x <= hx && x > qx) {
+        qx = x;
+        m = p.x < p.next.x ? p : p.next;
+        if (x === hx) return m;
+      }
+    }
+    p = p.next;
+  } while (p !== outerNode);
+  if (!m) return null;
+  const stop = m, mx = m.x, my = m.y;
+  let tanMin = Infinity, tan;
+  p = m;
+  do {
+    if (hx >= p.x && p.x >= mx && hx !== p.x && pointInTriangle(hy < my ? hx : qx, hy, mx, my, hy < my ? qx : hx, hy, p.x, p.y)) {
+      tan = Math.abs(hy - p.y) / (hx - p.x);
+      if (locallyInside(p, hole) && (tan < tanMin || tan === tanMin && (p.x > m.x || p.x === m.x && sectorContainsSector(m, p)))) {
+        m = p;
+        tanMin = tan;
+      }
+    }
+    p = p.next;
+  } while (p !== stop);
+  return m;
+}
+function sectorContainsSector(m, p) {
+  return area(m.prev, m, p.prev) < 0 && area(p.next, m, m.next) < 0;
+}
+function indexCurve(start, minX, minY, invSize) {
+  let p = start;
+  do {
+    if (p.z === 0) p.z = zOrder(p.x, p.y, minX, minY, invSize);
+    p.prevZ = p.prev;
+    p.nextZ = p.next;
+    p = p.next;
+  } while (p !== start);
+  p.prevZ.nextZ = null;
+  p.prevZ = null;
+  sortLinked(p);
+}
+function sortLinked(list) {
+  let i, p, q, e, tail, numMerges, pSize, qSize, inSize = 1;
+  do {
+    p = list;
+    list = null;
+    tail = null;
+    numMerges = 0;
+    while (p) {
+      numMerges++;
+      q = p;
+      pSize = 0;
+      for (i = 0; i < inSize; i++) {
+        pSize++;
+        q = q.nextZ;
+        if (!q) break;
+      }
+      qSize = inSize;
+      while (pSize > 0 || qSize > 0 && q) {
+        if (pSize !== 0 && (qSize === 0 || !q || p.z <= q.z)) {
+          e = p;
+          p = p.nextZ;
+          pSize--;
+        } else {
+          e = q;
+          q = q.nextZ;
+          qSize--;
+        }
+        if (tail) tail.nextZ = e;
+        else list = e;
+        e.prevZ = tail;
+        tail = e;
+      }
+      p = q;
+    }
+    tail.nextZ = null;
+    inSize *= 2;
+  } while (numMerges > 1);
+  return list;
+}
+function zOrder(x, y, minX, minY, invSize) {
+  x = (x - minX) * invSize | 0;
+  y = (y - minY) * invSize | 0;
+  x = (x | x << 8) & 16711935;
+  x = (x | x << 4) & 252645135;
+  x = (x | x << 2) & 858993459;
+  x = (x | x << 1) & 1431655765;
+  y = (y | y << 8) & 16711935;
+  y = (y | y << 4) & 252645135;
+  y = (y | y << 2) & 858993459;
+  y = (y | y << 1) & 1431655765;
+  return x | y << 1;
+}
+function getLeftmost(start) {
+  let p = start, leftmost = start;
+  do {
+    if (p.x < leftmost.x || p.x === leftmost.x && p.y < leftmost.y) leftmost = p;
+    p = p.next;
+  } while (p !== start);
+  return leftmost;
+}
+function pointInTriangle(ax, ay, bx, by, cx, cy, px2, py2) {
+  return (cx - px2) * (ay - py2) >= (ax - px2) * (cy - py2) && (ax - px2) * (by - py2) >= (bx - px2) * (ay - py2) && (bx - px2) * (cy - py2) >= (cx - px2) * (by - py2);
+}
+function isValidDiagonal(a, b) {
+  return a.next.i !== b.i && a.prev.i !== b.i && !intersectsPolygon(a, b) && // dones't intersect other edges
+  (locallyInside(a, b) && locallyInside(b, a) && middleInside(a, b) && // locally visible
+  (area(a.prev, a, b.prev) || area(a, b.prev, b)) || // does not create opposite-facing sectors
+  equals(a, b) && area(a.prev, a, a.next) > 0 && area(b.prev, b, b.next) > 0);
+}
+function area(p, q, r) {
+  return (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y);
+}
+function equals(p1, p2) {
+  return p1.x === p2.x && p1.y === p2.y;
+}
+function intersects(p1, q1, p2, q2) {
+  const o1 = sign(area(p1, q1, p2));
+  const o2 = sign(area(p1, q1, q2));
+  const o3 = sign(area(p2, q2, p1));
+  const o4 = sign(area(p2, q2, q1));
+  if (o1 !== o2 && o3 !== o4) return true;
+  if (o1 === 0 && onSegment(p1, p2, q1)) return true;
+  if (o2 === 0 && onSegment(p1, q2, q1)) return true;
+  if (o3 === 0 && onSegment(p2, p1, q2)) return true;
+  if (o4 === 0 && onSegment(p2, q1, q2)) return true;
+  return false;
+}
+function onSegment(p, q, r) {
+  return q.x <= Math.max(p.x, r.x) && q.x >= Math.min(p.x, r.x) && q.y <= Math.max(p.y, r.y) && q.y >= Math.min(p.y, r.y);
+}
+function sign(num) {
+  return num > 0 ? 1 : num < 0 ? -1 : 0;
+}
+function intersectsPolygon(a, b) {
+  let p = a;
+  do {
+    if (p.i !== a.i && p.next.i !== a.i && p.i !== b.i && p.next.i !== b.i && intersects(p, p.next, a, b)) return true;
+    p = p.next;
+  } while (p !== a);
+  return false;
+}
+function locallyInside(a, b) {
+  return area(a.prev, a, a.next) < 0 ? area(a, b, a.next) >= 0 && area(a, a.prev, b) >= 0 : area(a, b, a.prev) < 0 || area(a, a.next, b) < 0;
+}
+function middleInside(a, b) {
+  let p = a, inside = false;
+  const px2 = (a.x + b.x) / 2, py2 = (a.y + b.y) / 2;
+  do {
+    if (p.y > py2 !== p.next.y > py2 && p.next.y !== p.y && px2 < (p.next.x - p.x) * (py2 - p.y) / (p.next.y - p.y) + p.x)
+      inside = !inside;
+    p = p.next;
+  } while (p !== a);
+  return inside;
+}
+function splitPolygon(a, b) {
+  const a2 = new Node(a.i, a.x, a.y), b2 = new Node(b.i, b.x, b.y), an = a.next, bp = b.prev;
+  a.next = b;
+  b.prev = a;
+  a2.next = an;
+  an.prev = a2;
+  b2.next = a2;
+  a2.prev = b2;
+  bp.next = b2;
+  b2.prev = bp;
+  return b2;
+}
+function insertNode(i, x, y, last) {
+  const p = new Node(i, x, y);
+  if (!last) {
+    p.prev = p;
+    p.next = p;
+  } else {
+    p.next = last.next;
+    p.prev = last;
+    last.next.prev = p;
+    last.next = p;
+  }
+  return p;
+}
+function removeNode(p) {
+  p.next.prev = p.prev;
+  p.prev.next = p.next;
+  if (p.prevZ) p.prevZ.nextZ = p.nextZ;
+  if (p.nextZ) p.nextZ.prevZ = p.prevZ;
+}
+function Node(i, x, y) {
+  this.i = i;
+  this.x = x;
+  this.y = y;
+  this.prev = null;
+  this.next = null;
+  this.z = 0;
+  this.prevZ = null;
+  this.nextZ = null;
+  this.steiner = false;
+}
+function signedArea(data, start, end, dim) {
+  let sum = 0;
+  for (let i = start, j = end - dim; i < end; i += dim) {
+    sum += (data[j] - data[i]) * (data[i + 1] + data[j + 1]);
+    j = i;
+  }
+  return sum;
+}
+var ShapeUtils = class _ShapeUtils {
+  // calculate area of the contour polygon
+  static area(contour) {
+    const n = contour.length;
+    let a = 0;
+    for (let p = n - 1, q = 0; q < n; p = q++) {
+      a += contour[p].x * contour[q].y - contour[q].x * contour[p].y;
+    }
+    return a * 0.5;
+  }
+  static isClockWise(pts) {
+    return _ShapeUtils.area(pts) < 0;
+  }
+  static triangulateShape(contour, holes) {
+    const vertices = [];
+    const holeIndices = [];
+    const faces = [];
+    removeDupEndPts(contour);
+    addContour(vertices, contour);
+    let holeIndex = contour.length;
+    holes.forEach(removeDupEndPts);
+    for (let i = 0; i < holes.length; i++) {
+      holeIndices.push(holeIndex);
+      holeIndex += holes[i].length;
+      addContour(vertices, holes[i]);
+    }
+    const triangles = Earcut.triangulate(vertices, holeIndices);
+    for (let i = 0; i < triangles.length; i += 3) {
+      faces.push(triangles.slice(i, i + 3));
+    }
+    return faces;
+  }
+};
+function removeDupEndPts(points) {
+  const l = points.length;
+  if (l > 2 && points[l - 1].equals(points[0])) {
+    points.pop();
+  }
+}
+function addContour(vertices, contour) {
+  for (let i = 0; i < contour.length; i++) {
+    vertices.push(contour[i].x);
+    vertices.push(contour[i].y);
+  }
+}
+var ExtrudeGeometry = class _ExtrudeGeometry extends BufferGeometry {
+  constructor(shapes = new Shape([new Vector2(0.5, 0.5), new Vector2(-0.5, 0.5), new Vector2(-0.5, -0.5), new Vector2(0.5, -0.5)]), options = {}) {
+    super();
+    this.type = "ExtrudeGeometry";
+    this.parameters = {
+      shapes,
+      options
+    };
+    shapes = Array.isArray(shapes) ? shapes : [shapes];
+    const scope = this;
+    const verticesArray = [];
+    const uvArray = [];
+    for (let i = 0, l = shapes.length; i < l; i++) {
+      const shape = shapes[i];
+      addShape(shape);
+    }
+    this.setAttribute("position", new Float32BufferAttribute(verticesArray, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvArray, 2));
+    this.computeVertexNormals();
+    function addShape(shape) {
+      const placeholder = [];
+      const curveSegments = options.curveSegments !== void 0 ? options.curveSegments : 12;
+      const steps = options.steps !== void 0 ? options.steps : 1;
+      const depth = options.depth !== void 0 ? options.depth : 1;
+      let bevelEnabled = options.bevelEnabled !== void 0 ? options.bevelEnabled : true;
+      let bevelThickness = options.bevelThickness !== void 0 ? options.bevelThickness : 0.2;
+      let bevelSize = options.bevelSize !== void 0 ? options.bevelSize : bevelThickness - 0.1;
+      let bevelOffset = options.bevelOffset !== void 0 ? options.bevelOffset : 0;
+      let bevelSegments = options.bevelSegments !== void 0 ? options.bevelSegments : 3;
+      const extrudePath = options.extrudePath;
+      const uvgen = options.UVGenerator !== void 0 ? options.UVGenerator : WorldUVGenerator;
+      let extrudePts, extrudeByPath = false;
+      let splineTube, binormal, normal, position2;
+      if (extrudePath) {
+        extrudePts = extrudePath.getSpacedPoints(steps);
+        extrudeByPath = true;
+        bevelEnabled = false;
+        splineTube = extrudePath.computeFrenetFrames(steps, false);
+        binormal = new Vector3();
+        normal = new Vector3();
+        position2 = new Vector3();
+      }
+      if (!bevelEnabled) {
+        bevelSegments = 0;
+        bevelThickness = 0;
+        bevelSize = 0;
+        bevelOffset = 0;
+      }
+      const shapePoints = shape.extractPoints(curveSegments);
+      let vertices = shapePoints.shape;
+      const holes = shapePoints.holes;
+      const reverse = !ShapeUtils.isClockWise(vertices);
+      if (reverse) {
+        vertices = vertices.reverse();
+        for (let h = 0, hl = holes.length; h < hl; h++) {
+          const ahole = holes[h];
+          if (ShapeUtils.isClockWise(ahole)) {
+            holes[h] = ahole.reverse();
+          }
+        }
+      }
+      const faces = ShapeUtils.triangulateShape(vertices, holes);
+      const contour = vertices;
+      for (let h = 0, hl = holes.length; h < hl; h++) {
+        const ahole = holes[h];
+        vertices = vertices.concat(ahole);
+      }
+      function scalePt2(pt, vec, size) {
+        if (!vec) console.error("THREE.ExtrudeGeometry: vec does not exist");
+        return pt.clone().addScaledVector(vec, size);
+      }
+      const vlen = vertices.length, flen = faces.length;
+      function getBevelVec(inPt, inPrev, inNext) {
+        let v_trans_x, v_trans_y, shrink_by;
+        const v_prev_x = inPt.x - inPrev.x, v_prev_y = inPt.y - inPrev.y;
+        const v_next_x = inNext.x - inPt.x, v_next_y = inNext.y - inPt.y;
+        const v_prev_lensq = v_prev_x * v_prev_x + v_prev_y * v_prev_y;
+        const collinear0 = v_prev_x * v_next_y - v_prev_y * v_next_x;
+        if (Math.abs(collinear0) > Number.EPSILON) {
+          const v_prev_len = Math.sqrt(v_prev_lensq);
+          const v_next_len = Math.sqrt(v_next_x * v_next_x + v_next_y * v_next_y);
+          const ptPrevShift_x = inPrev.x - v_prev_y / v_prev_len;
+          const ptPrevShift_y = inPrev.y + v_prev_x / v_prev_len;
+          const ptNextShift_x = inNext.x - v_next_y / v_next_len;
+          const ptNextShift_y = inNext.y + v_next_x / v_next_len;
+          const sf = ((ptNextShift_x - ptPrevShift_x) * v_next_y - (ptNextShift_y - ptPrevShift_y) * v_next_x) / (v_prev_x * v_next_y - v_prev_y * v_next_x);
+          v_trans_x = ptPrevShift_x + v_prev_x * sf - inPt.x;
+          v_trans_y = ptPrevShift_y + v_prev_y * sf - inPt.y;
+          const v_trans_lensq = v_trans_x * v_trans_x + v_trans_y * v_trans_y;
+          if (v_trans_lensq <= 2) {
+            return new Vector2(v_trans_x, v_trans_y);
+          } else {
+            shrink_by = Math.sqrt(v_trans_lensq / 2);
+          }
+        } else {
+          let direction_eq = false;
+          if (v_prev_x > Number.EPSILON) {
+            if (v_next_x > Number.EPSILON) {
+              direction_eq = true;
+            }
+          } else {
+            if (v_prev_x < -Number.EPSILON) {
+              if (v_next_x < -Number.EPSILON) {
+                direction_eq = true;
+              }
+            } else {
+              if (Math.sign(v_prev_y) === Math.sign(v_next_y)) {
+                direction_eq = true;
+              }
+            }
+          }
+          if (direction_eq) {
+            v_trans_x = -v_prev_y;
+            v_trans_y = v_prev_x;
+            shrink_by = Math.sqrt(v_prev_lensq);
+          } else {
+            v_trans_x = v_prev_x;
+            v_trans_y = v_prev_y;
+            shrink_by = Math.sqrt(v_prev_lensq / 2);
+          }
+        }
+        return new Vector2(v_trans_x / shrink_by, v_trans_y / shrink_by);
+      }
+      const contourMovements = [];
+      for (let i = 0, il = contour.length, j = il - 1, k = i + 1; i < il; i++, j++, k++) {
+        if (j === il) j = 0;
+        if (k === il) k = 0;
+        contourMovements[i] = getBevelVec(contour[i], contour[j], contour[k]);
+      }
+      const holesMovements = [];
+      let oneHoleMovements, verticesMovements = contourMovements.concat();
+      for (let h = 0, hl = holes.length; h < hl; h++) {
+        const ahole = holes[h];
+        oneHoleMovements = [];
+        for (let i = 0, il = ahole.length, j = il - 1, k = i + 1; i < il; i++, j++, k++) {
+          if (j === il) j = 0;
+          if (k === il) k = 0;
+          oneHoleMovements[i] = getBevelVec(ahole[i], ahole[j], ahole[k]);
+        }
+        holesMovements.push(oneHoleMovements);
+        verticesMovements = verticesMovements.concat(oneHoleMovements);
+      }
+      for (let b = 0; b < bevelSegments; b++) {
+        const t = b / bevelSegments;
+        const z = bevelThickness * Math.cos(t * Math.PI / 2);
+        const bs2 = bevelSize * Math.sin(t * Math.PI / 2) + bevelOffset;
+        for (let i = 0, il = contour.length; i < il; i++) {
+          const vert = scalePt2(contour[i], contourMovements[i], bs2);
+          v(vert.x, vert.y, -z);
+        }
+        for (let h = 0, hl = holes.length; h < hl; h++) {
+          const ahole = holes[h];
+          oneHoleMovements = holesMovements[h];
+          for (let i = 0, il = ahole.length; i < il; i++) {
+            const vert = scalePt2(ahole[i], oneHoleMovements[i], bs2);
+            v(vert.x, vert.y, -z);
+          }
+        }
+      }
+      const bs = bevelSize + bevelOffset;
+      for (let i = 0; i < vlen; i++) {
+        const vert = bevelEnabled ? scalePt2(vertices[i], verticesMovements[i], bs) : vertices[i];
+        if (!extrudeByPath) {
+          v(vert.x, vert.y, 0);
+        } else {
+          normal.copy(splineTube.normals[0]).multiplyScalar(vert.x);
+          binormal.copy(splineTube.binormals[0]).multiplyScalar(vert.y);
+          position2.copy(extrudePts[0]).add(normal).add(binormal);
+          v(position2.x, position2.y, position2.z);
+        }
+      }
+      for (let s = 1; s <= steps; s++) {
+        for (let i = 0; i < vlen; i++) {
+          const vert = bevelEnabled ? scalePt2(vertices[i], verticesMovements[i], bs) : vertices[i];
+          if (!extrudeByPath) {
+            v(vert.x, vert.y, depth / steps * s);
+          } else {
+            normal.copy(splineTube.normals[s]).multiplyScalar(vert.x);
+            binormal.copy(splineTube.binormals[s]).multiplyScalar(vert.y);
+            position2.copy(extrudePts[s]).add(normal).add(binormal);
+            v(position2.x, position2.y, position2.z);
+          }
+        }
+      }
+      for (let b = bevelSegments - 1; b >= 0; b--) {
+        const t = b / bevelSegments;
+        const z = bevelThickness * Math.cos(t * Math.PI / 2);
+        const bs2 = bevelSize * Math.sin(t * Math.PI / 2) + bevelOffset;
+        for (let i = 0, il = contour.length; i < il; i++) {
+          const vert = scalePt2(contour[i], contourMovements[i], bs2);
+          v(vert.x, vert.y, depth + z);
+        }
+        for (let h = 0, hl = holes.length; h < hl; h++) {
+          const ahole = holes[h];
+          oneHoleMovements = holesMovements[h];
+          for (let i = 0, il = ahole.length; i < il; i++) {
+            const vert = scalePt2(ahole[i], oneHoleMovements[i], bs2);
+            if (!extrudeByPath) {
+              v(vert.x, vert.y, depth + z);
+            } else {
+              v(vert.x, vert.y + extrudePts[steps - 1].y, extrudePts[steps - 1].x + z);
+            }
+          }
+        }
+      }
+      buildLidFaces();
+      buildSideFaces();
+      function buildLidFaces() {
+        const start = verticesArray.length / 3;
+        if (bevelEnabled) {
+          let layer = 0;
+          let offset = vlen * layer;
+          for (let i = 0; i < flen; i++) {
+            const face = faces[i];
+            f3(face[2] + offset, face[1] + offset, face[0] + offset);
+          }
+          layer = steps + bevelSegments * 2;
+          offset = vlen * layer;
+          for (let i = 0; i < flen; i++) {
+            const face = faces[i];
+            f3(face[0] + offset, face[1] + offset, face[2] + offset);
+          }
+        } else {
+          for (let i = 0; i < flen; i++) {
+            const face = faces[i];
+            f3(face[2], face[1], face[0]);
+          }
+          for (let i = 0; i < flen; i++) {
+            const face = faces[i];
+            f3(face[0] + vlen * steps, face[1] + vlen * steps, face[2] + vlen * steps);
+          }
+        }
+        scope.addGroup(start, verticesArray.length / 3 - start, 0);
+      }
+      function buildSideFaces() {
+        const start = verticesArray.length / 3;
+        let layeroffset = 0;
+        sidewalls(contour, layeroffset);
+        layeroffset += contour.length;
+        for (let h = 0, hl = holes.length; h < hl; h++) {
+          const ahole = holes[h];
+          sidewalls(ahole, layeroffset);
+          layeroffset += ahole.length;
+        }
+        scope.addGroup(start, verticesArray.length / 3 - start, 1);
+      }
+      function sidewalls(contour2, layeroffset) {
+        let i = contour2.length;
+        while (--i >= 0) {
+          const j = i;
+          let k = i - 1;
+          if (k < 0) k = contour2.length - 1;
+          for (let s = 0, sl = steps + bevelSegments * 2; s < sl; s++) {
+            const slen1 = vlen * s;
+            const slen2 = vlen * (s + 1);
+            const a = layeroffset + j + slen1, b = layeroffset + k + slen1, c = layeroffset + k + slen2, d = layeroffset + j + slen2;
+            f4(a, b, c, d);
+          }
+        }
+      }
+      function v(x, y, z) {
+        placeholder.push(x);
+        placeholder.push(y);
+        placeholder.push(z);
+      }
+      function f3(a, b, c) {
+        addVertex(a);
+        addVertex(b);
+        addVertex(c);
+        const nextIndex = verticesArray.length / 3;
+        const uvs = uvgen.generateTopUV(scope, verticesArray, nextIndex - 3, nextIndex - 2, nextIndex - 1);
+        addUV(uvs[0]);
+        addUV(uvs[1]);
+        addUV(uvs[2]);
+      }
+      function f4(a, b, c, d) {
+        addVertex(a);
+        addVertex(b);
+        addVertex(d);
+        addVertex(b);
+        addVertex(c);
+        addVertex(d);
+        const nextIndex = verticesArray.length / 3;
+        const uvs = uvgen.generateSideWallUV(scope, verticesArray, nextIndex - 6, nextIndex - 3, nextIndex - 2, nextIndex - 1);
+        addUV(uvs[0]);
+        addUV(uvs[1]);
+        addUV(uvs[3]);
+        addUV(uvs[1]);
+        addUV(uvs[2]);
+        addUV(uvs[3]);
+      }
+      function addVertex(index) {
+        verticesArray.push(placeholder[index * 3 + 0]);
+        verticesArray.push(placeholder[index * 3 + 1]);
+        verticesArray.push(placeholder[index * 3 + 2]);
+      }
+      function addUV(vector2) {
+        uvArray.push(vector2.x);
+        uvArray.push(vector2.y);
+      }
+    }
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    const shapes = this.parameters.shapes;
+    const options = this.parameters.options;
+    return toJSON$1(shapes, options, data);
+  }
+  static fromJSON(data, shapes) {
+    const geometryShapes = [];
+    for (let j = 0, jl = data.shapes.length; j < jl; j++) {
+      const shape = shapes[data.shapes[j]];
+      geometryShapes.push(shape);
+    }
+    const extrudePath = data.options.extrudePath;
+    if (extrudePath !== void 0) {
+      data.options.extrudePath = new Curves[extrudePath.type]().fromJSON(extrudePath);
+    }
+    return new _ExtrudeGeometry(geometryShapes, data.options);
+  }
+};
+var WorldUVGenerator = {
+  generateTopUV: function(geometry, vertices, indexA, indexB, indexC) {
+    const a_x = vertices[indexA * 3];
+    const a_y = vertices[indexA * 3 + 1];
+    const b_x = vertices[indexB * 3];
+    const b_y = vertices[indexB * 3 + 1];
+    const c_x = vertices[indexC * 3];
+    const c_y = vertices[indexC * 3 + 1];
+    return [
+      new Vector2(a_x, a_y),
+      new Vector2(b_x, b_y),
+      new Vector2(c_x, c_y)
+    ];
+  },
+  generateSideWallUV: function(geometry, vertices, indexA, indexB, indexC, indexD) {
+    const a_x = vertices[indexA * 3];
+    const a_y = vertices[indexA * 3 + 1];
+    const a_z = vertices[indexA * 3 + 2];
+    const b_x = vertices[indexB * 3];
+    const b_y = vertices[indexB * 3 + 1];
+    const b_z = vertices[indexB * 3 + 2];
+    const c_x = vertices[indexC * 3];
+    const c_y = vertices[indexC * 3 + 1];
+    const c_z = vertices[indexC * 3 + 2];
+    const d_x = vertices[indexD * 3];
+    const d_y = vertices[indexD * 3 + 1];
+    const d_z = vertices[indexD * 3 + 2];
+    if (Math.abs(a_y - b_y) < Math.abs(a_x - b_x)) {
+      return [
+        new Vector2(a_x, 1 - a_z),
+        new Vector2(b_x, 1 - b_z),
+        new Vector2(c_x, 1 - c_z),
+        new Vector2(d_x, 1 - d_z)
+      ];
+    } else {
+      return [
+        new Vector2(a_y, 1 - a_z),
+        new Vector2(b_y, 1 - b_z),
+        new Vector2(c_y, 1 - c_z),
+        new Vector2(d_y, 1 - d_z)
+      ];
+    }
+  }
+};
+function toJSON$1(shapes, options, data) {
+  data.shapes = [];
+  if (Array.isArray(shapes)) {
+    for (let i = 0, l = shapes.length; i < l; i++) {
+      const shape = shapes[i];
+      data.shapes.push(shape.uuid);
+    }
+  } else {
+    data.shapes.push(shapes.uuid);
+  }
+  data.options = Object.assign({}, options);
+  if (options.extrudePath !== void 0) data.options.extrudePath = options.extrudePath.toJSON();
+  return data;
+}
 var IcosahedronGeometry = class _IcosahedronGeometry extends PolyhedronGeometry {
   constructor(radius = 1, detail = 0) {
     const t = (1 + Math.sqrt(5)) / 2;
@@ -18405,6 +23239,65 @@ var IcosahedronGeometry = class _IcosahedronGeometry extends PolyhedronGeometry 
     return new _IcosahedronGeometry(data.radius, data.detail);
   }
 };
+var OctahedronGeometry = class _OctahedronGeometry extends PolyhedronGeometry {
+  constructor(radius = 1, detail = 0) {
+    const vertices = [
+      1,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      -1
+    ];
+    const indices = [
+      0,
+      2,
+      4,
+      0,
+      4,
+      3,
+      0,
+      3,
+      5,
+      0,
+      5,
+      2,
+      1,
+      2,
+      5,
+      1,
+      5,
+      3,
+      1,
+      3,
+      4,
+      1,
+      4,
+      2
+    ];
+    super(vertices, indices, radius, detail);
+    this.type = "OctahedronGeometry";
+    this.parameters = {
+      radius,
+      detail
+    };
+  }
+  static fromJSON(data) {
+    return new _OctahedronGeometry(data.radius, data.detail);
+  }
+};
 var RingGeometry = class _RingGeometry extends BufferGeometry {
   constructor(innerRadius = 0.5, outerRadius = 1, thetaSegments = 32, phiSegments = 1, thetaStart = 0, thetaLength = Math.PI * 2) {
     super();
@@ -18466,6 +23359,100 @@ var RingGeometry = class _RingGeometry extends BufferGeometry {
     return new _RingGeometry(data.innerRadius, data.outerRadius, data.thetaSegments, data.phiSegments, data.thetaStart, data.thetaLength);
   }
 };
+var ShapeGeometry = class _ShapeGeometry extends BufferGeometry {
+  constructor(shapes = new Shape([new Vector2(0, 0.5), new Vector2(-0.5, -0.5), new Vector2(0.5, -0.5)]), curveSegments = 12) {
+    super();
+    this.type = "ShapeGeometry";
+    this.parameters = {
+      shapes,
+      curveSegments
+    };
+    const indices = [];
+    const vertices = [];
+    const normals = [];
+    const uvs = [];
+    let groupStart = 0;
+    let groupCount = 0;
+    if (Array.isArray(shapes) === false) {
+      addShape(shapes);
+    } else {
+      for (let i = 0; i < shapes.length; i++) {
+        addShape(shapes[i]);
+        this.addGroup(groupStart, groupCount, i);
+        groupStart += groupCount;
+        groupCount = 0;
+      }
+    }
+    this.setIndex(indices);
+    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    function addShape(shape) {
+      const indexOffset = vertices.length / 3;
+      const points = shape.extractPoints(curveSegments);
+      let shapeVertices = points.shape;
+      const shapeHoles = points.holes;
+      if (ShapeUtils.isClockWise(shapeVertices) === false) {
+        shapeVertices = shapeVertices.reverse();
+      }
+      for (let i = 0, l = shapeHoles.length; i < l; i++) {
+        const shapeHole = shapeHoles[i];
+        if (ShapeUtils.isClockWise(shapeHole) === true) {
+          shapeHoles[i] = shapeHole.reverse();
+        }
+      }
+      const faces = ShapeUtils.triangulateShape(shapeVertices, shapeHoles);
+      for (let i = 0, l = shapeHoles.length; i < l; i++) {
+        const shapeHole = shapeHoles[i];
+        shapeVertices = shapeVertices.concat(shapeHole);
+      }
+      for (let i = 0, l = shapeVertices.length; i < l; i++) {
+        const vertex2 = shapeVertices[i];
+        vertices.push(vertex2.x, vertex2.y, 0);
+        normals.push(0, 0, 1);
+        uvs.push(vertex2.x, vertex2.y);
+      }
+      for (let i = 0, l = faces.length; i < l; i++) {
+        const face = faces[i];
+        const a = face[0] + indexOffset;
+        const b = face[1] + indexOffset;
+        const c = face[2] + indexOffset;
+        indices.push(a, b, c);
+        groupCount += 3;
+      }
+    }
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    const shapes = this.parameters.shapes;
+    return toJSON(shapes, data);
+  }
+  static fromJSON(data, shapes) {
+    const geometryShapes = [];
+    for (let j = 0, jl = data.shapes.length; j < jl; j++) {
+      const shape = shapes[data.shapes[j]];
+      geometryShapes.push(shape);
+    }
+    return new _ShapeGeometry(geometryShapes, data.curveSegments);
+  }
+};
+function toJSON(shapes, data) {
+  data.shapes = [];
+  if (Array.isArray(shapes)) {
+    for (let i = 0, l = shapes.length; i < l; i++) {
+      const shape = shapes[i];
+      data.shapes.push(shape.uuid);
+    }
+  } else {
+    data.shapes.push(shapes.uuid);
+  }
+  return data;
+}
 var SphereGeometry = class _SphereGeometry extends BufferGeometry {
   constructor(radius = 1, widthSegments = 32, heightSegments = 16, phiStart = 0, phiLength = Math.PI * 2, thetaStart = 0, thetaLength = Math.PI) {
     super();
@@ -18536,6 +23523,911 @@ var SphereGeometry = class _SphereGeometry extends BufferGeometry {
     return new _SphereGeometry(data.radius, data.widthSegments, data.heightSegments, data.phiStart, data.phiLength, data.thetaStart, data.thetaLength);
   }
 };
+var TetrahedronGeometry = class _TetrahedronGeometry extends PolyhedronGeometry {
+  constructor(radius = 1, detail = 0) {
+    const vertices = [
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      -1
+    ];
+    const indices = [
+      2,
+      1,
+      0,
+      0,
+      3,
+      2,
+      1,
+      3,
+      0,
+      2,
+      3,
+      1
+    ];
+    super(vertices, indices, radius, detail);
+    this.type = "TetrahedronGeometry";
+    this.parameters = {
+      radius,
+      detail
+    };
+  }
+  static fromJSON(data) {
+    return new _TetrahedronGeometry(data.radius, data.detail);
+  }
+};
+var TorusGeometry = class _TorusGeometry extends BufferGeometry {
+  constructor(radius = 1, tube = 0.4, radialSegments = 12, tubularSegments = 48, arc = Math.PI * 2) {
+    super();
+    this.type = "TorusGeometry";
+    this.parameters = {
+      radius,
+      tube,
+      radialSegments,
+      tubularSegments,
+      arc
+    };
+    radialSegments = Math.floor(radialSegments);
+    tubularSegments = Math.floor(tubularSegments);
+    const indices = [];
+    const vertices = [];
+    const normals = [];
+    const uvs = [];
+    const center = new Vector3();
+    const vertex2 = new Vector3();
+    const normal = new Vector3();
+    for (let j = 0; j <= radialSegments; j++) {
+      for (let i = 0; i <= tubularSegments; i++) {
+        const u = i / tubularSegments * arc;
+        const v = j / radialSegments * Math.PI * 2;
+        vertex2.x = (radius + tube * Math.cos(v)) * Math.cos(u);
+        vertex2.y = (radius + tube * Math.cos(v)) * Math.sin(u);
+        vertex2.z = tube * Math.sin(v);
+        vertices.push(vertex2.x, vertex2.y, vertex2.z);
+        center.x = radius * Math.cos(u);
+        center.y = radius * Math.sin(u);
+        normal.subVectors(vertex2, center).normalize();
+        normals.push(normal.x, normal.y, normal.z);
+        uvs.push(i / tubularSegments);
+        uvs.push(j / radialSegments);
+      }
+    }
+    for (let j = 1; j <= radialSegments; j++) {
+      for (let i = 1; i <= tubularSegments; i++) {
+        const a = (tubularSegments + 1) * j + i - 1;
+        const b = (tubularSegments + 1) * (j - 1) + i - 1;
+        const c = (tubularSegments + 1) * (j - 1) + i;
+        const d = (tubularSegments + 1) * j + i;
+        indices.push(a, b, d);
+        indices.push(b, c, d);
+      }
+    }
+    this.setIndex(indices);
+    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  static fromJSON(data) {
+    return new _TorusGeometry(data.radius, data.tube, data.radialSegments, data.tubularSegments, data.arc);
+  }
+};
+var TorusKnotGeometry = class _TorusKnotGeometry extends BufferGeometry {
+  constructor(radius = 1, tube = 0.4, tubularSegments = 64, radialSegments = 8, p = 2, q = 3) {
+    super();
+    this.type = "TorusKnotGeometry";
+    this.parameters = {
+      radius,
+      tube,
+      tubularSegments,
+      radialSegments,
+      p,
+      q
+    };
+    tubularSegments = Math.floor(tubularSegments);
+    radialSegments = Math.floor(radialSegments);
+    const indices = [];
+    const vertices = [];
+    const normals = [];
+    const uvs = [];
+    const vertex2 = new Vector3();
+    const normal = new Vector3();
+    const P1 = new Vector3();
+    const P2 = new Vector3();
+    const B = new Vector3();
+    const T = new Vector3();
+    const N2 = new Vector3();
+    for (let i = 0; i <= tubularSegments; ++i) {
+      const u = i / tubularSegments * p * Math.PI * 2;
+      calculatePositionOnCurve(u, p, q, radius, P1);
+      calculatePositionOnCurve(u + 0.01, p, q, radius, P2);
+      T.subVectors(P2, P1);
+      N2.addVectors(P2, P1);
+      B.crossVectors(T, N2);
+      N2.crossVectors(B, T);
+      B.normalize();
+      N2.normalize();
+      for (let j = 0; j <= radialSegments; ++j) {
+        const v = j / radialSegments * Math.PI * 2;
+        const cx = -tube * Math.cos(v);
+        const cy = tube * Math.sin(v);
+        vertex2.x = P1.x + (cx * N2.x + cy * B.x);
+        vertex2.y = P1.y + (cx * N2.y + cy * B.y);
+        vertex2.z = P1.z + (cx * N2.z + cy * B.z);
+        vertices.push(vertex2.x, vertex2.y, vertex2.z);
+        normal.subVectors(vertex2, P1).normalize();
+        normals.push(normal.x, normal.y, normal.z);
+        uvs.push(i / tubularSegments);
+        uvs.push(j / radialSegments);
+      }
+    }
+    for (let j = 1; j <= tubularSegments; j++) {
+      for (let i = 1; i <= radialSegments; i++) {
+        const a = (radialSegments + 1) * (j - 1) + (i - 1);
+        const b = (radialSegments + 1) * j + (i - 1);
+        const c = (radialSegments + 1) * j + i;
+        const d = (radialSegments + 1) * (j - 1) + i;
+        indices.push(a, b, d);
+        indices.push(b, c, d);
+      }
+    }
+    this.setIndex(indices);
+    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    function calculatePositionOnCurve(u, p2, q2, radius2, position) {
+      const cu = Math.cos(u);
+      const su = Math.sin(u);
+      const quOverP = q2 / p2 * u;
+      const cs = Math.cos(quOverP);
+      position.x = radius2 * (2 + cs) * 0.5 * cu;
+      position.y = radius2 * (2 + cs) * su * 0.5;
+      position.z = radius2 * Math.sin(quOverP) * 0.5;
+    }
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  static fromJSON(data) {
+    return new _TorusKnotGeometry(data.radius, data.tube, data.tubularSegments, data.radialSegments, data.p, data.q);
+  }
+};
+var TubeGeometry = class _TubeGeometry extends BufferGeometry {
+  constructor(path = new QuadraticBezierCurve3(new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0)), tubularSegments = 64, radius = 1, radialSegments = 8, closed = false) {
+    super();
+    this.type = "TubeGeometry";
+    this.parameters = {
+      path,
+      tubularSegments,
+      radius,
+      radialSegments,
+      closed
+    };
+    const frames = path.computeFrenetFrames(tubularSegments, closed);
+    this.tangents = frames.tangents;
+    this.normals = frames.normals;
+    this.binormals = frames.binormals;
+    const vertex2 = new Vector3();
+    const normal = new Vector3();
+    const uv = new Vector2();
+    let P = new Vector3();
+    const vertices = [];
+    const normals = [];
+    const uvs = [];
+    const indices = [];
+    generateBufferData();
+    this.setIndex(indices);
+    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    function generateBufferData() {
+      for (let i = 0; i < tubularSegments; i++) {
+        generateSegment(i);
+      }
+      generateSegment(closed === false ? tubularSegments : 0);
+      generateUVs();
+      generateIndices();
+    }
+    function generateSegment(i) {
+      P = path.getPointAt(i / tubularSegments, P);
+      const N2 = frames.normals[i];
+      const B = frames.binormals[i];
+      for (let j = 0; j <= radialSegments; j++) {
+        const v = j / radialSegments * Math.PI * 2;
+        const sin = Math.sin(v);
+        const cos = -Math.cos(v);
+        normal.x = cos * N2.x + sin * B.x;
+        normal.y = cos * N2.y + sin * B.y;
+        normal.z = cos * N2.z + sin * B.z;
+        normal.normalize();
+        normals.push(normal.x, normal.y, normal.z);
+        vertex2.x = P.x + radius * normal.x;
+        vertex2.y = P.y + radius * normal.y;
+        vertex2.z = P.z + radius * normal.z;
+        vertices.push(vertex2.x, vertex2.y, vertex2.z);
+      }
+    }
+    function generateIndices() {
+      for (let j = 1; j <= tubularSegments; j++) {
+        for (let i = 1; i <= radialSegments; i++) {
+          const a = (radialSegments + 1) * (j - 1) + (i - 1);
+          const b = (radialSegments + 1) * j + (i - 1);
+          const c = (radialSegments + 1) * j + i;
+          const d = (radialSegments + 1) * (j - 1) + i;
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+    }
+    function generateUVs() {
+      for (let i = 0; i <= tubularSegments; i++) {
+        for (let j = 0; j <= radialSegments; j++) {
+          uv.x = i / tubularSegments;
+          uv.y = j / radialSegments;
+          uvs.push(uv.x, uv.y);
+        }
+      }
+    }
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.path = this.parameters.path.toJSON();
+    return data;
+  }
+  static fromJSON(data) {
+    return new _TubeGeometry(
+      new Curves[data.path.type]().fromJSON(data.path),
+      data.tubularSegments,
+      data.radius,
+      data.radialSegments,
+      data.closed
+    );
+  }
+};
+var WireframeGeometry = class extends BufferGeometry {
+  constructor(geometry = null) {
+    super();
+    this.type = "WireframeGeometry";
+    this.parameters = {
+      geometry
+    };
+    if (geometry !== null) {
+      const vertices = [];
+      const edges = /* @__PURE__ */ new Set();
+      const start = new Vector3();
+      const end = new Vector3();
+      if (geometry.index !== null) {
+        const position = geometry.attributes.position;
+        const indices = geometry.index;
+        let groups = geometry.groups;
+        if (groups.length === 0) {
+          groups = [{ start: 0, count: indices.count, materialIndex: 0 }];
+        }
+        for (let o = 0, ol = groups.length; o < ol; ++o) {
+          const group = groups[o];
+          const groupStart = group.start;
+          const groupCount = group.count;
+          for (let i = groupStart, l = groupStart + groupCount; i < l; i += 3) {
+            for (let j = 0; j < 3; j++) {
+              const index1 = indices.getX(i + j);
+              const index2 = indices.getX(i + (j + 1) % 3);
+              start.fromBufferAttribute(position, index1);
+              end.fromBufferAttribute(position, index2);
+              if (isUniqueEdge(start, end, edges) === true) {
+                vertices.push(start.x, start.y, start.z);
+                vertices.push(end.x, end.y, end.z);
+              }
+            }
+          }
+        }
+      } else {
+        const position = geometry.attributes.position;
+        for (let i = 0, l = position.count / 3; i < l; i++) {
+          for (let j = 0; j < 3; j++) {
+            const index1 = 3 * i + j;
+            const index2 = 3 * i + (j + 1) % 3;
+            start.fromBufferAttribute(position, index1);
+            end.fromBufferAttribute(position, index2);
+            if (isUniqueEdge(start, end, edges) === true) {
+              vertices.push(start.x, start.y, start.z);
+              vertices.push(end.x, end.y, end.z);
+            }
+          }
+        }
+      }
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    }
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+};
+function isUniqueEdge(start, end, edges) {
+  const hash1 = `${start.x},${start.y},${start.z}-${end.x},${end.y},${end.z}`;
+  const hash2 = `${end.x},${end.y},${end.z}-${start.x},${start.y},${start.z}`;
+  if (edges.has(hash1) === true || edges.has(hash2) === true) {
+    return false;
+  } else {
+    edges.add(hash1);
+    edges.add(hash2);
+    return true;
+  }
+}
+var Geometries = /* @__PURE__ */ Object.freeze({
+  __proto__: null,
+  BoxGeometry,
+  CapsuleGeometry,
+  CircleGeometry,
+  ConeGeometry,
+  CylinderGeometry,
+  DodecahedronGeometry,
+  EdgesGeometry,
+  ExtrudeGeometry,
+  IcosahedronGeometry,
+  LatheGeometry,
+  OctahedronGeometry,
+  PlaneGeometry,
+  PolyhedronGeometry,
+  RingGeometry,
+  ShapeGeometry,
+  SphereGeometry,
+  TetrahedronGeometry,
+  TorusGeometry,
+  TorusKnotGeometry,
+  TubeGeometry,
+  WireframeGeometry
+});
+var ShadowMaterial = class extends Material {
+  constructor(parameters) {
+    super();
+    this.isShadowMaterial = true;
+    this.type = "ShadowMaterial";
+    this.color = new Color(0);
+    this.transparent = true;
+    this.fog = true;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.color.copy(source.color);
+    this.fog = source.fog;
+    return this;
+  }
+};
+var RawShaderMaterial = class extends ShaderMaterial {
+  constructor(parameters) {
+    super(parameters);
+    this.isRawShaderMaterial = true;
+    this.type = "RawShaderMaterial";
+  }
+};
+var MeshStandardMaterial = class extends Material {
+  constructor(parameters) {
+    super();
+    this.isMeshStandardMaterial = true;
+    this.defines = { "STANDARD": "" };
+    this.type = "MeshStandardMaterial";
+    this.color = new Color(16777215);
+    this.roughness = 1;
+    this.metalness = 0;
+    this.map = null;
+    this.lightMap = null;
+    this.lightMapIntensity = 1;
+    this.aoMap = null;
+    this.aoMapIntensity = 1;
+    this.emissive = new Color(0);
+    this.emissiveIntensity = 1;
+    this.emissiveMap = null;
+    this.bumpMap = null;
+    this.bumpScale = 1;
+    this.normalMap = null;
+    this.normalMapType = TangentSpaceNormalMap;
+    this.normalScale = new Vector2(1, 1);
+    this.displacementMap = null;
+    this.displacementScale = 1;
+    this.displacementBias = 0;
+    this.roughnessMap = null;
+    this.metalnessMap = null;
+    this.alphaMap = null;
+    this.envMap = null;
+    this.envMapIntensity = 1;
+    this.wireframe = false;
+    this.wireframeLinewidth = 1;
+    this.wireframeLinecap = "round";
+    this.wireframeLinejoin = "round";
+    this.flatShading = false;
+    this.fog = true;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.defines = { "STANDARD": "" };
+    this.color.copy(source.color);
+    this.roughness = source.roughness;
+    this.metalness = source.metalness;
+    this.map = source.map;
+    this.lightMap = source.lightMap;
+    this.lightMapIntensity = source.lightMapIntensity;
+    this.aoMap = source.aoMap;
+    this.aoMapIntensity = source.aoMapIntensity;
+    this.emissive.copy(source.emissive);
+    this.emissiveMap = source.emissiveMap;
+    this.emissiveIntensity = source.emissiveIntensity;
+    this.bumpMap = source.bumpMap;
+    this.bumpScale = source.bumpScale;
+    this.normalMap = source.normalMap;
+    this.normalMapType = source.normalMapType;
+    this.normalScale.copy(source.normalScale);
+    this.displacementMap = source.displacementMap;
+    this.displacementScale = source.displacementScale;
+    this.displacementBias = source.displacementBias;
+    this.roughnessMap = source.roughnessMap;
+    this.metalnessMap = source.metalnessMap;
+    this.alphaMap = source.alphaMap;
+    this.envMap = source.envMap;
+    this.envMapIntensity = source.envMapIntensity;
+    this.wireframe = source.wireframe;
+    this.wireframeLinewidth = source.wireframeLinewidth;
+    this.wireframeLinecap = source.wireframeLinecap;
+    this.wireframeLinejoin = source.wireframeLinejoin;
+    this.flatShading = source.flatShading;
+    this.fog = source.fog;
+    return this;
+  }
+};
+var MeshPhysicalMaterial = class extends MeshStandardMaterial {
+  constructor(parameters) {
+    super();
+    this.isMeshPhysicalMaterial = true;
+    this.defines = {
+      "STANDARD": "",
+      "PHYSICAL": ""
+    };
+    this.type = "MeshPhysicalMaterial";
+    this.anisotropyRotation = 0;
+    this.anisotropyMap = null;
+    this.clearcoatMap = null;
+    this.clearcoatRoughness = 0;
+    this.clearcoatRoughnessMap = null;
+    this.clearcoatNormalScale = new Vector2(1, 1);
+    this.clearcoatNormalMap = null;
+    this.ior = 1.5;
+    Object.defineProperty(this, "reflectivity", {
+      get: function() {
+        return clamp(2.5 * (this.ior - 1) / (this.ior + 1), 0, 1);
+      },
+      set: function(reflectivity) {
+        this.ior = (1 + 0.4 * reflectivity) / (1 - 0.4 * reflectivity);
+      }
+    });
+    this.iridescenceMap = null;
+    this.iridescenceIOR = 1.3;
+    this.iridescenceThicknessRange = [100, 400];
+    this.iridescenceThicknessMap = null;
+    this.sheenColor = new Color(0);
+    this.sheenColorMap = null;
+    this.sheenRoughness = 1;
+    this.sheenRoughnessMap = null;
+    this.transmissionMap = null;
+    this.thickness = 0;
+    this.thicknessMap = null;
+    this.attenuationDistance = Infinity;
+    this.attenuationColor = new Color(1, 1, 1);
+    this.specularIntensity = 1;
+    this.specularIntensityMap = null;
+    this.specularColor = new Color(1, 1, 1);
+    this.specularColorMap = null;
+    this._anisotropy = 0;
+    this._clearcoat = 0;
+    this._iridescence = 0;
+    this._sheen = 0;
+    this._transmission = 0;
+    this.setValues(parameters);
+  }
+  get anisotropy() {
+    return this._anisotropy;
+  }
+  set anisotropy(value) {
+    if (this._anisotropy > 0 !== value > 0) {
+      this.version++;
+    }
+    this._anisotropy = value;
+  }
+  get clearcoat() {
+    return this._clearcoat;
+  }
+  set clearcoat(value) {
+    if (this._clearcoat > 0 !== value > 0) {
+      this.version++;
+    }
+    this._clearcoat = value;
+  }
+  get iridescence() {
+    return this._iridescence;
+  }
+  set iridescence(value) {
+    if (this._iridescence > 0 !== value > 0) {
+      this.version++;
+    }
+    this._iridescence = value;
+  }
+  get sheen() {
+    return this._sheen;
+  }
+  set sheen(value) {
+    if (this._sheen > 0 !== value > 0) {
+      this.version++;
+    }
+    this._sheen = value;
+  }
+  get transmission() {
+    return this._transmission;
+  }
+  set transmission(value) {
+    if (this._transmission > 0 !== value > 0) {
+      this.version++;
+    }
+    this._transmission = value;
+  }
+  copy(source) {
+    super.copy(source);
+    this.defines = {
+      "STANDARD": "",
+      "PHYSICAL": ""
+    };
+    this.anisotropy = source.anisotropy;
+    this.anisotropyRotation = source.anisotropyRotation;
+    this.anisotropyMap = source.anisotropyMap;
+    this.clearcoat = source.clearcoat;
+    this.clearcoatMap = source.clearcoatMap;
+    this.clearcoatRoughness = source.clearcoatRoughness;
+    this.clearcoatRoughnessMap = source.clearcoatRoughnessMap;
+    this.clearcoatNormalMap = source.clearcoatNormalMap;
+    this.clearcoatNormalScale.copy(source.clearcoatNormalScale);
+    this.ior = source.ior;
+    this.iridescence = source.iridescence;
+    this.iridescenceMap = source.iridescenceMap;
+    this.iridescenceIOR = source.iridescenceIOR;
+    this.iridescenceThicknessRange = [...source.iridescenceThicknessRange];
+    this.iridescenceThicknessMap = source.iridescenceThicknessMap;
+    this.sheen = source.sheen;
+    this.sheenColor.copy(source.sheenColor);
+    this.sheenColorMap = source.sheenColorMap;
+    this.sheenRoughness = source.sheenRoughness;
+    this.sheenRoughnessMap = source.sheenRoughnessMap;
+    this.transmission = source.transmission;
+    this.transmissionMap = source.transmissionMap;
+    this.thickness = source.thickness;
+    this.thicknessMap = source.thicknessMap;
+    this.attenuationDistance = source.attenuationDistance;
+    this.attenuationColor.copy(source.attenuationColor);
+    this.specularIntensity = source.specularIntensity;
+    this.specularIntensityMap = source.specularIntensityMap;
+    this.specularColor.copy(source.specularColor);
+    this.specularColorMap = source.specularColorMap;
+    return this;
+  }
+};
+var MeshPhongMaterial = class extends Material {
+  constructor(parameters) {
+    super();
+    this.isMeshPhongMaterial = true;
+    this.type = "MeshPhongMaterial";
+    this.color = new Color(16777215);
+    this.specular = new Color(1118481);
+    this.shininess = 30;
+    this.map = null;
+    this.lightMap = null;
+    this.lightMapIntensity = 1;
+    this.aoMap = null;
+    this.aoMapIntensity = 1;
+    this.emissive = new Color(0);
+    this.emissiveIntensity = 1;
+    this.emissiveMap = null;
+    this.bumpMap = null;
+    this.bumpScale = 1;
+    this.normalMap = null;
+    this.normalMapType = TangentSpaceNormalMap;
+    this.normalScale = new Vector2(1, 1);
+    this.displacementMap = null;
+    this.displacementScale = 1;
+    this.displacementBias = 0;
+    this.specularMap = null;
+    this.alphaMap = null;
+    this.envMap = null;
+    this.combine = MultiplyOperation;
+    this.reflectivity = 1;
+    this.refractionRatio = 0.98;
+    this.wireframe = false;
+    this.wireframeLinewidth = 1;
+    this.wireframeLinecap = "round";
+    this.wireframeLinejoin = "round";
+    this.flatShading = false;
+    this.fog = true;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.color.copy(source.color);
+    this.specular.copy(source.specular);
+    this.shininess = source.shininess;
+    this.map = source.map;
+    this.lightMap = source.lightMap;
+    this.lightMapIntensity = source.lightMapIntensity;
+    this.aoMap = source.aoMap;
+    this.aoMapIntensity = source.aoMapIntensity;
+    this.emissive.copy(source.emissive);
+    this.emissiveMap = source.emissiveMap;
+    this.emissiveIntensity = source.emissiveIntensity;
+    this.bumpMap = source.bumpMap;
+    this.bumpScale = source.bumpScale;
+    this.normalMap = source.normalMap;
+    this.normalMapType = source.normalMapType;
+    this.normalScale.copy(source.normalScale);
+    this.displacementMap = source.displacementMap;
+    this.displacementScale = source.displacementScale;
+    this.displacementBias = source.displacementBias;
+    this.specularMap = source.specularMap;
+    this.alphaMap = source.alphaMap;
+    this.envMap = source.envMap;
+    this.combine = source.combine;
+    this.reflectivity = source.reflectivity;
+    this.refractionRatio = source.refractionRatio;
+    this.wireframe = source.wireframe;
+    this.wireframeLinewidth = source.wireframeLinewidth;
+    this.wireframeLinecap = source.wireframeLinecap;
+    this.wireframeLinejoin = source.wireframeLinejoin;
+    this.flatShading = source.flatShading;
+    this.fog = source.fog;
+    return this;
+  }
+};
+var MeshToonMaterial = class extends Material {
+  constructor(parameters) {
+    super();
+    this.isMeshToonMaterial = true;
+    this.defines = { "TOON": "" };
+    this.type = "MeshToonMaterial";
+    this.color = new Color(16777215);
+    this.map = null;
+    this.gradientMap = null;
+    this.lightMap = null;
+    this.lightMapIntensity = 1;
+    this.aoMap = null;
+    this.aoMapIntensity = 1;
+    this.emissive = new Color(0);
+    this.emissiveIntensity = 1;
+    this.emissiveMap = null;
+    this.bumpMap = null;
+    this.bumpScale = 1;
+    this.normalMap = null;
+    this.normalMapType = TangentSpaceNormalMap;
+    this.normalScale = new Vector2(1, 1);
+    this.displacementMap = null;
+    this.displacementScale = 1;
+    this.displacementBias = 0;
+    this.alphaMap = null;
+    this.wireframe = false;
+    this.wireframeLinewidth = 1;
+    this.wireframeLinecap = "round";
+    this.wireframeLinejoin = "round";
+    this.fog = true;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.color.copy(source.color);
+    this.map = source.map;
+    this.gradientMap = source.gradientMap;
+    this.lightMap = source.lightMap;
+    this.lightMapIntensity = source.lightMapIntensity;
+    this.aoMap = source.aoMap;
+    this.aoMapIntensity = source.aoMapIntensity;
+    this.emissive.copy(source.emissive);
+    this.emissiveMap = source.emissiveMap;
+    this.emissiveIntensity = source.emissiveIntensity;
+    this.bumpMap = source.bumpMap;
+    this.bumpScale = source.bumpScale;
+    this.normalMap = source.normalMap;
+    this.normalMapType = source.normalMapType;
+    this.normalScale.copy(source.normalScale);
+    this.displacementMap = source.displacementMap;
+    this.displacementScale = source.displacementScale;
+    this.displacementBias = source.displacementBias;
+    this.alphaMap = source.alphaMap;
+    this.wireframe = source.wireframe;
+    this.wireframeLinewidth = source.wireframeLinewidth;
+    this.wireframeLinecap = source.wireframeLinecap;
+    this.wireframeLinejoin = source.wireframeLinejoin;
+    this.fog = source.fog;
+    return this;
+  }
+};
+var MeshNormalMaterial = class extends Material {
+  constructor(parameters) {
+    super();
+    this.isMeshNormalMaterial = true;
+    this.type = "MeshNormalMaterial";
+    this.bumpMap = null;
+    this.bumpScale = 1;
+    this.normalMap = null;
+    this.normalMapType = TangentSpaceNormalMap;
+    this.normalScale = new Vector2(1, 1);
+    this.displacementMap = null;
+    this.displacementScale = 1;
+    this.displacementBias = 0;
+    this.wireframe = false;
+    this.wireframeLinewidth = 1;
+    this.flatShading = false;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.bumpMap = source.bumpMap;
+    this.bumpScale = source.bumpScale;
+    this.normalMap = source.normalMap;
+    this.normalMapType = source.normalMapType;
+    this.normalScale.copy(source.normalScale);
+    this.displacementMap = source.displacementMap;
+    this.displacementScale = source.displacementScale;
+    this.displacementBias = source.displacementBias;
+    this.wireframe = source.wireframe;
+    this.wireframeLinewidth = source.wireframeLinewidth;
+    this.flatShading = source.flatShading;
+    return this;
+  }
+};
+var MeshLambertMaterial = class extends Material {
+  constructor(parameters) {
+    super();
+    this.isMeshLambertMaterial = true;
+    this.type = "MeshLambertMaterial";
+    this.color = new Color(16777215);
+    this.map = null;
+    this.lightMap = null;
+    this.lightMapIntensity = 1;
+    this.aoMap = null;
+    this.aoMapIntensity = 1;
+    this.emissive = new Color(0);
+    this.emissiveIntensity = 1;
+    this.emissiveMap = null;
+    this.bumpMap = null;
+    this.bumpScale = 1;
+    this.normalMap = null;
+    this.normalMapType = TangentSpaceNormalMap;
+    this.normalScale = new Vector2(1, 1);
+    this.displacementMap = null;
+    this.displacementScale = 1;
+    this.displacementBias = 0;
+    this.specularMap = null;
+    this.alphaMap = null;
+    this.envMap = null;
+    this.combine = MultiplyOperation;
+    this.reflectivity = 1;
+    this.refractionRatio = 0.98;
+    this.wireframe = false;
+    this.wireframeLinewidth = 1;
+    this.wireframeLinecap = "round";
+    this.wireframeLinejoin = "round";
+    this.flatShading = false;
+    this.fog = true;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.color.copy(source.color);
+    this.map = source.map;
+    this.lightMap = source.lightMap;
+    this.lightMapIntensity = source.lightMapIntensity;
+    this.aoMap = source.aoMap;
+    this.aoMapIntensity = source.aoMapIntensity;
+    this.emissive.copy(source.emissive);
+    this.emissiveMap = source.emissiveMap;
+    this.emissiveIntensity = source.emissiveIntensity;
+    this.bumpMap = source.bumpMap;
+    this.bumpScale = source.bumpScale;
+    this.normalMap = source.normalMap;
+    this.normalMapType = source.normalMapType;
+    this.normalScale.copy(source.normalScale);
+    this.displacementMap = source.displacementMap;
+    this.displacementScale = source.displacementScale;
+    this.displacementBias = source.displacementBias;
+    this.specularMap = source.specularMap;
+    this.alphaMap = source.alphaMap;
+    this.envMap = source.envMap;
+    this.combine = source.combine;
+    this.reflectivity = source.reflectivity;
+    this.refractionRatio = source.refractionRatio;
+    this.wireframe = source.wireframe;
+    this.wireframeLinewidth = source.wireframeLinewidth;
+    this.wireframeLinecap = source.wireframeLinecap;
+    this.wireframeLinejoin = source.wireframeLinejoin;
+    this.flatShading = source.flatShading;
+    this.fog = source.fog;
+    return this;
+  }
+};
+var MeshMatcapMaterial = class extends Material {
+  constructor(parameters) {
+    super();
+    this.isMeshMatcapMaterial = true;
+    this.defines = { "MATCAP": "" };
+    this.type = "MeshMatcapMaterial";
+    this.color = new Color(16777215);
+    this.matcap = null;
+    this.map = null;
+    this.bumpMap = null;
+    this.bumpScale = 1;
+    this.normalMap = null;
+    this.normalMapType = TangentSpaceNormalMap;
+    this.normalScale = new Vector2(1, 1);
+    this.displacementMap = null;
+    this.displacementScale = 1;
+    this.displacementBias = 0;
+    this.alphaMap = null;
+    this.flatShading = false;
+    this.fog = true;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.defines = { "MATCAP": "" };
+    this.color.copy(source.color);
+    this.matcap = source.matcap;
+    this.map = source.map;
+    this.bumpMap = source.bumpMap;
+    this.bumpScale = source.bumpScale;
+    this.normalMap = source.normalMap;
+    this.normalMapType = source.normalMapType;
+    this.normalScale.copy(source.normalScale);
+    this.displacementMap = source.displacementMap;
+    this.displacementScale = source.displacementScale;
+    this.displacementBias = source.displacementBias;
+    this.alphaMap = source.alphaMap;
+    this.flatShading = source.flatShading;
+    this.fog = source.fog;
+    return this;
+  }
+};
+var LineDashedMaterial = class extends LineBasicMaterial {
+  constructor(parameters) {
+    super();
+    this.isLineDashedMaterial = true;
+    this.type = "LineDashedMaterial";
+    this.scale = 1;
+    this.dashSize = 3;
+    this.gapSize = 1;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.scale = source.scale;
+    this.dashSize = source.dashSize;
+    this.gapSize = source.gapSize;
+    return this;
+  }
+};
 function convertArray(array, type, forceClone) {
   if (!array || // let 'undefined' and 'null' pass
   !forceClone && array.constructor === type) return array;
@@ -18547,6 +24439,174 @@ function convertArray(array, type, forceClone) {
 function isTypedArray(object) {
   return ArrayBuffer.isView(object) && !(object instanceof DataView);
 }
+function getKeyframeOrder(times) {
+  function compareTime(i, j) {
+    return times[i] - times[j];
+  }
+  const n = times.length;
+  const result = new Array(n);
+  for (let i = 0; i !== n; ++i) result[i] = i;
+  result.sort(compareTime);
+  return result;
+}
+function sortedArray(values, stride, order) {
+  const nValues = values.length;
+  const result = new values.constructor(nValues);
+  for (let i = 0, dstOffset = 0; dstOffset !== nValues; ++i) {
+    const srcOffset = order[i] * stride;
+    for (let j = 0; j !== stride; ++j) {
+      result[dstOffset++] = values[srcOffset + j];
+    }
+  }
+  return result;
+}
+function flattenJSON(jsonKeys, times, values, valuePropertyName) {
+  let i = 1, key = jsonKeys[0];
+  while (key !== void 0 && key[valuePropertyName] === void 0) {
+    key = jsonKeys[i++];
+  }
+  if (key === void 0) return;
+  let value = key[valuePropertyName];
+  if (value === void 0) return;
+  if (Array.isArray(value)) {
+    do {
+      value = key[valuePropertyName];
+      if (value !== void 0) {
+        times.push(key.time);
+        values.push.apply(values, value);
+      }
+      key = jsonKeys[i++];
+    } while (key !== void 0);
+  } else if (value.toArray !== void 0) {
+    do {
+      value = key[valuePropertyName];
+      if (value !== void 0) {
+        times.push(key.time);
+        value.toArray(values, values.length);
+      }
+      key = jsonKeys[i++];
+    } while (key !== void 0);
+  } else {
+    do {
+      value = key[valuePropertyName];
+      if (value !== void 0) {
+        times.push(key.time);
+        values.push(value);
+      }
+      key = jsonKeys[i++];
+    } while (key !== void 0);
+  }
+}
+function subclip(sourceClip, name, startFrame, endFrame, fps = 30) {
+  const clip = sourceClip.clone();
+  clip.name = name;
+  const tracks = [];
+  for (let i = 0; i < clip.tracks.length; ++i) {
+    const track = clip.tracks[i];
+    const valueSize = track.getValueSize();
+    const times = [];
+    const values = [];
+    for (let j = 0; j < track.times.length; ++j) {
+      const frame = track.times[j] * fps;
+      if (frame < startFrame || frame >= endFrame) continue;
+      times.push(track.times[j]);
+      for (let k = 0; k < valueSize; ++k) {
+        values.push(track.values[j * valueSize + k]);
+      }
+    }
+    if (times.length === 0) continue;
+    track.times = convertArray(times, track.times.constructor);
+    track.values = convertArray(values, track.values.constructor);
+    tracks.push(track);
+  }
+  clip.tracks = tracks;
+  let minStartTime = Infinity;
+  for (let i = 0; i < clip.tracks.length; ++i) {
+    if (minStartTime > clip.tracks[i].times[0]) {
+      minStartTime = clip.tracks[i].times[0];
+    }
+  }
+  for (let i = 0; i < clip.tracks.length; ++i) {
+    clip.tracks[i].shift(-1 * minStartTime);
+  }
+  clip.resetDuration();
+  return clip;
+}
+function makeClipAdditive(targetClip, referenceFrame = 0, referenceClip = targetClip, fps = 30) {
+  if (fps <= 0) fps = 30;
+  const numTracks = referenceClip.tracks.length;
+  const referenceTime = referenceFrame / fps;
+  for (let i = 0; i < numTracks; ++i) {
+    const referenceTrack = referenceClip.tracks[i];
+    const referenceTrackType = referenceTrack.ValueTypeName;
+    if (referenceTrackType === "bool" || referenceTrackType === "string") continue;
+    const targetTrack = targetClip.tracks.find(function(track) {
+      return track.name === referenceTrack.name && track.ValueTypeName === referenceTrackType;
+    });
+    if (targetTrack === void 0) continue;
+    let referenceOffset = 0;
+    const referenceValueSize = referenceTrack.getValueSize();
+    if (referenceTrack.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline) {
+      referenceOffset = referenceValueSize / 3;
+    }
+    let targetOffset = 0;
+    const targetValueSize = targetTrack.getValueSize();
+    if (targetTrack.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline) {
+      targetOffset = targetValueSize / 3;
+    }
+    const lastIndex = referenceTrack.times.length - 1;
+    let referenceValue;
+    if (referenceTime <= referenceTrack.times[0]) {
+      const startIndex = referenceOffset;
+      const endIndex = referenceValueSize - referenceOffset;
+      referenceValue = referenceTrack.values.slice(startIndex, endIndex);
+    } else if (referenceTime >= referenceTrack.times[lastIndex]) {
+      const startIndex = lastIndex * referenceValueSize + referenceOffset;
+      const endIndex = startIndex + referenceValueSize - referenceOffset;
+      referenceValue = referenceTrack.values.slice(startIndex, endIndex);
+    } else {
+      const interpolant = referenceTrack.createInterpolant();
+      const startIndex = referenceOffset;
+      const endIndex = referenceValueSize - referenceOffset;
+      interpolant.evaluate(referenceTime);
+      referenceValue = interpolant.resultBuffer.slice(startIndex, endIndex);
+    }
+    if (referenceTrackType === "quaternion") {
+      const referenceQuat = new Quaternion().fromArray(referenceValue).normalize().conjugate();
+      referenceQuat.toArray(referenceValue);
+    }
+    const numTimes = targetTrack.times.length;
+    for (let j = 0; j < numTimes; ++j) {
+      const valueStart = j * targetValueSize + targetOffset;
+      if (referenceTrackType === "quaternion") {
+        Quaternion.multiplyQuaternionsFlat(
+          targetTrack.values,
+          valueStart,
+          referenceValue,
+          0,
+          targetTrack.values,
+          valueStart
+        );
+      } else {
+        const valueEnd = targetValueSize - targetOffset * 2;
+        for (let k = 0; k < valueEnd; ++k) {
+          targetTrack.values[valueStart + k] -= referenceValue[k];
+        }
+      }
+    }
+  }
+  targetClip.blendMode = AdditiveAnimationBlendMode;
+  return targetClip;
+}
+var AnimationUtils = {
+  convertArray,
+  isTypedArray,
+  getKeyframeOrder,
+  sortedArray,
+  flattenJSON,
+  subclip,
+  makeClipAdditive
+};
 var Interpolant = class {
   constructor(parameterPositions, sampleValues, sampleSize, resultBuffer) {
     this.parameterPositions = parameterPositions;
@@ -18835,22 +24895,22 @@ var KeyframeTrack = class {
   // IMPORTANT: We do not shift around keys to the start of the track time, because for interpolated keys this will change their values
   trim(startTime, endTime) {
     const times = this.times, nKeys = times.length;
-    let from = 0, to = nKeys - 1;
-    while (from !== nKeys && times[from] < startTime) {
-      ++from;
+    let from2 = 0, to = nKeys - 1;
+    while (from2 !== nKeys && times[from2] < startTime) {
+      ++from2;
     }
     while (to !== -1 && times[to] > endTime) {
       --to;
     }
     ++to;
-    if (from !== 0 || to !== nKeys) {
-      if (from >= to) {
+    if (from2 !== 0 || to !== nKeys) {
+      if (from2 >= to) {
         to = Math.max(to, 1);
-        from = to - 1;
+        from2 = to - 1;
       }
       const stride = this.getValueSize();
-      this.times = times.slice(from, to);
-      this.values = this.values.slice(from * stride, to * stride);
+      this.times = times.slice(from2, to);
+      this.values = this.values.slice(from2 * stride, to * stride);
     }
     return this;
   }
@@ -19002,6 +25062,280 @@ StringKeyframeTrack.prototype.InterpolantFactoryMethodSmooth = void 0;
 var VectorKeyframeTrack = class extends KeyframeTrack {
 };
 VectorKeyframeTrack.prototype.ValueTypeName = "vector";
+var AnimationClip = class {
+  constructor(name, duration = -1, tracks, blendMode = NormalAnimationBlendMode) {
+    this.name = name;
+    this.tracks = tracks;
+    this.duration = duration;
+    this.blendMode = blendMode;
+    this.uuid = generateUUID();
+    if (this.duration < 0) {
+      this.resetDuration();
+    }
+  }
+  static parse(json) {
+    const tracks = [], jsonTracks = json.tracks, frameTime = 1 / (json.fps || 1);
+    for (let i = 0, n = jsonTracks.length; i !== n; ++i) {
+      tracks.push(parseKeyframeTrack(jsonTracks[i]).scale(frameTime));
+    }
+    const clip = new this(json.name, json.duration, tracks, json.blendMode);
+    clip.uuid = json.uuid;
+    return clip;
+  }
+  static toJSON(clip) {
+    const tracks = [], clipTracks = clip.tracks;
+    const json = {
+      "name": clip.name,
+      "duration": clip.duration,
+      "tracks": tracks,
+      "uuid": clip.uuid,
+      "blendMode": clip.blendMode
+    };
+    for (let i = 0, n = clipTracks.length; i !== n; ++i) {
+      tracks.push(KeyframeTrack.toJSON(clipTracks[i]));
+    }
+    return json;
+  }
+  static CreateFromMorphTargetSequence(name, morphTargetSequence, fps, noLoop) {
+    const numMorphTargets = morphTargetSequence.length;
+    const tracks = [];
+    for (let i = 0; i < numMorphTargets; i++) {
+      let times = [];
+      let values = [];
+      times.push(
+        (i + numMorphTargets - 1) % numMorphTargets,
+        i,
+        (i + 1) % numMorphTargets
+      );
+      values.push(0, 1, 0);
+      const order = getKeyframeOrder(times);
+      times = sortedArray(times, 1, order);
+      values = sortedArray(values, 1, order);
+      if (!noLoop && times[0] === 0) {
+        times.push(numMorphTargets);
+        values.push(values[0]);
+      }
+      tracks.push(
+        new NumberKeyframeTrack(
+          ".morphTargetInfluences[" + morphTargetSequence[i].name + "]",
+          times,
+          values
+        ).scale(1 / fps)
+      );
+    }
+    return new this(name, -1, tracks);
+  }
+  static findByName(objectOrClipArray, name) {
+    let clipArray = objectOrClipArray;
+    if (!Array.isArray(objectOrClipArray)) {
+      const o = objectOrClipArray;
+      clipArray = o.geometry && o.geometry.animations || o.animations;
+    }
+    for (let i = 0; i < clipArray.length; i++) {
+      if (clipArray[i].name === name) {
+        return clipArray[i];
+      }
+    }
+    return null;
+  }
+  static CreateClipsFromMorphTargetSequences(morphTargets, fps, noLoop) {
+    const animationToMorphTargets = {};
+    const pattern = /^([\w-]*?)([\d]+)$/;
+    for (let i = 0, il = morphTargets.length; i < il; i++) {
+      const morphTarget = morphTargets[i];
+      const parts = morphTarget.name.match(pattern);
+      if (parts && parts.length > 1) {
+        const name = parts[1];
+        let animationMorphTargets = animationToMorphTargets[name];
+        if (!animationMorphTargets) {
+          animationToMorphTargets[name] = animationMorphTargets = [];
+        }
+        animationMorphTargets.push(morphTarget);
+      }
+    }
+    const clips = [];
+    for (const name in animationToMorphTargets) {
+      clips.push(this.CreateFromMorphTargetSequence(name, animationToMorphTargets[name], fps, noLoop));
+    }
+    return clips;
+  }
+  // parse the animation.hierarchy format
+  static parseAnimation(animation, bones) {
+    if (!animation) {
+      console.error("THREE.AnimationClip: No animation in JSONLoader data.");
+      return null;
+    }
+    const addNonemptyTrack = function(trackType, trackName, animationKeys, propertyName, destTracks) {
+      if (animationKeys.length !== 0) {
+        const times = [];
+        const values = [];
+        flattenJSON(animationKeys, times, values, propertyName);
+        if (times.length !== 0) {
+          destTracks.push(new trackType(trackName, times, values));
+        }
+      }
+    };
+    const tracks = [];
+    const clipName = animation.name || "default";
+    const fps = animation.fps || 30;
+    const blendMode = animation.blendMode;
+    let duration = animation.length || -1;
+    const hierarchyTracks = animation.hierarchy || [];
+    for (let h = 0; h < hierarchyTracks.length; h++) {
+      const animationKeys = hierarchyTracks[h].keys;
+      if (!animationKeys || animationKeys.length === 0) continue;
+      if (animationKeys[0].morphTargets) {
+        const morphTargetNames = {};
+        let k;
+        for (k = 0; k < animationKeys.length; k++) {
+          if (animationKeys[k].morphTargets) {
+            for (let m = 0; m < animationKeys[k].morphTargets.length; m++) {
+              morphTargetNames[animationKeys[k].morphTargets[m]] = -1;
+            }
+          }
+        }
+        for (const morphTargetName in morphTargetNames) {
+          const times = [];
+          const values = [];
+          for (let m = 0; m !== animationKeys[k].morphTargets.length; ++m) {
+            const animationKey = animationKeys[k];
+            times.push(animationKey.time);
+            values.push(animationKey.morphTarget === morphTargetName ? 1 : 0);
+          }
+          tracks.push(new NumberKeyframeTrack(".morphTargetInfluence[" + morphTargetName + "]", times, values));
+        }
+        duration = morphTargetNames.length * fps;
+      } else {
+        const boneName = ".bones[" + bones[h].name + "]";
+        addNonemptyTrack(
+          VectorKeyframeTrack,
+          boneName + ".position",
+          animationKeys,
+          "pos",
+          tracks
+        );
+        addNonemptyTrack(
+          QuaternionKeyframeTrack,
+          boneName + ".quaternion",
+          animationKeys,
+          "rot",
+          tracks
+        );
+        addNonemptyTrack(
+          VectorKeyframeTrack,
+          boneName + ".scale",
+          animationKeys,
+          "scl",
+          tracks
+        );
+      }
+    }
+    if (tracks.length === 0) {
+      return null;
+    }
+    const clip = new this(clipName, duration, tracks, blendMode);
+    return clip;
+  }
+  resetDuration() {
+    const tracks = this.tracks;
+    let duration = 0;
+    for (let i = 0, n = tracks.length; i !== n; ++i) {
+      const track = this.tracks[i];
+      duration = Math.max(duration, track.times[track.times.length - 1]);
+    }
+    this.duration = duration;
+    return this;
+  }
+  trim() {
+    for (let i = 0; i < this.tracks.length; i++) {
+      this.tracks[i].trim(0, this.duration);
+    }
+    return this;
+  }
+  validate() {
+    let valid = true;
+    for (let i = 0; i < this.tracks.length; i++) {
+      valid = valid && this.tracks[i].validate();
+    }
+    return valid;
+  }
+  optimize() {
+    for (let i = 0; i < this.tracks.length; i++) {
+      this.tracks[i].optimize();
+    }
+    return this;
+  }
+  clone() {
+    const tracks = [];
+    for (let i = 0; i < this.tracks.length; i++) {
+      tracks.push(this.tracks[i].clone());
+    }
+    return new this.constructor(this.name, this.duration, tracks, this.blendMode);
+  }
+  toJSON() {
+    return this.constructor.toJSON(this);
+  }
+};
+function getTrackTypeForValueTypeName(typeName) {
+  switch (typeName.toLowerCase()) {
+    case "scalar":
+    case "double":
+    case "float":
+    case "number":
+    case "integer":
+      return NumberKeyframeTrack;
+    case "vector":
+    case "vector2":
+    case "vector3":
+    case "vector4":
+      return VectorKeyframeTrack;
+    case "color":
+      return ColorKeyframeTrack;
+    case "quaternion":
+      return QuaternionKeyframeTrack;
+    case "bool":
+    case "boolean":
+      return BooleanKeyframeTrack;
+    case "string":
+      return StringKeyframeTrack;
+  }
+  throw new Error("THREE.KeyframeTrack: Unsupported typeName: " + typeName);
+}
+function parseKeyframeTrack(json) {
+  if (json.type === void 0) {
+    throw new Error("THREE.KeyframeTrack: track type undefined, can not parse");
+  }
+  const trackType = getTrackTypeForValueTypeName(json.type);
+  if (json.times === void 0) {
+    const times = [], values = [];
+    flattenJSON(json.keys, times, values, "value");
+    json.times = times;
+    json.values = values;
+  }
+  if (trackType.parse !== void 0) {
+    return trackType.parse(json);
+  } else {
+    return new trackType(json.name, json.times, json.values, json.interpolation);
+  }
+}
+var Cache = {
+  enabled: false,
+  files: {},
+  add: function(key, file) {
+    if (this.enabled === false) return;
+    this.files[key] = file;
+  },
+  get: function(key) {
+    if (this.enabled === false) return;
+    return this.files[key];
+  },
+  remove: function(key) {
+    delete this.files[key];
+  },
+  clear: function() {
+    this.files = {};
+  }
+};
 var LoadingManager = class {
   constructor(onLoad, onProgress2, onError) {
     const scope = this;
@@ -19050,8 +25384,8 @@ var LoadingManager = class {
       urlModifier = transform;
       return this;
     };
-    this.addHandler = function(regex, loader) {
-      handlers.push(regex, loader);
+    this.addHandler = function(regex, loader2) {
+      handlers.push(regex, loader2);
       return this;
     };
     this.removeHandler = function(regex) {
@@ -19064,10 +25398,10 @@ var LoadingManager = class {
     this.getHandler = function(file) {
       for (let i = 0, l = handlers.length; i < l; i += 2) {
         const regex = handlers[i];
-        const loader = handlers[i + 1];
+        const loader2 = handlers[i + 1];
         if (regex.global) regex.lastIndex = 0;
         if (regex.test(file)) {
-          return loader;
+          return loader2;
         }
       }
       return null;
@@ -19116,6 +25450,1164 @@ var Loader = class {
   }
 };
 Loader.DEFAULT_MATERIAL_NAME = "__DEFAULT";
+var loading = {};
+var HttpError = class extends Error {
+  constructor(message, response) {
+    super(message);
+    this.response = response;
+  }
+};
+var FileLoader = class extends Loader {
+  constructor(manager) {
+    super(manager);
+  }
+  load(url, onLoad, onProgress2, onError) {
+    if (url === void 0) url = "";
+    if (this.path !== void 0) url = this.path + url;
+    url = this.manager.resolveURL(url);
+    const cached = Cache.get(url);
+    if (cached !== void 0) {
+      this.manager.itemStart(url);
+      setTimeout(() => {
+        if (onLoad) onLoad(cached);
+        this.manager.itemEnd(url);
+      }, 0);
+      return cached;
+    }
+    if (loading[url] !== void 0) {
+      loading[url].push({
+        onLoad,
+        onProgress: onProgress2,
+        onError
+      });
+      return;
+    }
+    loading[url] = [];
+    loading[url].push({
+      onLoad,
+      onProgress: onProgress2,
+      onError
+    });
+    const req = new Request(url, {
+      headers: new Headers(this.requestHeader),
+      credentials: this.withCredentials ? "include" : "same-origin"
+      // An abort controller could be added within a future PR
+    });
+    const mimeType = this.mimeType;
+    const responseType = this.responseType;
+    fetch(req).then((response) => {
+      if (response.status === 200 || response.status === 0) {
+        if (response.status === 0) {
+          console.warn("THREE.FileLoader: HTTP Status 0 received.");
+        }
+        if (typeof ReadableStream === "undefined" || response.body === void 0 || response.body.getReader === void 0) {
+          return response;
+        }
+        const callbacks = loading[url];
+        const reader = response.body.getReader();
+        const contentLength = response.headers.get("Content-Length") || response.headers.get("X-File-Size");
+        const total = contentLength ? parseInt(contentLength) : 0;
+        const lengthComputable = total !== 0;
+        let loaded = 0;
+        const stream = new ReadableStream({
+          start(controller) {
+            readData();
+            function readData() {
+              reader.read().then(({ done, value }) => {
+                if (done) {
+                  controller.close();
+                } else {
+                  loaded += value.byteLength;
+                  const event = new ProgressEvent("progress", { lengthComputable, loaded, total });
+                  for (let i = 0, il = callbacks.length; i < il; i++) {
+                    const callback = callbacks[i];
+                    if (callback.onProgress) callback.onProgress(event);
+                  }
+                  controller.enqueue(value);
+                  readData();
+                }
+              });
+            }
+          }
+        });
+        return new Response(stream);
+      } else {
+        throw new HttpError(`fetch for "${response.url}" responded with ${response.status}: ${response.statusText}`, response);
+      }
+    }).then((response) => {
+      switch (responseType) {
+        case "arraybuffer":
+          return response.arrayBuffer();
+        case "blob":
+          return response.blob();
+        case "document":
+          return response.text().then((text) => {
+            const parser = new DOMParser();
+            return parser.parseFromString(text, mimeType);
+          });
+        case "json":
+          return response.json();
+        default:
+          if (mimeType === void 0) {
+            return response.text();
+          } else {
+            const re = /charset="?([^;"\s]*)"?/i;
+            const exec = re.exec(mimeType);
+            const label = exec && exec[1] ? exec[1].toLowerCase() : void 0;
+            const decoder = new TextDecoder(label);
+            return response.arrayBuffer().then((ab) => decoder.decode(ab));
+          }
+      }
+    }).then((data) => {
+      Cache.add(url, data);
+      const callbacks = loading[url];
+      delete loading[url];
+      for (let i = 0, il = callbacks.length; i < il; i++) {
+        const callback = callbacks[i];
+        if (callback.onLoad) callback.onLoad(data);
+      }
+    }).catch((err) => {
+      const callbacks = loading[url];
+      if (callbacks === void 0) {
+        this.manager.itemError(url);
+        throw err;
+      }
+      delete loading[url];
+      for (let i = 0, il = callbacks.length; i < il; i++) {
+        const callback = callbacks[i];
+        if (callback.onError) callback.onError(err);
+      }
+      this.manager.itemError(url);
+    }).finally(() => {
+      this.manager.itemEnd(url);
+    });
+    this.manager.itemStart(url);
+  }
+  setResponseType(value) {
+    this.responseType = value;
+    return this;
+  }
+  setMimeType(value) {
+    this.mimeType = value;
+    return this;
+  }
+};
+var AnimationLoader = class extends Loader {
+  constructor(manager) {
+    super(manager);
+  }
+  load(url, onLoad, onProgress2, onError) {
+    const scope = this;
+    const loader2 = new FileLoader(this.manager);
+    loader2.setPath(this.path);
+    loader2.setRequestHeader(this.requestHeader);
+    loader2.setWithCredentials(this.withCredentials);
+    loader2.load(url, function(text) {
+      try {
+        onLoad(scope.parse(JSON.parse(text)));
+      } catch (e) {
+        if (onError) {
+          onError(e);
+        } else {
+          console.error(e);
+        }
+        scope.manager.itemError(url);
+      }
+    }, onProgress2, onError);
+  }
+  parse(json) {
+    const animations = [];
+    for (let i = 0; i < json.length; i++) {
+      const clip = AnimationClip.parse(json[i]);
+      animations.push(clip);
+    }
+    return animations;
+  }
+};
+var CompressedTextureLoader = class extends Loader {
+  constructor(manager) {
+    super(manager);
+  }
+  load(url, onLoad, onProgress2, onError) {
+    const scope = this;
+    const images = [];
+    const texture = new CompressedTexture();
+    const loader2 = new FileLoader(this.manager);
+    loader2.setPath(this.path);
+    loader2.setResponseType("arraybuffer");
+    loader2.setRequestHeader(this.requestHeader);
+    loader2.setWithCredentials(scope.withCredentials);
+    let loaded = 0;
+    function loadTexture(i) {
+      loader2.load(url[i], function(buffer) {
+        const texDatas = scope.parse(buffer, true);
+        images[i] = {
+          width: texDatas.width,
+          height: texDatas.height,
+          format: texDatas.format,
+          mipmaps: texDatas.mipmaps
+        };
+        loaded += 1;
+        if (loaded === 6) {
+          if (texDatas.mipmapCount === 1) texture.minFilter = LinearFilter;
+          texture.image = images;
+          texture.format = texDatas.format;
+          texture.needsUpdate = true;
+          if (onLoad) onLoad(texture);
+        }
+      }, onProgress2, onError);
+    }
+    if (Array.isArray(url)) {
+      for (let i = 0, il = url.length; i < il; ++i) {
+        loadTexture(i);
+      }
+    } else {
+      loader2.load(url, function(buffer) {
+        const texDatas = scope.parse(buffer, true);
+        if (texDatas.isCubemap) {
+          const faces = texDatas.mipmaps.length / texDatas.mipmapCount;
+          for (let f = 0; f < faces; f++) {
+            images[f] = { mipmaps: [] };
+            for (let i = 0; i < texDatas.mipmapCount; i++) {
+              images[f].mipmaps.push(texDatas.mipmaps[f * texDatas.mipmapCount + i]);
+              images[f].format = texDatas.format;
+              images[f].width = texDatas.width;
+              images[f].height = texDatas.height;
+            }
+          }
+          texture.image = images;
+        } else {
+          texture.image.width = texDatas.width;
+          texture.image.height = texDatas.height;
+          texture.mipmaps = texDatas.mipmaps;
+        }
+        if (texDatas.mipmapCount === 1) {
+          texture.minFilter = LinearFilter;
+        }
+        texture.format = texDatas.format;
+        texture.needsUpdate = true;
+        if (onLoad) onLoad(texture);
+      }, onProgress2, onError);
+    }
+    return texture;
+  }
+};
+var ImageLoader = class extends Loader {
+  constructor(manager) {
+    super(manager);
+  }
+  load(url, onLoad, onProgress2, onError) {
+    if (this.path !== void 0) url = this.path + url;
+    url = this.manager.resolveURL(url);
+    const scope = this;
+    const cached = Cache.get(url);
+    if (cached !== void 0) {
+      scope.manager.itemStart(url);
+      setTimeout(function() {
+        if (onLoad) onLoad(cached);
+        scope.manager.itemEnd(url);
+      }, 0);
+      return cached;
+    }
+    const image = createElementNS("img");
+    function onImageLoad() {
+      removeEventListeners();
+      Cache.add(url, this);
+      if (onLoad) onLoad(this);
+      scope.manager.itemEnd(url);
+    }
+    function onImageError(event) {
+      removeEventListeners();
+      if (onError) onError(event);
+      scope.manager.itemError(url);
+      scope.manager.itemEnd(url);
+    }
+    function removeEventListeners() {
+      image.removeEventListener("load", onImageLoad, false);
+      image.removeEventListener("error", onImageError, false);
+    }
+    image.addEventListener("load", onImageLoad, false);
+    image.addEventListener("error", onImageError, false);
+    if (url.slice(0, 5) !== "data:") {
+      if (this.crossOrigin !== void 0) image.crossOrigin = this.crossOrigin;
+    }
+    scope.manager.itemStart(url);
+    image.src = url;
+    return image;
+  }
+};
+var CubeTextureLoader = class extends Loader {
+  constructor(manager) {
+    super(manager);
+  }
+  load(urls, onLoad, onProgress2, onError) {
+    const texture = new CubeTexture();
+    texture.colorSpace = SRGBColorSpace;
+    const loader2 = new ImageLoader(this.manager);
+    loader2.setCrossOrigin(this.crossOrigin);
+    loader2.setPath(this.path);
+    let loaded = 0;
+    function loadTexture(i) {
+      loader2.load(urls[i], function(image) {
+        texture.images[i] = image;
+        loaded++;
+        if (loaded === 6) {
+          texture.needsUpdate = true;
+          if (onLoad) onLoad(texture);
+        }
+      }, void 0, onError);
+    }
+    for (let i = 0; i < urls.length; ++i) {
+      loadTexture(i);
+    }
+    return texture;
+  }
+};
+var DataTextureLoader = class extends Loader {
+  constructor(manager) {
+    super(manager);
+  }
+  load(url, onLoad, onProgress2, onError) {
+    const scope = this;
+    const texture = new DataTexture();
+    const loader2 = new FileLoader(this.manager);
+    loader2.setResponseType("arraybuffer");
+    loader2.setRequestHeader(this.requestHeader);
+    loader2.setPath(this.path);
+    loader2.setWithCredentials(scope.withCredentials);
+    loader2.load(url, function(buffer) {
+      let texData;
+      try {
+        texData = scope.parse(buffer);
+      } catch (error) {
+        if (onError !== void 0) {
+          onError(error);
+        } else {
+          console.error(error);
+          return;
+        }
+      }
+      if (texData.image !== void 0) {
+        texture.image = texData.image;
+      } else if (texData.data !== void 0) {
+        texture.image.width = texData.width;
+        texture.image.height = texData.height;
+        texture.image.data = texData.data;
+      }
+      texture.wrapS = texData.wrapS !== void 0 ? texData.wrapS : ClampToEdgeWrapping;
+      texture.wrapT = texData.wrapT !== void 0 ? texData.wrapT : ClampToEdgeWrapping;
+      texture.magFilter = texData.magFilter !== void 0 ? texData.magFilter : LinearFilter;
+      texture.minFilter = texData.minFilter !== void 0 ? texData.minFilter : LinearFilter;
+      texture.anisotropy = texData.anisotropy !== void 0 ? texData.anisotropy : 1;
+      if (texData.colorSpace !== void 0) {
+        texture.colorSpace = texData.colorSpace;
+      } else if (texData.encoding !== void 0) {
+        texture.encoding = texData.encoding;
+      }
+      if (texData.flipY !== void 0) {
+        texture.flipY = texData.flipY;
+      }
+      if (texData.format !== void 0) {
+        texture.format = texData.format;
+      }
+      if (texData.type !== void 0) {
+        texture.type = texData.type;
+      }
+      if (texData.mipmaps !== void 0) {
+        texture.mipmaps = texData.mipmaps;
+        texture.minFilter = LinearMipmapLinearFilter;
+      }
+      if (texData.mipmapCount === 1) {
+        texture.minFilter = LinearFilter;
+      }
+      if (texData.generateMipmaps !== void 0) {
+        texture.generateMipmaps = texData.generateMipmaps;
+      }
+      texture.needsUpdate = true;
+      if (onLoad) onLoad(texture, texData);
+    }, onProgress2, onError);
+    return texture;
+  }
+};
+var TextureLoader = class extends Loader {
+  constructor(manager) {
+    super(manager);
+  }
+  load(url, onLoad, onProgress2, onError) {
+    const texture = new Texture();
+    const loader2 = new ImageLoader(this.manager);
+    loader2.setCrossOrigin(this.crossOrigin);
+    loader2.setPath(this.path);
+    loader2.load(url, function(image) {
+      texture.image = image;
+      texture.needsUpdate = true;
+      if (onLoad !== void 0) {
+        onLoad(texture);
+      }
+    }, onProgress2, onError);
+    return texture;
+  }
+};
+var Light = class extends Object3D {
+  constructor(color, intensity = 1) {
+    super();
+    this.isLight = true;
+    this.type = "Light";
+    this.color = new Color(color);
+    this.intensity = intensity;
+  }
+  dispose() {
+  }
+  copy(source, recursive) {
+    super.copy(source, recursive);
+    this.color.copy(source.color);
+    this.intensity = source.intensity;
+    return this;
+  }
+  toJSON(meta) {
+    const data = super.toJSON(meta);
+    data.object.color = this.color.getHex();
+    data.object.intensity = this.intensity;
+    if (this.groundColor !== void 0) data.object.groundColor = this.groundColor.getHex();
+    if (this.distance !== void 0) data.object.distance = this.distance;
+    if (this.angle !== void 0) data.object.angle = this.angle;
+    if (this.decay !== void 0) data.object.decay = this.decay;
+    if (this.penumbra !== void 0) data.object.penumbra = this.penumbra;
+    if (this.shadow !== void 0) data.object.shadow = this.shadow.toJSON();
+    return data;
+  }
+};
+var HemisphereLight = class extends Light {
+  constructor(skyColor, groundColor, intensity) {
+    super(skyColor, intensity);
+    this.isHemisphereLight = true;
+    this.type = "HemisphereLight";
+    this.position.copy(Object3D.DEFAULT_UP);
+    this.updateMatrix();
+    this.groundColor = new Color(groundColor);
+  }
+  copy(source, recursive) {
+    super.copy(source, recursive);
+    this.groundColor.copy(source.groundColor);
+    return this;
+  }
+};
+var _projScreenMatrix$1 = /* @__PURE__ */ new Matrix4();
+var _lightPositionWorld$1 = /* @__PURE__ */ new Vector3();
+var _lookTarget$1 = /* @__PURE__ */ new Vector3();
+var LightShadow = class {
+  constructor(camera2) {
+    this.camera = camera2;
+    this.bias = 0;
+    this.normalBias = 0;
+    this.radius = 1;
+    this.blurSamples = 8;
+    this.mapSize = new Vector2(512, 512);
+    this.map = null;
+    this.mapPass = null;
+    this.matrix = new Matrix4();
+    this.autoUpdate = true;
+    this.needsUpdate = false;
+    this._frustum = new Frustum();
+    this._frameExtents = new Vector2(1, 1);
+    this._viewportCount = 1;
+    this._viewports = [
+      new Vector4(0, 0, 1, 1)
+    ];
+  }
+  getViewportCount() {
+    return this._viewportCount;
+  }
+  getFrustum() {
+    return this._frustum;
+  }
+  updateMatrices(light) {
+    const shadowCamera = this.camera;
+    const shadowMatrix = this.matrix;
+    _lightPositionWorld$1.setFromMatrixPosition(light.matrixWorld);
+    shadowCamera.position.copy(_lightPositionWorld$1);
+    _lookTarget$1.setFromMatrixPosition(light.target.matrixWorld);
+    shadowCamera.lookAt(_lookTarget$1);
+    shadowCamera.updateMatrixWorld();
+    _projScreenMatrix$1.multiplyMatrices(shadowCamera.projectionMatrix, shadowCamera.matrixWorldInverse);
+    this._frustum.setFromProjectionMatrix(_projScreenMatrix$1);
+    shadowMatrix.set(
+      0.5,
+      0,
+      0,
+      0.5,
+      0,
+      0.5,
+      0,
+      0.5,
+      0,
+      0,
+      0.5,
+      0.5,
+      0,
+      0,
+      0,
+      1
+    );
+    shadowMatrix.multiply(_projScreenMatrix$1);
+  }
+  getViewport(viewportIndex) {
+    return this._viewports[viewportIndex];
+  }
+  getFrameExtents() {
+    return this._frameExtents;
+  }
+  dispose() {
+    if (this.map) {
+      this.map.dispose();
+    }
+    if (this.mapPass) {
+      this.mapPass.dispose();
+    }
+  }
+  copy(source) {
+    this.camera = source.camera.clone();
+    this.bias = source.bias;
+    this.radius = source.radius;
+    this.mapSize.copy(source.mapSize);
+    return this;
+  }
+  clone() {
+    return new this.constructor().copy(this);
+  }
+  toJSON() {
+    const object = {};
+    if (this.bias !== 0) object.bias = this.bias;
+    if (this.normalBias !== 0) object.normalBias = this.normalBias;
+    if (this.radius !== 1) object.radius = this.radius;
+    if (this.mapSize.x !== 512 || this.mapSize.y !== 512) object.mapSize = this.mapSize.toArray();
+    object.camera = this.camera.toJSON(false).object;
+    delete object.camera.matrix;
+    return object;
+  }
+};
+var SpotLightShadow = class extends LightShadow {
+  constructor() {
+    super(new PerspectiveCamera(50, 1, 0.5, 500));
+    this.isSpotLightShadow = true;
+    this.focus = 1;
+  }
+  updateMatrices(light) {
+    const camera2 = this.camera;
+    const fov2 = RAD2DEG * 2 * light.angle * this.focus;
+    const aspect2 = this.mapSize.width / this.mapSize.height;
+    const far = light.distance || camera2.far;
+    if (fov2 !== camera2.fov || aspect2 !== camera2.aspect || far !== camera2.far) {
+      camera2.fov = fov2;
+      camera2.aspect = aspect2;
+      camera2.far = far;
+      camera2.updateProjectionMatrix();
+    }
+    super.updateMatrices(light);
+  }
+  copy(source) {
+    super.copy(source);
+    this.focus = source.focus;
+    return this;
+  }
+};
+var SpotLight = class extends Light {
+  constructor(color, intensity, distance = 0, angle = Math.PI / 3, penumbra = 0, decay = 2) {
+    super(color, intensity);
+    this.isSpotLight = true;
+    this.type = "SpotLight";
+    this.position.copy(Object3D.DEFAULT_UP);
+    this.updateMatrix();
+    this.target = new Object3D();
+    this.distance = distance;
+    this.angle = angle;
+    this.penumbra = penumbra;
+    this.decay = decay;
+    this.map = null;
+    this.shadow = new SpotLightShadow();
+  }
+  get power() {
+    return this.intensity * Math.PI;
+  }
+  set power(power) {
+    this.intensity = power / Math.PI;
+  }
+  dispose() {
+    this.shadow.dispose();
+  }
+  copy(source, recursive) {
+    super.copy(source, recursive);
+    this.distance = source.distance;
+    this.angle = source.angle;
+    this.penumbra = source.penumbra;
+    this.decay = source.decay;
+    this.target = source.target.clone();
+    this.shadow = source.shadow.clone();
+    return this;
+  }
+};
+var _projScreenMatrix = /* @__PURE__ */ new Matrix4();
+var _lightPositionWorld = /* @__PURE__ */ new Vector3();
+var _lookTarget = /* @__PURE__ */ new Vector3();
+var PointLightShadow = class extends LightShadow {
+  constructor() {
+    super(new PerspectiveCamera(90, 1, 0.5, 500));
+    this.isPointLightShadow = true;
+    this._frameExtents = new Vector2(4, 2);
+    this._viewportCount = 6;
+    this._viewports = [
+      // These viewports map a cube-map onto a 2D texture with the
+      // following orientation:
+      //
+      //  xzXZ
+      //   y Y
+      //
+      // X - Positive x direction
+      // x - Negative x direction
+      // Y - Positive y direction
+      // y - Negative y direction
+      // Z - Positive z direction
+      // z - Negative z direction
+      // positive X
+      new Vector4(2, 1, 1, 1),
+      // negative X
+      new Vector4(0, 1, 1, 1),
+      // positive Z
+      new Vector4(3, 1, 1, 1),
+      // negative Z
+      new Vector4(1, 1, 1, 1),
+      // positive Y
+      new Vector4(3, 0, 1, 1),
+      // negative Y
+      new Vector4(1, 0, 1, 1)
+    ];
+    this._cubeDirections = [
+      new Vector3(1, 0, 0),
+      new Vector3(-1, 0, 0),
+      new Vector3(0, 0, 1),
+      new Vector3(0, 0, -1),
+      new Vector3(0, 1, 0),
+      new Vector3(0, -1, 0)
+    ];
+    this._cubeUps = [
+      new Vector3(0, 1, 0),
+      new Vector3(0, 1, 0),
+      new Vector3(0, 1, 0),
+      new Vector3(0, 1, 0),
+      new Vector3(0, 0, 1),
+      new Vector3(0, 0, -1)
+    ];
+  }
+  updateMatrices(light, viewportIndex = 0) {
+    const camera2 = this.camera;
+    const shadowMatrix = this.matrix;
+    const far = light.distance || camera2.far;
+    if (far !== camera2.far) {
+      camera2.far = far;
+      camera2.updateProjectionMatrix();
+    }
+    _lightPositionWorld.setFromMatrixPosition(light.matrixWorld);
+    camera2.position.copy(_lightPositionWorld);
+    _lookTarget.copy(camera2.position);
+    _lookTarget.add(this._cubeDirections[viewportIndex]);
+    camera2.up.copy(this._cubeUps[viewportIndex]);
+    camera2.lookAt(_lookTarget);
+    camera2.updateMatrixWorld();
+    shadowMatrix.makeTranslation(-_lightPositionWorld.x, -_lightPositionWorld.y, -_lightPositionWorld.z);
+    _projScreenMatrix.multiplyMatrices(camera2.projectionMatrix, camera2.matrixWorldInverse);
+    this._frustum.setFromProjectionMatrix(_projScreenMatrix);
+  }
+};
+var PointLight = class extends Light {
+  constructor(color, intensity, distance = 0, decay = 2) {
+    super(color, intensity);
+    this.isPointLight = true;
+    this.type = "PointLight";
+    this.distance = distance;
+    this.decay = decay;
+    this.shadow = new PointLightShadow();
+  }
+  get power() {
+    return this.intensity * 4 * Math.PI;
+  }
+  set power(power) {
+    this.intensity = power / (4 * Math.PI);
+  }
+  dispose() {
+    this.shadow.dispose();
+  }
+  copy(source, recursive) {
+    super.copy(source, recursive);
+    this.distance = source.distance;
+    this.decay = source.decay;
+    this.shadow = source.shadow.clone();
+    return this;
+  }
+};
+var DirectionalLightShadow = class extends LightShadow {
+  constructor() {
+    super(new OrthographicCamera(-5, 5, 5, -5, 0.5, 500));
+    this.isDirectionalLightShadow = true;
+  }
+};
+var DirectionalLight = class extends Light {
+  constructor(color, intensity) {
+    super(color, intensity);
+    this.isDirectionalLight = true;
+    this.type = "DirectionalLight";
+    this.position.copy(Object3D.DEFAULT_UP);
+    this.updateMatrix();
+    this.target = new Object3D();
+    this.shadow = new DirectionalLightShadow();
+  }
+  dispose() {
+    this.shadow.dispose();
+  }
+  copy(source) {
+    super.copy(source);
+    this.target = source.target.clone();
+    this.shadow = source.shadow.clone();
+    return this;
+  }
+};
+var AmbientLight = class extends Light {
+  constructor(color, intensity) {
+    super(color, intensity);
+    this.isAmbientLight = true;
+    this.type = "AmbientLight";
+  }
+};
+var RectAreaLight = class extends Light {
+  constructor(color, intensity, width = 10, height = 10) {
+    super(color, intensity);
+    this.isRectAreaLight = true;
+    this.type = "RectAreaLight";
+    this.width = width;
+    this.height = height;
+  }
+  get power() {
+    return this.intensity * this.width * this.height * Math.PI;
+  }
+  set power(power) {
+    this.intensity = power / (this.width * this.height * Math.PI);
+  }
+  copy(source) {
+    super.copy(source);
+    this.width = source.width;
+    this.height = source.height;
+    return this;
+  }
+  toJSON(meta) {
+    const data = super.toJSON(meta);
+    data.object.width = this.width;
+    data.object.height = this.height;
+    return data;
+  }
+};
+var SphericalHarmonics3 = class {
+  constructor() {
+    this.isSphericalHarmonics3 = true;
+    this.coefficients = [];
+    for (let i = 0; i < 9; i++) {
+      this.coefficients.push(new Vector3());
+    }
+  }
+  set(coefficients) {
+    for (let i = 0; i < 9; i++) {
+      this.coefficients[i].copy(coefficients[i]);
+    }
+    return this;
+  }
+  zero() {
+    for (let i = 0; i < 9; i++) {
+      this.coefficients[i].set(0, 0, 0);
+    }
+    return this;
+  }
+  // get the radiance in the direction of the normal
+  // target is a Vector3
+  getAt(normal, target) {
+    const x = normal.x, y = normal.y, z = normal.z;
+    const coeff = this.coefficients;
+    target.copy(coeff[0]).multiplyScalar(0.282095);
+    target.addScaledVector(coeff[1], 0.488603 * y);
+    target.addScaledVector(coeff[2], 0.488603 * z);
+    target.addScaledVector(coeff[3], 0.488603 * x);
+    target.addScaledVector(coeff[4], 1.092548 * (x * y));
+    target.addScaledVector(coeff[5], 1.092548 * (y * z));
+    target.addScaledVector(coeff[6], 0.315392 * (3 * z * z - 1));
+    target.addScaledVector(coeff[7], 1.092548 * (x * z));
+    target.addScaledVector(coeff[8], 0.546274 * (x * x - y * y));
+    return target;
+  }
+  // get the irradiance (radiance convolved with cosine lobe) in the direction of the normal
+  // target is a Vector3
+  // https://graphics.stanford.edu/papers/envmap/envmap.pdf
+  getIrradianceAt(normal, target) {
+    const x = normal.x, y = normal.y, z = normal.z;
+    const coeff = this.coefficients;
+    target.copy(coeff[0]).multiplyScalar(0.886227);
+    target.addScaledVector(coeff[1], 2 * 0.511664 * y);
+    target.addScaledVector(coeff[2], 2 * 0.511664 * z);
+    target.addScaledVector(coeff[3], 2 * 0.511664 * x);
+    target.addScaledVector(coeff[4], 2 * 0.429043 * x * y);
+    target.addScaledVector(coeff[5], 2 * 0.429043 * y * z);
+    target.addScaledVector(coeff[6], 0.743125 * z * z - 0.247708);
+    target.addScaledVector(coeff[7], 2 * 0.429043 * x * z);
+    target.addScaledVector(coeff[8], 0.429043 * (x * x - y * y));
+    return target;
+  }
+  add(sh) {
+    for (let i = 0; i < 9; i++) {
+      this.coefficients[i].add(sh.coefficients[i]);
+    }
+    return this;
+  }
+  addScaledSH(sh, s) {
+    for (let i = 0; i < 9; i++) {
+      this.coefficients[i].addScaledVector(sh.coefficients[i], s);
+    }
+    return this;
+  }
+  scale(s) {
+    for (let i = 0; i < 9; i++) {
+      this.coefficients[i].multiplyScalar(s);
+    }
+    return this;
+  }
+  lerp(sh, alpha) {
+    for (let i = 0; i < 9; i++) {
+      this.coefficients[i].lerp(sh.coefficients[i], alpha);
+    }
+    return this;
+  }
+  equals(sh) {
+    for (let i = 0; i < 9; i++) {
+      if (!this.coefficients[i].equals(sh.coefficients[i])) {
+        return false;
+      }
+    }
+    return true;
+  }
+  copy(sh) {
+    return this.set(sh.coefficients);
+  }
+  clone() {
+    return new this.constructor().copy(this);
+  }
+  fromArray(array, offset = 0) {
+    const coefficients = this.coefficients;
+    for (let i = 0; i < 9; i++) {
+      coefficients[i].fromArray(array, offset + i * 3);
+    }
+    return this;
+  }
+  toArray(array = [], offset = 0) {
+    const coefficients = this.coefficients;
+    for (let i = 0; i < 9; i++) {
+      coefficients[i].toArray(array, offset + i * 3);
+    }
+    return array;
+  }
+  // evaluate the basis functions
+  // shBasis is an Array[ 9 ]
+  static getBasisAt(normal, shBasis) {
+    const x = normal.x, y = normal.y, z = normal.z;
+    shBasis[0] = 0.282095;
+    shBasis[1] = 0.488603 * y;
+    shBasis[2] = 0.488603 * z;
+    shBasis[3] = 0.488603 * x;
+    shBasis[4] = 1.092548 * x * y;
+    shBasis[5] = 1.092548 * y * z;
+    shBasis[6] = 0.315392 * (3 * z * z - 1);
+    shBasis[7] = 1.092548 * x * z;
+    shBasis[8] = 0.546274 * (x * x - y * y);
+  }
+};
+var LightProbe = class extends Light {
+  constructor(sh = new SphericalHarmonics3(), intensity = 1) {
+    super(void 0, intensity);
+    this.isLightProbe = true;
+    this.sh = sh;
+  }
+  copy(source) {
+    super.copy(source);
+    this.sh.copy(source.sh);
+    return this;
+  }
+  fromJSON(json) {
+    this.intensity = json.intensity;
+    this.sh.fromArray(json.sh);
+    return this;
+  }
+  toJSON(meta) {
+    const data = super.toJSON(meta);
+    data.object.sh = this.sh.toArray();
+    return data;
+  }
+};
+var MaterialLoader = class _MaterialLoader extends Loader {
+  constructor(manager) {
+    super(manager);
+    this.textures = {};
+  }
+  load(url, onLoad, onProgress2, onError) {
+    const scope = this;
+    const loader2 = new FileLoader(scope.manager);
+    loader2.setPath(scope.path);
+    loader2.setRequestHeader(scope.requestHeader);
+    loader2.setWithCredentials(scope.withCredentials);
+    loader2.load(url, function(text) {
+      try {
+        onLoad(scope.parse(JSON.parse(text)));
+      } catch (e) {
+        if (onError) {
+          onError(e);
+        } else {
+          console.error(e);
+        }
+        scope.manager.itemError(url);
+      }
+    }, onProgress2, onError);
+  }
+  parse(json) {
+    const textures = this.textures;
+    function getTexture(name) {
+      if (textures[name] === void 0) {
+        console.warn("THREE.MaterialLoader: Undefined texture", name);
+      }
+      return textures[name];
+    }
+    const material = _MaterialLoader.createMaterialFromType(json.type);
+    if (json.uuid !== void 0) material.uuid = json.uuid;
+    if (json.name !== void 0) material.name = json.name;
+    if (json.color !== void 0 && material.color !== void 0) material.color.setHex(json.color);
+    if (json.roughness !== void 0) material.roughness = json.roughness;
+    if (json.metalness !== void 0) material.metalness = json.metalness;
+    if (json.sheen !== void 0) material.sheen = json.sheen;
+    if (json.sheenColor !== void 0) material.sheenColor = new Color().setHex(json.sheenColor);
+    if (json.sheenRoughness !== void 0) material.sheenRoughness = json.sheenRoughness;
+    if (json.emissive !== void 0 && material.emissive !== void 0) material.emissive.setHex(json.emissive);
+    if (json.specular !== void 0 && material.specular !== void 0) material.specular.setHex(json.specular);
+    if (json.specularIntensity !== void 0) material.specularIntensity = json.specularIntensity;
+    if (json.specularColor !== void 0 && material.specularColor !== void 0) material.specularColor.setHex(json.specularColor);
+    if (json.shininess !== void 0) material.shininess = json.shininess;
+    if (json.clearcoat !== void 0) material.clearcoat = json.clearcoat;
+    if (json.clearcoatRoughness !== void 0) material.clearcoatRoughness = json.clearcoatRoughness;
+    if (json.iridescence !== void 0) material.iridescence = json.iridescence;
+    if (json.iridescenceIOR !== void 0) material.iridescenceIOR = json.iridescenceIOR;
+    if (json.iridescenceThicknessRange !== void 0) material.iridescenceThicknessRange = json.iridescenceThicknessRange;
+    if (json.transmission !== void 0) material.transmission = json.transmission;
+    if (json.thickness !== void 0) material.thickness = json.thickness;
+    if (json.attenuationDistance !== void 0) material.attenuationDistance = json.attenuationDistance;
+    if (json.attenuationColor !== void 0 && material.attenuationColor !== void 0) material.attenuationColor.setHex(json.attenuationColor);
+    if (json.anisotropy !== void 0) material.anisotropy = json.anisotropy;
+    if (json.anisotropyRotation !== void 0) material.anisotropyRotation = json.anisotropyRotation;
+    if (json.fog !== void 0) material.fog = json.fog;
+    if (json.flatShading !== void 0) material.flatShading = json.flatShading;
+    if (json.blending !== void 0) material.blending = json.blending;
+    if (json.combine !== void 0) material.combine = json.combine;
+    if (json.side !== void 0) material.side = json.side;
+    if (json.shadowSide !== void 0) material.shadowSide = json.shadowSide;
+    if (json.opacity !== void 0) material.opacity = json.opacity;
+    if (json.transparent !== void 0) material.transparent = json.transparent;
+    if (json.alphaTest !== void 0) material.alphaTest = json.alphaTest;
+    if (json.alphaHash !== void 0) material.alphaHash = json.alphaHash;
+    if (json.depthFunc !== void 0) material.depthFunc = json.depthFunc;
+    if (json.depthTest !== void 0) material.depthTest = json.depthTest;
+    if (json.depthWrite !== void 0) material.depthWrite = json.depthWrite;
+    if (json.colorWrite !== void 0) material.colorWrite = json.colorWrite;
+    if (json.blendSrc !== void 0) material.blendSrc = json.blendSrc;
+    if (json.blendDst !== void 0) material.blendDst = json.blendDst;
+    if (json.blendEquation !== void 0) material.blendEquation = json.blendEquation;
+    if (json.blendSrcAlpha !== void 0) material.blendSrcAlpha = json.blendSrcAlpha;
+    if (json.blendDstAlpha !== void 0) material.blendDstAlpha = json.blendDstAlpha;
+    if (json.blendEquationAlpha !== void 0) material.blendEquationAlpha = json.blendEquationAlpha;
+    if (json.blendColor !== void 0 && material.blendColor !== void 0) material.blendColor.setHex(json.blendColor);
+    if (json.blendAlpha !== void 0) material.blendAlpha = json.blendAlpha;
+    if (json.stencilWriteMask !== void 0) material.stencilWriteMask = json.stencilWriteMask;
+    if (json.stencilFunc !== void 0) material.stencilFunc = json.stencilFunc;
+    if (json.stencilRef !== void 0) material.stencilRef = json.stencilRef;
+    if (json.stencilFuncMask !== void 0) material.stencilFuncMask = json.stencilFuncMask;
+    if (json.stencilFail !== void 0) material.stencilFail = json.stencilFail;
+    if (json.stencilZFail !== void 0) material.stencilZFail = json.stencilZFail;
+    if (json.stencilZPass !== void 0) material.stencilZPass = json.stencilZPass;
+    if (json.stencilWrite !== void 0) material.stencilWrite = json.stencilWrite;
+    if (json.wireframe !== void 0) material.wireframe = json.wireframe;
+    if (json.wireframeLinewidth !== void 0) material.wireframeLinewidth = json.wireframeLinewidth;
+    if (json.wireframeLinecap !== void 0) material.wireframeLinecap = json.wireframeLinecap;
+    if (json.wireframeLinejoin !== void 0) material.wireframeLinejoin = json.wireframeLinejoin;
+    if (json.rotation !== void 0) material.rotation = json.rotation;
+    if (json.linewidth !== void 0) material.linewidth = json.linewidth;
+    if (json.dashSize !== void 0) material.dashSize = json.dashSize;
+    if (json.gapSize !== void 0) material.gapSize = json.gapSize;
+    if (json.scale !== void 0) material.scale = json.scale;
+    if (json.polygonOffset !== void 0) material.polygonOffset = json.polygonOffset;
+    if (json.polygonOffsetFactor !== void 0) material.polygonOffsetFactor = json.polygonOffsetFactor;
+    if (json.polygonOffsetUnits !== void 0) material.polygonOffsetUnits = json.polygonOffsetUnits;
+    if (json.dithering !== void 0) material.dithering = json.dithering;
+    if (json.alphaToCoverage !== void 0) material.alphaToCoverage = json.alphaToCoverage;
+    if (json.premultipliedAlpha !== void 0) material.premultipliedAlpha = json.premultipliedAlpha;
+    if (json.forceSinglePass !== void 0) material.forceSinglePass = json.forceSinglePass;
+    if (json.visible !== void 0) material.visible = json.visible;
+    if (json.toneMapped !== void 0) material.toneMapped = json.toneMapped;
+    if (json.userData !== void 0) material.userData = json.userData;
+    if (json.vertexColors !== void 0) {
+      if (typeof json.vertexColors === "number") {
+        material.vertexColors = json.vertexColors > 0 ? true : false;
+      } else {
+        material.vertexColors = json.vertexColors;
+      }
+    }
+    if (json.uniforms !== void 0) {
+      for (const name in json.uniforms) {
+        const uniform = json.uniforms[name];
+        material.uniforms[name] = {};
+        switch (uniform.type) {
+          case "t":
+            material.uniforms[name].value = getTexture(uniform.value);
+            break;
+          case "c":
+            material.uniforms[name].value = new Color().setHex(uniform.value);
+            break;
+          case "v2":
+            material.uniforms[name].value = new Vector2().fromArray(uniform.value);
+            break;
+          case "v3":
+            material.uniforms[name].value = new Vector3().fromArray(uniform.value);
+            break;
+          case "v4":
+            material.uniforms[name].value = new Vector4().fromArray(uniform.value);
+            break;
+          case "m3":
+            material.uniforms[name].value = new Matrix3().fromArray(uniform.value);
+            break;
+          case "m4":
+            material.uniforms[name].value = new Matrix4().fromArray(uniform.value);
+            break;
+          default:
+            material.uniforms[name].value = uniform.value;
+        }
+      }
+    }
+    if (json.defines !== void 0) material.defines = json.defines;
+    if (json.vertexShader !== void 0) material.vertexShader = json.vertexShader;
+    if (json.fragmentShader !== void 0) material.fragmentShader = json.fragmentShader;
+    if (json.glslVersion !== void 0) material.glslVersion = json.glslVersion;
+    if (json.extensions !== void 0) {
+      for (const key in json.extensions) {
+        material.extensions[key] = json.extensions[key];
+      }
+    }
+    if (json.lights !== void 0) material.lights = json.lights;
+    if (json.clipping !== void 0) material.clipping = json.clipping;
+    if (json.size !== void 0) material.size = json.size;
+    if (json.sizeAttenuation !== void 0) material.sizeAttenuation = json.sizeAttenuation;
+    if (json.map !== void 0) material.map = getTexture(json.map);
+    if (json.matcap !== void 0) material.matcap = getTexture(json.matcap);
+    if (json.alphaMap !== void 0) material.alphaMap = getTexture(json.alphaMap);
+    if (json.bumpMap !== void 0) material.bumpMap = getTexture(json.bumpMap);
+    if (json.bumpScale !== void 0) material.bumpScale = json.bumpScale;
+    if (json.normalMap !== void 0) material.normalMap = getTexture(json.normalMap);
+    if (json.normalMapType !== void 0) material.normalMapType = json.normalMapType;
+    if (json.normalScale !== void 0) {
+      let normalScale = json.normalScale;
+      if (Array.isArray(normalScale) === false) {
+        normalScale = [normalScale, normalScale];
+      }
+      material.normalScale = new Vector2().fromArray(normalScale);
+    }
+    if (json.displacementMap !== void 0) material.displacementMap = getTexture(json.displacementMap);
+    if (json.displacementScale !== void 0) material.displacementScale = json.displacementScale;
+    if (json.displacementBias !== void 0) material.displacementBias = json.displacementBias;
+    if (json.roughnessMap !== void 0) material.roughnessMap = getTexture(json.roughnessMap);
+    if (json.metalnessMap !== void 0) material.metalnessMap = getTexture(json.metalnessMap);
+    if (json.emissiveMap !== void 0) material.emissiveMap = getTexture(json.emissiveMap);
+    if (json.emissiveIntensity !== void 0) material.emissiveIntensity = json.emissiveIntensity;
+    if (json.specularMap !== void 0) material.specularMap = getTexture(json.specularMap);
+    if (json.specularIntensityMap !== void 0) material.specularIntensityMap = getTexture(json.specularIntensityMap);
+    if (json.specularColorMap !== void 0) material.specularColorMap = getTexture(json.specularColorMap);
+    if (json.envMap !== void 0) material.envMap = getTexture(json.envMap);
+    if (json.envMapIntensity !== void 0) material.envMapIntensity = json.envMapIntensity;
+    if (json.reflectivity !== void 0) material.reflectivity = json.reflectivity;
+    if (json.refractionRatio !== void 0) material.refractionRatio = json.refractionRatio;
+    if (json.lightMap !== void 0) material.lightMap = getTexture(json.lightMap);
+    if (json.lightMapIntensity !== void 0) material.lightMapIntensity = json.lightMapIntensity;
+    if (json.aoMap !== void 0) material.aoMap = getTexture(json.aoMap);
+    if (json.aoMapIntensity !== void 0) material.aoMapIntensity = json.aoMapIntensity;
+    if (json.gradientMap !== void 0) material.gradientMap = getTexture(json.gradientMap);
+    if (json.clearcoatMap !== void 0) material.clearcoatMap = getTexture(json.clearcoatMap);
+    if (json.clearcoatRoughnessMap !== void 0) material.clearcoatRoughnessMap = getTexture(json.clearcoatRoughnessMap);
+    if (json.clearcoatNormalMap !== void 0) material.clearcoatNormalMap = getTexture(json.clearcoatNormalMap);
+    if (json.clearcoatNormalScale !== void 0) material.clearcoatNormalScale = new Vector2().fromArray(json.clearcoatNormalScale);
+    if (json.iridescenceMap !== void 0) material.iridescenceMap = getTexture(json.iridescenceMap);
+    if (json.iridescenceThicknessMap !== void 0) material.iridescenceThicknessMap = getTexture(json.iridescenceThicknessMap);
+    if (json.transmissionMap !== void 0) material.transmissionMap = getTexture(json.transmissionMap);
+    if (json.thicknessMap !== void 0) material.thicknessMap = getTexture(json.thicknessMap);
+    if (json.anisotropyMap !== void 0) material.anisotropyMap = getTexture(json.anisotropyMap);
+    if (json.sheenColorMap !== void 0) material.sheenColorMap = getTexture(json.sheenColorMap);
+    if (json.sheenRoughnessMap !== void 0) material.sheenRoughnessMap = getTexture(json.sheenRoughnessMap);
+    return material;
+  }
+  setTextures(value) {
+    this.textures = value;
+    return this;
+  }
+  static createMaterialFromType(type) {
+    const materialLib = {
+      ShadowMaterial,
+      SpriteMaterial,
+      RawShaderMaterial,
+      ShaderMaterial,
+      PointsMaterial,
+      MeshPhysicalMaterial,
+      MeshStandardMaterial,
+      MeshPhongMaterial,
+      MeshToonMaterial,
+      MeshNormalMaterial,
+      MeshLambertMaterial,
+      MeshDepthMaterial,
+      MeshDistanceMaterial,
+      MeshBasicMaterial,
+      MeshMatcapMaterial,
+      LineDashedMaterial,
+      LineBasicMaterial,
+      Material
+    };
+    return new materialLib[type]();
+  }
+};
+var LoaderUtils = class {
+  static decodeText(array) {
+    if (typeof TextDecoder !== "undefined") {
+      return new TextDecoder().decode(array);
+    }
+    let s = "";
+    for (let i = 0, il = array.length; i < il; i++) {
+      s += String.fromCharCode(array[i]);
+    }
+    try {
+      return decodeURIComponent(escape(s));
+    } catch (e) {
+      return s;
+    }
+  }
+  static extractUrlBase(url) {
+    const index = url.lastIndexOf("/");
+    if (index === -1) return "./";
+    return url.slice(0, index + 1);
+  }
+  static resolveURL(url, path) {
+    if (typeof url !== "string" || url === "") return "";
+    if (/^https?:\/\//i.test(path) && /^\//.test(url)) {
+      path = path.replace(/(^https?:\/\/[^\/]+).*/i, "$1");
+    }
+    if (/^(https?:)?\/\//i.test(url)) return url;
+    if (/^data:.*,.*$/i.test(url)) return url;
+    if (/^blob:.*$/i.test(url)) return url;
+    return path + url;
+  }
+};
 var InstancedBufferGeometry = class extends BufferGeometry {
   constructor() {
     super();
@@ -19133,6 +26625,1454 @@ var InstancedBufferGeometry = class extends BufferGeometry {
     data.instanceCount = this.instanceCount;
     data.isInstancedBufferGeometry = true;
     return data;
+  }
+};
+var BufferGeometryLoader = class extends Loader {
+  constructor(manager) {
+    super(manager);
+  }
+  load(url, onLoad, onProgress2, onError) {
+    const scope = this;
+    const loader2 = new FileLoader(scope.manager);
+    loader2.setPath(scope.path);
+    loader2.setRequestHeader(scope.requestHeader);
+    loader2.setWithCredentials(scope.withCredentials);
+    loader2.load(url, function(text) {
+      try {
+        onLoad(scope.parse(JSON.parse(text)));
+      } catch (e) {
+        if (onError) {
+          onError(e);
+        } else {
+          console.error(e);
+        }
+        scope.manager.itemError(url);
+      }
+    }, onProgress2, onError);
+  }
+  parse(json) {
+    const interleavedBufferMap = {};
+    const arrayBufferMap = {};
+    function getInterleavedBuffer(json2, uuid) {
+      if (interleavedBufferMap[uuid] !== void 0) return interleavedBufferMap[uuid];
+      const interleavedBuffers = json2.interleavedBuffers;
+      const interleavedBuffer = interleavedBuffers[uuid];
+      const buffer = getArrayBuffer(json2, interleavedBuffer.buffer);
+      const array = getTypedArray(interleavedBuffer.type, buffer);
+      const ib = new InterleavedBuffer(array, interleavedBuffer.stride);
+      ib.uuid = interleavedBuffer.uuid;
+      interleavedBufferMap[uuid] = ib;
+      return ib;
+    }
+    function getArrayBuffer(json2, uuid) {
+      if (arrayBufferMap[uuid] !== void 0) return arrayBufferMap[uuid];
+      const arrayBuffers = json2.arrayBuffers;
+      const arrayBuffer = arrayBuffers[uuid];
+      const ab = new Uint32Array(arrayBuffer).buffer;
+      arrayBufferMap[uuid] = ab;
+      return ab;
+    }
+    const geometry = json.isInstancedBufferGeometry ? new InstancedBufferGeometry() : new BufferGeometry();
+    const index = json.data.index;
+    if (index !== void 0) {
+      const typedArray = getTypedArray(index.type, index.array);
+      geometry.setIndex(new BufferAttribute(typedArray, 1));
+    }
+    const attributes = json.data.attributes;
+    for (const key in attributes) {
+      const attribute = attributes[key];
+      let bufferAttribute;
+      if (attribute.isInterleavedBufferAttribute) {
+        const interleavedBuffer = getInterleavedBuffer(json.data, attribute.data);
+        bufferAttribute = new InterleavedBufferAttribute(interleavedBuffer, attribute.itemSize, attribute.offset, attribute.normalized);
+      } else {
+        const typedArray = getTypedArray(attribute.type, attribute.array);
+        const bufferAttributeConstr = attribute.isInstancedBufferAttribute ? InstancedBufferAttribute : BufferAttribute;
+        bufferAttribute = new bufferAttributeConstr(typedArray, attribute.itemSize, attribute.normalized);
+      }
+      if (attribute.name !== void 0) bufferAttribute.name = attribute.name;
+      if (attribute.usage !== void 0) bufferAttribute.setUsage(attribute.usage);
+      geometry.setAttribute(key, bufferAttribute);
+    }
+    const morphAttributes = json.data.morphAttributes;
+    if (morphAttributes) {
+      for (const key in morphAttributes) {
+        const attributeArray = morphAttributes[key];
+        const array = [];
+        for (let i = 0, il = attributeArray.length; i < il; i++) {
+          const attribute = attributeArray[i];
+          let bufferAttribute;
+          if (attribute.isInterleavedBufferAttribute) {
+            const interleavedBuffer = getInterleavedBuffer(json.data, attribute.data);
+            bufferAttribute = new InterleavedBufferAttribute(interleavedBuffer, attribute.itemSize, attribute.offset, attribute.normalized);
+          } else {
+            const typedArray = getTypedArray(attribute.type, attribute.array);
+            bufferAttribute = new BufferAttribute(typedArray, attribute.itemSize, attribute.normalized);
+          }
+          if (attribute.name !== void 0) bufferAttribute.name = attribute.name;
+          array.push(bufferAttribute);
+        }
+        geometry.morphAttributes[key] = array;
+      }
+    }
+    const morphTargetsRelative = json.data.morphTargetsRelative;
+    if (morphTargetsRelative) {
+      geometry.morphTargetsRelative = true;
+    }
+    const groups = json.data.groups || json.data.drawcalls || json.data.offsets;
+    if (groups !== void 0) {
+      for (let i = 0, n = groups.length; i !== n; ++i) {
+        const group = groups[i];
+        geometry.addGroup(group.start, group.count, group.materialIndex);
+      }
+    }
+    const boundingSphere = json.data.boundingSphere;
+    if (boundingSphere !== void 0) {
+      const center = new Vector3();
+      if (boundingSphere.center !== void 0) {
+        center.fromArray(boundingSphere.center);
+      }
+      geometry.boundingSphere = new Sphere(center, boundingSphere.radius);
+    }
+    if (json.name) geometry.name = json.name;
+    if (json.userData) geometry.userData = json.userData;
+    return geometry;
+  }
+};
+var ObjectLoader = class extends Loader {
+  constructor(manager) {
+    super(manager);
+  }
+  load(url, onLoad, onProgress2, onError) {
+    const scope = this;
+    const path = this.path === "" ? LoaderUtils.extractUrlBase(url) : this.path;
+    this.resourcePath = this.resourcePath || path;
+    const loader2 = new FileLoader(this.manager);
+    loader2.setPath(this.path);
+    loader2.setRequestHeader(this.requestHeader);
+    loader2.setWithCredentials(this.withCredentials);
+    loader2.load(url, function(text) {
+      let json = null;
+      try {
+        json = JSON.parse(text);
+      } catch (error) {
+        if (onError !== void 0) onError(error);
+        console.error("THREE:ObjectLoader: Can't parse " + url + ".", error.message);
+        return;
+      }
+      const metadata = json.metadata;
+      if (metadata === void 0 || metadata.type === void 0 || metadata.type.toLowerCase() === "geometry") {
+        if (onError !== void 0) onError(new Error("THREE.ObjectLoader: Can't load " + url));
+        console.error("THREE.ObjectLoader: Can't load " + url);
+        return;
+      }
+      scope.parse(json, onLoad);
+    }, onProgress2, onError);
+  }
+  async loadAsync(url, onProgress2) {
+    const scope = this;
+    const path = this.path === "" ? LoaderUtils.extractUrlBase(url) : this.path;
+    this.resourcePath = this.resourcePath || path;
+    const loader2 = new FileLoader(this.manager);
+    loader2.setPath(this.path);
+    loader2.setRequestHeader(this.requestHeader);
+    loader2.setWithCredentials(this.withCredentials);
+    const text = await loader2.loadAsync(url, onProgress2);
+    const json = JSON.parse(text);
+    const metadata = json.metadata;
+    if (metadata === void 0 || metadata.type === void 0 || metadata.type.toLowerCase() === "geometry") {
+      throw new Error("THREE.ObjectLoader: Can't load " + url);
+    }
+    return await scope.parseAsync(json);
+  }
+  parse(json, onLoad) {
+    const animations = this.parseAnimations(json.animations);
+    const shapes = this.parseShapes(json.shapes);
+    const geometries = this.parseGeometries(json.geometries, shapes);
+    const images = this.parseImages(json.images, function() {
+      if (onLoad !== void 0) onLoad(object);
+    });
+    const textures = this.parseTextures(json.textures, images);
+    const materials = this.parseMaterials(json.materials, textures);
+    const object = this.parseObject(json.object, geometries, materials, textures, animations);
+    const skeletons = this.parseSkeletons(json.skeletons, object);
+    this.bindSkeletons(object, skeletons);
+    if (onLoad !== void 0) {
+      let hasImages = false;
+      for (const uuid in images) {
+        if (images[uuid].data instanceof HTMLImageElement) {
+          hasImages = true;
+          break;
+        }
+      }
+      if (hasImages === false) onLoad(object);
+    }
+    return object;
+  }
+  async parseAsync(json) {
+    const animations = this.parseAnimations(json.animations);
+    const shapes = this.parseShapes(json.shapes);
+    const geometries = this.parseGeometries(json.geometries, shapes);
+    const images = await this.parseImagesAsync(json.images);
+    const textures = this.parseTextures(json.textures, images);
+    const materials = this.parseMaterials(json.materials, textures);
+    const object = this.parseObject(json.object, geometries, materials, textures, animations);
+    const skeletons = this.parseSkeletons(json.skeletons, object);
+    this.bindSkeletons(object, skeletons);
+    return object;
+  }
+  parseShapes(json) {
+    const shapes = {};
+    if (json !== void 0) {
+      for (let i = 0, l = json.length; i < l; i++) {
+        const shape = new Shape().fromJSON(json[i]);
+        shapes[shape.uuid] = shape;
+      }
+    }
+    return shapes;
+  }
+  parseSkeletons(json, object) {
+    const skeletons = {};
+    const bones = {};
+    object.traverse(function(child) {
+      if (child.isBone) bones[child.uuid] = child;
+    });
+    if (json !== void 0) {
+      for (let i = 0, l = json.length; i < l; i++) {
+        const skeleton = new Skeleton().fromJSON(json[i], bones);
+        skeletons[skeleton.uuid] = skeleton;
+      }
+    }
+    return skeletons;
+  }
+  parseGeometries(json, shapes) {
+    const geometries = {};
+    if (json !== void 0) {
+      const bufferGeometryLoader = new BufferGeometryLoader();
+      for (let i = 0, l = json.length; i < l; i++) {
+        let geometry;
+        const data = json[i];
+        switch (data.type) {
+          case "BufferGeometry":
+          case "InstancedBufferGeometry":
+            geometry = bufferGeometryLoader.parse(data);
+            break;
+          default:
+            if (data.type in Geometries) {
+              geometry = Geometries[data.type].fromJSON(data, shapes);
+            } else {
+              console.warn(`THREE.ObjectLoader: Unsupported geometry type "${data.type}"`);
+            }
+        }
+        geometry.uuid = data.uuid;
+        if (data.name !== void 0) geometry.name = data.name;
+        if (data.userData !== void 0) geometry.userData = data.userData;
+        geometries[data.uuid] = geometry;
+      }
+    }
+    return geometries;
+  }
+  parseMaterials(json, textures) {
+    const cache = {};
+    const materials = {};
+    if (json !== void 0) {
+      const loader2 = new MaterialLoader();
+      loader2.setTextures(textures);
+      for (let i = 0, l = json.length; i < l; i++) {
+        const data = json[i];
+        if (cache[data.uuid] === void 0) {
+          cache[data.uuid] = loader2.parse(data);
+        }
+        materials[data.uuid] = cache[data.uuid];
+      }
+    }
+    return materials;
+  }
+  parseAnimations(json) {
+    const animations = {};
+    if (json !== void 0) {
+      for (let i = 0; i < json.length; i++) {
+        const data = json[i];
+        const clip = AnimationClip.parse(data);
+        animations[clip.uuid] = clip;
+      }
+    }
+    return animations;
+  }
+  parseImages(json, onLoad) {
+    const scope = this;
+    const images = {};
+    let loader2;
+    function loadImage(url) {
+      scope.manager.itemStart(url);
+      return loader2.load(url, function() {
+        scope.manager.itemEnd(url);
+      }, void 0, function() {
+        scope.manager.itemError(url);
+        scope.manager.itemEnd(url);
+      });
+    }
+    function deserializeImage(image) {
+      if (typeof image === "string") {
+        const url = image;
+        const path = /^(\/\/)|([a-z]+:(\/\/)?)/i.test(url) ? url : scope.resourcePath + url;
+        return loadImage(path);
+      } else {
+        if (image.data) {
+          return {
+            data: getTypedArray(image.type, image.data),
+            width: image.width,
+            height: image.height
+          };
+        } else {
+          return null;
+        }
+      }
+    }
+    if (json !== void 0 && json.length > 0) {
+      const manager = new LoadingManager(onLoad);
+      loader2 = new ImageLoader(manager);
+      loader2.setCrossOrigin(this.crossOrigin);
+      for (let i = 0, il = json.length; i < il; i++) {
+        const image = json[i];
+        const url = image.url;
+        if (Array.isArray(url)) {
+          const imageArray = [];
+          for (let j = 0, jl = url.length; j < jl; j++) {
+            const currentUrl = url[j];
+            const deserializedImage = deserializeImage(currentUrl);
+            if (deserializedImage !== null) {
+              if (deserializedImage instanceof HTMLImageElement) {
+                imageArray.push(deserializedImage);
+              } else {
+                imageArray.push(new DataTexture(deserializedImage.data, deserializedImage.width, deserializedImage.height));
+              }
+            }
+          }
+          images[image.uuid] = new Source(imageArray);
+        } else {
+          const deserializedImage = deserializeImage(image.url);
+          images[image.uuid] = new Source(deserializedImage);
+        }
+      }
+    }
+    return images;
+  }
+  async parseImagesAsync(json) {
+    const scope = this;
+    const images = {};
+    let loader2;
+    async function deserializeImage(image) {
+      if (typeof image === "string") {
+        const url = image;
+        const path = /^(\/\/)|([a-z]+:(\/\/)?)/i.test(url) ? url : scope.resourcePath + url;
+        return await loader2.loadAsync(path);
+      } else {
+        if (image.data) {
+          return {
+            data: getTypedArray(image.type, image.data),
+            width: image.width,
+            height: image.height
+          };
+        } else {
+          return null;
+        }
+      }
+    }
+    if (json !== void 0 && json.length > 0) {
+      loader2 = new ImageLoader(this.manager);
+      loader2.setCrossOrigin(this.crossOrigin);
+      for (let i = 0, il = json.length; i < il; i++) {
+        const image = json[i];
+        const url = image.url;
+        if (Array.isArray(url)) {
+          const imageArray = [];
+          for (let j = 0, jl = url.length; j < jl; j++) {
+            const currentUrl = url[j];
+            const deserializedImage = await deserializeImage(currentUrl);
+            if (deserializedImage !== null) {
+              if (deserializedImage instanceof HTMLImageElement) {
+                imageArray.push(deserializedImage);
+              } else {
+                imageArray.push(new DataTexture(deserializedImage.data, deserializedImage.width, deserializedImage.height));
+              }
+            }
+          }
+          images[image.uuid] = new Source(imageArray);
+        } else {
+          const deserializedImage = await deserializeImage(image.url);
+          images[image.uuid] = new Source(deserializedImage);
+        }
+      }
+    }
+    return images;
+  }
+  parseTextures(json, images) {
+    function parseConstant(value, type) {
+      if (typeof value === "number") return value;
+      console.warn("THREE.ObjectLoader.parseTexture: Constant should be in numeric form.", value);
+      return type[value];
+    }
+    const textures = {};
+    if (json !== void 0) {
+      for (let i = 0, l = json.length; i < l; i++) {
+        const data = json[i];
+        if (data.image === void 0) {
+          console.warn('THREE.ObjectLoader: No "image" specified for', data.uuid);
+        }
+        if (images[data.image] === void 0) {
+          console.warn("THREE.ObjectLoader: Undefined image", data.image);
+        }
+        const source = images[data.image];
+        const image = source.data;
+        let texture;
+        if (Array.isArray(image)) {
+          texture = new CubeTexture();
+          if (image.length === 6) texture.needsUpdate = true;
+        } else {
+          if (image && image.data) {
+            texture = new DataTexture();
+          } else {
+            texture = new Texture();
+          }
+          if (image) texture.needsUpdate = true;
+        }
+        texture.source = source;
+        texture.uuid = data.uuid;
+        if (data.name !== void 0) texture.name = data.name;
+        if (data.mapping !== void 0) texture.mapping = parseConstant(data.mapping, TEXTURE_MAPPING);
+        if (data.channel !== void 0) texture.channel = data.channel;
+        if (data.offset !== void 0) texture.offset.fromArray(data.offset);
+        if (data.repeat !== void 0) texture.repeat.fromArray(data.repeat);
+        if (data.center !== void 0) texture.center.fromArray(data.center);
+        if (data.rotation !== void 0) texture.rotation = data.rotation;
+        if (data.wrap !== void 0) {
+          texture.wrapS = parseConstant(data.wrap[0], TEXTURE_WRAPPING);
+          texture.wrapT = parseConstant(data.wrap[1], TEXTURE_WRAPPING);
+        }
+        if (data.format !== void 0) texture.format = data.format;
+        if (data.internalFormat !== void 0) texture.internalFormat = data.internalFormat;
+        if (data.type !== void 0) texture.type = data.type;
+        if (data.colorSpace !== void 0) texture.colorSpace = data.colorSpace;
+        if (data.encoding !== void 0) texture.encoding = data.encoding;
+        if (data.minFilter !== void 0) texture.minFilter = parseConstant(data.minFilter, TEXTURE_FILTER);
+        if (data.magFilter !== void 0) texture.magFilter = parseConstant(data.magFilter, TEXTURE_FILTER);
+        if (data.anisotropy !== void 0) texture.anisotropy = data.anisotropy;
+        if (data.flipY !== void 0) texture.flipY = data.flipY;
+        if (data.generateMipmaps !== void 0) texture.generateMipmaps = data.generateMipmaps;
+        if (data.premultiplyAlpha !== void 0) texture.premultiplyAlpha = data.premultiplyAlpha;
+        if (data.unpackAlignment !== void 0) texture.unpackAlignment = data.unpackAlignment;
+        if (data.compareFunction !== void 0) texture.compareFunction = data.compareFunction;
+        if (data.userData !== void 0) texture.userData = data.userData;
+        textures[data.uuid] = texture;
+      }
+    }
+    return textures;
+  }
+  parseObject(data, geometries, materials, textures, animations) {
+    let object;
+    function getGeometry(name) {
+      if (geometries[name] === void 0) {
+        console.warn("THREE.ObjectLoader: Undefined geometry", name);
+      }
+      return geometries[name];
+    }
+    function getMaterial(name) {
+      if (name === void 0) return void 0;
+      if (Array.isArray(name)) {
+        const array = [];
+        for (let i = 0, l = name.length; i < l; i++) {
+          const uuid = name[i];
+          if (materials[uuid] === void 0) {
+            console.warn("THREE.ObjectLoader: Undefined material", uuid);
+          }
+          array.push(materials[uuid]);
+        }
+        return array;
+      }
+      if (materials[name] === void 0) {
+        console.warn("THREE.ObjectLoader: Undefined material", name);
+      }
+      return materials[name];
+    }
+    function getTexture(uuid) {
+      if (textures[uuid] === void 0) {
+        console.warn("THREE.ObjectLoader: Undefined texture", uuid);
+      }
+      return textures[uuid];
+    }
+    let geometry, material;
+    switch (data.type) {
+      case "Scene":
+        object = new Scene();
+        if (data.background !== void 0) {
+          if (Number.isInteger(data.background)) {
+            object.background = new Color(data.background);
+          } else {
+            object.background = getTexture(data.background);
+          }
+        }
+        if (data.environment !== void 0) {
+          object.environment = getTexture(data.environment);
+        }
+        if (data.fog !== void 0) {
+          if (data.fog.type === "Fog") {
+            object.fog = new Fog(data.fog.color, data.fog.near, data.fog.far);
+          } else if (data.fog.type === "FogExp2") {
+            object.fog = new FogExp2(data.fog.color, data.fog.density);
+          }
+          if (data.fog.name !== "") {
+            object.fog.name = data.fog.name;
+          }
+        }
+        if (data.backgroundBlurriness !== void 0) object.backgroundBlurriness = data.backgroundBlurriness;
+        if (data.backgroundIntensity !== void 0) object.backgroundIntensity = data.backgroundIntensity;
+        break;
+      case "PerspectiveCamera":
+        object = new PerspectiveCamera(data.fov, data.aspect, data.near, data.far);
+        if (data.focus !== void 0) object.focus = data.focus;
+        if (data.zoom !== void 0) object.zoom = data.zoom;
+        if (data.filmGauge !== void 0) object.filmGauge = data.filmGauge;
+        if (data.filmOffset !== void 0) object.filmOffset = data.filmOffset;
+        if (data.view !== void 0) object.view = Object.assign({}, data.view);
+        break;
+      case "OrthographicCamera":
+        object = new OrthographicCamera(data.left, data.right, data.top, data.bottom, data.near, data.far);
+        if (data.zoom !== void 0) object.zoom = data.zoom;
+        if (data.view !== void 0) object.view = Object.assign({}, data.view);
+        break;
+      case "AmbientLight":
+        object = new AmbientLight(data.color, data.intensity);
+        break;
+      case "DirectionalLight":
+        object = new DirectionalLight(data.color, data.intensity);
+        break;
+      case "PointLight":
+        object = new PointLight(data.color, data.intensity, data.distance, data.decay);
+        break;
+      case "RectAreaLight":
+        object = new RectAreaLight(data.color, data.intensity, data.width, data.height);
+        break;
+      case "SpotLight":
+        object = new SpotLight(data.color, data.intensity, data.distance, data.angle, data.penumbra, data.decay);
+        break;
+      case "HemisphereLight":
+        object = new HemisphereLight(data.color, data.groundColor, data.intensity);
+        break;
+      case "LightProbe":
+        object = new LightProbe().fromJSON(data);
+        break;
+      case "SkinnedMesh":
+        geometry = getGeometry(data.geometry);
+        material = getMaterial(data.material);
+        object = new SkinnedMesh(geometry, material);
+        if (data.bindMode !== void 0) object.bindMode = data.bindMode;
+        if (data.bindMatrix !== void 0) object.bindMatrix.fromArray(data.bindMatrix);
+        if (data.skeleton !== void 0) object.skeleton = data.skeleton;
+        break;
+      case "Mesh":
+        geometry = getGeometry(data.geometry);
+        material = getMaterial(data.material);
+        object = new Mesh(geometry, material);
+        break;
+      case "InstancedMesh":
+        geometry = getGeometry(data.geometry);
+        material = getMaterial(data.material);
+        const count2 = data.count;
+        const instanceMatrix = data.instanceMatrix;
+        const instanceColor = data.instanceColor;
+        object = new InstancedMesh(geometry, material, count2);
+        object.instanceMatrix = new InstancedBufferAttribute(new Float32Array(instanceMatrix.array), 16);
+        if (instanceColor !== void 0) object.instanceColor = new InstancedBufferAttribute(new Float32Array(instanceColor.array), instanceColor.itemSize);
+        break;
+      case "BatchedMesh":
+        geometry = getGeometry(data.geometry);
+        material = getMaterial(data.material);
+        object = new BatchedMesh(data.maxGeometryCount, data.maxVertexCount, data.maxIndexCount, material);
+        object.geometry = geometry;
+        object.perObjectFrustumCulled = data.perObjectFrustumCulled;
+        object.sortObjects = data.sortObjects;
+        object._drawRanges = data.drawRanges;
+        object._reservedRanges = data.reservedRanges;
+        object._visibility = data.visibility;
+        object._active = data.active;
+        object._bounds = data.bounds.map((bound) => {
+          const box = new Box3();
+          box.min.fromArray(bound.boxMin);
+          box.max.fromArray(bound.boxMax);
+          const sphere = new Sphere();
+          sphere.radius = bound.sphereRadius;
+          sphere.center.fromArray(bound.sphereCenter);
+          return {
+            boxInitialized: bound.boxInitialized,
+            box,
+            sphereInitialized: bound.sphereInitialized,
+            sphere
+          };
+        });
+        object._maxGeometryCount = data.maxGeometryCount;
+        object._maxVertexCount = data.maxVertexCount;
+        object._maxIndexCount = data.maxIndexCount;
+        object._geometryInitialized = data.geometryInitialized;
+        object._geometryCount = data.geometryCount;
+        object._matricesTexture = getTexture(data.matricesTexture.uuid);
+        break;
+      case "LOD":
+        object = new LOD();
+        break;
+      case "Line":
+        object = new Line(getGeometry(data.geometry), getMaterial(data.material));
+        break;
+      case "LineLoop":
+        object = new LineLoop(getGeometry(data.geometry), getMaterial(data.material));
+        break;
+      case "LineSegments":
+        object = new LineSegments(getGeometry(data.geometry), getMaterial(data.material));
+        break;
+      case "PointCloud":
+      case "Points":
+        object = new Points(getGeometry(data.geometry), getMaterial(data.material));
+        break;
+      case "Sprite":
+        object = new Sprite(getMaterial(data.material));
+        break;
+      case "Group":
+        object = new Group();
+        break;
+      case "Bone":
+        object = new Bone();
+        break;
+      default:
+        object = new Object3D();
+    }
+    object.uuid = data.uuid;
+    if (data.name !== void 0) object.name = data.name;
+    if (data.matrix !== void 0) {
+      object.matrix.fromArray(data.matrix);
+      if (data.matrixAutoUpdate !== void 0) object.matrixAutoUpdate = data.matrixAutoUpdate;
+      if (object.matrixAutoUpdate) object.matrix.decompose(object.position, object.quaternion, object.scale);
+    } else {
+      if (data.position !== void 0) object.position.fromArray(data.position);
+      if (data.rotation !== void 0) object.rotation.fromArray(data.rotation);
+      if (data.quaternion !== void 0) object.quaternion.fromArray(data.quaternion);
+      if (data.scale !== void 0) object.scale.fromArray(data.scale);
+    }
+    if (data.up !== void 0) object.up.fromArray(data.up);
+    if (data.castShadow !== void 0) object.castShadow = data.castShadow;
+    if (data.receiveShadow !== void 0) object.receiveShadow = data.receiveShadow;
+    if (data.shadow) {
+      if (data.shadow.bias !== void 0) object.shadow.bias = data.shadow.bias;
+      if (data.shadow.normalBias !== void 0) object.shadow.normalBias = data.shadow.normalBias;
+      if (data.shadow.radius !== void 0) object.shadow.radius = data.shadow.radius;
+      if (data.shadow.mapSize !== void 0) object.shadow.mapSize.fromArray(data.shadow.mapSize);
+      if (data.shadow.camera !== void 0) object.shadow.camera = this.parseObject(data.shadow.camera);
+    }
+    if (data.visible !== void 0) object.visible = data.visible;
+    if (data.frustumCulled !== void 0) object.frustumCulled = data.frustumCulled;
+    if (data.renderOrder !== void 0) object.renderOrder = data.renderOrder;
+    if (data.userData !== void 0) object.userData = data.userData;
+    if (data.layers !== void 0) object.layers.mask = data.layers;
+    if (data.children !== void 0) {
+      const children = data.children;
+      for (let i = 0; i < children.length; i++) {
+        object.add(this.parseObject(children[i], geometries, materials, textures, animations));
+      }
+    }
+    if (data.animations !== void 0) {
+      const objectAnimations = data.animations;
+      for (let i = 0; i < objectAnimations.length; i++) {
+        const uuid = objectAnimations[i];
+        object.animations.push(animations[uuid]);
+      }
+    }
+    if (data.type === "LOD") {
+      if (data.autoUpdate !== void 0) object.autoUpdate = data.autoUpdate;
+      const levels = data.levels;
+      for (let l = 0; l < levels.length; l++) {
+        const level = levels[l];
+        const child = object.getObjectByProperty("uuid", level.object);
+        if (child !== void 0) {
+          object.addLevel(child, level.distance, level.hysteresis);
+        }
+      }
+    }
+    return object;
+  }
+  bindSkeletons(object, skeletons) {
+    if (Object.keys(skeletons).length === 0) return;
+    object.traverse(function(child) {
+      if (child.isSkinnedMesh === true && child.skeleton !== void 0) {
+        const skeleton = skeletons[child.skeleton];
+        if (skeleton === void 0) {
+          console.warn("THREE.ObjectLoader: No skeleton found with UUID:", child.skeleton);
+        } else {
+          child.bind(skeleton, child.bindMatrix);
+        }
+      }
+    });
+  }
+};
+var TEXTURE_MAPPING = {
+  UVMapping,
+  CubeReflectionMapping,
+  CubeRefractionMapping,
+  EquirectangularReflectionMapping,
+  EquirectangularRefractionMapping,
+  CubeUVReflectionMapping
+};
+var TEXTURE_WRAPPING = {
+  RepeatWrapping,
+  ClampToEdgeWrapping,
+  MirroredRepeatWrapping
+};
+var TEXTURE_FILTER = {
+  NearestFilter,
+  NearestMipmapNearestFilter,
+  NearestMipmapLinearFilter,
+  LinearFilter,
+  LinearMipmapNearestFilter,
+  LinearMipmapLinearFilter
+};
+var ImageBitmapLoader = class extends Loader {
+  constructor(manager) {
+    super(manager);
+    this.isImageBitmapLoader = true;
+    if (typeof createImageBitmap === "undefined") {
+      console.warn("THREE.ImageBitmapLoader: createImageBitmap() not supported.");
+    }
+    if (typeof fetch === "undefined") {
+      console.warn("THREE.ImageBitmapLoader: fetch() not supported.");
+    }
+    this.options = { premultiplyAlpha: "none" };
+  }
+  setOptions(options) {
+    this.options = options;
+    return this;
+  }
+  load(url, onLoad, onProgress2, onError) {
+    if (url === void 0) url = "";
+    if (this.path !== void 0) url = this.path + url;
+    url = this.manager.resolveURL(url);
+    const scope = this;
+    const cached = Cache.get(url);
+    if (cached !== void 0) {
+      scope.manager.itemStart(url);
+      if (cached.then) {
+        cached.then((imageBitmap) => {
+          if (onLoad) onLoad(imageBitmap);
+          scope.manager.itemEnd(url);
+        }).catch((e) => {
+          if (onError) onError(e);
+        });
+        return;
+      }
+      setTimeout(function() {
+        if (onLoad) onLoad(cached);
+        scope.manager.itemEnd(url);
+      }, 0);
+      return cached;
+    }
+    const fetchOptions = {};
+    fetchOptions.credentials = this.crossOrigin === "anonymous" ? "same-origin" : "include";
+    fetchOptions.headers = this.requestHeader;
+    const promise = fetch(url, fetchOptions).then(function(res) {
+      return res.blob();
+    }).then(function(blob) {
+      return createImageBitmap(blob, Object.assign(scope.options, { colorSpaceConversion: "none" }));
+    }).then(function(imageBitmap) {
+      Cache.add(url, imageBitmap);
+      if (onLoad) onLoad(imageBitmap);
+      scope.manager.itemEnd(url);
+      return imageBitmap;
+    }).catch(function(e) {
+      if (onError) onError(e);
+      Cache.remove(url);
+      scope.manager.itemError(url);
+      scope.manager.itemEnd(url);
+    });
+    Cache.add(url, promise);
+    scope.manager.itemStart(url);
+  }
+};
+var _context;
+var AudioContext = class {
+  static getContext() {
+    if (_context === void 0) {
+      _context = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return _context;
+  }
+  static setContext(value) {
+    _context = value;
+  }
+};
+var AudioLoader = class extends Loader {
+  constructor(manager) {
+    super(manager);
+  }
+  load(url, onLoad, onProgress2, onError) {
+    const scope = this;
+    const loader2 = new FileLoader(this.manager);
+    loader2.setResponseType("arraybuffer");
+    loader2.setPath(this.path);
+    loader2.setRequestHeader(this.requestHeader);
+    loader2.setWithCredentials(this.withCredentials);
+    loader2.load(url, function(buffer) {
+      try {
+        const bufferCopy = buffer.slice(0);
+        const context = AudioContext.getContext();
+        context.decodeAudioData(bufferCopy, function(audioBuffer) {
+          onLoad(audioBuffer);
+        }).catch(handleError);
+      } catch (e) {
+        handleError(e);
+      }
+    }, onProgress2, onError);
+    function handleError(e) {
+      if (onError) {
+        onError(e);
+      } else {
+        console.error(e);
+      }
+      scope.manager.itemError(url);
+    }
+  }
+};
+var _eyeRight = /* @__PURE__ */ new Matrix4();
+var _eyeLeft = /* @__PURE__ */ new Matrix4();
+var _projectionMatrix = /* @__PURE__ */ new Matrix4();
+var StereoCamera = class {
+  constructor() {
+    this.type = "StereoCamera";
+    this.aspect = 1;
+    this.eyeSep = 0.064;
+    this.cameraL = new PerspectiveCamera();
+    this.cameraL.layers.enable(1);
+    this.cameraL.matrixAutoUpdate = false;
+    this.cameraR = new PerspectiveCamera();
+    this.cameraR.layers.enable(2);
+    this.cameraR.matrixAutoUpdate = false;
+    this._cache = {
+      focus: null,
+      fov: null,
+      aspect: null,
+      near: null,
+      far: null,
+      zoom: null,
+      eyeSep: null
+    };
+  }
+  update(camera2) {
+    const cache = this._cache;
+    const needsUpdate = cache.focus !== camera2.focus || cache.fov !== camera2.fov || cache.aspect !== camera2.aspect * this.aspect || cache.near !== camera2.near || cache.far !== camera2.far || cache.zoom !== camera2.zoom || cache.eyeSep !== this.eyeSep;
+    if (needsUpdate) {
+      cache.focus = camera2.focus;
+      cache.fov = camera2.fov;
+      cache.aspect = camera2.aspect * this.aspect;
+      cache.near = camera2.near;
+      cache.far = camera2.far;
+      cache.zoom = camera2.zoom;
+      cache.eyeSep = this.eyeSep;
+      _projectionMatrix.copy(camera2.projectionMatrix);
+      const eyeSepHalf = cache.eyeSep / 2;
+      const eyeSepOnProjection = eyeSepHalf * cache.near / cache.focus;
+      const ymax = cache.near * Math.tan(DEG2RAD * cache.fov * 0.5) / cache.zoom;
+      let xmin, xmax;
+      _eyeLeft.elements[12] = -eyeSepHalf;
+      _eyeRight.elements[12] = eyeSepHalf;
+      xmin = -ymax * cache.aspect + eyeSepOnProjection;
+      xmax = ymax * cache.aspect + eyeSepOnProjection;
+      _projectionMatrix.elements[0] = 2 * cache.near / (xmax - xmin);
+      _projectionMatrix.elements[8] = (xmax + xmin) / (xmax - xmin);
+      this.cameraL.projectionMatrix.copy(_projectionMatrix);
+      xmin = -ymax * cache.aspect - eyeSepOnProjection;
+      xmax = ymax * cache.aspect - eyeSepOnProjection;
+      _projectionMatrix.elements[0] = 2 * cache.near / (xmax - xmin);
+      _projectionMatrix.elements[8] = (xmax + xmin) / (xmax - xmin);
+      this.cameraR.projectionMatrix.copy(_projectionMatrix);
+    }
+    this.cameraL.matrixWorld.copy(camera2.matrixWorld).multiply(_eyeLeft);
+    this.cameraR.matrixWorld.copy(camera2.matrixWorld).multiply(_eyeRight);
+  }
+};
+var Clock = class {
+  constructor(autoStart = true) {
+    this.autoStart = autoStart;
+    this.startTime = 0;
+    this.oldTime = 0;
+    this.elapsedTime = 0;
+    this.running = false;
+  }
+  start() {
+    this.startTime = now();
+    this.oldTime = this.startTime;
+    this.elapsedTime = 0;
+    this.running = true;
+  }
+  stop() {
+    this.getElapsedTime();
+    this.running = false;
+    this.autoStart = false;
+  }
+  getElapsedTime() {
+    this.getDelta();
+    return this.elapsedTime;
+  }
+  getDelta() {
+    let diff = 0;
+    if (this.autoStart && !this.running) {
+      this.start();
+      return 0;
+    }
+    if (this.running) {
+      const newTime = now();
+      diff = (newTime - this.oldTime) / 1e3;
+      this.oldTime = newTime;
+      this.elapsedTime += diff;
+    }
+    return diff;
+  }
+};
+function now() {
+  return (typeof performance === "undefined" ? Date : performance).now();
+}
+var _position$1 = /* @__PURE__ */ new Vector3();
+var _quaternion$1 = /* @__PURE__ */ new Quaternion();
+var _scale$1 = /* @__PURE__ */ new Vector3();
+var _orientation$1 = /* @__PURE__ */ new Vector3();
+var AudioListener = class extends Object3D {
+  constructor() {
+    super();
+    this.type = "AudioListener";
+    this.context = AudioContext.getContext();
+    this.gain = this.context.createGain();
+    this.gain.connect(this.context.destination);
+    this.filter = null;
+    this.timeDelta = 0;
+    this._clock = new Clock();
+  }
+  getInput() {
+    return this.gain;
+  }
+  removeFilter() {
+    if (this.filter !== null) {
+      this.gain.disconnect(this.filter);
+      this.filter.disconnect(this.context.destination);
+      this.gain.connect(this.context.destination);
+      this.filter = null;
+    }
+    return this;
+  }
+  getFilter() {
+    return this.filter;
+  }
+  setFilter(value) {
+    if (this.filter !== null) {
+      this.gain.disconnect(this.filter);
+      this.filter.disconnect(this.context.destination);
+    } else {
+      this.gain.disconnect(this.context.destination);
+    }
+    this.filter = value;
+    this.gain.connect(this.filter);
+    this.filter.connect(this.context.destination);
+    return this;
+  }
+  getMasterVolume() {
+    return this.gain.gain.value;
+  }
+  setMasterVolume(value) {
+    this.gain.gain.setTargetAtTime(value, this.context.currentTime, 0.01);
+    return this;
+  }
+  updateMatrixWorld(force) {
+    super.updateMatrixWorld(force);
+    const listener = this.context.listener;
+    const up = this.up;
+    this.timeDelta = this._clock.getDelta();
+    this.matrixWorld.decompose(_position$1, _quaternion$1, _scale$1);
+    _orientation$1.set(0, 0, -1).applyQuaternion(_quaternion$1);
+    if (listener.positionX) {
+      const endTime = this.context.currentTime + this.timeDelta;
+      listener.positionX.linearRampToValueAtTime(_position$1.x, endTime);
+      listener.positionY.linearRampToValueAtTime(_position$1.y, endTime);
+      listener.positionZ.linearRampToValueAtTime(_position$1.z, endTime);
+      listener.forwardX.linearRampToValueAtTime(_orientation$1.x, endTime);
+      listener.forwardY.linearRampToValueAtTime(_orientation$1.y, endTime);
+      listener.forwardZ.linearRampToValueAtTime(_orientation$1.z, endTime);
+      listener.upX.linearRampToValueAtTime(up.x, endTime);
+      listener.upY.linearRampToValueAtTime(up.y, endTime);
+      listener.upZ.linearRampToValueAtTime(up.z, endTime);
+    } else {
+      listener.setPosition(_position$1.x, _position$1.y, _position$1.z);
+      listener.setOrientation(_orientation$1.x, _orientation$1.y, _orientation$1.z, up.x, up.y, up.z);
+    }
+  }
+};
+var Audio = class extends Object3D {
+  constructor(listener) {
+    super();
+    this.type = "Audio";
+    this.listener = listener;
+    this.context = listener.context;
+    this.gain = this.context.createGain();
+    this.gain.connect(listener.getInput());
+    this.autoplay = false;
+    this.buffer = null;
+    this.detune = 0;
+    this.loop = false;
+    this.loopStart = 0;
+    this.loopEnd = 0;
+    this.offset = 0;
+    this.duration = void 0;
+    this.playbackRate = 1;
+    this.isPlaying = false;
+    this.hasPlaybackControl = true;
+    this.source = null;
+    this.sourceType = "empty";
+    this._startedAt = 0;
+    this._progress = 0;
+    this._connected = false;
+    this.filters = [];
+  }
+  getOutput() {
+    return this.gain;
+  }
+  setNodeSource(audioNode) {
+    this.hasPlaybackControl = false;
+    this.sourceType = "audioNode";
+    this.source = audioNode;
+    this.connect();
+    return this;
+  }
+  setMediaElementSource(mediaElement) {
+    this.hasPlaybackControl = false;
+    this.sourceType = "mediaNode";
+    this.source = this.context.createMediaElementSource(mediaElement);
+    this.connect();
+    return this;
+  }
+  setMediaStreamSource(mediaStream) {
+    this.hasPlaybackControl = false;
+    this.sourceType = "mediaStreamNode";
+    this.source = this.context.createMediaStreamSource(mediaStream);
+    this.connect();
+    return this;
+  }
+  setBuffer(audioBuffer) {
+    this.buffer = audioBuffer;
+    this.sourceType = "buffer";
+    if (this.autoplay) this.play();
+    return this;
+  }
+  play(delay = 0) {
+    if (this.isPlaying === true) {
+      console.warn("THREE.Audio: Audio is already playing.");
+      return;
+    }
+    if (this.hasPlaybackControl === false) {
+      console.warn("THREE.Audio: this Audio has no playback control.");
+      return;
+    }
+    this._startedAt = this.context.currentTime + delay;
+    const source = this.context.createBufferSource();
+    source.buffer = this.buffer;
+    source.loop = this.loop;
+    source.loopStart = this.loopStart;
+    source.loopEnd = this.loopEnd;
+    source.onended = this.onEnded.bind(this);
+    source.start(this._startedAt, this._progress + this.offset, this.duration);
+    this.isPlaying = true;
+    this.source = source;
+    this.setDetune(this.detune);
+    this.setPlaybackRate(this.playbackRate);
+    return this.connect();
+  }
+  pause() {
+    if (this.hasPlaybackControl === false) {
+      console.warn("THREE.Audio: this Audio has no playback control.");
+      return;
+    }
+    if (this.isPlaying === true) {
+      this._progress += Math.max(this.context.currentTime - this._startedAt, 0) * this.playbackRate;
+      if (this.loop === true) {
+        this._progress = this._progress % (this.duration || this.buffer.duration);
+      }
+      this.source.stop();
+      this.source.onended = null;
+      this.isPlaying = false;
+    }
+    return this;
+  }
+  stop() {
+    if (this.hasPlaybackControl === false) {
+      console.warn("THREE.Audio: this Audio has no playback control.");
+      return;
+    }
+    this._progress = 0;
+    if (this.source !== null) {
+      this.source.stop();
+      this.source.onended = null;
+    }
+    this.isPlaying = false;
+    return this;
+  }
+  connect() {
+    if (this.filters.length > 0) {
+      this.source.connect(this.filters[0]);
+      for (let i = 1, l = this.filters.length; i < l; i++) {
+        this.filters[i - 1].connect(this.filters[i]);
+      }
+      this.filters[this.filters.length - 1].connect(this.getOutput());
+    } else {
+      this.source.connect(this.getOutput());
+    }
+    this._connected = true;
+    return this;
+  }
+  disconnect() {
+    if (this._connected === false) {
+      return;
+    }
+    if (this.filters.length > 0) {
+      this.source.disconnect(this.filters[0]);
+      for (let i = 1, l = this.filters.length; i < l; i++) {
+        this.filters[i - 1].disconnect(this.filters[i]);
+      }
+      this.filters[this.filters.length - 1].disconnect(this.getOutput());
+    } else {
+      this.source.disconnect(this.getOutput());
+    }
+    this._connected = false;
+    return this;
+  }
+  getFilters() {
+    return this.filters;
+  }
+  setFilters(value) {
+    if (!value) value = [];
+    if (this._connected === true) {
+      this.disconnect();
+      this.filters = value.slice();
+      this.connect();
+    } else {
+      this.filters = value.slice();
+    }
+    return this;
+  }
+  setDetune(value) {
+    this.detune = value;
+    if (this.source.detune === void 0) return;
+    if (this.isPlaying === true) {
+      this.source.detune.setTargetAtTime(this.detune, this.context.currentTime, 0.01);
+    }
+    return this;
+  }
+  getDetune() {
+    return this.detune;
+  }
+  getFilter() {
+    return this.getFilters()[0];
+  }
+  setFilter(filter) {
+    return this.setFilters(filter ? [filter] : []);
+  }
+  setPlaybackRate(value) {
+    if (this.hasPlaybackControl === false) {
+      console.warn("THREE.Audio: this Audio has no playback control.");
+      return;
+    }
+    this.playbackRate = value;
+    if (this.isPlaying === true) {
+      this.source.playbackRate.setTargetAtTime(this.playbackRate, this.context.currentTime, 0.01);
+    }
+    return this;
+  }
+  getPlaybackRate() {
+    return this.playbackRate;
+  }
+  onEnded() {
+    this.isPlaying = false;
+  }
+  getLoop() {
+    if (this.hasPlaybackControl === false) {
+      console.warn("THREE.Audio: this Audio has no playback control.");
+      return false;
+    }
+    return this.loop;
+  }
+  setLoop(value) {
+    if (this.hasPlaybackControl === false) {
+      console.warn("THREE.Audio: this Audio has no playback control.");
+      return;
+    }
+    this.loop = value;
+    if (this.isPlaying === true) {
+      this.source.loop = this.loop;
+    }
+    return this;
+  }
+  setLoopStart(value) {
+    this.loopStart = value;
+    return this;
+  }
+  setLoopEnd(value) {
+    this.loopEnd = value;
+    return this;
+  }
+  getVolume() {
+    return this.gain.gain.value;
+  }
+  setVolume(value) {
+    this.gain.gain.setTargetAtTime(value, this.context.currentTime, 0.01);
+    return this;
+  }
+};
+var _position = /* @__PURE__ */ new Vector3();
+var _quaternion = /* @__PURE__ */ new Quaternion();
+var _scale = /* @__PURE__ */ new Vector3();
+var _orientation = /* @__PURE__ */ new Vector3();
+var PositionalAudio = class extends Audio {
+  constructor(listener) {
+    super(listener);
+    this.panner = this.context.createPanner();
+    this.panner.panningModel = "HRTF";
+    this.panner.connect(this.gain);
+  }
+  connect() {
+    super.connect();
+    this.panner.connect(this.gain);
+  }
+  disconnect() {
+    super.disconnect();
+    this.panner.disconnect(this.gain);
+  }
+  getOutput() {
+    return this.panner;
+  }
+  getRefDistance() {
+    return this.panner.refDistance;
+  }
+  setRefDistance(value) {
+    this.panner.refDistance = value;
+    return this;
+  }
+  getRolloffFactor() {
+    return this.panner.rolloffFactor;
+  }
+  setRolloffFactor(value) {
+    this.panner.rolloffFactor = value;
+    return this;
+  }
+  getDistanceModel() {
+    return this.panner.distanceModel;
+  }
+  setDistanceModel(value) {
+    this.panner.distanceModel = value;
+    return this;
+  }
+  getMaxDistance() {
+    return this.panner.maxDistance;
+  }
+  setMaxDistance(value) {
+    this.panner.maxDistance = value;
+    return this;
+  }
+  setDirectionalCone(coneInnerAngle, coneOuterAngle, coneOuterGain) {
+    this.panner.coneInnerAngle = coneInnerAngle;
+    this.panner.coneOuterAngle = coneOuterAngle;
+    this.panner.coneOuterGain = coneOuterGain;
+    return this;
+  }
+  updateMatrixWorld(force) {
+    super.updateMatrixWorld(force);
+    if (this.hasPlaybackControl === true && this.isPlaying === false) return;
+    this.matrixWorld.decompose(_position, _quaternion, _scale);
+    _orientation.set(0, 0, 1).applyQuaternion(_quaternion);
+    const panner = this.panner;
+    if (panner.positionX) {
+      const endTime = this.context.currentTime + this.listener.timeDelta;
+      panner.positionX.linearRampToValueAtTime(_position.x, endTime);
+      panner.positionY.linearRampToValueAtTime(_position.y, endTime);
+      panner.positionZ.linearRampToValueAtTime(_position.z, endTime);
+      panner.orientationX.linearRampToValueAtTime(_orientation.x, endTime);
+      panner.orientationY.linearRampToValueAtTime(_orientation.y, endTime);
+      panner.orientationZ.linearRampToValueAtTime(_orientation.z, endTime);
+    } else {
+      panner.setPosition(_position.x, _position.y, _position.z);
+      panner.setOrientation(_orientation.x, _orientation.y, _orientation.z);
+    }
+  }
+};
+var AudioAnalyser = class {
+  constructor(audio, fftSize = 2048) {
+    this.analyser = audio.context.createAnalyser();
+    this.analyser.fftSize = fftSize;
+    this.data = new Uint8Array(this.analyser.frequencyBinCount);
+    audio.getOutput().connect(this.analyser);
+  }
+  getFrequencyData() {
+    this.analyser.getByteFrequencyData(this.data);
+    return this.data;
+  }
+  getAverageFrequency() {
+    let value = 0;
+    const data = this.getFrequencyData();
+    for (let i = 0; i < data.length; i++) {
+      value += data[i];
+    }
+    return value / data.length;
+  }
+};
+var PropertyMixer = class {
+  constructor(binding, typeName, valueSize) {
+    this.binding = binding;
+    this.valueSize = valueSize;
+    let mixFunction, mixFunctionAdditive, setIdentity;
+    switch (typeName) {
+      case "quaternion":
+        mixFunction = this._slerp;
+        mixFunctionAdditive = this._slerpAdditive;
+        setIdentity = this._setAdditiveIdentityQuaternion;
+        this.buffer = new Float64Array(valueSize * 6);
+        this._workIndex = 5;
+        break;
+      case "string":
+      case "bool":
+        mixFunction = this._select;
+        mixFunctionAdditive = this._select;
+        setIdentity = this._setAdditiveIdentityOther;
+        this.buffer = new Array(valueSize * 5);
+        break;
+      default:
+        mixFunction = this._lerp;
+        mixFunctionAdditive = this._lerpAdditive;
+        setIdentity = this._setAdditiveIdentityNumeric;
+        this.buffer = new Float64Array(valueSize * 5);
+    }
+    this._mixBufferRegion = mixFunction;
+    this._mixBufferRegionAdditive = mixFunctionAdditive;
+    this._setIdentity = setIdentity;
+    this._origIndex = 3;
+    this._addIndex = 4;
+    this.cumulativeWeight = 0;
+    this.cumulativeWeightAdditive = 0;
+    this.useCount = 0;
+    this.referenceCount = 0;
+  }
+  // accumulate data in the 'incoming' region into 'accu<i>'
+  accumulate(accuIndex, weight) {
+    const buffer = this.buffer, stride = this.valueSize, offset = accuIndex * stride + stride;
+    let currentWeight = this.cumulativeWeight;
+    if (currentWeight === 0) {
+      for (let i = 0; i !== stride; ++i) {
+        buffer[offset + i] = buffer[i];
+      }
+      currentWeight = weight;
+    } else {
+      currentWeight += weight;
+      const mix2 = weight / currentWeight;
+      this._mixBufferRegion(buffer, offset, 0, mix2, stride);
+    }
+    this.cumulativeWeight = currentWeight;
+  }
+  // accumulate data in the 'incoming' region into 'add'
+  accumulateAdditive(weight) {
+    const buffer = this.buffer, stride = this.valueSize, offset = stride * this._addIndex;
+    if (this.cumulativeWeightAdditive === 0) {
+      this._setIdentity();
+    }
+    this._mixBufferRegionAdditive(buffer, offset, 0, weight, stride);
+    this.cumulativeWeightAdditive += weight;
+  }
+  // apply the state of 'accu<i>' to the binding when accus differ
+  apply(accuIndex) {
+    const stride = this.valueSize, buffer = this.buffer, offset = accuIndex * stride + stride, weight = this.cumulativeWeight, weightAdditive = this.cumulativeWeightAdditive, binding = this.binding;
+    this.cumulativeWeight = 0;
+    this.cumulativeWeightAdditive = 0;
+    if (weight < 1) {
+      const originalValueOffset = stride * this._origIndex;
+      this._mixBufferRegion(
+        buffer,
+        offset,
+        originalValueOffset,
+        1 - weight,
+        stride
+      );
+    }
+    if (weightAdditive > 0) {
+      this._mixBufferRegionAdditive(buffer, offset, this._addIndex * stride, 1, stride);
+    }
+    for (let i = stride, e = stride + stride; i !== e; ++i) {
+      if (buffer[i] !== buffer[i + stride]) {
+        binding.setValue(buffer, offset);
+        break;
+      }
+    }
+  }
+  // remember the state of the bound property and copy it to both accus
+  saveOriginalState() {
+    const binding = this.binding;
+    const buffer = this.buffer, stride = this.valueSize, originalValueOffset = stride * this._origIndex;
+    binding.getValue(buffer, originalValueOffset);
+    for (let i = stride, e = originalValueOffset; i !== e; ++i) {
+      buffer[i] = buffer[originalValueOffset + i % stride];
+    }
+    this._setIdentity();
+    this.cumulativeWeight = 0;
+    this.cumulativeWeightAdditive = 0;
+  }
+  // apply the state previously taken via 'saveOriginalState' to the binding
+  restoreOriginalState() {
+    const originalValueOffset = this.valueSize * 3;
+    this.binding.setValue(this.buffer, originalValueOffset);
+  }
+  _setAdditiveIdentityNumeric() {
+    const startIndex = this._addIndex * this.valueSize;
+    const endIndex = startIndex + this.valueSize;
+    for (let i = startIndex; i < endIndex; i++) {
+      this.buffer[i] = 0;
+    }
+  }
+  _setAdditiveIdentityQuaternion() {
+    this._setAdditiveIdentityNumeric();
+    this.buffer[this._addIndex * this.valueSize + 3] = 1;
+  }
+  _setAdditiveIdentityOther() {
+    const startIndex = this._origIndex * this.valueSize;
+    const targetIndex = this._addIndex * this.valueSize;
+    for (let i = 0; i < this.valueSize; i++) {
+      this.buffer[targetIndex + i] = this.buffer[startIndex + i];
+    }
+  }
+  // mix functions
+  _select(buffer, dstOffset, srcOffset, t, stride) {
+    if (t >= 0.5) {
+      for (let i = 0; i !== stride; ++i) {
+        buffer[dstOffset + i] = buffer[srcOffset + i];
+      }
+    }
+  }
+  _slerp(buffer, dstOffset, srcOffset, t) {
+    Quaternion.slerpFlat(buffer, dstOffset, buffer, dstOffset, buffer, srcOffset, t);
+  }
+  _slerpAdditive(buffer, dstOffset, srcOffset, t, stride) {
+    const workOffset = this._workIndex * stride;
+    Quaternion.multiplyQuaternionsFlat(buffer, workOffset, buffer, dstOffset, buffer, srcOffset);
+    Quaternion.slerpFlat(buffer, dstOffset, buffer, dstOffset, buffer, workOffset, t);
+  }
+  _lerp(buffer, dstOffset, srcOffset, t, stride) {
+    const s = 1 - t;
+    for (let i = 0; i !== stride; ++i) {
+      const j = dstOffset + i;
+      buffer[j] = buffer[j] * s + buffer[srcOffset + i] * t;
+    }
+  }
+  _lerpAdditive(buffer, dstOffset, srcOffset, t, stride) {
+    for (let i = 0; i !== stride; ++i) {
+      const j = dstOffset + i;
+      buffer[j] = buffer[j] + buffer[srcOffset + i] * t;
+    }
   }
 };
 var _RESERVED_CHARS_RE = "\\[\\]\\.:\\/";
@@ -19512,7 +28452,2207 @@ PropertyBinding.prototype.SetterByBindingTypeAndVersioning = [
     PropertyBinding.prototype._setValue_fromArray_setMatrixWorldNeedsUpdate
   ]
 ];
+var AnimationObjectGroup = class {
+  constructor() {
+    this.isAnimationObjectGroup = true;
+    this.uuid = generateUUID();
+    this._objects = Array.prototype.slice.call(arguments);
+    this.nCachedObjects_ = 0;
+    const indices = {};
+    this._indicesByUUID = indices;
+    for (let i = 0, n = arguments.length; i !== n; ++i) {
+      indices[arguments[i].uuid] = i;
+    }
+    this._paths = [];
+    this._parsedPaths = [];
+    this._bindings = [];
+    this._bindingsIndicesByPath = {};
+    const scope = this;
+    this.stats = {
+      objects: {
+        get total() {
+          return scope._objects.length;
+        },
+        get inUse() {
+          return this.total - scope.nCachedObjects_;
+        }
+      },
+      get bindingsPerObject() {
+        return scope._bindings.length;
+      }
+    };
+  }
+  add() {
+    const objects = this._objects, indicesByUUID = this._indicesByUUID, paths = this._paths, parsedPaths = this._parsedPaths, bindings = this._bindings, nBindings = bindings.length;
+    let knownObject = void 0, nObjects = objects.length, nCachedObjects = this.nCachedObjects_;
+    for (let i = 0, n = arguments.length; i !== n; ++i) {
+      const object = arguments[i], uuid = object.uuid;
+      let index = indicesByUUID[uuid];
+      if (index === void 0) {
+        index = nObjects++;
+        indicesByUUID[uuid] = index;
+        objects.push(object);
+        for (let j = 0, m = nBindings; j !== m; ++j) {
+          bindings[j].push(new PropertyBinding(object, paths[j], parsedPaths[j]));
+        }
+      } else if (index < nCachedObjects) {
+        knownObject = objects[index];
+        const firstActiveIndex = --nCachedObjects, lastCachedObject = objects[firstActiveIndex];
+        indicesByUUID[lastCachedObject.uuid] = index;
+        objects[index] = lastCachedObject;
+        indicesByUUID[uuid] = firstActiveIndex;
+        objects[firstActiveIndex] = object;
+        for (let j = 0, m = nBindings; j !== m; ++j) {
+          const bindingsForPath = bindings[j], lastCached = bindingsForPath[firstActiveIndex];
+          let binding = bindingsForPath[index];
+          bindingsForPath[index] = lastCached;
+          if (binding === void 0) {
+            binding = new PropertyBinding(object, paths[j], parsedPaths[j]);
+          }
+          bindingsForPath[firstActiveIndex] = binding;
+        }
+      } else if (objects[index] !== knownObject) {
+        console.error("THREE.AnimationObjectGroup: Different objects with the same UUID detected. Clean the caches or recreate your infrastructure when reloading scenes.");
+      }
+    }
+    this.nCachedObjects_ = nCachedObjects;
+  }
+  remove() {
+    const objects = this._objects, indicesByUUID = this._indicesByUUID, bindings = this._bindings, nBindings = bindings.length;
+    let nCachedObjects = this.nCachedObjects_;
+    for (let i = 0, n = arguments.length; i !== n; ++i) {
+      const object = arguments[i], uuid = object.uuid, index = indicesByUUID[uuid];
+      if (index !== void 0 && index >= nCachedObjects) {
+        const lastCachedIndex = nCachedObjects++, firstActiveObject = objects[lastCachedIndex];
+        indicesByUUID[firstActiveObject.uuid] = index;
+        objects[index] = firstActiveObject;
+        indicesByUUID[uuid] = lastCachedIndex;
+        objects[lastCachedIndex] = object;
+        for (let j = 0, m = nBindings; j !== m; ++j) {
+          const bindingsForPath = bindings[j], firstActive = bindingsForPath[lastCachedIndex], binding = bindingsForPath[index];
+          bindingsForPath[index] = firstActive;
+          bindingsForPath[lastCachedIndex] = binding;
+        }
+      }
+    }
+    this.nCachedObjects_ = nCachedObjects;
+  }
+  // remove & forget
+  uncache() {
+    const objects = this._objects, indicesByUUID = this._indicesByUUID, bindings = this._bindings, nBindings = bindings.length;
+    let nCachedObjects = this.nCachedObjects_, nObjects = objects.length;
+    for (let i = 0, n = arguments.length; i !== n; ++i) {
+      const object = arguments[i], uuid = object.uuid, index = indicesByUUID[uuid];
+      if (index !== void 0) {
+        delete indicesByUUID[uuid];
+        if (index < nCachedObjects) {
+          const firstActiveIndex = --nCachedObjects, lastCachedObject = objects[firstActiveIndex], lastIndex = --nObjects, lastObject = objects[lastIndex];
+          indicesByUUID[lastCachedObject.uuid] = index;
+          objects[index] = lastCachedObject;
+          indicesByUUID[lastObject.uuid] = firstActiveIndex;
+          objects[firstActiveIndex] = lastObject;
+          objects.pop();
+          for (let j = 0, m = nBindings; j !== m; ++j) {
+            const bindingsForPath = bindings[j], lastCached = bindingsForPath[firstActiveIndex], last = bindingsForPath[lastIndex];
+            bindingsForPath[index] = lastCached;
+            bindingsForPath[firstActiveIndex] = last;
+            bindingsForPath.pop();
+          }
+        } else {
+          const lastIndex = --nObjects, lastObject = objects[lastIndex];
+          if (lastIndex > 0) {
+            indicesByUUID[lastObject.uuid] = index;
+          }
+          objects[index] = lastObject;
+          objects.pop();
+          for (let j = 0, m = nBindings; j !== m; ++j) {
+            const bindingsForPath = bindings[j];
+            bindingsForPath[index] = bindingsForPath[lastIndex];
+            bindingsForPath.pop();
+          }
+        }
+      }
+    }
+    this.nCachedObjects_ = nCachedObjects;
+  }
+  // Internal interface used by befriended PropertyBinding.Composite:
+  subscribe_(path, parsedPath) {
+    const indicesByPath = this._bindingsIndicesByPath;
+    let index = indicesByPath[path];
+    const bindings = this._bindings;
+    if (index !== void 0) return bindings[index];
+    const paths = this._paths, parsedPaths = this._parsedPaths, objects = this._objects, nObjects = objects.length, nCachedObjects = this.nCachedObjects_, bindingsForPath = new Array(nObjects);
+    index = bindings.length;
+    indicesByPath[path] = index;
+    paths.push(path);
+    parsedPaths.push(parsedPath);
+    bindings.push(bindingsForPath);
+    for (let i = nCachedObjects, n = objects.length; i !== n; ++i) {
+      const object = objects[i];
+      bindingsForPath[i] = new PropertyBinding(object, path, parsedPath);
+    }
+    return bindingsForPath;
+  }
+  unsubscribe_(path) {
+    const indicesByPath = this._bindingsIndicesByPath, index = indicesByPath[path];
+    if (index !== void 0) {
+      const paths = this._paths, parsedPaths = this._parsedPaths, bindings = this._bindings, lastBindingsIndex = bindings.length - 1, lastBindings = bindings[lastBindingsIndex], lastBindingsPath = path[lastBindingsIndex];
+      indicesByPath[lastBindingsPath] = index;
+      bindings[index] = lastBindings;
+      bindings.pop();
+      parsedPaths[index] = parsedPaths[lastBindingsIndex];
+      parsedPaths.pop();
+      paths[index] = paths[lastBindingsIndex];
+      paths.pop();
+    }
+  }
+};
+var AnimationAction = class {
+  constructor(mixer, clip, localRoot = null, blendMode = clip.blendMode) {
+    this._mixer = mixer;
+    this._clip = clip;
+    this._localRoot = localRoot;
+    this.blendMode = blendMode;
+    const tracks = clip.tracks, nTracks = tracks.length, interpolants = new Array(nTracks);
+    const interpolantSettings = {
+      endingStart: ZeroCurvatureEnding,
+      endingEnd: ZeroCurvatureEnding
+    };
+    for (let i = 0; i !== nTracks; ++i) {
+      const interpolant = tracks[i].createInterpolant(null);
+      interpolants[i] = interpolant;
+      interpolant.settings = interpolantSettings;
+    }
+    this._interpolantSettings = interpolantSettings;
+    this._interpolants = interpolants;
+    this._propertyBindings = new Array(nTracks);
+    this._cacheIndex = null;
+    this._byClipCacheIndex = null;
+    this._timeScaleInterpolant = null;
+    this._weightInterpolant = null;
+    this.loop = LoopRepeat;
+    this._loopCount = -1;
+    this._startTime = null;
+    this.time = 0;
+    this.timeScale = 1;
+    this._effectiveTimeScale = 1;
+    this.weight = 1;
+    this._effectiveWeight = 1;
+    this.repetitions = Infinity;
+    this.paused = false;
+    this.enabled = true;
+    this.clampWhenFinished = false;
+    this.zeroSlopeAtStart = true;
+    this.zeroSlopeAtEnd = true;
+  }
+  // State & Scheduling
+  play() {
+    this._mixer._activateAction(this);
+    return this;
+  }
+  stop() {
+    this._mixer._deactivateAction(this);
+    return this.reset();
+  }
+  reset() {
+    this.paused = false;
+    this.enabled = true;
+    this.time = 0;
+    this._loopCount = -1;
+    this._startTime = null;
+    return this.stopFading().stopWarping();
+  }
+  isRunning() {
+    return this.enabled && !this.paused && this.timeScale !== 0 && this._startTime === null && this._mixer._isActiveAction(this);
+  }
+  // return true when play has been called
+  isScheduled() {
+    return this._mixer._isActiveAction(this);
+  }
+  startAt(time) {
+    this._startTime = time;
+    return this;
+  }
+  setLoop(mode, repetitions) {
+    this.loop = mode;
+    this.repetitions = repetitions;
+    return this;
+  }
+  // Weight
+  // set the weight stopping any scheduled fading
+  // although .enabled = false yields an effective weight of zero, this
+  // method does *not* change .enabled, because it would be confusing
+  setEffectiveWeight(weight) {
+    this.weight = weight;
+    this._effectiveWeight = this.enabled ? weight : 0;
+    return this.stopFading();
+  }
+  // return the weight considering fading and .enabled
+  getEffectiveWeight() {
+    return this._effectiveWeight;
+  }
+  fadeIn(duration) {
+    return this._scheduleFading(duration, 0, 1);
+  }
+  fadeOut(duration) {
+    return this._scheduleFading(duration, 1, 0);
+  }
+  crossFadeFrom(fadeOutAction, duration, warp) {
+    fadeOutAction.fadeOut(duration);
+    this.fadeIn(duration);
+    if (warp) {
+      const fadeInDuration = this._clip.duration, fadeOutDuration = fadeOutAction._clip.duration, startEndRatio = fadeOutDuration / fadeInDuration, endStartRatio = fadeInDuration / fadeOutDuration;
+      fadeOutAction.warp(1, startEndRatio, duration);
+      this.warp(endStartRatio, 1, duration);
+    }
+    return this;
+  }
+  crossFadeTo(fadeInAction, duration, warp) {
+    return fadeInAction.crossFadeFrom(this, duration, warp);
+  }
+  stopFading() {
+    const weightInterpolant = this._weightInterpolant;
+    if (weightInterpolant !== null) {
+      this._weightInterpolant = null;
+      this._mixer._takeBackControlInterpolant(weightInterpolant);
+    }
+    return this;
+  }
+  // Time Scale Control
+  // set the time scale stopping any scheduled warping
+  // although .paused = true yields an effective time scale of zero, this
+  // method does *not* change .paused, because it would be confusing
+  setEffectiveTimeScale(timeScale) {
+    this.timeScale = timeScale;
+    this._effectiveTimeScale = this.paused ? 0 : timeScale;
+    return this.stopWarping();
+  }
+  // return the time scale considering warping and .paused
+  getEffectiveTimeScale() {
+    return this._effectiveTimeScale;
+  }
+  setDuration(duration) {
+    this.timeScale = this._clip.duration / duration;
+    return this.stopWarping();
+  }
+  syncWith(action) {
+    this.time = action.time;
+    this.timeScale = action.timeScale;
+    return this.stopWarping();
+  }
+  halt(duration) {
+    return this.warp(this._effectiveTimeScale, 0, duration);
+  }
+  warp(startTimeScale, endTimeScale, duration) {
+    const mixer = this._mixer, now2 = mixer.time, timeScale = this.timeScale;
+    let interpolant = this._timeScaleInterpolant;
+    if (interpolant === null) {
+      interpolant = mixer._lendControlInterpolant();
+      this._timeScaleInterpolant = interpolant;
+    }
+    const times = interpolant.parameterPositions, values = interpolant.sampleValues;
+    times[0] = now2;
+    times[1] = now2 + duration;
+    values[0] = startTimeScale / timeScale;
+    values[1] = endTimeScale / timeScale;
+    return this;
+  }
+  stopWarping() {
+    const timeScaleInterpolant = this._timeScaleInterpolant;
+    if (timeScaleInterpolant !== null) {
+      this._timeScaleInterpolant = null;
+      this._mixer._takeBackControlInterpolant(timeScaleInterpolant);
+    }
+    return this;
+  }
+  // Object Accessors
+  getMixer() {
+    return this._mixer;
+  }
+  getClip() {
+    return this._clip;
+  }
+  getRoot() {
+    return this._localRoot || this._mixer._root;
+  }
+  // Interna
+  _update(time, deltaTime, timeDirection, accuIndex) {
+    if (!this.enabled) {
+      this._updateWeight(time);
+      return;
+    }
+    const startTime = this._startTime;
+    if (startTime !== null) {
+      const timeRunning = (time - startTime) * timeDirection;
+      if (timeRunning < 0 || timeDirection === 0) {
+        deltaTime = 0;
+      } else {
+        this._startTime = null;
+        deltaTime = timeDirection * timeRunning;
+      }
+    }
+    deltaTime *= this._updateTimeScale(time);
+    const clipTime = this._updateTime(deltaTime);
+    const weight = this._updateWeight(time);
+    if (weight > 0) {
+      const interpolants = this._interpolants;
+      const propertyMixers = this._propertyBindings;
+      switch (this.blendMode) {
+        case AdditiveAnimationBlendMode:
+          for (let j = 0, m = interpolants.length; j !== m; ++j) {
+            interpolants[j].evaluate(clipTime);
+            propertyMixers[j].accumulateAdditive(weight);
+          }
+          break;
+        case NormalAnimationBlendMode:
+        default:
+          for (let j = 0, m = interpolants.length; j !== m; ++j) {
+            interpolants[j].evaluate(clipTime);
+            propertyMixers[j].accumulate(accuIndex, weight);
+          }
+      }
+    }
+  }
+  _updateWeight(time) {
+    let weight = 0;
+    if (this.enabled) {
+      weight = this.weight;
+      const interpolant = this._weightInterpolant;
+      if (interpolant !== null) {
+        const interpolantValue = interpolant.evaluate(time)[0];
+        weight *= interpolantValue;
+        if (time > interpolant.parameterPositions[1]) {
+          this.stopFading();
+          if (interpolantValue === 0) {
+            this.enabled = false;
+          }
+        }
+      }
+    }
+    this._effectiveWeight = weight;
+    return weight;
+  }
+  _updateTimeScale(time) {
+    let timeScale = 0;
+    if (!this.paused) {
+      timeScale = this.timeScale;
+      const interpolant = this._timeScaleInterpolant;
+      if (interpolant !== null) {
+        const interpolantValue = interpolant.evaluate(time)[0];
+        timeScale *= interpolantValue;
+        if (time > interpolant.parameterPositions[1]) {
+          this.stopWarping();
+          if (timeScale === 0) {
+            this.paused = true;
+          } else {
+            this.timeScale = timeScale;
+          }
+        }
+      }
+    }
+    this._effectiveTimeScale = timeScale;
+    return timeScale;
+  }
+  _updateTime(deltaTime) {
+    const duration = this._clip.duration;
+    const loop = this.loop;
+    let time = this.time + deltaTime;
+    let loopCount = this._loopCount;
+    const pingPong = loop === LoopPingPong;
+    if (deltaTime === 0) {
+      if (loopCount === -1) return time;
+      return pingPong && (loopCount & 1) === 1 ? duration - time : time;
+    }
+    if (loop === LoopOnce) {
+      if (loopCount === -1) {
+        this._loopCount = 0;
+        this._setEndings(true, true, false);
+      }
+      handle_stop: {
+        if (time >= duration) {
+          time = duration;
+        } else if (time < 0) {
+          time = 0;
+        } else {
+          this.time = time;
+          break handle_stop;
+        }
+        if (this.clampWhenFinished) this.paused = true;
+        else this.enabled = false;
+        this.time = time;
+        this._mixer.dispatchEvent({
+          type: "finished",
+          action: this,
+          direction: deltaTime < 0 ? -1 : 1
+        });
+      }
+    } else {
+      if (loopCount === -1) {
+        if (deltaTime >= 0) {
+          loopCount = 0;
+          this._setEndings(true, this.repetitions === 0, pingPong);
+        } else {
+          this._setEndings(this.repetitions === 0, true, pingPong);
+        }
+      }
+      if (time >= duration || time < 0) {
+        const loopDelta = Math.floor(time / duration);
+        time -= duration * loopDelta;
+        loopCount += Math.abs(loopDelta);
+        const pending = this.repetitions - loopCount;
+        if (pending <= 0) {
+          if (this.clampWhenFinished) this.paused = true;
+          else this.enabled = false;
+          time = deltaTime > 0 ? duration : 0;
+          this.time = time;
+          this._mixer.dispatchEvent({
+            type: "finished",
+            action: this,
+            direction: deltaTime > 0 ? 1 : -1
+          });
+        } else {
+          if (pending === 1) {
+            const atStart = deltaTime < 0;
+            this._setEndings(atStart, !atStart, pingPong);
+          } else {
+            this._setEndings(false, false, pingPong);
+          }
+          this._loopCount = loopCount;
+          this.time = time;
+          this._mixer.dispatchEvent({
+            type: "loop",
+            action: this,
+            loopDelta
+          });
+        }
+      } else {
+        this.time = time;
+      }
+      if (pingPong && (loopCount & 1) === 1) {
+        return duration - time;
+      }
+    }
+    return time;
+  }
+  _setEndings(atStart, atEnd, pingPong) {
+    const settings = this._interpolantSettings;
+    if (pingPong) {
+      settings.endingStart = ZeroSlopeEnding;
+      settings.endingEnd = ZeroSlopeEnding;
+    } else {
+      if (atStart) {
+        settings.endingStart = this.zeroSlopeAtStart ? ZeroSlopeEnding : ZeroCurvatureEnding;
+      } else {
+        settings.endingStart = WrapAroundEnding;
+      }
+      if (atEnd) {
+        settings.endingEnd = this.zeroSlopeAtEnd ? ZeroSlopeEnding : ZeroCurvatureEnding;
+      } else {
+        settings.endingEnd = WrapAroundEnding;
+      }
+    }
+  }
+  _scheduleFading(duration, weightNow, weightThen) {
+    const mixer = this._mixer, now2 = mixer.time;
+    let interpolant = this._weightInterpolant;
+    if (interpolant === null) {
+      interpolant = mixer._lendControlInterpolant();
+      this._weightInterpolant = interpolant;
+    }
+    const times = interpolant.parameterPositions, values = interpolant.sampleValues;
+    times[0] = now2;
+    values[0] = weightNow;
+    times[1] = now2 + duration;
+    values[1] = weightThen;
+    return this;
+  }
+};
 var _controlInterpolantsResultBuffer = new Float32Array(1);
+var AnimationMixer = class extends EventDispatcher {
+  constructor(root) {
+    super();
+    this._root = root;
+    this._initMemoryManager();
+    this._accuIndex = 0;
+    this.time = 0;
+    this.timeScale = 1;
+  }
+  _bindAction(action, prototypeAction) {
+    const root = action._localRoot || this._root, tracks = action._clip.tracks, nTracks = tracks.length, bindings = action._propertyBindings, interpolants = action._interpolants, rootUuid = root.uuid, bindingsByRoot = this._bindingsByRootAndName;
+    let bindingsByName = bindingsByRoot[rootUuid];
+    if (bindingsByName === void 0) {
+      bindingsByName = {};
+      bindingsByRoot[rootUuid] = bindingsByName;
+    }
+    for (let i = 0; i !== nTracks; ++i) {
+      const track = tracks[i], trackName = track.name;
+      let binding = bindingsByName[trackName];
+      if (binding !== void 0) {
+        ++binding.referenceCount;
+        bindings[i] = binding;
+      } else {
+        binding = bindings[i];
+        if (binding !== void 0) {
+          if (binding._cacheIndex === null) {
+            ++binding.referenceCount;
+            this._addInactiveBinding(binding, rootUuid, trackName);
+          }
+          continue;
+        }
+        const path = prototypeAction && prototypeAction._propertyBindings[i].binding.parsedPath;
+        binding = new PropertyMixer(
+          PropertyBinding.create(root, trackName, path),
+          track.ValueTypeName,
+          track.getValueSize()
+        );
+        ++binding.referenceCount;
+        this._addInactiveBinding(binding, rootUuid, trackName);
+        bindings[i] = binding;
+      }
+      interpolants[i].resultBuffer = binding.buffer;
+    }
+  }
+  _activateAction(action) {
+    if (!this._isActiveAction(action)) {
+      if (action._cacheIndex === null) {
+        const rootUuid = (action._localRoot || this._root).uuid, clipUuid = action._clip.uuid, actionsForClip = this._actionsByClip[clipUuid];
+        this._bindAction(
+          action,
+          actionsForClip && actionsForClip.knownActions[0]
+        );
+        this._addInactiveAction(action, clipUuid, rootUuid);
+      }
+      const bindings = action._propertyBindings;
+      for (let i = 0, n = bindings.length; i !== n; ++i) {
+        const binding = bindings[i];
+        if (binding.useCount++ === 0) {
+          this._lendBinding(binding);
+          binding.saveOriginalState();
+        }
+      }
+      this._lendAction(action);
+    }
+  }
+  _deactivateAction(action) {
+    if (this._isActiveAction(action)) {
+      const bindings = action._propertyBindings;
+      for (let i = 0, n = bindings.length; i !== n; ++i) {
+        const binding = bindings[i];
+        if (--binding.useCount === 0) {
+          binding.restoreOriginalState();
+          this._takeBackBinding(binding);
+        }
+      }
+      this._takeBackAction(action);
+    }
+  }
+  // Memory manager
+  _initMemoryManager() {
+    this._actions = [];
+    this._nActiveActions = 0;
+    this._actionsByClip = {};
+    this._bindings = [];
+    this._nActiveBindings = 0;
+    this._bindingsByRootAndName = {};
+    this._controlInterpolants = [];
+    this._nActiveControlInterpolants = 0;
+    const scope = this;
+    this.stats = {
+      actions: {
+        get total() {
+          return scope._actions.length;
+        },
+        get inUse() {
+          return scope._nActiveActions;
+        }
+      },
+      bindings: {
+        get total() {
+          return scope._bindings.length;
+        },
+        get inUse() {
+          return scope._nActiveBindings;
+        }
+      },
+      controlInterpolants: {
+        get total() {
+          return scope._controlInterpolants.length;
+        },
+        get inUse() {
+          return scope._nActiveControlInterpolants;
+        }
+      }
+    };
+  }
+  // Memory management for AnimationAction objects
+  _isActiveAction(action) {
+    const index = action._cacheIndex;
+    return index !== null && index < this._nActiveActions;
+  }
+  _addInactiveAction(action, clipUuid, rootUuid) {
+    const actions = this._actions, actionsByClip = this._actionsByClip;
+    let actionsForClip = actionsByClip[clipUuid];
+    if (actionsForClip === void 0) {
+      actionsForClip = {
+        knownActions: [action],
+        actionByRoot: {}
+      };
+      action._byClipCacheIndex = 0;
+      actionsByClip[clipUuid] = actionsForClip;
+    } else {
+      const knownActions = actionsForClip.knownActions;
+      action._byClipCacheIndex = knownActions.length;
+      knownActions.push(action);
+    }
+    action._cacheIndex = actions.length;
+    actions.push(action);
+    actionsForClip.actionByRoot[rootUuid] = action;
+  }
+  _removeInactiveAction(action) {
+    const actions = this._actions, lastInactiveAction = actions[actions.length - 1], cacheIndex = action._cacheIndex;
+    lastInactiveAction._cacheIndex = cacheIndex;
+    actions[cacheIndex] = lastInactiveAction;
+    actions.pop();
+    action._cacheIndex = null;
+    const clipUuid = action._clip.uuid, actionsByClip = this._actionsByClip, actionsForClip = actionsByClip[clipUuid], knownActionsForClip = actionsForClip.knownActions, lastKnownAction = knownActionsForClip[knownActionsForClip.length - 1], byClipCacheIndex = action._byClipCacheIndex;
+    lastKnownAction._byClipCacheIndex = byClipCacheIndex;
+    knownActionsForClip[byClipCacheIndex] = lastKnownAction;
+    knownActionsForClip.pop();
+    action._byClipCacheIndex = null;
+    const actionByRoot = actionsForClip.actionByRoot, rootUuid = (action._localRoot || this._root).uuid;
+    delete actionByRoot[rootUuid];
+    if (knownActionsForClip.length === 0) {
+      delete actionsByClip[clipUuid];
+    }
+    this._removeInactiveBindingsForAction(action);
+  }
+  _removeInactiveBindingsForAction(action) {
+    const bindings = action._propertyBindings;
+    for (let i = 0, n = bindings.length; i !== n; ++i) {
+      const binding = bindings[i];
+      if (--binding.referenceCount === 0) {
+        this._removeInactiveBinding(binding);
+      }
+    }
+  }
+  _lendAction(action) {
+    const actions = this._actions, prevIndex = action._cacheIndex, lastActiveIndex = this._nActiveActions++, firstInactiveAction = actions[lastActiveIndex];
+    action._cacheIndex = lastActiveIndex;
+    actions[lastActiveIndex] = action;
+    firstInactiveAction._cacheIndex = prevIndex;
+    actions[prevIndex] = firstInactiveAction;
+  }
+  _takeBackAction(action) {
+    const actions = this._actions, prevIndex = action._cacheIndex, firstInactiveIndex = --this._nActiveActions, lastActiveAction = actions[firstInactiveIndex];
+    action._cacheIndex = firstInactiveIndex;
+    actions[firstInactiveIndex] = action;
+    lastActiveAction._cacheIndex = prevIndex;
+    actions[prevIndex] = lastActiveAction;
+  }
+  // Memory management for PropertyMixer objects
+  _addInactiveBinding(binding, rootUuid, trackName) {
+    const bindingsByRoot = this._bindingsByRootAndName, bindings = this._bindings;
+    let bindingByName = bindingsByRoot[rootUuid];
+    if (bindingByName === void 0) {
+      bindingByName = {};
+      bindingsByRoot[rootUuid] = bindingByName;
+    }
+    bindingByName[trackName] = binding;
+    binding._cacheIndex = bindings.length;
+    bindings.push(binding);
+  }
+  _removeInactiveBinding(binding) {
+    const bindings = this._bindings, propBinding = binding.binding, rootUuid = propBinding.rootNode.uuid, trackName = propBinding.path, bindingsByRoot = this._bindingsByRootAndName, bindingByName = bindingsByRoot[rootUuid], lastInactiveBinding = bindings[bindings.length - 1], cacheIndex = binding._cacheIndex;
+    lastInactiveBinding._cacheIndex = cacheIndex;
+    bindings[cacheIndex] = lastInactiveBinding;
+    bindings.pop();
+    delete bindingByName[trackName];
+    if (Object.keys(bindingByName).length === 0) {
+      delete bindingsByRoot[rootUuid];
+    }
+  }
+  _lendBinding(binding) {
+    const bindings = this._bindings, prevIndex = binding._cacheIndex, lastActiveIndex = this._nActiveBindings++, firstInactiveBinding = bindings[lastActiveIndex];
+    binding._cacheIndex = lastActiveIndex;
+    bindings[lastActiveIndex] = binding;
+    firstInactiveBinding._cacheIndex = prevIndex;
+    bindings[prevIndex] = firstInactiveBinding;
+  }
+  _takeBackBinding(binding) {
+    const bindings = this._bindings, prevIndex = binding._cacheIndex, firstInactiveIndex = --this._nActiveBindings, lastActiveBinding = bindings[firstInactiveIndex];
+    binding._cacheIndex = firstInactiveIndex;
+    bindings[firstInactiveIndex] = binding;
+    lastActiveBinding._cacheIndex = prevIndex;
+    bindings[prevIndex] = lastActiveBinding;
+  }
+  // Memory management of Interpolants for weight and time scale
+  _lendControlInterpolant() {
+    const interpolants = this._controlInterpolants, lastActiveIndex = this._nActiveControlInterpolants++;
+    let interpolant = interpolants[lastActiveIndex];
+    if (interpolant === void 0) {
+      interpolant = new LinearInterpolant(
+        new Float32Array(2),
+        new Float32Array(2),
+        1,
+        _controlInterpolantsResultBuffer
+      );
+      interpolant.__cacheIndex = lastActiveIndex;
+      interpolants[lastActiveIndex] = interpolant;
+    }
+    return interpolant;
+  }
+  _takeBackControlInterpolant(interpolant) {
+    const interpolants = this._controlInterpolants, prevIndex = interpolant.__cacheIndex, firstInactiveIndex = --this._nActiveControlInterpolants, lastActiveInterpolant = interpolants[firstInactiveIndex];
+    interpolant.__cacheIndex = firstInactiveIndex;
+    interpolants[firstInactiveIndex] = interpolant;
+    lastActiveInterpolant.__cacheIndex = prevIndex;
+    interpolants[prevIndex] = lastActiveInterpolant;
+  }
+  // return an action for a clip optionally using a custom root target
+  // object (this method allocates a lot of dynamic memory in case a
+  // previously unknown clip/root combination is specified)
+  clipAction(clip, optionalRoot, blendMode) {
+    const root = optionalRoot || this._root, rootUuid = root.uuid;
+    let clipObject = typeof clip === "string" ? AnimationClip.findByName(root, clip) : clip;
+    const clipUuid = clipObject !== null ? clipObject.uuid : clip;
+    const actionsForClip = this._actionsByClip[clipUuid];
+    let prototypeAction = null;
+    if (blendMode === void 0) {
+      if (clipObject !== null) {
+        blendMode = clipObject.blendMode;
+      } else {
+        blendMode = NormalAnimationBlendMode;
+      }
+    }
+    if (actionsForClip !== void 0) {
+      const existingAction = actionsForClip.actionByRoot[rootUuid];
+      if (existingAction !== void 0 && existingAction.blendMode === blendMode) {
+        return existingAction;
+      }
+      prototypeAction = actionsForClip.knownActions[0];
+      if (clipObject === null)
+        clipObject = prototypeAction._clip;
+    }
+    if (clipObject === null) return null;
+    const newAction = new AnimationAction(this, clipObject, optionalRoot, blendMode);
+    this._bindAction(newAction, prototypeAction);
+    this._addInactiveAction(newAction, clipUuid, rootUuid);
+    return newAction;
+  }
+  // get an existing action
+  existingAction(clip, optionalRoot) {
+    const root = optionalRoot || this._root, rootUuid = root.uuid, clipObject = typeof clip === "string" ? AnimationClip.findByName(root, clip) : clip, clipUuid = clipObject ? clipObject.uuid : clip, actionsForClip = this._actionsByClip[clipUuid];
+    if (actionsForClip !== void 0) {
+      return actionsForClip.actionByRoot[rootUuid] || null;
+    }
+    return null;
+  }
+  // deactivates all previously scheduled actions
+  stopAllAction() {
+    const actions = this._actions, nActions = this._nActiveActions;
+    for (let i = nActions - 1; i >= 0; --i) {
+      actions[i].stop();
+    }
+    return this;
+  }
+  // advance the time and update apply the animation
+  update(deltaTime) {
+    deltaTime *= this.timeScale;
+    const actions = this._actions, nActions = this._nActiveActions, time = this.time += deltaTime, timeDirection = Math.sign(deltaTime), accuIndex = this._accuIndex ^= 1;
+    for (let i = 0; i !== nActions; ++i) {
+      const action = actions[i];
+      action._update(time, deltaTime, timeDirection, accuIndex);
+    }
+    const bindings = this._bindings, nBindings = this._nActiveBindings;
+    for (let i = 0; i !== nBindings; ++i) {
+      bindings[i].apply(accuIndex);
+    }
+    return this;
+  }
+  // Allows you to seek to a specific time in an animation.
+  setTime(timeInSeconds) {
+    this.time = 0;
+    for (let i = 0; i < this._actions.length; i++) {
+      this._actions[i].time = 0;
+    }
+    return this.update(timeInSeconds);
+  }
+  // return this mixer's root target object
+  getRoot() {
+    return this._root;
+  }
+  // free all resources specific to a particular clip
+  uncacheClip(clip) {
+    const actions = this._actions, clipUuid = clip.uuid, actionsByClip = this._actionsByClip, actionsForClip = actionsByClip[clipUuid];
+    if (actionsForClip !== void 0) {
+      const actionsToRemove = actionsForClip.knownActions;
+      for (let i = 0, n = actionsToRemove.length; i !== n; ++i) {
+        const action = actionsToRemove[i];
+        this._deactivateAction(action);
+        const cacheIndex = action._cacheIndex, lastInactiveAction = actions[actions.length - 1];
+        action._cacheIndex = null;
+        action._byClipCacheIndex = null;
+        lastInactiveAction._cacheIndex = cacheIndex;
+        actions[cacheIndex] = lastInactiveAction;
+        actions.pop();
+        this._removeInactiveBindingsForAction(action);
+      }
+      delete actionsByClip[clipUuid];
+    }
+  }
+  // free all resources specific to a particular root target object
+  uncacheRoot(root) {
+    const rootUuid = root.uuid, actionsByClip = this._actionsByClip;
+    for (const clipUuid in actionsByClip) {
+      const actionByRoot = actionsByClip[clipUuid].actionByRoot, action = actionByRoot[rootUuid];
+      if (action !== void 0) {
+        this._deactivateAction(action);
+        this._removeInactiveAction(action);
+      }
+    }
+    const bindingsByRoot = this._bindingsByRootAndName, bindingByName = bindingsByRoot[rootUuid];
+    if (bindingByName !== void 0) {
+      for (const trackName in bindingByName) {
+        const binding = bindingByName[trackName];
+        binding.restoreOriginalState();
+        this._removeInactiveBinding(binding);
+      }
+    }
+  }
+  // remove a targeted clip from the cache
+  uncacheAction(clip, optionalRoot) {
+    const action = this.existingAction(clip, optionalRoot);
+    if (action !== null) {
+      this._deactivateAction(action);
+      this._removeInactiveAction(action);
+    }
+  }
+};
+var Uniform = class _Uniform {
+  constructor(value) {
+    this.value = value;
+  }
+  clone() {
+    return new _Uniform(this.value.clone === void 0 ? this.value : this.value.clone());
+  }
+};
+var _id = 0;
+var UniformsGroup = class extends EventDispatcher {
+  constructor() {
+    super();
+    this.isUniformsGroup = true;
+    Object.defineProperty(this, "id", { value: _id++ });
+    this.name = "";
+    this.usage = StaticDrawUsage;
+    this.uniforms = [];
+  }
+  add(uniform) {
+    this.uniforms.push(uniform);
+    return this;
+  }
+  remove(uniform) {
+    const index = this.uniforms.indexOf(uniform);
+    if (index !== -1) this.uniforms.splice(index, 1);
+    return this;
+  }
+  setName(name) {
+    this.name = name;
+    return this;
+  }
+  setUsage(value) {
+    this.usage = value;
+    return this;
+  }
+  dispose() {
+    this.dispatchEvent({ type: "dispose" });
+    return this;
+  }
+  copy(source) {
+    this.name = source.name;
+    this.usage = source.usage;
+    const uniformsSource = source.uniforms;
+    this.uniforms.length = 0;
+    for (let i = 0, l = uniformsSource.length; i < l; i++) {
+      const uniforms = Array.isArray(uniformsSource[i]) ? uniformsSource[i] : [uniformsSource[i]];
+      for (let j = 0; j < uniforms.length; j++) {
+        this.uniforms.push(uniforms[j].clone());
+      }
+    }
+    return this;
+  }
+  clone() {
+    return new this.constructor().copy(this);
+  }
+};
+var InstancedInterleavedBuffer = class extends InterleavedBuffer {
+  constructor(array, stride, meshPerAttribute = 1) {
+    super(array, stride);
+    this.isInstancedInterleavedBuffer = true;
+    this.meshPerAttribute = meshPerAttribute;
+  }
+  copy(source) {
+    super.copy(source);
+    this.meshPerAttribute = source.meshPerAttribute;
+    return this;
+  }
+  clone(data) {
+    const ib = super.clone(data);
+    ib.meshPerAttribute = this.meshPerAttribute;
+    return ib;
+  }
+  toJSON(data) {
+    const json = super.toJSON(data);
+    json.isInstancedInterleavedBuffer = true;
+    json.meshPerAttribute = this.meshPerAttribute;
+    return json;
+  }
+};
+var GLBufferAttribute = class {
+  constructor(buffer, type, itemSize, elementSize, count2) {
+    this.isGLBufferAttribute = true;
+    this.name = "";
+    this.buffer = buffer;
+    this.type = type;
+    this.itemSize = itemSize;
+    this.elementSize = elementSize;
+    this.count = count2;
+    this.version = 0;
+  }
+  set needsUpdate(value) {
+    if (value === true) this.version++;
+  }
+  setBuffer(buffer) {
+    this.buffer = buffer;
+    return this;
+  }
+  setType(type, elementSize) {
+    this.type = type;
+    this.elementSize = elementSize;
+    return this;
+  }
+  setItemSize(itemSize) {
+    this.itemSize = itemSize;
+    return this;
+  }
+  setCount(count2) {
+    this.count = count2;
+    return this;
+  }
+};
+var Raycaster = class {
+  constructor(origin, direction, near = 0, far = Infinity) {
+    this.ray = new Ray(origin, direction);
+    this.near = near;
+    this.far = far;
+    this.camera = null;
+    this.layers = new Layers();
+    this.params = {
+      Mesh: {},
+      Line: { threshold: 1 },
+      LOD: {},
+      Points: { threshold: 1 },
+      Sprite: {}
+    };
+  }
+  set(origin, direction) {
+    this.ray.set(origin, direction);
+  }
+  setFromCamera(coords, camera2) {
+    if (camera2.isPerspectiveCamera) {
+      this.ray.origin.setFromMatrixPosition(camera2.matrixWorld);
+      this.ray.direction.set(coords.x, coords.y, 0.5).unproject(camera2).sub(this.ray.origin).normalize();
+      this.camera = camera2;
+    } else if (camera2.isOrthographicCamera) {
+      this.ray.origin.set(coords.x, coords.y, (camera2.near + camera2.far) / (camera2.near - camera2.far)).unproject(camera2);
+      this.ray.direction.set(0, 0, -1).transformDirection(camera2.matrixWorld);
+      this.camera = camera2;
+    } else {
+      console.error("THREE.Raycaster: Unsupported camera type: " + camera2.type);
+    }
+  }
+  intersectObject(object, recursive = true, intersects2 = []) {
+    intersectObject(object, this, intersects2, recursive);
+    intersects2.sort(ascSort);
+    return intersects2;
+  }
+  intersectObjects(objects, recursive = true, intersects2 = []) {
+    for (let i = 0, l = objects.length; i < l; i++) {
+      intersectObject(objects[i], this, intersects2, recursive);
+    }
+    intersects2.sort(ascSort);
+    return intersects2;
+  }
+};
+function ascSort(a, b) {
+  return a.distance - b.distance;
+}
+function intersectObject(object, raycaster, intersects2, recursive) {
+  if (object.layers.test(raycaster.layers)) {
+    object.raycast(raycaster, intersects2);
+  }
+  if (recursive === true) {
+    const children = object.children;
+    for (let i = 0, l = children.length; i < l; i++) {
+      intersectObject(children[i], raycaster, intersects2, true);
+    }
+  }
+}
+var Spherical = class {
+  constructor(radius = 1, phi = 0, theta = 0) {
+    this.radius = radius;
+    this.phi = phi;
+    this.theta = theta;
+    return this;
+  }
+  set(radius, phi, theta) {
+    this.radius = radius;
+    this.phi = phi;
+    this.theta = theta;
+    return this;
+  }
+  copy(other) {
+    this.radius = other.radius;
+    this.phi = other.phi;
+    this.theta = other.theta;
+    return this;
+  }
+  // restrict phi to be between EPS and PI-EPS
+  makeSafe() {
+    const EPS = 1e-6;
+    this.phi = Math.max(EPS, Math.min(Math.PI - EPS, this.phi));
+    return this;
+  }
+  setFromVector3(v) {
+    return this.setFromCartesianCoords(v.x, v.y, v.z);
+  }
+  setFromCartesianCoords(x, y, z) {
+    this.radius = Math.sqrt(x * x + y * y + z * z);
+    if (this.radius === 0) {
+      this.theta = 0;
+      this.phi = 0;
+    } else {
+      this.theta = Math.atan2(x, z);
+      this.phi = Math.acos(clamp(y / this.radius, -1, 1));
+    }
+    return this;
+  }
+  clone() {
+    return new this.constructor().copy(this);
+  }
+};
+var Cylindrical = class {
+  constructor(radius = 1, theta = 0, y = 0) {
+    this.radius = radius;
+    this.theta = theta;
+    this.y = y;
+    return this;
+  }
+  set(radius, theta, y) {
+    this.radius = radius;
+    this.theta = theta;
+    this.y = y;
+    return this;
+  }
+  copy(other) {
+    this.radius = other.radius;
+    this.theta = other.theta;
+    this.y = other.y;
+    return this;
+  }
+  setFromVector3(v) {
+    return this.setFromCartesianCoords(v.x, v.y, v.z);
+  }
+  setFromCartesianCoords(x, y, z) {
+    this.radius = Math.sqrt(x * x + z * z);
+    this.theta = Math.atan2(x, z);
+    this.y = y;
+    return this;
+  }
+  clone() {
+    return new this.constructor().copy(this);
+  }
+};
+var _vector$4 = /* @__PURE__ */ new Vector2();
+var Box2 = class {
+  constructor(min = new Vector2(Infinity, Infinity), max = new Vector2(-Infinity, -Infinity)) {
+    this.isBox2 = true;
+    this.min = min;
+    this.max = max;
+  }
+  set(min, max) {
+    this.min.copy(min);
+    this.max.copy(max);
+    return this;
+  }
+  setFromPoints(points) {
+    this.makeEmpty();
+    for (let i = 0, il = points.length; i < il; i++) {
+      this.expandByPoint(points[i]);
+    }
+    return this;
+  }
+  setFromCenterAndSize(center, size) {
+    const halfSize = _vector$4.copy(size).multiplyScalar(0.5);
+    this.min.copy(center).sub(halfSize);
+    this.max.copy(center).add(halfSize);
+    return this;
+  }
+  clone() {
+    return new this.constructor().copy(this);
+  }
+  copy(box) {
+    this.min.copy(box.min);
+    this.max.copy(box.max);
+    return this;
+  }
+  makeEmpty() {
+    this.min.x = this.min.y = Infinity;
+    this.max.x = this.max.y = -Infinity;
+    return this;
+  }
+  isEmpty() {
+    return this.max.x < this.min.x || this.max.y < this.min.y;
+  }
+  getCenter(target) {
+    return this.isEmpty() ? target.set(0, 0) : target.addVectors(this.min, this.max).multiplyScalar(0.5);
+  }
+  getSize(target) {
+    return this.isEmpty() ? target.set(0, 0) : target.subVectors(this.max, this.min);
+  }
+  expandByPoint(point) {
+    this.min.min(point);
+    this.max.max(point);
+    return this;
+  }
+  expandByVector(vector) {
+    this.min.sub(vector);
+    this.max.add(vector);
+    return this;
+  }
+  expandByScalar(scalar) {
+    this.min.addScalar(-scalar);
+    this.max.addScalar(scalar);
+    return this;
+  }
+  containsPoint(point) {
+    return point.x < this.min.x || point.x > this.max.x || point.y < this.min.y || point.y > this.max.y ? false : true;
+  }
+  containsBox(box) {
+    return this.min.x <= box.min.x && box.max.x <= this.max.x && this.min.y <= box.min.y && box.max.y <= this.max.y;
+  }
+  getParameter(point, target) {
+    return target.set(
+      (point.x - this.min.x) / (this.max.x - this.min.x),
+      (point.y - this.min.y) / (this.max.y - this.min.y)
+    );
+  }
+  intersectsBox(box) {
+    return box.max.x < this.min.x || box.min.x > this.max.x || box.max.y < this.min.y || box.min.y > this.max.y ? false : true;
+  }
+  clampPoint(point, target) {
+    return target.copy(point).clamp(this.min, this.max);
+  }
+  distanceToPoint(point) {
+    return this.clampPoint(point, _vector$4).distanceTo(point);
+  }
+  intersect(box) {
+    this.min.max(box.min);
+    this.max.min(box.max);
+    if (this.isEmpty()) this.makeEmpty();
+    return this;
+  }
+  union(box) {
+    this.min.min(box.min);
+    this.max.max(box.max);
+    return this;
+  }
+  translate(offset) {
+    this.min.add(offset);
+    this.max.add(offset);
+    return this;
+  }
+  equals(box) {
+    return box.min.equals(this.min) && box.max.equals(this.max);
+  }
+};
+var _startP = /* @__PURE__ */ new Vector3();
+var _startEnd = /* @__PURE__ */ new Vector3();
+var Line3 = class {
+  constructor(start = new Vector3(), end = new Vector3()) {
+    this.start = start;
+    this.end = end;
+  }
+  set(start, end) {
+    this.start.copy(start);
+    this.end.copy(end);
+    return this;
+  }
+  copy(line) {
+    this.start.copy(line.start);
+    this.end.copy(line.end);
+    return this;
+  }
+  getCenter(target) {
+    return target.addVectors(this.start, this.end).multiplyScalar(0.5);
+  }
+  delta(target) {
+    return target.subVectors(this.end, this.start);
+  }
+  distanceSq() {
+    return this.start.distanceToSquared(this.end);
+  }
+  distance() {
+    return this.start.distanceTo(this.end);
+  }
+  at(t, target) {
+    return this.delta(target).multiplyScalar(t).add(this.start);
+  }
+  closestPointToPointParameter(point, clampToLine) {
+    _startP.subVectors(point, this.start);
+    _startEnd.subVectors(this.end, this.start);
+    const startEnd2 = _startEnd.dot(_startEnd);
+    const startEnd_startP = _startEnd.dot(_startP);
+    let t = startEnd_startP / startEnd2;
+    if (clampToLine) {
+      t = clamp(t, 0, 1);
+    }
+    return t;
+  }
+  closestPointToPoint(point, clampToLine, target) {
+    const t = this.closestPointToPointParameter(point, clampToLine);
+    return this.delta(target).multiplyScalar(t).add(this.start);
+  }
+  applyMatrix4(matrix) {
+    this.start.applyMatrix4(matrix);
+    this.end.applyMatrix4(matrix);
+    return this;
+  }
+  equals(line) {
+    return line.start.equals(this.start) && line.end.equals(this.end);
+  }
+  clone() {
+    return new this.constructor().copy(this);
+  }
+};
+var _vector$3 = /* @__PURE__ */ new Vector3();
+var SpotLightHelper = class extends Object3D {
+  constructor(light, color) {
+    super();
+    this.light = light;
+    this.matrix = light.matrixWorld;
+    this.matrixAutoUpdate = false;
+    this.color = color;
+    this.type = "SpotLightHelper";
+    const geometry = new BufferGeometry();
+    const positions = [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      1
+    ];
+    for (let i = 0, j = 1, l = 32; i < l; i++, j++) {
+      const p1 = i / l * Math.PI * 2;
+      const p2 = j / l * Math.PI * 2;
+      positions.push(
+        Math.cos(p1),
+        Math.sin(p1),
+        1,
+        Math.cos(p2),
+        Math.sin(p2),
+        1
+      );
+    }
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    const material = new LineBasicMaterial({ fog: false, toneMapped: false });
+    this.cone = new LineSegments(geometry, material);
+    this.add(this.cone);
+    this.update();
+  }
+  dispose() {
+    this.cone.geometry.dispose();
+    this.cone.material.dispose();
+  }
+  update() {
+    this.light.updateWorldMatrix(true, false);
+    this.light.target.updateWorldMatrix(true, false);
+    const coneLength = this.light.distance ? this.light.distance : 1e3;
+    const coneWidth = coneLength * Math.tan(this.light.angle);
+    this.cone.scale.set(coneWidth, coneWidth, coneLength);
+    _vector$3.setFromMatrixPosition(this.light.target.matrixWorld);
+    this.cone.lookAt(_vector$3);
+    if (this.color !== void 0) {
+      this.cone.material.color.set(this.color);
+    } else {
+      this.cone.material.color.copy(this.light.color);
+    }
+  }
+};
+var _vector$2 = /* @__PURE__ */ new Vector3();
+var _boneMatrix = /* @__PURE__ */ new Matrix4();
+var _matrixWorldInv = /* @__PURE__ */ new Matrix4();
+var SkeletonHelper = class extends LineSegments {
+  constructor(object) {
+    const bones = getBoneList(object);
+    const geometry = new BufferGeometry();
+    const vertices = [];
+    const colors = [];
+    const color1 = new Color(0, 0, 1);
+    const color2 = new Color(0, 1, 0);
+    for (let i = 0; i < bones.length; i++) {
+      const bone = bones[i];
+      if (bone.parent && bone.parent.isBone) {
+        vertices.push(0, 0, 0);
+        vertices.push(0, 0, 0);
+        colors.push(color1.r, color1.g, color1.b);
+        colors.push(color2.r, color2.g, color2.b);
+      }
+    }
+    geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    const material = new LineBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false, toneMapped: false, transparent: true });
+    super(geometry, material);
+    this.isSkeletonHelper = true;
+    this.type = "SkeletonHelper";
+    this.root = object;
+    this.bones = bones;
+    this.matrix = object.matrixWorld;
+    this.matrixAutoUpdate = false;
+  }
+  updateMatrixWorld(force) {
+    const bones = this.bones;
+    const geometry = this.geometry;
+    const position = geometry.getAttribute("position");
+    _matrixWorldInv.copy(this.root.matrixWorld).invert();
+    for (let i = 0, j = 0; i < bones.length; i++) {
+      const bone = bones[i];
+      if (bone.parent && bone.parent.isBone) {
+        _boneMatrix.multiplyMatrices(_matrixWorldInv, bone.matrixWorld);
+        _vector$2.setFromMatrixPosition(_boneMatrix);
+        position.setXYZ(j, _vector$2.x, _vector$2.y, _vector$2.z);
+        _boneMatrix.multiplyMatrices(_matrixWorldInv, bone.parent.matrixWorld);
+        _vector$2.setFromMatrixPosition(_boneMatrix);
+        position.setXYZ(j + 1, _vector$2.x, _vector$2.y, _vector$2.z);
+        j += 2;
+      }
+    }
+    geometry.getAttribute("position").needsUpdate = true;
+    super.updateMatrixWorld(force);
+  }
+  dispose() {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+};
+function getBoneList(object) {
+  const boneList = [];
+  if (object.isBone === true) {
+    boneList.push(object);
+  }
+  for (let i = 0; i < object.children.length; i++) {
+    boneList.push.apply(boneList, getBoneList(object.children[i]));
+  }
+  return boneList;
+}
+var PointLightHelper = class extends Mesh {
+  constructor(light, sphereSize, color) {
+    const geometry = new SphereGeometry(sphereSize, 4, 2);
+    const material = new MeshBasicMaterial({ wireframe: true, fog: false, toneMapped: false });
+    super(geometry, material);
+    this.light = light;
+    this.color = color;
+    this.type = "PointLightHelper";
+    this.matrix = this.light.matrixWorld;
+    this.matrixAutoUpdate = false;
+    this.update();
+  }
+  dispose() {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+  update() {
+    this.light.updateWorldMatrix(true, false);
+    if (this.color !== void 0) {
+      this.material.color.set(this.color);
+    } else {
+      this.material.color.copy(this.light.color);
+    }
+  }
+};
+var _vector$1 = /* @__PURE__ */ new Vector3();
+var _color1 = /* @__PURE__ */ new Color();
+var _color2 = /* @__PURE__ */ new Color();
+var HemisphereLightHelper = class extends Object3D {
+  constructor(light, size, color) {
+    super();
+    this.light = light;
+    this.matrix = light.matrixWorld;
+    this.matrixAutoUpdate = false;
+    this.color = color;
+    this.type = "HemisphereLightHelper";
+    const geometry = new OctahedronGeometry(size);
+    geometry.rotateY(Math.PI * 0.5);
+    this.material = new MeshBasicMaterial({ wireframe: true, fog: false, toneMapped: false });
+    if (this.color === void 0) this.material.vertexColors = true;
+    const position = geometry.getAttribute("position");
+    const colors = new Float32Array(position.count * 3);
+    geometry.setAttribute("color", new BufferAttribute(colors, 3));
+    this.add(new Mesh(geometry, this.material));
+    this.update();
+  }
+  dispose() {
+    this.children[0].geometry.dispose();
+    this.children[0].material.dispose();
+  }
+  update() {
+    const mesh = this.children[0];
+    if (this.color !== void 0) {
+      this.material.color.set(this.color);
+    } else {
+      const colors = mesh.geometry.getAttribute("color");
+      _color1.copy(this.light.color);
+      _color2.copy(this.light.groundColor);
+      for (let i = 0, l = colors.count; i < l; i++) {
+        const color = i < l / 2 ? _color1 : _color2;
+        colors.setXYZ(i, color.r, color.g, color.b);
+      }
+      colors.needsUpdate = true;
+    }
+    this.light.updateWorldMatrix(true, false);
+    mesh.lookAt(_vector$1.setFromMatrixPosition(this.light.matrixWorld).negate());
+  }
+};
+var GridHelper = class extends LineSegments {
+  constructor(size = 10, divisions = 10, color1 = 4473924, color2 = 8947848) {
+    color1 = new Color(color1);
+    color2 = new Color(color2);
+    const center = divisions / 2;
+    const step2 = size / divisions;
+    const halfSize = size / 2;
+    const vertices = [], colors = [];
+    for (let i = 0, j = 0, k = -halfSize; i <= divisions; i++, k += step2) {
+      vertices.push(-halfSize, 0, k, halfSize, 0, k);
+      vertices.push(k, 0, -halfSize, k, 0, halfSize);
+      const color = i === center ? color1 : color2;
+      color.toArray(colors, j);
+      j += 3;
+      color.toArray(colors, j);
+      j += 3;
+      color.toArray(colors, j);
+      j += 3;
+      color.toArray(colors, j);
+      j += 3;
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    const material = new LineBasicMaterial({ vertexColors: true, toneMapped: false });
+    super(geometry, material);
+    this.type = "GridHelper";
+  }
+  dispose() {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+};
+var PolarGridHelper = class extends LineSegments {
+  constructor(radius = 10, sectors = 16, rings = 8, divisions = 64, color1 = 4473924, color2 = 8947848) {
+    color1 = new Color(color1);
+    color2 = new Color(color2);
+    const vertices = [];
+    const colors = [];
+    if (sectors > 1) {
+      for (let i = 0; i < sectors; i++) {
+        const v = i / sectors * (Math.PI * 2);
+        const x = Math.sin(v) * radius;
+        const z = Math.cos(v) * radius;
+        vertices.push(0, 0, 0);
+        vertices.push(x, 0, z);
+        const color = i & 1 ? color1 : color2;
+        colors.push(color.r, color.g, color.b);
+        colors.push(color.r, color.g, color.b);
+      }
+    }
+    for (let i = 0; i < rings; i++) {
+      const color = i & 1 ? color1 : color2;
+      const r = radius - radius / rings * i;
+      for (let j = 0; j < divisions; j++) {
+        let v = j / divisions * (Math.PI * 2);
+        let x = Math.sin(v) * r;
+        let z = Math.cos(v) * r;
+        vertices.push(x, 0, z);
+        colors.push(color.r, color.g, color.b);
+        v = (j + 1) / divisions * (Math.PI * 2);
+        x = Math.sin(v) * r;
+        z = Math.cos(v) * r;
+        vertices.push(x, 0, z);
+        colors.push(color.r, color.g, color.b);
+      }
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    const material = new LineBasicMaterial({ vertexColors: true, toneMapped: false });
+    super(geometry, material);
+    this.type = "PolarGridHelper";
+  }
+  dispose() {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+};
+var _v1 = /* @__PURE__ */ new Vector3();
+var _v2 = /* @__PURE__ */ new Vector3();
+var _v3 = /* @__PURE__ */ new Vector3();
+var DirectionalLightHelper = class extends Object3D {
+  constructor(light, size, color) {
+    super();
+    this.light = light;
+    this.matrix = light.matrixWorld;
+    this.matrixAutoUpdate = false;
+    this.color = color;
+    this.type = "DirectionalLightHelper";
+    if (size === void 0) size = 1;
+    let geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute([
+      -size,
+      size,
+      0,
+      size,
+      size,
+      0,
+      size,
+      -size,
+      0,
+      -size,
+      -size,
+      0,
+      -size,
+      size,
+      0
+    ], 3));
+    const material = new LineBasicMaterial({ fog: false, toneMapped: false });
+    this.lightPlane = new Line(geometry, material);
+    this.add(this.lightPlane);
+    geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute([0, 0, 0, 0, 0, 1], 3));
+    this.targetLine = new Line(geometry, material);
+    this.add(this.targetLine);
+    this.update();
+  }
+  dispose() {
+    this.lightPlane.geometry.dispose();
+    this.lightPlane.material.dispose();
+    this.targetLine.geometry.dispose();
+    this.targetLine.material.dispose();
+  }
+  update() {
+    this.light.updateWorldMatrix(true, false);
+    this.light.target.updateWorldMatrix(true, false);
+    _v1.setFromMatrixPosition(this.light.matrixWorld);
+    _v2.setFromMatrixPosition(this.light.target.matrixWorld);
+    _v3.subVectors(_v2, _v1);
+    this.lightPlane.lookAt(_v2);
+    if (this.color !== void 0) {
+      this.lightPlane.material.color.set(this.color);
+      this.targetLine.material.color.set(this.color);
+    } else {
+      this.lightPlane.material.color.copy(this.light.color);
+      this.targetLine.material.color.copy(this.light.color);
+    }
+    this.targetLine.lookAt(_v2);
+    this.targetLine.scale.z = _v3.length();
+  }
+};
+var _vector = /* @__PURE__ */ new Vector3();
+var _camera = /* @__PURE__ */ new Camera();
+var CameraHelper = class extends LineSegments {
+  constructor(camera2) {
+    const geometry = new BufferGeometry();
+    const material = new LineBasicMaterial({ color: 16777215, vertexColors: true, toneMapped: false });
+    const vertices = [];
+    const colors = [];
+    const pointMap = {};
+    addLine("n1", "n2");
+    addLine("n2", "n4");
+    addLine("n4", "n3");
+    addLine("n3", "n1");
+    addLine("f1", "f2");
+    addLine("f2", "f4");
+    addLine("f4", "f3");
+    addLine("f3", "f1");
+    addLine("n1", "f1");
+    addLine("n2", "f2");
+    addLine("n3", "f3");
+    addLine("n4", "f4");
+    addLine("p", "n1");
+    addLine("p", "n2");
+    addLine("p", "n3");
+    addLine("p", "n4");
+    addLine("u1", "u2");
+    addLine("u2", "u3");
+    addLine("u3", "u1");
+    addLine("c", "t");
+    addLine("p", "c");
+    addLine("cn1", "cn2");
+    addLine("cn3", "cn4");
+    addLine("cf1", "cf2");
+    addLine("cf3", "cf4");
+    function addLine(a, b) {
+      addPoint(a);
+      addPoint(b);
+    }
+    function addPoint(id) {
+      vertices.push(0, 0, 0);
+      colors.push(0, 0, 0);
+      if (pointMap[id] === void 0) {
+        pointMap[id] = [];
+      }
+      pointMap[id].push(vertices.length / 3 - 1);
+    }
+    geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    super(geometry, material);
+    this.type = "CameraHelper";
+    this.camera = camera2;
+    if (this.camera.updateProjectionMatrix) this.camera.updateProjectionMatrix();
+    this.matrix = camera2.matrixWorld;
+    this.matrixAutoUpdate = false;
+    this.pointMap = pointMap;
+    this.update();
+    const colorFrustum = new Color(16755200);
+    const colorCone = new Color(16711680);
+    const colorUp = new Color(43775);
+    const colorTarget = new Color(16777215);
+    const colorCross = new Color(3355443);
+    this.setColors(colorFrustum, colorCone, colorUp, colorTarget, colorCross);
+  }
+  setColors(frustum, cone, up, target, cross) {
+    const geometry = this.geometry;
+    const colorAttribute = geometry.getAttribute("color");
+    colorAttribute.setXYZ(0, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(1, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(2, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(3, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(4, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(5, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(6, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(7, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(8, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(9, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(10, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(11, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(12, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(13, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(14, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(15, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(16, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(17, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(18, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(19, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(20, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(21, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(22, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(23, frustum.r, frustum.g, frustum.b);
+    colorAttribute.setXYZ(24, cone.r, cone.g, cone.b);
+    colorAttribute.setXYZ(25, cone.r, cone.g, cone.b);
+    colorAttribute.setXYZ(26, cone.r, cone.g, cone.b);
+    colorAttribute.setXYZ(27, cone.r, cone.g, cone.b);
+    colorAttribute.setXYZ(28, cone.r, cone.g, cone.b);
+    colorAttribute.setXYZ(29, cone.r, cone.g, cone.b);
+    colorAttribute.setXYZ(30, cone.r, cone.g, cone.b);
+    colorAttribute.setXYZ(31, cone.r, cone.g, cone.b);
+    colorAttribute.setXYZ(32, up.r, up.g, up.b);
+    colorAttribute.setXYZ(33, up.r, up.g, up.b);
+    colorAttribute.setXYZ(34, up.r, up.g, up.b);
+    colorAttribute.setXYZ(35, up.r, up.g, up.b);
+    colorAttribute.setXYZ(36, up.r, up.g, up.b);
+    colorAttribute.setXYZ(37, up.r, up.g, up.b);
+    colorAttribute.setXYZ(38, target.r, target.g, target.b);
+    colorAttribute.setXYZ(39, target.r, target.g, target.b);
+    colorAttribute.setXYZ(40, cross.r, cross.g, cross.b);
+    colorAttribute.setXYZ(41, cross.r, cross.g, cross.b);
+    colorAttribute.setXYZ(42, cross.r, cross.g, cross.b);
+    colorAttribute.setXYZ(43, cross.r, cross.g, cross.b);
+    colorAttribute.setXYZ(44, cross.r, cross.g, cross.b);
+    colorAttribute.setXYZ(45, cross.r, cross.g, cross.b);
+    colorAttribute.setXYZ(46, cross.r, cross.g, cross.b);
+    colorAttribute.setXYZ(47, cross.r, cross.g, cross.b);
+    colorAttribute.setXYZ(48, cross.r, cross.g, cross.b);
+    colorAttribute.setXYZ(49, cross.r, cross.g, cross.b);
+    colorAttribute.needsUpdate = true;
+  }
+  update() {
+    const geometry = this.geometry;
+    const pointMap = this.pointMap;
+    const w = 1, h = 1;
+    _camera.projectionMatrixInverse.copy(this.camera.projectionMatrixInverse);
+    setPoint("c", pointMap, geometry, _camera, 0, 0, -1);
+    setPoint("t", pointMap, geometry, _camera, 0, 0, 1);
+    setPoint("n1", pointMap, geometry, _camera, -w, -h, -1);
+    setPoint("n2", pointMap, geometry, _camera, w, -h, -1);
+    setPoint("n3", pointMap, geometry, _camera, -w, h, -1);
+    setPoint("n4", pointMap, geometry, _camera, w, h, -1);
+    setPoint("f1", pointMap, geometry, _camera, -w, -h, 1);
+    setPoint("f2", pointMap, geometry, _camera, w, -h, 1);
+    setPoint("f3", pointMap, geometry, _camera, -w, h, 1);
+    setPoint("f4", pointMap, geometry, _camera, w, h, 1);
+    setPoint("u1", pointMap, geometry, _camera, w * 0.7, h * 1.1, -1);
+    setPoint("u2", pointMap, geometry, _camera, -w * 0.7, h * 1.1, -1);
+    setPoint("u3", pointMap, geometry, _camera, 0, h * 2, -1);
+    setPoint("cf1", pointMap, geometry, _camera, -w, 0, 1);
+    setPoint("cf2", pointMap, geometry, _camera, w, 0, 1);
+    setPoint("cf3", pointMap, geometry, _camera, 0, -h, 1);
+    setPoint("cf4", pointMap, geometry, _camera, 0, h, 1);
+    setPoint("cn1", pointMap, geometry, _camera, -w, 0, -1);
+    setPoint("cn2", pointMap, geometry, _camera, w, 0, -1);
+    setPoint("cn3", pointMap, geometry, _camera, 0, -h, -1);
+    setPoint("cn4", pointMap, geometry, _camera, 0, h, -1);
+    geometry.getAttribute("position").needsUpdate = true;
+  }
+  dispose() {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+};
+function setPoint(point, pointMap, geometry, camera2, x, y, z) {
+  _vector.set(x, y, z).unproject(camera2);
+  const points = pointMap[point];
+  if (points !== void 0) {
+    const position = geometry.getAttribute("position");
+    for (let i = 0, l = points.length; i < l; i++) {
+      position.setXYZ(points[i], _vector.x, _vector.y, _vector.z);
+    }
+  }
+}
+var _box = /* @__PURE__ */ new Box3();
+var BoxHelper = class extends LineSegments {
+  constructor(object, color = 16776960) {
+    const indices = new Uint16Array([0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7]);
+    const positions = new Float32Array(8 * 3);
+    const geometry = new BufferGeometry();
+    geometry.setIndex(new BufferAttribute(indices, 1));
+    geometry.setAttribute("position", new BufferAttribute(positions, 3));
+    super(geometry, new LineBasicMaterial({ color, toneMapped: false }));
+    this.object = object;
+    this.type = "BoxHelper";
+    this.matrixAutoUpdate = false;
+    this.update();
+  }
+  update(object) {
+    if (object !== void 0) {
+      console.warn("THREE.BoxHelper: .update() has no longer arguments.");
+    }
+    if (this.object !== void 0) {
+      _box.setFromObject(this.object);
+    }
+    if (_box.isEmpty()) return;
+    const min = _box.min;
+    const max = _box.max;
+    const position = this.geometry.attributes.position;
+    const array = position.array;
+    array[0] = max.x;
+    array[1] = max.y;
+    array[2] = max.z;
+    array[3] = min.x;
+    array[4] = max.y;
+    array[5] = max.z;
+    array[6] = min.x;
+    array[7] = min.y;
+    array[8] = max.z;
+    array[9] = max.x;
+    array[10] = min.y;
+    array[11] = max.z;
+    array[12] = max.x;
+    array[13] = max.y;
+    array[14] = min.z;
+    array[15] = min.x;
+    array[16] = max.y;
+    array[17] = min.z;
+    array[18] = min.x;
+    array[19] = min.y;
+    array[20] = min.z;
+    array[21] = max.x;
+    array[22] = min.y;
+    array[23] = min.z;
+    position.needsUpdate = true;
+    this.geometry.computeBoundingSphere();
+  }
+  setFromObject(object) {
+    this.object = object;
+    this.update();
+    return this;
+  }
+  copy(source, recursive) {
+    super.copy(source, recursive);
+    this.object = source.object;
+    return this;
+  }
+  dispose() {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+};
+var Box3Helper = class extends LineSegments {
+  constructor(box, color = 16776960) {
+    const indices = new Uint16Array([0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7]);
+    const positions = [1, 1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1, 1, 1, -1, -1, 1, -1, -1, -1, -1, 1, -1, -1];
+    const geometry = new BufferGeometry();
+    geometry.setIndex(new BufferAttribute(indices, 1));
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    super(geometry, new LineBasicMaterial({ color, toneMapped: false }));
+    this.box = box;
+    this.type = "Box3Helper";
+    this.geometry.computeBoundingSphere();
+  }
+  updateMatrixWorld(force) {
+    const box = this.box;
+    if (box.isEmpty()) return;
+    box.getCenter(this.position);
+    box.getSize(this.scale);
+    this.scale.multiplyScalar(0.5);
+    super.updateMatrixWorld(force);
+  }
+  dispose() {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+};
+var PlaneHelper = class extends Line {
+  constructor(plane, size = 1, hex = 16776960) {
+    const color = hex;
+    const positions = [1, -1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0, -1, -1, 0, 1, -1, 0, 1, 1, 0];
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.computeBoundingSphere();
+    super(geometry, new LineBasicMaterial({ color, toneMapped: false }));
+    this.type = "PlaneHelper";
+    this.plane = plane;
+    this.size = size;
+    const positions2 = [1, 1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, -1, -1, 0, 1, -1, 0];
+    const geometry2 = new BufferGeometry();
+    geometry2.setAttribute("position", new Float32BufferAttribute(positions2, 3));
+    geometry2.computeBoundingSphere();
+    this.add(new Mesh(geometry2, new MeshBasicMaterial({ color, opacity: 0.2, transparent: true, depthWrite: false, toneMapped: false })));
+  }
+  updateMatrixWorld(force) {
+    this.position.set(0, 0, 0);
+    this.scale.set(0.5 * this.size, 0.5 * this.size, 1);
+    this.lookAt(this.plane.normal);
+    this.translateZ(-this.plane.constant);
+    super.updateMatrixWorld(force);
+  }
+  dispose() {
+    this.geometry.dispose();
+    this.material.dispose();
+    this.children[0].geometry.dispose();
+    this.children[0].material.dispose();
+  }
+};
+var _axis = /* @__PURE__ */ new Vector3();
+var _lineGeometry;
+var _coneGeometry;
+var ArrowHelper = class extends Object3D {
+  // dir is assumed to be normalized
+  constructor(dir = new Vector3(0, 0, 1), origin = new Vector3(0, 0, 0), length = 1, color = 16776960, headLength = length * 0.2, headWidth = headLength * 0.2) {
+    super();
+    this.type = "ArrowHelper";
+    if (_lineGeometry === void 0) {
+      _lineGeometry = new BufferGeometry();
+      _lineGeometry.setAttribute("position", new Float32BufferAttribute([0, 0, 0, 0, 1, 0], 3));
+      _coneGeometry = new CylinderGeometry(0, 0.5, 1, 5, 1);
+      _coneGeometry.translate(0, -0.5, 0);
+    }
+    this.position.copy(origin);
+    this.line = new Line(_lineGeometry, new LineBasicMaterial({ color, toneMapped: false }));
+    this.line.matrixAutoUpdate = false;
+    this.add(this.line);
+    this.cone = new Mesh(_coneGeometry, new MeshBasicMaterial({ color, toneMapped: false }));
+    this.cone.matrixAutoUpdate = false;
+    this.add(this.cone);
+    this.setDirection(dir);
+    this.setLength(length, headLength, headWidth);
+  }
+  setDirection(dir) {
+    if (dir.y > 0.99999) {
+      this.quaternion.set(0, 0, 0, 1);
+    } else if (dir.y < -0.99999) {
+      this.quaternion.set(1, 0, 0, 0);
+    } else {
+      _axis.set(dir.z, 0, -dir.x).normalize();
+      const radians = Math.acos(dir.y);
+      this.quaternion.setFromAxisAngle(_axis, radians);
+    }
+  }
+  setLength(length, headLength = length * 0.2, headWidth = headLength * 0.2) {
+    this.line.scale.set(1, Math.max(1e-4, length - headLength), 1);
+    this.line.updateMatrix();
+    this.cone.scale.set(headWidth, headLength, headWidth);
+    this.cone.position.y = length;
+    this.cone.updateMatrix();
+  }
+  setColor(color) {
+    this.line.material.color.set(color);
+    this.cone.material.color.set(color);
+  }
+  copy(source) {
+    super.copy(source, false);
+    this.line.copy(source.line);
+    this.cone.copy(source.cone);
+    return this;
+  }
+  dispose() {
+    this.line.geometry.dispose();
+    this.line.material.dispose();
+    this.cone.geometry.dispose();
+    this.cone.material.dispose();
+  }
+};
+var AxesHelper = class extends LineSegments {
+  constructor(size = 1) {
+    const vertices = [
+      0,
+      0,
+      0,
+      size,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      size,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      size
+    ];
+    const colors = [
+      1,
+      0,
+      0,
+      1,
+      0.6,
+      0,
+      0,
+      1,
+      0,
+      0.6,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0.6,
+      1
+    ];
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    const material = new LineBasicMaterial({ vertexColors: true, toneMapped: false });
+    super(geometry, material);
+    this.type = "AxesHelper";
+  }
+  setColors(xAxisColor, yAxisColor, zAxisColor) {
+    const color = new Color();
+    const array = this.geometry.attributes.color.array;
+    color.set(xAxisColor);
+    color.toArray(array, 0);
+    color.toArray(array, 3);
+    color.set(yAxisColor);
+    color.toArray(array, 6);
+    color.toArray(array, 9);
+    color.set(zAxisColor);
+    color.toArray(array, 12);
+    color.toArray(array, 15);
+    this.geometry.attributes.color.needsUpdate = true;
+    return this;
+  }
+  dispose() {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+};
+var ShapePath = class {
+  constructor() {
+    this.type = "ShapePath";
+    this.color = new Color();
+    this.subPaths = [];
+    this.currentPath = null;
+  }
+  moveTo(x, y) {
+    this.currentPath = new Path();
+    this.subPaths.push(this.currentPath);
+    this.currentPath.moveTo(x, y);
+    return this;
+  }
+  lineTo(x, y) {
+    this.currentPath.lineTo(x, y);
+    return this;
+  }
+  quadraticCurveTo(aCPx, aCPy, aX, aY) {
+    this.currentPath.quadraticCurveTo(aCPx, aCPy, aX, aY);
+    return this;
+  }
+  bezierCurveTo(aCP1x, aCP1y, aCP2x, aCP2y, aX, aY) {
+    this.currentPath.bezierCurveTo(aCP1x, aCP1y, aCP2x, aCP2y, aX, aY);
+    return this;
+  }
+  splineThru(pts) {
+    this.currentPath.splineThru(pts);
+    return this;
+  }
+  toShapes(isCCW) {
+    function toShapesNoHoles(inSubpaths) {
+      const shapes2 = [];
+      for (let i = 0, l = inSubpaths.length; i < l; i++) {
+        const tmpPath2 = inSubpaths[i];
+        const tmpShape2 = new Shape();
+        tmpShape2.curves = tmpPath2.curves;
+        shapes2.push(tmpShape2);
+      }
+      return shapes2;
+    }
+    function isPointInsidePolygon(inPt, inPolygon) {
+      const polyLen = inPolygon.length;
+      let inside = false;
+      for (let p = polyLen - 1, q = 0; q < polyLen; p = q++) {
+        let edgeLowPt = inPolygon[p];
+        let edgeHighPt = inPolygon[q];
+        let edgeDx = edgeHighPt.x - edgeLowPt.x;
+        let edgeDy = edgeHighPt.y - edgeLowPt.y;
+        if (Math.abs(edgeDy) > Number.EPSILON) {
+          if (edgeDy < 0) {
+            edgeLowPt = inPolygon[q];
+            edgeDx = -edgeDx;
+            edgeHighPt = inPolygon[p];
+            edgeDy = -edgeDy;
+          }
+          if (inPt.y < edgeLowPt.y || inPt.y > edgeHighPt.y) continue;
+          if (inPt.y === edgeLowPt.y) {
+            if (inPt.x === edgeLowPt.x) return true;
+          } else {
+            const perpEdge = edgeDy * (inPt.x - edgeLowPt.x) - edgeDx * (inPt.y - edgeLowPt.y);
+            if (perpEdge === 0) return true;
+            if (perpEdge < 0) continue;
+            inside = !inside;
+          }
+        } else {
+          if (inPt.y !== edgeLowPt.y) continue;
+          if (edgeHighPt.x <= inPt.x && inPt.x <= edgeLowPt.x || edgeLowPt.x <= inPt.x && inPt.x <= edgeHighPt.x) return true;
+        }
+      }
+      return inside;
+    }
+    const isClockWise = ShapeUtils.isClockWise;
+    const subPaths = this.subPaths;
+    if (subPaths.length === 0) return [];
+    let solid, tmpPath, tmpShape;
+    const shapes = [];
+    if (subPaths.length === 1) {
+      tmpPath = subPaths[0];
+      tmpShape = new Shape();
+      tmpShape.curves = tmpPath.curves;
+      shapes.push(tmpShape);
+      return shapes;
+    }
+    let holesFirst = !isClockWise(subPaths[0].getPoints());
+    holesFirst = isCCW ? !holesFirst : holesFirst;
+    const betterShapeHoles = [];
+    const newShapes = [];
+    let newShapeHoles = [];
+    let mainIdx = 0;
+    let tmpPoints;
+    newShapes[mainIdx] = void 0;
+    newShapeHoles[mainIdx] = [];
+    for (let i = 0, l = subPaths.length; i < l; i++) {
+      tmpPath = subPaths[i];
+      tmpPoints = tmpPath.getPoints();
+      solid = isClockWise(tmpPoints);
+      solid = isCCW ? !solid : solid;
+      if (solid) {
+        if (!holesFirst && newShapes[mainIdx]) mainIdx++;
+        newShapes[mainIdx] = { s: new Shape(), p: tmpPoints };
+        newShapes[mainIdx].s.curves = tmpPath.curves;
+        if (holesFirst) mainIdx++;
+        newShapeHoles[mainIdx] = [];
+      } else {
+        newShapeHoles[mainIdx].push({ h: tmpPath, p: tmpPoints[0] });
+      }
+    }
+    if (!newShapes[0]) return toShapesNoHoles(subPaths);
+    if (newShapes.length > 1) {
+      let ambiguous = false;
+      let toChange = 0;
+      for (let sIdx = 0, sLen = newShapes.length; sIdx < sLen; sIdx++) {
+        betterShapeHoles[sIdx] = [];
+      }
+      for (let sIdx = 0, sLen = newShapes.length; sIdx < sLen; sIdx++) {
+        const sho = newShapeHoles[sIdx];
+        for (let hIdx = 0; hIdx < sho.length; hIdx++) {
+          const ho = sho[hIdx];
+          let hole_unassigned = true;
+          for (let s2Idx = 0; s2Idx < newShapes.length; s2Idx++) {
+            if (isPointInsidePolygon(ho.p, newShapes[s2Idx].p)) {
+              if (sIdx !== s2Idx) toChange++;
+              if (hole_unassigned) {
+                hole_unassigned = false;
+                betterShapeHoles[s2Idx].push(ho);
+              } else {
+                ambiguous = true;
+              }
+            }
+          }
+          if (hole_unassigned) {
+            betterShapeHoles[sIdx].push(ho);
+          }
+        }
+      }
+      if (toChange > 0 && ambiguous === false) {
+        newShapeHoles = betterShapeHoles;
+      }
+    }
+    let tmpHoles;
+    for (let i = 0, il = newShapes.length; i < il; i++) {
+      tmpShape = newShapes[i].s;
+      shapes.push(tmpShape);
+      tmpHoles = newShapeHoles[i];
+      for (let j = 0, jl = tmpHoles.length; j < jl; j++) {
+        tmpShape.holes.push(tmpHoles[j].h);
+      }
+    }
+    return shapes;
+  }
+};
 if (typeof __THREE_DEVTOOLS__ !== "undefined") {
   __THREE_DEVTOOLS__.dispatchEvent(new CustomEvent("register", { detail: {
     revision: REVISION
@@ -19564,6 +30704,8 @@ var G = {
   uSkyDusk: { value: null },
   uSkyNgt: { value: null },
   uWind: { value: new Vector4(1, 0, 0.35, 0) },
+  uPoke: { value: new Vector4(0, 0, 0, 0) },
+  // 風（w=突風） と 触れた花むらの揺れ
   uTD: { value: null },
   uTN: { value: null },
   uT0: { value: null },
@@ -19603,6 +30745,8 @@ function syncLamps() {
   G.uLampA.value.set(a[0], a[1], a[2], a[3]);
   G.uLampB.value.set(a[4], a[5], a[6], a[7]);
 }
+var smooth = ss;
+var lerp2 = mix;
 var COMMON = (
   /* glsl */
   `
@@ -19639,6 +30783,9 @@ vec2 envBRDF(float r,float nv){vec4 c0=vec4(-1.,-.0275,-.572,.022),c1=vec4(1.,.0
 // src/world.js
 var A = "assets/";
 var prog = { n: 0, total: 1, cb: null };
+var onProgress = (f) => {
+  prog.cb = f;
+};
 var step = () => {
   prog.n++;
   prog.cb && prog.cb(prog.n / prog.total);
@@ -19676,16 +30823,16 @@ async function tex2D(url, renderer2, { mip = true, aniso = 1, wrap = false } = {
   return t;
 }
 async function texArray(files, renderer2, srgb, aniso) {
-  const gl = renderer2.getContext(), N = 1024, n = files.length, lv = 11, t = gl.createTexture(), T = gl.TEXTURE_2D_ARRAY;
+  const gl = renderer2.getContext(), N2 = 1024, n = files.length, lv = 11, t = gl.createTexture(), T = gl.TEXTURE_2D_ARRAY;
   gl.bindTexture(T, t);
-  gl.texStorage3D(T, lv, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, N, N, n);
+  gl.texStorage3D(T, lv, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, N2, N2, n);
   gl.bindTexture(T, null);
   await Promise.all(files.map(async (f, i) => {
     const im = await bmp("tex/" + f);
     gl.bindTexture(T, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texSubImage3D(T, 0, 0, 0, i, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    gl.texSubImage3D(T, 0, 0, 0, i, N2, N2, 1, gl.RGBA, gl.UNSIGNED_BYTE, im);
     gl.bindTexture(T, null);
     im.close && im.close();
   }));
@@ -19699,13 +30846,13 @@ async function texArray(files, renderer2, srgb, aniso) {
   if (e) gl.texParameterf(T, e.TEXTURE_MAX_ANISOTROPY_EXT, aniso);
   gl.bindTexture(T, null);
   renderer2.resetState();
-  const o = new DataArrayTexture(null, N, N, n);
+  const o = new DataArrayTexture(null, N2, N2, n);
   const p = renderer2.properties.get(o);
   p.__webglTexture = t;
   p.__webglInit = true;
   o.version = 0;
   p.__version = 0;
-  note(srgb ? "\u7D20\u6750(\u8272)" : "\u7D20\u6750(\u6CD5\u7DDA\u30FB\u7C97\u3055)", N * N * 4 * 4 / 3 * n);
+  note(srgb ? "\u7D20\u6750(\u8272)" : "\u7D20\u6750(\u6CD5\u7DDA\u30FB\u7C97\u3055)", N2 * N2 * 4 * 4 / 3 * n);
   return o;
 }
 var LM = (
@@ -19921,6 +31068,14 @@ async function loadWorld(renderer2, aniso) {
     const i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * S + i;
     return (WH[q] * (1 - a) + WH[q + 1] * a) * (1 - b) + (WH[q + S] * (1 - a) + WH[q + S + 1] * a) * b;
   };
+  world.cellOf = (x, z) => {
+    const i = Math.floor((x + R) / cell), j = Math.floor((z + R) / cell);
+    return i < 0 || j < 0 || i >= S || j >= S ? -1 : j * S + i;
+  };
+  world.free = (x, z) => {
+    const c = world.cellOf(x, z);
+    return c >= 0 && NAV[c] > 0;
+  };
   world.vis = (x, z, k, out) => {
     let u = (x + R) / cell - 0.5, v = (z + R) / cell - 0.5;
     u = Math.min(S - 1.001, Math.max(0, u));
@@ -19964,6 +31119,14 @@ var VOL;
 var H;
 var count = 0;
 var spent = 0;
+var stats = { get count() {
+  return count;
+}, get ms() {
+  return spent;
+}, reset() {
+  count = 0;
+  spent = 0;
+} };
 function initProbes(h, data, ground) {
   D = data;
   VOL = h.probe.vol;
@@ -20080,10 +31243,10 @@ void main(){vec3 d=normalize(vD);vec3 c=skyTex(d);
   dome.renderOrder = 5;
   g.add(dome);
   g.userData.dome = dome;
-  const N = 2600, p = new Float32Array(N * 3), a = new Float32Array(N * 4);
+  const N2 = 2600, p = new Float32Array(N2 * 3), a = new Float32Array(N2 * 4);
   let s = 77;
   const r = () => (s = s * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < N2; i++) {
     const y = Math.pow(r(), 0.8) * 0.97 + 0.02, t = r() * 6.283, q = Math.sqrt(1 - y * y);
     p.set([q * Math.cos(t), y, q * Math.sin(t)], i * 3);
     const m = Math.pow(r(), 9), c = r();
@@ -20132,7 +31295,7 @@ function mountains() {
   const P = [], I = [];
   const peaks = [[2.62, 640, 118, 330], [2.98, 860, 190, 430], [-2.75, 1e3, 178, 480], [3.62, 800, 104, 340], [-1.95, 900, 126, 420], [1.75, 980, 150, 460], [0.55, 1100, 170, 520], [-0.75, 1150, 130, 480], [-0.15, 1300, 120, 520]];
   for (const [a, d, h, w] of peaks) {
-    const cx = Math.sin(a) * d, cz = Math.cos(a) * d, n = 96, b = P.length / 3;
+    const cx = Math.sin(a) * d, cz = Math.cos(a) * d, n = d < 900 ? 84 : 52, b = P.length / 3;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
       const x = (i / n * 2 - 1) * w, z = (j / n * 2 - 1) * w, X2 = cx + x, Z2 = cz + z;
       const wx = 46 * (ns(X2 / 120, Z2 / 120) - 0.5), wz = 46 * (ns(X2 / 120 + 31, Z2 / 120 + 17) - 0.5);
@@ -20176,7 +31339,7 @@ var rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 var rr = (a, b) => a + (b - a) * rnd();
 var LIT = (
   /* glsl */
-  `uniform sampler2D uTD,uTN,uT0,uT1,uT2;uniform vec4 uLS;uniform vec4 uWind;
+  `uniform vec4 uPoke;uniform sampler2D uTD,uTN,uT0,uT1,uT2;uniform vec4 uLS;uniform vec4 uWind;
 void ground(vec3 p,out vec3 amb,out vec2 vis,out vec3 lamp){vec2 u=(p.xz+34.)/68.;vec3 m0=textureLod(uT0,u,0.).rgb;vis=m0.rg;amb=vec3(0.);if(uDayTint.r>.001)amb+=cub(textureLod(uTD,u,0.).rgb)*uLS.x*uDayTint;if(uNgtTint.r>.001)amb+=cub(textureLod(uTN,u,0.).rgb)*uLS.y*uNgtTint;float l=0.;if(uLampA.x+uLampA.y+uLampA.z+uLampA.w+uLampB.x+uLampB.y+uLampB.z+uLampB.w>.001){vec3 m1=cub(textureLod(uT1,u,0.).rgb),m2=cub(textureLod(uT2,u,0.).rgb);l=(m0.b*m0.b*m0.b*uLampA.x+dot(m1,uLampA.yzw)+m2.r*(p.x<0.?uLampB.x:uLampB.w)+m2.g*uLampB.y+m2.b*uLampB.z)*uLS.z;}lamp=uLampC*l;}
 `
 );
@@ -20197,7 +31360,7 @@ function makeNature(world2) {
   };
   const meadow = (x, z) => TW[at(x, z) * 4] / 255;
   const lay = h.layout;
-  const blocked = (x, z) => Math.hypot(x - lay.O[0], z - lay.O[1]) < 6.7 || Math.hypot(x, z) < 8.1 || Math.hypot(x - lay.GAZ[0], z - lay.GAZ[1]) < 2.9 || Math.hypot(x - lay.GROT[0], z - lay.GROT[1]) < 3.1 || world2.solid(x, hy(x, z) + 0.3, z);
+  const blocked2 = (x, z) => Math.hypot(x - lay.O[0], z - lay.O[1]) < 6.7 || Math.hypot(x, z) < 8.1 || Math.hypot(x - lay.GAZ[0], z - lay.GAZ[1]) < 2.9 || Math.hypot(x - lay.GROT[0], z - lay.GROT[1]) < 3.1 || world2.solid(x, hy(x, z) + 0.3, z);
   const noise = (x, z) => {
     const s = (a2, b2) => {
       const q = Math.sin(a2 * 127.1 + b2 * 311.7) * 43758.5453;
@@ -20206,12 +31369,12 @@ function makeNature(world2) {
     return (s(i, j) * (1 - u) + s(i + 1, j) * u) * (1 - v) + (s(i, j + 1) * (1 - u) + s(i + 1, j + 1) * u) * v;
   };
   const P = [], S = [], I = [];
-  const nb = 9;
+  const nb = 7;
   for (let b = 0; b < nb; b++) {
-    const a = b / nb * 6.283 + rr(-0.3, 0.3), ln = rr(0.62, 1), lean = rr(0.18, 0.62), w = rr(0.022, 0.034), r0 = rr(0, 0.16), ca = Math.cos(a), sa = Math.sin(a), px = -sa, pz = ca, k = P.length / 3;
+    const a = b / nb * 6.283 + rr(-0.3, 0.3), ln = rr(0.62, 1), lean = rr(0.18, 0.62), w = rr(0.022, 0.034), r0 = rr(0, 0.16), ca = Math.cos(a), sa = Math.sin(a), px2 = -sa, pz2 = ca, k = P.length / 3;
     const pt = (t, s) => {
       const r = r0 + lean * t * t * ln, y = ln * (t - 0.18 * t * t * lean);
-      P.push(ca * r + px * w * s, y, sa * r + pz * w * s);
+      P.push(ca * r + px2 * w * s, y, sa * r + pz2 * w * s);
       S.push(t, s, b / nb);
     };
     pt(0, -1);
@@ -20222,9 +31385,9 @@ function makeNature(world2) {
     I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4);
   }
   const base = { p: new Float32BufferAttribute(P, 3), s: new Float32BufferAttribute(S, 3), i: I };
-  const cells = /* @__PURE__ */ new Map(), CS = 8.5;
+  const cells = /* @__PURE__ */ new Map(), CS2 = 8.5;
   const put = (x, z, s, c) => {
-    const k = Math.floor((x + 34) / CS) + "," + Math.floor((z + 34) / CS);
+    const k = Math.floor((x + 34) / CS2) + "," + Math.floor((z + 34) / CS2);
     if (!cells.has(k)) cells.set(k, []);
     cells.get(k).push(x, hy(x, z) - 0.015, z, s, rnd() * 6.283, c);
   };
@@ -20232,7 +31395,7 @@ function makeNature(world2) {
   for (let k = 0; k < 22e4 && cnt < 56e3; k++) {
     const a = rnd() * 6.283, r = 29.6 * Math.sqrt(rnd()), x = r * Math.cos(a), z = r * Math.sin(a);
     const m = meadow(x, z);
-    if (m < 0.3 || rnd() > m * m || blocked(x, z)) continue;
+    if (m < 0.3 || rnd() > m * m || blocked2(x, z)) continue;
     const q = noise(x * 0.33, z * 0.33), q2 = noise(x * 1.1 + 9, z * 1.1);
     if (rnd() > 0.42 + 0.85 * q2) continue;
     put(x, z, (0.062 + 0.16 * q * q * q2 + 0.075 * rnd() * rnd()) * (m > 0.8 ? 1 : 0.7), q * 0.75 + rnd() * 0.25);
@@ -20244,7 +31407,7 @@ function makeNature(world2) {
     vertexShader: C02 + LIT + /* glsl */
     `uniform sampler2DArray uAA;attribute vec3 seg;attribute vec4 ip;attribute vec2 iq;uniform vec4 uFoot;varying vec3 vC,vT,vW;varying vec2 vV;varying float vH;
 void main(){float c=cos(iq.x),s=sin(iq.x);vec3 p=position;p.xz=mat2(c,s,-s,c)*p.xz;p.xz*=mix(.8,1.2,fract(iq.x*7.));p*=vec3(ip.w*1.25,ip.w,ip.w*1.25);p.xz*=1.+.0;vec3 w=ip.xyz+p;
- float t=seg.x;float g=sin(uTime*1.35+ip.x*.42+ip.z*.30)*.5+.5,f=sin(uTime*4.1+ip.x*2.+ip.z*3.+seg.z*6.);w.xz+=uWind.xy*0.+vec2(.8,.35)*t*t*ip.w*(.16+.38*g*g+.07*f);
+ float t=seg.x;float g=sin(uTime*1.35+ip.x*.42+ip.z*.30)*.5+.5,f=sin(uTime*4.1+ip.x*2.+ip.z*3.+seg.z*6.);w.xz+=uWind.xy*0.+vec2(.8,.35)*t*t*ip.w*(.16+(.38*g*g+.07*f)*(1.+uWind.w*2.6));{vec2 d=ip.xz-uPoke.xy;float q=length(d);w.xz+=d/max(q,.05)*uPoke.w*exp(-q*q*.55)*sin(uPoke.z*17.-q*3.)*t*t*ip.w*.9;}
  for(int i=0;i<2;i++){vec4 o=uOcc[i];if(o.w>0.){vec2 d=w.xz-o.xz;float q=length(d);float r=.42;if(q<r&&abs(w.y-o.y)<1.2){float k=(1.-q/r);w.xz+=d/max(q,.02)*k*.16*t;w.y-=k*ip.w*.7*t;}}}
  vec3 amb,lamp;vec2 vis;ground(ip.xyz,amb,vis,lamp);float dry=ss(.45,.98,iq.y);vec2 gx=ip.xz;float big=textureLod(uAA,vec3(gx*.043+.3,3.),3.).r,mid=textureLod(uAA,vec3(gx.yx*.13,1.),3.).g;vec3 gc=textureLod(uAA,vec3(gx/2.2,0.),5.5).rgb*mix(vec3(.80,.92,.70),vec3(1.22,1.10,.92),ss(.30,.62,big))*(.75+.6*mid);
  vec3 col=mix(gc*vec3(.62,.72,.50),gc*vec3(1.55,1.72,1.05)+vec3(.012,.022,.002),t)*(.80+.42*fract(seg.z*3.7+iq.x));col=mix(col,vec3(.42,.37,.17),.42*dry*t*t);
@@ -20277,10 +31440,12 @@ void main(){float c=cos(iq.x),s=sin(iq.x);vec3 p=position;p.xz=mat2(c,s,-s,c)*p.
   }
   const flora = floraGeo();
   const spots = { daisy: [], bell: [], cotton: [], poppy: [], night: [] };
+  const patches = [];
   const patch = (k, x, z, r, c, s = 1) => {
+    patches.push({ k, x, z, r, y: hy(x, z) });
     for (let i = 0; i < c; i++) {
       const a = rnd() * 6.283, q = r * Math.sqrt(rnd()), X2 = x + q * Math.cos(a), Z2 = z + q * Math.sin(a);
-      if (meadow(X2, Z2) < 0.35 || blocked(X2, Z2)) continue;
+      if (meadow(X2, Z2) < 0.35 || blocked2(X2, Z2)) continue;
       spots[k].push(X2, hy(X2, Z2), Z2, rr(0.8, 1.25) * s, rnd() * 6.283, rnd(), 0, 0);
     }
   };
@@ -20312,7 +31477,7 @@ void main(){float c=cos(iq.x),s=sin(iq.x);vec3 p=position;p.xz=mat2(c,s,-s,c)*p.
     side: DoubleSide,
     vertexShader: C02 + LIT + /* glsl */
     `attribute vec3 pos2,fcol;attribute vec2 fpar;attribute vec4 ip;attribute vec4 iq;uniform float uOpen[8];varying vec3 vC,vW,vG;varying float vL;varying vec2 vV;
-void main(){float id=iq.z;float o=1.;if(id>.5)o=clamp(uOpen[int(id-.5)]*(1.6)-iq.w,0.,1.);o=o*o*(3.-2.*o);vec3 p=mix(pos2,position,mix(1.,o,step(.5,id)));float gr=id>.5?mix(.55,1.,o):1.;float c=cos(iq.x),s=sin(iq.x);p.xz=mat2(c,s,-s,c)*p.xz;p*=ip.w*gr;vec3 w=ip.xyz+p;float t=clamp(position.y*3.6,0.,1.);float g=sin(uTime*1.35+ip.x*.42+ip.z*.30)*.5+.5;w.xz+=vec2(.8,.35)*t*t*(.012+.045*g*g+.008*sin(uTime*3.7+ip.x*5.+ip.z*4.));
+void main(){float id=iq.z;float o=1.;if(id>.5)o=clamp(uOpen[int(id-.5)]*(1.6)-iq.w,0.,1.);o=o*o*(3.-2.*o);vec3 p=mix(pos2,position,mix(1.,o,step(.5,id)));float gr=id>.5?mix(.55,1.,o):1.;float c=cos(iq.x),s=sin(iq.x);p.xz=mat2(c,s,-s,c)*p.xz;p*=ip.w*gr;vec3 w=ip.xyz+p;float t=clamp(position.y*3.6,0.,1.);float g=sin(uTime*1.35+ip.x*.42+ip.z*.30)*.5+.5;w.xz+=vec2(.8,.35)*t*t*(.012+(.045*g*g+.008*sin(uTime*3.7+ip.x*5.+ip.z*4.))*(1.+uWind.w*1.6));{vec2 d=ip.xz-uPoke.xy;float q=length(d);w.xz+=d/max(q,.05)*uPoke.w*exp(-q*q*.55)*sin(uPoke.z*15.-q*3.)*t*t*.10;}
  for(int i=0;i<2;i++){vec4 q=uOcc[i];if(q.w>0.){vec2 d=w.xz-q.xz;float l=length(d);if(l<.36&&abs(w.y-q.y)<1.2){float k=1.-l/.36;w.xz+=d/max(l,.02)*k*.14*t;w.y-=k*.08*t;}}}
  vec3 amb,lamp;vec2 vis;ground(ip.xyz,amb,vis,lamp);vec3 col=fcol*mix(.82,1.15,iq.y);if(fpar.x>.5&&fpar.x<1.5)col*=mix(vec3(1.),vec3(1.05,.88,1.05),iq.y);lamp+=starLit(ip.xyz,vec3(0.,1.,0.),.5);vC=col*(amb*1.05+lamp*1.05+uSunC*vis.x*.62+uMoonC*vis.y*.62);vG=col*fpar.y;vV=vis;vW=w;vL=id>.5?o:0.;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
     fragmentShader: C02 + HZ + /* glsl */
@@ -20364,6 +31529,7 @@ void main(){vec2 p=vW.xz;vec2 g=wv(p,.3,7.,1.3)*.010+wv(p,1.9,11.,-1.7)*.008+wv(
   const api = {
     group: g,
     water,
+    patches,
     open: open.value,
     grass: cnt,
     flowers: fc,
@@ -20374,7 +31540,7 @@ void main(){vec2 p=vW.xz;vec2 g=wv(p,.3,7.,1.3)*.010+wv(p,1.9,11.,-1.7)*.008+wv(
     lod(cam, q) {
       for (const [m, c, s] of chunks) {
         const d = Math.max(0, Math.hypot(cam.x - s.x, cam.z - s.z) - 5);
-        const k = d < 5 ? 1 : d < 11 ? 0.62 : d < 19 ? 0.34 : 0.16;
+        const k = d < 4 ? 1 : d < 9 ? 0.6 : d < 16 ? 0.32 : 0.13;
         m.geometry.instanceCount = Math.max(1, c * k * q | 0);
       }
     }
@@ -20417,8 +31583,8 @@ function floraGeo() {
   const petals = (m2, cx, cy, n, r, w, up, cup, col, tip, twist = 0, y0 = 0) => {
     for (let i = 0; i < n; i++) {
       const a = i / n * 6.283 + twist, ca = Math.cos(a), sa = Math.sin(a);
-      const at = (t, s, cl2) => {
-        const R = cl2 ? r * (0.1 + 0.16 * Math.sin(t * 3.14) + 0.02) : r * t, Y2 = cl2 ? r * 1.05 * t : up * t + cup * t * t, W = (cl2 ? 0.55 : 1) * w * Math.sin(Math.min(1, 0.16 + t * 0.95) * 2.75);
+      const at = (t, s, cl5) => {
+        const R = cl5 ? r * (0.1 + 0.16 * Math.sin(t * 3.14) + 0.02) : r * t, Y2 = cl5 ? r * 1.05 * t : up * t + cup * t * t, W = (cl5 ? 0.55 : 1) * w * Math.sin(Math.min(1, 0.16 + t * 0.95) * 2.75);
         return [cx + ca * R - sa * W * s, cy + y0 + Y2, sa * R + ca * W * s];
       };
       const id = [];
@@ -20683,7 +31849,7 @@ void main(){
  if(K==3||K==7){float fz=pow(1.-nv,3.);dif+=amb*fz*.9;}if(K==2||K==10||K==11)dif+=amb*pow(1.-nv,3.)*.6;
  sp=min(sp,vec3(5.));sp*=mix(1.,.55,metal);vec3 c=al*(1.-metal)*dif+sp*mix(vec3(1.),al,metal)*occ+env*mix(.45,1.,occ);
  if(K==6){vec3 r2=normalize(v+vec3(0.,.9,0.));vec3 key=normalize(cross(vec3(0.,1.,0.),v)*.55+vec3(0.,.75,0.)+v*.9);float g=ss(.984,.991,dot(n,normalize(key+v*.55)));c+=g*(amb*1.6+.10+lampSum*.25);c+=ss(.992,.996,dot(n,normalize(v*1.6-vec3(0.,.35,0.)-cross(vec3(0.,1.,0.),v)*.45)))*.35*(amb+.03);}
- if(K==8){c+=vC*uEm*(.42+.85*pow(1.-nv,1.6))+vec3(1.,.86,.62)*uEm*pow(nv,4.)*.75;}
+ if(K==8){c+=vC*uEm*(.42+.85*pow(1.-nv,1.6))+vec3(1.,.80,.50)*uEm*pow(nv,5.)*.45;}
  if(K==9){vec3 tr=refract(-v,n,.72);c=al*(shE(-n)*.55+amb*.35)+envD(tr,.35)*al*1.25+env*2.2+sp*1.4;float e=ss(.55,1.,vU.x);c+=al*(amb+sun*.4)*e*.35;c+=al*uEm*(.25+.8*pow(1.-nv,2.))*.0;}
  if(K==1){float rim=pow(1.-nv,4.);c+=al*amb*rim*.5;}
  c+=uGlow.rgb*(uGlow.a+(1.-uGlow.a)*pow(1.-nv,2.));
@@ -20714,18 +31880,18 @@ async function loadFig(name) {
   g.setIndex(new BA(get("idx"), 1));
   return { h, g };
 }
-function rigged(fig, rig, o) {
-  const bones = fig.h.bones.map((b) => {
+function rigged(fig2, rig, o) {
+  const bones = fig2.h.bones.map((b) => {
     const x = new Bone();
     x.name = b.n;
     return x;
-  }), P = fig.h.bones.map((b) => b.pos);
-  fig.h.bones.forEach((b, i) => {
+  }), P = fig2.h.bones.map((b) => b.pos);
+  fig2.h.bones.forEach((b, i) => {
     const q = b.p < 0 ? [0, 0, 0] : P[b.p];
     bones[i].position.set(P[i][0] - q[0], P[i][1] - q[1], P[i][2] - q[2]);
     if (b.p >= 0) bones[b.p].add(bones[i]);
   });
-  const m = new SkinnedMesh(fig.g, dynMat(rig, o));
+  const m = new SkinnedMesh(fig2.g, dynMat(rig, o));
   m.add(bones[0]);
   m.updateMatrixWorld(true);
   m.bind(new Skeleton(bones));
@@ -20807,10 +31973,12 @@ var POSE = {
   twirl: { L: [0.31, 0.7, 0.01], pole: [0.2, -0.5, -1], chest: -0.03, head: -0.08, lid: 0.75, brow: 0.8, crouch: 0 },
   pick: { L: [0.12, 0.4, 0.185], pole: [0.8, -0.1, -1], chest: 0.46, head: 0.05, lid: 0, brow: 0.4, crouch: 0.062 },
   peek: { L: [0.07, 0.8, 0.205], pole: [1, -0.7, -0.6], chest: 0.2, head: -0.12, lid: 0, brow: 0.2, crouch: 0.015 },
+  sit: { L: [0.085, 0.6, 0.15], pole: [1, -0.5, -1], chest: -0.05, head: -0.2, lid: 0, brow: 0.7, crouch: 0, sit: 1 },
+  wave: { L: [0.192, 0.56, 0.04], pole: [0.5, -0.15, -1], chest: 0, head: -0.05, lid: 0.1, brow: 1, crouch: 0, wave: 1 },
   push: { L: [0.1, 0.8, 0.215], pole: [1, -0.6, -0.5], chest: 0.1, head: 0.02, lid: 0, brow: 0.5, crouch: 0 }
 };
 async function makePrincess(scene2) {
-  const fig = await loadFig("princess.bin"), rig = new Rig({ h: 1.1 }), R = rigged(fig, rig, { side: DoubleSide }), { mesh, B, bones } = R;
+  const fig2 = await loadFig("princess.bin"), rig = new Rig({ h: 1.1 }), R = rigged(fig2, rig, { side: DoubleSide }), { mesh, B, bones } = R;
   mesh.name = "princess";
   scene2.add(mesh);
   const H2 = {};
@@ -20821,7 +31989,7 @@ async function makePrincess(scene2) {
     PM[b.name] = H2[b.name].clone();
   }
   const par = {};
-  fig.h.bones.forEach((b) => par[b.n] = b.p < 0 ? null : fig.h.bones[b.p].n);
+  fig2.h.bones.forEach((b) => par[b.n] = b.p < 0 ? null : fig2.h.bones[b.p].n);
   const off = {};
   for (const n in par) off[n] = par[n] ? H2[n].clone().sub(H2[par[n]]) : V(0, 0, 0);
   const iq = Q(), t1 = V(0, 0, 0), t2 = V(0, 0, 0), t3 = V(0, 0, 0), t4 = V(0, 0, 0), m1 = new Matrix4(), m2 = new Matrix4(), q1 = Q(), q2 = Q();
@@ -20888,6 +32056,8 @@ async function makePrincess(scene2) {
     st.chest = lp(st.chest, P.chest, k2);
     st.head = lp(st.head, P.head, k2);
     st.brow = lp(st.brow, P.brow, k2);
+    st.sit = lp(st.sit || 0, P.sit || 0, k2);
+    st.wave = lp(st.wave || 0, P.wave || 0, k2);
     st.crouch = lp(st.crouch, P.crouch, k2);
     st.L.lerp(t1.set(...P.L), k * 0.75);
     st.R.lerp(t1.set(-P.L[0], P.L[1], P.L[2]), k * 0.75);
@@ -20955,6 +32125,10 @@ async function makePrincess(scene2) {
       } else {
         T.applyQuaternion(q1.setFromAxisAngle(X, st.chest * 0.4));
       }
+      if (a === "R" && st.wave > 0.01) {
+        T.lerp(t1.set(-0.235 + 0.045 * Math.sin(tt * 9), 1.03, 0.06), st.wave);
+        po.lerp(t1.set(-1, -0.6, -0.4), st.wave);
+      }
       if (a === "R" && st.reachW > 0.01 && (st.reach || st._r)) {
         if (st.reach) {
           const d = t1.copy(st.reach).sub(api.pos);
@@ -20980,10 +32154,11 @@ async function makePrincess(scene2) {
       T.z += walk * sz;
       T.y += walk * up * lp(0.045, 0.085, cl(sp / 2, 0, 1));
       T.x *= lp(1, 0.72, walk);
+      if (st.sit > 0.01) T.lerp(t1.set(sg * 0.062, 0.3 + 0.035 * Math.sin(tt * 2.1 + sg * 1.3), 0.235 + 0.03 * Math.cos(tt * 2.1 + sg * 1.3)), st.sit);
       const wx = api.pos.x + T.x * c + T.z * s, wz = api.pos.z - T.x * s + T.z * c;
       const g = cl(world.height(wx, wz) - api.pos.y, -0.16, 0.18);
       F[a] = lp(F[a], g, 1 - Math.exp(-dt * 18));
-      T.y += F[a];
+      T.y += F[a] * (1 - st.sit);
       const pitch = walk * (up * 0.55 - 0.28 * ss3(0.55, 1, Math.cos(p)) * (up < 0.05 ? 1 : 1) + 0.5 * ss3(-0.4, -1, Math.cos(p)));
       T.y += Math.max(0, pitch) * 0.05;
       limb("leg" + a, "shin" + a, "foot" + a, T, V(sg * 0.08, 0, 1), V(0, 0.1, 1));
@@ -21053,21 +32228,2422 @@ async function makePrincess(scene2) {
   return api;
 }
 
+// src/props.js
+var fig;
+var rigs = [];
+async function initProps() {
+  fig = await loadFig("props.bin");
+  return fig;
+}
+var geo = {};
+function part(n) {
+  if (!geo[n]) {
+    const [s, c] = fig.h.parts[n], g = new BufferGeometry();
+    for (const k in fig.g.attributes) if (!k.startsWith("skin")) g.setAttribute(k, fig.g.attributes[k]);
+    g.setIndex(fig.g.index);
+    g.setDrawRange(s, c);
+    const p = fig.g.attributes.position, ix = fig.g.index.array, b = new Box3(), v = new Vector3();
+    for (let i = s; i < s + c; i++) b.expandByPoint(v.fromBufferAttribute(p, ix[i]));
+    g.boundingBox = b;
+    g.boundingSphere = b.getBoundingSphere(new Sphere());
+    geo[n] = g;
+  }
+  return geo[n];
+}
+function prop(name, scene2, o = {}) {
+  const rig = o.rig || new Rig({ h: o.h ?? 0.3 });
+  const m = new Mesh(part(name), dynMat(rig, { side: o.double ? DoubleSide : FrontSide }));
+  m.name = "prop_" + name;
+  m.userData.rig = rig;
+  if (!o.rig) rigs.push({ rig, m, still: !!o.still });
+  scene2.add(m);
+  return m;
+}
+var turn = 0;
+var wp = new Vector3();
+function updateRigs(dt, all) {
+  const n = all ? rigs.length : Math.min(rigs.length, 7);
+  for (let i = 0; i < n; i++) {
+    const r = rigs[turn++ % rigs.length];
+    if (!r.m.visible && !all) continue;
+    r.m.getWorldPosition(wp);
+    r.rig.update(wp.x, wp.y - r.rig.h * 0.5, wp.z, all ? 9 : dt * rigs.length / n);
+  }
+}
+function glassMat() {
+  return new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { ...G, uLit: { value: 0 } }, vertexShader: `varying vec3 vN,vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: `precision highp float;varying vec3 vN,vW;uniform float uLit;uniform vec3 uSunC,uMoonC,uSunD,uMoonD,uDayTint,uNgtTint,uLampC;void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);float f=pow(1.-abs(dot(n,v)),3.);vec3 r=reflect(-v,n);float s=pow(max(dot(r,uSunD),0.),220.),m=pow(max(dot(r,uMoonD),0.),160.);vec3 c=(vec3(.55,.70,.95)*uDayTint*.7+vec3(.05,.07,.13)*uNgtTint)*(.10+f)+uSunC*s*3.+uMoonC*m*3.+uLampC*uLit*(.55+.9*f);gl_FragColor=vec4(c,clamp(.10+.55*f+uLit*.25+s,0.,1.));}` });
+}
+function glass(scene2) {
+  const m = new Mesh(part("glass"), glassMat());
+  m.renderOrder = 9;
+  scene2.add(m);
+  return m;
+}
+var cl2 = (x, a, b) => Math.min(b, Math.max(a, x));
+var lp2 = (a, b, t) => a + (b - a) * t;
+var ss4 = (a, b, x) => {
+  x = cl2((x - a) / (b - a), 0, 1);
+  return x * x * (3 - 2 * x);
+};
+async function makeOwl(scene2) {
+  const f = await loadFig("owl.bin"), rig = new Rig({ h: 0.3, rate: 6 }), { mesh, B } = rigged(f, rig, { side: DoubleSide });
+  mesh.name = "owl";
+  scene2.add(mesh);
+  const S = 1.25;
+  mesh.scale.setScalar(S);
+  const o = { mesh, rig, pos: new Vector3(), yaw: 0, fly: 0, from: new Vector3(), to: new Vector3(), t: 1, dur: 1, look: null, hy: 0, hp: 0, blink: 2, bl: 0, hop: 0, spin: 0, phase: 0, puff: 0, onLand: null, onFlap: null };
+  o.goto = (p, now2) => {
+    if (now2) {
+      o.pos.copy(p);
+      o.to.copy(p);
+      o.t = 1;
+      return;
+    }
+    if (o.to.distanceTo(p) < 0.05) return;
+    o.from.copy(o.pos);
+    o.to.copy(p);
+    const d = o.from.distanceTo(p);
+    o.dur = Math.max(1.3, d / 5.2);
+    o.t = 0;
+  };
+  let tt = 0, flap = 0;
+  o.update = (dt, cam) => {
+    tt += dt;
+    let wing = 0, pitch = 0, gl = 0;
+    if (o.t < 1) {
+      const t0 = o.t;
+      o.t = Math.min(1, o.t + dt / o.dur);
+      const e = ss4(0, 1, o.t), d = o.from.distanceTo(o.to), arc = Math.min(2.6, 0.5 + d * 0.16) * Math.sin(Math.PI * e);
+      const p = o.pos.clone();
+      o.pos.lerpVectors(o.from, o.to, e);
+      o.pos.y += arc;
+      const v = o.pos.clone().sub(p).divideScalar(Math.max(dt, 1e-3));
+      const ty = Math.atan2(o.to.x - o.from.x, o.to.z - o.from.z);
+      let dy = ty - o.yaw;
+      dy -= Math.round(dy / 6.28318) * 6.28318;
+      o.yaw += dy * Math.min(1, dt * 6);
+      pitch = cl2(0.95 * Math.min(1, v.length() / 3) - v.y * 0.06, 0, 1.2);
+      wing = 1;
+      const sp = o.t < 0.25 || o.t > 0.82 ? 17 : 11, pf = flap;
+      flap += dt * sp;
+      gl = o.t > 0.4 && o.t < 0.7 && d > 6 ? 1 : 0;
+      if (Math.floor(pf / 6.283) !== Math.floor(flap / 6.283) && !gl) o.onFlap && o.onFlap();
+      if (o.t >= 1 && t0 < 1) o.onLand && o.onLand();
+    } else if (cam) {
+      const ty = Math.atan2(cam.x - o.pos.x, cam.z - o.pos.z);
+      let dy = ty - o.yaw;
+      dy -= Math.round(dy / 6.28318) * 6.28318;
+      if (Math.abs(dy) > 1.1) o.yaw += dy * Math.min(1, dt * 2);
+    }
+    o.w = lp2(o.w || 0, wing, Math.min(1, dt * 9));
+    o.p = lp2(o.p || 0, pitch, Math.min(1, dt * 7));
+    o.g = lp2(o.g || 0, gl, Math.min(1, dt * 4));
+    const f1 = Math.sin(flap) * (1 - o.g), f2 = Math.sin(flap - 0.9) * (1 - o.g);
+    for (const [k, s] of [["L", 1], ["R", -1]]) {
+      B["w1" + k].rotation.set(0, 0, s * o.w * (1.35 + 0.75 * f1), "YXZ");
+      B["w1" + k].rotation.y = s * o.w * -0.15;
+      B["w2" + k].rotation.set(-0.2 * o.w, 0, s * o.w * (0.25 + 0.5 * f2));
+      B["leg" + k].rotation.x = o.w * 1.1;
+      B["w1" + k].rotation.x = o.puff * 0.1;
+    }
+    B.tail.rotation.x = -0.35 * o.w * o.p + 0.15 * f1 * o.w;
+    o.hop = Math.max(0, o.hop - dt * 2.2);
+    const hp = Math.sin(o.hop * Math.PI) * 0.1;
+    B.body.rotation.x = o.p * 1.05 + Math.sin(tt * 1.4) * 0.012;
+    B.body.position.y = B.body.userData.rest.y + Math.abs(Math.sin(tt * 0.7)) * 1e-3;
+    let hy = 0, hx = -o.p * 0.85;
+    if (o.look && o.t >= 1) {
+      const dx = o.look.x - o.pos.x, dz = o.look.z - o.pos.z;
+      hy = Math.atan2(dx, dz) - o.yaw;
+      hy -= Math.round(hy / 6.28318) * 6.28318;
+      hx = -cl2(Math.atan2(o.look.y - o.pos.y - 0.3, Math.hypot(dx, dz)), -0.7, 0.7);
+    }
+    o.spin = Math.max(0, o.spin - dt * 0.55);
+    hy = cl2(hy, -2.4, 2.4) + ss4(0, 0.3, o.spin) * ss4(1, 0.7, o.spin) * 2.9;
+    o.hy = lp2(o.hy, hy, Math.min(1, dt * 7));
+    o.hp = lp2(o.hp, hx, Math.min(1, dt * 7));
+    B.head.rotation.set(o.hp, o.hy, Math.sin(tt * 0.5) * 0.06 + (o.tilt || 0), "YXZ");
+    o.tilt = lp2(o.tilt || 0, 0, dt * 1.5);
+    o.blink -= dt;
+    if (o.blink < 0) {
+      o.blink = 2 + Math.random() * 4;
+      o.bl = 1;
+    }
+    o.bl = Math.max(0, o.bl - dt * 5);
+    const l = Math.sin(Math.min(1, o.bl) * Math.PI);
+    for (const k of "LR") {
+      B["lid" + k].rotation.x = l * 0.95;
+      B["lid2" + k].rotation.x = -l * 0.25;
+    }
+    mesh.position.copy(o.pos);
+    mesh.position.y += hp;
+    mesh.rotation.y = o.yaw;
+    mesh.scale.set(S * (1 + o.puff * 0.1), S * (1 + o.puff * 0.03), S * (1 + o.puff * 0.1));
+    o.puff = lp2(o.puff, 0, dt * 1.6);
+    rig.update(o.pos.x, o.pos.y, o.pos.z, dt);
+  };
+  return o;
+}
+async function makeSheep(scene2, homes) {
+  const f = await loadFig("sheep.bin");
+  const out = [];
+  for (const [i, [hx, hz, r, s]] of homes.entries()) {
+    const rig = new Rig({ h: 0.6 }), { mesh, B } = rigged(f, rig, { side: FrontSide });
+    mesh.name = "sheep" + i;
+    mesh.scale.setScalar(s);
+    scene2.add(mesh);
+    const o = { mesh, B, rig, pos: new Vector3(hx, world.height(hx, hz), hz), yaw: i * 2.2, st: "graze", t: 2 + i * 1.7, tgt: null, hop: 0, ph: 0, sp: 0, look: null, lookT: 0, graze: 1, bl: 0, blink: 1 + i, earT: 0, s, ny: 0 };
+    o.update = (dt, hime) => {
+      o.t -= dt;
+      const near = hime && Math.hypot(hime.x - o.pos.x, hime.z - o.pos.z) < 2.6;
+      if (near && o.st === "walk") {
+        o.st = "look";
+        o.t = 1.5;
+      }
+      if (o.t < 0) {
+        if (o.st === "walk" || Math.random() < 0.55) {
+          o.st = Math.random() < 0.7 ? "graze" : "look";
+          o.t = 4 + Math.random() * 6;
+        } else {
+          const a2 = Math.random() * 6.28, q = r * Math.sqrt(Math.random()), x = hx + q * Math.cos(a2), z = hz + q * Math.sin(a2);
+          if (world.free(x, z)) {
+            o.st = "walk";
+            o.tgt = [x, z];
+            o.t = 12;
+          } else o.t = 0.3;
+        }
+      }
+      let v = 0;
+      if (o.st === "walk") {
+        const dx = o.tgt[0] - o.pos.x, dz = o.tgt[1] - o.pos.z, d = Math.hypot(dx, dz);
+        if (d < 0.15) {
+          o.t = 0;
+        } else {
+          let dy = Math.atan2(dx, dz) - o.yaw;
+          dy -= Math.round(dy / 6.28318) * 6.28318;
+          o.yaw += cl2(dy, -1.4 * dt, 1.4 * dt);
+          v = Math.abs(dy) < 0.8 ? 0.34 : 0.08;
+          const nx = o.pos.x + Math.sin(o.yaw) * v * dt, nz = o.pos.z + Math.cos(o.yaw) * v * dt;
+          if (world.free(nx, nz) && !(hime && Math.hypot(hime.x - nx, hime.z - nz) < 0.75)) {
+            o.pos.x = nx;
+            o.pos.z = nz;
+          } else {
+            o.t = 0;
+            v = 0;
+          }
+        }
+      }
+      o.sp = lp2(o.sp, v, Math.min(1, dt * 5));
+      o.ph += o.sp * dt * 11;
+      o.pos.y = lp2(o.pos.y, world.height(o.pos.x, o.pos.z), Math.min(1, dt * 10));
+      o.hop = Math.max(0, o.hop - dt * 1.9);
+      const h = Math.abs(Math.sin(o.hop * Math.PI * 2)) * 0.16 * o.hop, k = Math.sin(o.ph), a = Math.min(1, o.sp / 0.3) * 0.38;
+      B.lfL.rotation.x = a * k;
+      B.lbR.rotation.x = a * k;
+      B.lfR.rotation.x = -a * k;
+      B.lbL.rotation.x = -a * k;
+      const tt = G.uTime.value + i * 3;
+      o.graze = lp2(o.graze, o.st === "graze" && !near ? 1 : 0, Math.min(1, dt * 2.2));
+      const mu = o.graze * Math.sin(tt * 5) * 0.04;
+      let hy = Math.sin(tt * 0.4) * 0.15;
+      if (near) {
+        hy = Math.atan2(hime.x - o.pos.x, hime.z - o.pos.z) - o.yaw;
+        hy -= Math.round(hy / 6.28318) * 6.28318;
+        hy = cl2(hy, -1.1, 1.1);
+      }
+      o.hy = lp2(o.hy || 0, hy, Math.min(1, dt * 4));
+      B.neck.rotation.set(o.graze * 1.05, o.hy * 0.5 * (1 - o.graze * 0.7), 0, "YXZ");
+      B.head.rotation.set(o.graze * 0.55 + mu - (near ? 0.18 : 0), o.hy * 0.5, Math.sin(tt * 0.7) * 0.04, "YXZ");
+      o.earT = Math.max(0, o.earT - dt * 1.4);
+      const e = Math.sin(o.earT * 24) * o.earT * 0.5 + 0.12 * ss4(0.93, 1, Math.sin(tt * 0.9));
+      B.earL.rotation.z = e;
+      B.earR.rotation.z = -e;
+      B.tail.rotation.z = Math.sin(tt * 9) * 0.35 * (o.hop > 0 || near ? 1 : ss4(0.7, 1, Math.sin(tt * 0.6)));
+      B.body.position.y = B.body.userData.rest.y + Math.abs(k) * 8e-3 * a;
+      B.body.scale.setScalar(1 + 0.035 * Math.sin(o.hop * Math.PI * 6) * o.hop);
+      o.blink -= dt;
+      if (o.blink < 0) {
+        o.blink = 2 + Math.random() * 4;
+        o.bl = 1;
+      }
+      o.bl = Math.max(0, o.bl - dt * 5);
+      for (const q of "LR") B["lid" + q].rotation.x = Math.sin(Math.min(1, o.bl) * 3.14) * 0.75;
+      const c = Math.cos(o.yaw), sn = Math.sin(o.yaw), g1 = world.height(o.pos.x + sn * 0.2, o.pos.z + c * 0.2), g2 = world.height(o.pos.x - sn * 0.2, o.pos.z - c * 0.2);
+      o.ny = lp2(o.ny, cl2(Math.atan2(g2 - g1, 0.4), -0.35, 0.35), Math.min(1, dt * 5));
+      mesh.position.set(o.pos.x, o.pos.y + h, o.pos.z);
+      mesh.rotation.set(o.ny, o.yaw, 0, "YXZ");
+      rig.update(o.pos.x, o.pos.y, o.pos.z, dt);
+    };
+    out.push(o);
+  }
+  return out;
+}
+
+// src/fx.js
+var N = 900;
+var rnd2 = Math.random;
+var Particles = class {
+  constructor(scene2) {
+    const g = new BufferGeometry();
+    this.p = new Float32Array(N * 3);
+    this.a = new Float32Array(N * 4);
+    this.c = new Float32Array(N * 3);
+    this.k = new Float32Array(N * 2);
+    g.setAttribute("position", new BufferAttribute(this.p, 3).setUsage(DynamicDrawUsage));
+    g.setAttribute("aA", new BufferAttribute(this.a, 4).setUsage(DynamicDrawUsage));
+    g.setAttribute("aC", new BufferAttribute(this.c, 3).setUsage(DynamicDrawUsage));
+    this.o = Array.from({ length: N }, () => ({ t: 1, L: 1, v: new Vector3(), g: 0, d: 0, s: 1, k: 0, w: 0, r: 0 }));
+    this.i = 0;
+    this.live = 0;
+    this.m = new Points(g, new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
+      uniforms: { ...G, uH: { value: 900 }, uEx: { value: 1 } },
+      vertexShader: `attribute vec4 aA;attribute vec3 aC;varying vec4 vA;varying vec3 vC;uniform float uH;void main(){vA=aA;vC=aC;vec4 e=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*e;gl_PointSize=aA.y<=0.?0.:clamp(aA.x*uH*projectionMatrix[1][1]*.5/max(-e.z,.1),1.5,160.);if(aA.y<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,
+      fragmentShader: `precision highp float;varying vec4 vA;varying vec3 vC;uniform vec3 uSunC,uMoonC,uDayTint,uNgtTint;uniform float uEx;void main(){vec2 p=gl_PointCoord*2.-1.;float c=cos(vA.w),s=sin(vA.w);vec2 q=mat2(c,s,-s,c)*p;float d=length(p),a=0.;vec3 col=vC;float add=0.;vec3 lit=uSunC*.45+uMoonC*.6+vec3(.42,.46,.55)*uDayTint+vec3(.035,.05,.09)*uNgtTint;
+if(vA.z<.5){a=exp(-d*d*9.)+.5*exp(-abs(q.x)*14.)*exp(-abs(q.y)*3.2)+.5*exp(-abs(q.y)*14.)*exp(-abs(q.x)*3.2);a*=smoothstep(1.,.6,d);gl_FragColor=vec4(col*a*vA.y*2.2/uEx,0.);return;}
+else if(vA.z<1.5){float r=atan(q.y,q.x);a=smoothstep(.20,.05,d)+.55*smoothstep(.9,.2,d)*smoothstep(.72,1.,abs(cos(r*5.5+d*1.5)));col*=lit*1.3;}
+else if(vA.z<2.5){a=smoothstep(1.,.86,length(vec2(q.x*1.7,q.y-.12*q.x*q.x)));col*=lit*(.75+.35*q.y);}
+else if(vA.z<3.5){a=smoothstep(1.,.5,d)*.55;col=lit*1.3+vec3(.6)*uSunC*smoothstep(.5,.0,length(p-vec2(-.25,-.3)));}
+else if(vA.z<4.5){a=smoothstep(1.,.86,length(vec2(q.x*2.4,q.y))+.0);col*=lit*(.7+.4*abs(q.x)*4.);}
+else{a=exp(-d*d*4.)*.35;col*=lit;}
+a*=vA.y;gl_FragColor=vec4(col*a,a);}`
+    }));
+    this.m.frustumCulled = false;
+    this.m.renderOrder = 12;
+    scene2.add(this.m);
+  }
+  add(x, y, z, vx, vy, vz, o) {
+    const i = this.i++ % N, q = this.o[i];
+    q.t = 0;
+    q.L = o.L ?? 1.2;
+    q.v.set(vx, vy, vz);
+    q.g = o.g ?? 0;
+    q.d = o.d ?? 1.2;
+    q.s = o.s ?? 0.06;
+    q.k = o.k ?? 0;
+    q.w = o.w ?? 0;
+    q.r = rnd2() * 6.28;
+    q.sp = o.sp ?? 0;
+    q.o = o.o ?? 1;
+    q.fl = o.fl;
+    this.p.set([x, y, z], i * 3);
+    this.c.set(o.c ?? [1, 0.72, 0.34], i * 3);
+    q.hold = o.hold;
+    return q;
+  }
+  burst(p, n, o = {}) {
+    const v = o.v ?? 1.1;
+    for (let i = 0; i < n; i++) {
+      const a = rnd2() * 6.283, u = rnd2() * 2 - 1, r = Math.sqrt(1 - u * u), k = v * (0.35 + 0.65 * rnd2());
+      this.add(p.x + (o.r ?? 0.02) * r * Math.cos(a), p.y + (o.r ?? 0.02) * u, p.z + (o.r ?? 0.02) * r * Math.sin(a), k * r * Math.cos(a), k * u * (o.vy ?? 1) + (o.up ?? 0), k * r * Math.sin(a), { ...o, s: (o.s ?? 0.06) * (0.5 + 0.8 * rnd2()), L: (o.L ?? 1.2) * (0.6 + 0.6 * rnd2()), c: Array.isArray(o.cs) ? o.cs[rnd2() * o.cs.length | 0] : o.c });
+    }
+  }
+  update(dt, h, ex) {
+    this.m.material.uniforms.uH.value = h;
+    this.m.material.uniforms.uEx.value = Math.max(0.6, Math.sqrt(ex));
+    const T = G.uTime.value;
+    let live = 0;
+    for (let i = 0; i < N; i++) {
+      const q = this.o[i];
+      if (q.t >= 1) {
+        this.a[i * 4 + 1] = 0;
+        continue;
+      }
+      live++;
+      q.t += dt / q.L;
+      const e = Math.exp(-q.d * dt);
+      q.v.multiplyScalar(e);
+      q.v.y -= q.g * dt;
+      const x = this.p[i * 3], z = this.p[i * 3 + 2];
+      const fl = q.w;
+      this.p[i * 3] += (q.v.x + fl * (0.35 + Math.sin(T * 2.1 + i) * 0.5)) * dt;
+      this.p[i * 3 + 1] += (q.v.y + fl * Math.sin(T * 2.7 + i * 1.7) * 0.25) * dt;
+      this.p[i * 3 + 2] += (q.v.z + fl * (0.15 + Math.cos(T * 1.7 + i * 2.3) * 0.5)) * dt;
+      q.r += q.sp * dt;
+      const t = q.t, al = Math.min(1, t * 9) * Math.min(1, (1 - t) * (q.k ? 3 : 1.6));
+      const tw = q.k === 0 ? 0.7 + 0.3 * Math.sin(T * 13 + i * 2.4) : 1;
+      this.a.set([q.s * (q.k === 0 ? 1.6 : 1), Math.max(0, al * tw * q.o), q.k, q.r], i * 4);
+    }
+    this.live = live;
+    const A2 = this.m.geometry.attributes;
+    A2.position.needsUpdate = A2.aA.needsUpdate = A2.aC.needsUpdate = true;
+    this.m.visible = live > 0;
+  }
+};
+var Trail = class {
+  constructor(scene2, n = 34) {
+    this.n = n;
+    this.pts = Array.from({ length: n }, () => new Vector3());
+    const g = new BufferGeometry();
+    this.pos = new Float32Array(n * 6);
+    g.setAttribute("position", new BufferAttribute(this.pos, 3).setUsage(DynamicDrawUsage));
+    const uv = [], ix = [];
+    for (let i = 0; i < n; i++) {
+      uv.push(i / (n - 1), 0, i / (n - 1), 1);
+      if (i < n - 1) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
+    }
+    g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+    g.setIndex(ix);
+    this.m = new Mesh(g, new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { a: { value: 1 }, c: { value: new Color(1, 0.78, 0.42) } }, vertexShader: "varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}", fragmentShader: "precision highp float;varying vec2 u;uniform float a;uniform vec3 c;void main(){float y=abs(u.y*2.-1.),t=1.-u.x;float k=exp(-y*y*7.)*t*t+exp(-y*y*60.)*t*1.4;gl_FragColor=vec4(mix(vec3(.55,.68,1.),c,t)*k*a,1.);}" }));
+    this.m.frustumCulled = false;
+    this.m.renderOrder = 11;
+    this.m.visible = false;
+    scene2.add(this.m);
+    this.w = 0.06;
+  }
+  reset(p) {
+    this.pts.forEach((q) => q.copy(p));
+    this.m.visible = true;
+  }
+  push(p, cam) {
+    for (let i = this.n - 1; i > 0; i--) this.pts[i].copy(this.pts[i - 1]);
+    this.pts[0].copy(p);
+    this.build(cam);
+  }
+  build(cam) {
+    const d = new Vector3(), s = new Vector3();
+    for (let i = 0; i < this.n; i++) {
+      const a = this.pts[Math.max(0, i - 1)], b = this.pts[Math.min(this.n - 1, i + 1)];
+      d.subVectors(a, b);
+      s.subVectors(this.pts[i], cam).cross(d);
+      const l = s.length();
+      if (l > 1e-6) s.multiplyScalar(this.w * (1 - 0.7 * i / this.n) / l);
+      const p = this.pts[i];
+      this.pos.set([p.x + s.x, p.y + s.y, p.z + s.z, p.x - s.x, p.y - s.y, p.z - s.z], i * 6);
+    }
+    this.m.geometry.attributes.position.needsUpdate = true;
+  }
+};
+var CONST = [
+  { id: "usagi", az: 150, alt: 46, size: 0.3, s: [[-0.52, -0.42], [-0.6, -0.02], [-0.3, 0.22], [0.1, 0.16], [0.34, 0.34], [0.3, 0.86], [0.52, 0.82], [0.62, 0.22], [0.36, -0.06], [0.3, -0.48]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [6, 7], [7, 8], [8, 9], [9, 0]] },
+  { id: "hakucho", az: 182, alt: 50, size: 0.33, s: [[0.02, -0.72], [0.02, -0.34], [0, 0.02], [0.03, 0.4], [0.16, 0.74], [-0.42, 0.16], [-0.86, 0.34], [0.44, 0.1], [0.88, 0.22]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 6], [2, 7], [7, 8]] },
+  { id: "kujira", az: 214, alt: 44, size: 0.36, s: [[-0.86, 0.04], [-0.58, 0.34], [-0.12, 0.42], [0.3, 0.22], [0.62, 0.06], [0.8, 0.4], [0.98, 0.1], [0.3, -0.2], [-0.2, -0.36], [-0.66, -0.26]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [4, 7], [7, 8], [8, 9], [9, 0]] }
+];
+function art(id) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 768;
+  const g = c.getContext("2d"), X2 = (x) => (x * 0.46 + 0.5) * 768, Y2 = (y) => (0.5 - y * 0.46) * 768;
+  g.lineCap = g.lineJoin = "round";
+  const P = (pts, close, fill) => {
+    g.beginPath();
+    g.moveTo(X2(pts[0][0]), Y2(pts[0][1]));
+    for (let i = 1; i < pts.length; i++) {
+      const q = pts[i];
+      if (q.length === 6) g.bezierCurveTo(X2(q[0]), Y2(q[1]), X2(q[2]), Y2(q[3]), X2(q[4]), Y2(q[5]));
+      else g.lineTo(X2(q[0]), Y2(q[1]));
+    }
+    if (close) g.closePath();
+    if (fill) {
+      g.fillStyle = fill;
+      g.fill();
+    }
+    g.stroke();
+  };
+  const dot = (x, y, r) => {
+    g.beginPath();
+    g.arc(X2(x), Y2(y), r, 0, 7);
+    g.fillStyle = "#fff";
+    g.fill();
+  };
+  g.strokeStyle = "rgba(255,255,255,.95)";
+  g.lineWidth = 5;
+  const F = "rgba(255,255,255,.13)";
+  g.shadowColor = "#fff";
+  g.shadowBlur = 10;
+  if (id === "usagi") {
+    P([[0.3, 0.5], [0.16, 0.66, 0.16, 1, 0.3, 1], [0.42, 0.98, 0.42, 0.7, 0.4, 0.54]], 0, F);
+    P([[0.42, 0.54], [0.46, 0.72, 0.56, 1, 0.66, 0.94], [0.74, 0.86, 0.6, 0.62, 0.52, 0.46]], 0, F);
+    P([[0.3, 0.5], [0.18, 0.42, 0.16, 0.28, 0.2, 0.2], [0.02, 0.26, -0.24, 0.32, -0.44, 0.2], [-0.7, 0.04, -0.8, -0.28, -0.66, -0.5], [-0.56, -0.58, -0.3, -0.58, -0.1, -0.56], [0.06, -0.56, 0.2, -0.58, 0.38, -0.56], [0.46, -0.54, 0.46, -0.46, 0.38, -0.44], [0.34, -0.3, 0.4, -0.1, 0.46, 0.04], [0.6, 0.04, 0.76, 0.14, 0.74, 0.28], [0.7, 0.44, 0.58, 0.52, 0.44, 0.54]], 0, F);
+    P([[-0.46, -0.5], [-0.52, -0.26, -0.34, -0.1, -0.14, -0.16], [0.02, -0.22, 0.06, -0.4, -0.06, -0.54]]);
+    P([[-0.68, -0.3], [-0.9, -0.3, -0.92, -0.1, -0.76, -0.1], [-0.7, -0.1, -0.68, -0.14, -0.68, -0.18]], 0, F);
+    P([[0.18, -0.1], [0.26, -0.24, 0.28, -0.42, 0.26, -0.55]]);
+    dot(0.55, 0.32, 9);
+    P([[0.7, 0.2], [0.68, 0.16, 0.64, 0.15, 0.61, 0.16]]);
+  } else if (id === "hakucho") {
+    P([[0.04, -0.78], [-0.06, -0.7, -0.1, -0.5, -0.1, -0.34], [-0.12, -0.16, -0.1, 0.02, -0.04, 0.14], [-0.02, 0.3, -0.04, 0.42, 0.02, 0.54], [0.06, 0.66, 0.1, 0.74, 0.16, 0.8], [0.24, 0.84, 0.28, 0.76, 0.24, 0.7], [0.16, 0.64, 0.12, 0.52, 0.12, 0.42], [0.12, 0.28, 0.14, 0.14, 0.14, 0.02], [0.18, -0.16, 0.16, -0.4, 0.12, -0.56], [0.1, -0.66, 0.08, -0.74, 0.04, -0.78]], 1, F);
+    P([[-0.05, 0.14], [-0.26, 0.3, -0.6, 0.48, -0.96, 0.44], [-0.9, 0.3, -0.78, 0.22, -0.7, 0.18], [-0.72, 0.1, -0.6, 0.04, -0.52, 0.04], [-0.52, -0.04, -0.4, -0.1, -0.34, -0.08], [-0.32, -0.16, -0.2, -0.18, -0.12, -0.14]], 0, F);
+    P([[0.14, 0.1], [0.34, 0.24, 0.66, 0.38, 0.98, 0.32], [0.94, 0.2, 0.84, 0.12, 0.74, 0.1], [0.76, 0.02, 0.66, -0.04, 0.56, -0.02], [0.56, -0.1, 0.46, -0.16, 0.38, -0.14], [0.36, -0.2, 0.24, -0.22, 0.16, -0.18]], 0, F);
+    P([[-0.18, 0.1], [-0.36, 0.22, -0.56, 0.28, -0.74, 0.28]]);
+    P([[0.26, 0.06], [0.44, 0.16, 0.62, 0.2, 0.78, 0.2]]);
+    P([[0.24, 0.77], [0.32, 0.78, 0.36, 0.74, 0.4, 0.7], [0.34, 0.69, 0.28, 0.69, 0.25, 0.71]], 0, "rgba(255,255,255,.35)");
+    dot(0.185, 0.755, 6);
+  } else {
+    P([[-0.96, 0.02], [-0.94, 0.3, -0.62, 0.48, -0.2, 0.5], [0.16, 0.5, 0.4, 0.24, 0.62, 0.12], [0.7, 0.1, 0.74, 0.16, 0.74, 0.26], [0.7, 0.42, 0.62, 0.48, 0.56, 0.54], [0.72, 0.58, 0.82, 0.5, 0.86, 0.38], [0.92, 0.48, 1.02, 0.48, 1.06, 0.4], [1.02, 0.3, 0.94, 0.24, 0.88, 0.16], [0.86, -0.02, 0.6, -0.14, 0.4, -0.24], [0.14, -0.38, -0.2, -0.46, -0.5, -0.42], [-0.8, -0.38, -0.96, -0.2, -0.96, 0.02]], 1, F);
+    P([[-0.95, -0.04], [-0.72, -0.16, -0.46, -0.16, -0.24, -0.06]]);
+    for (let i = 0; i < 6; i++) P([[-0.84 + i * 0.13, -0.14 - 8e-3 * i], [-0.8 + i * 0.13, -0.24, -0.72 + i * 0.13, -0.34, -0.64 + i * 0.13, -0.405]]);
+    P([[-0.16, -0.18], [-0.1, -0.4, 0.06, -0.56, 0.2, -0.58], [0.2, -0.44, 0.12, -0.26, 0.04, -0.16]], 0, F);
+    dot(-0.52, 0.06, 11);
+    P([[-0.44, 0.5], [-0.46, 0.66, -0.6, 0.76, -0.72, 0.72]]);
+    P([[-0.42, 0.5], [-0.4, 0.68, -0.26, 0.78, -0.14, 0.72]]);
+    P([[-0.43, 0.5], [-0.43, 0.6, -0.43, 0.7, -0.43, 0.8]]);
+  }
+  const t = new CanvasTexture(c);
+  t.colorSpace = NoColorSpace;
+  return t;
+}
+function dirAz(az, alt) {
+  const a = az * Math.PI / 180, e = alt * Math.PI / 180;
+  return new Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
+}
+function makeConst(scene2) {
+  const quad = new PlaneGeometry(2, 2);
+  return CONST.map((C) => {
+    const g = new Group(), d = dirAz(C.az, C.alt), R = 820;
+    g.position.copy(d).multiplyScalar(R);
+    g.lookAt(0, 0, 0);
+    g.scale.setScalar(R * C.size);
+    const f = new Group();
+    f.position.copy(g.position);
+    f.quaternion.copy(g.quaternion);
+    f.scale.copy(g.scale);
+    const SM = (fs) => new ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, blending: AdditiveBlending, uniforms: { a: { value: 0 }, t: { value: 0 }, m: { value: null }, uSky: G.uSky, uTime: G.uTime, w: { value: 0 } }, vertexShader: "varying vec2 u;void main(){u=uv;vec4 p=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);gl_Position=p;}", fragmentShader: "precision highp float;varying vec2 u;uniform float a,t,uTime,w;uniform vec3 uSky;uniform sampler2D m;" + fs });
+    const pic = new Mesh(quad, SM("void main(){vec4 x=texture2D(m,u);float k=x.a;float sw=smoothstep(0.,.25,t*1.3-length(u-.5)*1.1);gl_FragColor=vec4(vec3(.62,.76,1.)*k*a*sw*uSky.z*.85+vec3(1.,.8,.5)*k*a*uSky.z*.8*exp(-pow((t*1.3-length(u-.5)*1.1-.12)*9.,2.)),1.);}"));
+    pic.scale.setScalar(1 / 0.92);
+    pic.material.uniforms.m.value = art(C.id);
+    pic.renderOrder = 7;
+    f.add(pic);
+    const stars = C.s.map(([x, y]) => {
+      const m = new Mesh(quad, SM("void main(){vec2 p=u*2.-1.;float d=length(p);float tw=.82+.18*sin(uTime*3.+w*7.);float k=exp(-d*d*26.)*2.2+exp(-d*d*5.)*.28*(1.+t)+(exp(-abs(p.x)*26.)*exp(-abs(p.y)*4.)+exp(-abs(p.y)*26.)*exp(-abs(p.x)*4.))*(.35+.6*t);k*=smoothstep(1.,.5,d);gl_FragColor=vec4(mix(vec3(.72,.84,1.25),vec3(1.35,.95,.50),t)*k*a*tw*uSky.z,1.);}"));
+      m.position.set(x, y, 2e-3);
+      m.scale.setScalar(0.13);
+      m.renderOrder = 8;
+      m.material.uniforms.w.value = rnd2();
+      f.add(m);
+      return m;
+    });
+    const lines = C.l.map(([i, j]) => {
+      const a = C.s[i], b = C.s[j], dx = b[0] - a[0], dy = b[1] - a[1], L2 = Math.hypot(dx, dy);
+      const m = new Mesh(quad, SM("void main(){float y=abs(u.y*2.-1.);float k=exp(-y*y*30.)+.35*exp(-y*y*4.);k*=smoothstep(t+.02,t-.02,u.x)*smoothstep(0.,.06,u.x)*smoothstep(1.,.94,u.x);gl_FragColor=vec4(vec3(1.1,.90,.62)*k*a*uSky.z,1.);}"));
+      m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1e-3);
+      m.scale.set(L2 / 2, 0.013, 1);
+      m.rotation.z = Math.atan2(dy, dx);
+      m.renderOrder = 7;
+      f.add(m);
+      return m;
+    });
+    scene2.add(f);
+    const o = { C, dir: d, group: f, pic, stars, lines, on: 0, lit: C.s.map(() => 0), show: 0, done: 0, wpos(i) {
+      return stars[i].getWorldPosition(new Vector3());
+    }, set(show, done) {
+      o.show = show;
+      o.done = done;
+    } };
+    f.visible = false;
+    return o;
+  });
+}
+
+// src/control.js
+var cl3 = (x, a, b) => Math.min(b, Math.max(a, x));
+var lp3 = (a, b, t) => a + (b - a) * t;
+function input(el, h) {
+  let id = null, sx, sy, lx, ly, mv, t0;
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (id !== null) return;
+    id = e.pointerId;
+    sx = lx = e.clientX;
+    sy = ly = e.clientY;
+    mv = 0;
+    t0 = performance.now();
+    try {
+      el.setPointerCapture(id);
+    } catch {
+    }
+    h.down && h.down();
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== id) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    lx = e.clientX;
+    ly = e.clientY;
+    mv = Math.max(mv, Math.hypot(lx - sx, ly - sy));
+    if (mv > 18) h.drag(dx, dy);
+  });
+  const up = (e, c) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    if (!c && mv <= 18) h.tap(e.clientX, e.clientY);
+  };
+  el.addEventListener("pointerup", (e) => up(e, false));
+  el.addEventListener("pointercancel", (e) => up(e, mv > 18));
+  for (const n of ["touchstart", "touchmove", "gesturestart", "contextmenu", "dblclick"]) document.addEventListener(n, (e) => e.preventDefault(), { passive: false });
+}
+function nearestFree(x, z, rmax = 6) {
+  const { S, cell, R, NAV } = world, i0 = Math.floor((x + R) / cell), j0 = Math.floor((z + R) / cell);
+  let b = null, bd = 1e9;
+  const n = Math.ceil(rmax / cell);
+  for (let r = 0; r <= n; r++) {
+    if (b && r * cell > Math.sqrt(bd) + cell) break;
+    for (let i = -r; i <= r; i++) for (const [a, c] of [[i, -r], [i, r], [-r, i], [r, i]]) {
+      const u = i0 + a, v = j0 + c;
+      if (u < 0 || v < 0 || u >= S || v >= S || !NAV[v * S + u]) continue;
+      const px2 = (u + 0.5) * cell - R, pz2 = (v + 0.5) * cell - R, d = (px2 - x) ** 2 + (pz2 - z) ** 2;
+      if (d < bd) {
+        bd = d;
+        b = [px2, pz2];
+      }
+    }
+  }
+  return b;
+}
+function clearLine(ax, az, bx, bz) {
+  const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.1);
+  for (let i = 0; i <= n; i++) if (!world.free(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false;
+  return true;
+}
+var gS;
+var from;
+var mark = 0;
+var stamp;
+function findPath(ax, az, bx, bz) {
+  const { S, cell, R, NAV } = world;
+  const a = nearestFree(ax, az), b = nearestFree(bx, bz, 12);
+  if (!a || !b) return [];
+  if (clearLine(a[0], a[1], b[0], b[1])) return [b];
+  gS ??= new Float32Array(S * S);
+  from ??= new Int32Array(S * S);
+  stamp ??= new Int32Array(S * S);
+  mark++;
+  const s = world.cellOf(...a), g = world.cellOf(...b), gx = g % S, gy = g / S | 0;
+  const hf = (c) => {
+    const x = Math.abs(c % S - gx), y = Math.abs((c / S | 0) - gy);
+    return Math.max(x, y) + 0.414 * Math.min(x, y);
+  };
+  const H2 = [];
+  const push = (c, f) => {
+    let i2 = H2.length;
+    H2.push([f, c]);
+    while (i2) {
+      const p = i2 - 1 >> 1;
+      if (H2[p][0] <= H2[i2][0]) break;
+      [H2[p], H2[i2]] = [H2[i2], H2[p]];
+      i2 = p;
+    }
+  }, pop = () => {
+    const t = H2[0], l = H2.pop();
+    if (H2.length) {
+      H2[0] = l;
+      let i2 = 0;
+      for (; ; ) {
+        let c = 2 * i2 + 1;
+        if (c >= H2.length) break;
+        if (c + 1 < H2.length && H2[c + 1][0] < H2[c][0]) c++;
+        if (H2[i2][0] <= H2[c][0]) break;
+        [H2[c], H2[i2]] = [H2[i2], H2[c]];
+        i2 = c;
+      }
+    }
+    return t[1];
+  };
+  gS[s] = 0;
+  stamp[s] = mark;
+  from[s] = -1;
+  push(s, hf(s));
+  let ok = false, n = 0;
+  while (H2.length && n++ < 9e4) {
+    const c = pop();
+    if (c === g) {
+      ok = true;
+      break;
+    }
+    const x = c % S, y = c / S | 0;
+    for (let k = 0; k < 8; k++) {
+      const dx = [1, -1, 0, 0, 1, 1, -1, -1][k], dy = [0, 0, 1, -1, 1, -1, 1, -1][k], u = x + dx, v = y + dy;
+      if (u < 0 || v < 0 || u >= S || v >= S) continue;
+      const q = v * S + u;
+      if (!NAV[q] || k > 3 && (!NAV[y * S + u] || !NAV[v * S + x])) continue;
+      const w = gS[c] + (k > 3 ? 1.414 : 1);
+      if (stamp[q] === mark && gS[q] <= w) continue;
+      stamp[q] = mark;
+      gS[q] = w;
+      from[q] = c;
+      push(q, w + hf(q));
+    }
+  }
+  if (!ok) return [];
+  const P = [];
+  for (let c = g; c >= 0; c = from[c]) P.push([(c % S + 0.5) * cell - R, ((c / S | 0) + 0.5) * cell - R]);
+  P.reverse();
+  const O = [];
+  let i = 0;
+  while (i < P.length - 1) {
+    let j = Math.min(P.length - 1, i + 90);
+    while (j > i + 1 && !clearLine(P[i][0], P[i][1], P[j][0], P[j][1])) j -= Math.max(1, j - i >> 3);
+    O.push(P[j]);
+    i = j;
+  }
+  return O;
+}
+function rayGround(o, d, max = 90) {
+  let t = 0.3, py2 = 0;
+  while (t < max) {
+    const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
+    if (Math.hypot(x, z) > 33) {
+      if (d.y > -0.02) return null;
+    } else {
+      const g = world.height(x, z);
+      if (y < g + 0.02) {
+        return { p: new Vector3(x, g, z), t };
+      }
+      if (t > 0.8 && world.solid(x, y, z)) return { p: new Vector3(x, y, z), t, solid: true };
+    }
+    t += Math.min(0.5, Math.max(0.06, t * 0.012));
+  }
+  return null;
+}
+function blocked(o, p, pad = 0.45) {
+  const d = p.clone().sub(o), L2 = d.length();
+  d.divideScalar(L2);
+  for (let t = 0.5; t < L2 - pad; t += 0.14) if (world.solid(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)) return true;
+  return false;
+}
+var Cam = class {
+  constructor(cam) {
+    this.c = cam;
+    this.yaw = 0;
+    this.pitch = -10;
+    this.dist = 3.6;
+    this.d = 3.6;
+    this.fov = 50;
+    this.tg = new Vector3();
+    this.idle = 9;
+    this.cine = null;
+    this.first = true;
+    this.pos = new Vector3();
+    this.q = new Quaternion();
+    this.blend = 1;
+    this.fp = new Vector3();
+    this.fq = new Quaternion();
+    this.ff = 50;
+  }
+  drag(dx, dy, h) {
+    const k = 75 / h;
+    this.yaw -= dx * k;
+    this.pitch = cl3(this.pitch + dy * k * 0.8, -58, 48);
+    this.idle = 0;
+  }
+  // 演出：場面の列。各場面 {p,look,fov,t,hold}
+  play(shots) {
+    return new Promise((r) => {
+      this.cine = { shots, i: 0, t: 0, r, p0: this.c.position.clone(), l0: this.c.position.clone().add(new Vector3(0, 0, -5).applyQuaternion(this.c.quaternion)), f0: this.c.fov };
+    });
+  }
+  release(sec = 1.4) {
+    this.fp.copy(this.c.position);
+    this.fq.copy(this.c.quaternion);
+    this.ff = this.c.fov;
+    this.blend = 0;
+    this.bs = sec;
+    this.cine = null;
+  }
+  update(dt, hime, moving, fast) {
+    const c = this.c;
+    this.idle += dt;
+    const ref = hime.pos, [inn, gro] = zoneWeights(ref.x, ref.z), room = Math.max(inn, gro);
+    if (this.cine) {
+      const C = this.cine, s = C.shots[C.i];
+      C.t += dt * (fast || 1);
+      const k = s.t ? cl3(C.t / s.t, 0, 1) : 1, e2 = k * k * k * (k * (k * 6 - 15) + 10);
+      const L3 = typeof s.look === "function" ? s.look() : s.look, P = typeof s.p === "function" ? s.p() : s.p;
+      c.position.lerpVectors(C.p0, P, e2);
+      const l = C.l0.clone().lerp(L3, e2);
+      c.up.set(0, 1, 0);
+      c.lookAt(l);
+      c.fov = lp3(C.f0, s.fov || 50, e2);
+      c.updateProjectionMatrix();
+      c.updateMatrixWorld();
+      if (C.t >= s.t + (s.hold || 0)) {
+        C.i++;
+        C.t = 0;
+        C.p0 = c.position.clone();
+        C.l0 = l;
+        C.f0 = c.fov;
+        s.end && s.end();
+        if (C.i >= C.shots.length) {
+          const r = C.r;
+          this.cine = null;
+          this.last = { p: c.position.clone() };
+          r();
+          this.release(1.6);
+        }
+      }
+      return;
+    }
+    if (moving && this.idle > 1.6) {
+      let q2 = 180 - hime.yaw * 180 / Math.PI - this.yaw;
+      q2 -= Math.round(q2 / 360) * 360;
+      if (Math.abs(q2) < 150) this.yaw += q2 * Math.min(1, dt * (0.55 + 0.6 * room));
+      this.pitch = lp3(this.pitch, room > 0.5 ? -9 : -11, dt * 0.35);
+    }
+    const D2 = lp3(this.dist, 2.35, room);
+    const t = new Vector3(ref.x, ref.y + lp3(1.12, 1.05, room), ref.z);
+    if (this.first) {
+      this.tg.copy(t);
+      this.first = false;
+    }
+    this.tg.lerp(t, 1 - Math.exp(-dt * 7));
+    const y = this.yaw * Math.PI / 180, p = this.pitch * Math.PI / 180;
+    const f = new Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p));
+    const o = this.tg.clone();
+    let L2 = D2;
+    for (let q2 = 0.25; q2 <= D2; q2 += 0.07) {
+      const x = o.x - f.x * q2, yy = o.y - f.y * q2, z = o.z - f.z * q2;
+      if (world.solid(x, yy, z) || yy < world.height(x, z) + 0.16) {
+        L2 = Math.max(0.55, q2 - 0.22);
+        break;
+      }
+    }
+    this.d = L2 < this.d ? lp3(this.d, L2, 1 - Math.exp(-dt * 16)) : lp3(this.d, L2, 1 - Math.exp(-dt * 2.2));
+    if (this.d > L2 + 0.25) this.d = L2 + 0.25;
+    const pos = o.clone().addScaledVector(f, -this.d);
+    pos.y = Math.max(pos.y, world.height(pos.x, pos.z) + 0.14);
+    const e = new Euler(p, -y, 0, "YXZ"), q = new Quaternion().setFromEuler(e);
+    this.fov = lp3(50, 58, room);
+    let F = this.fov;
+    if (this.blend < 1) {
+      this.blend = Math.min(1, this.blend + dt / this.bs);
+      const k = this.blend, m = k * k * (3 - 2 * k);
+      pos.lerpVectors(this.fp, pos, m);
+      q.slerpQuaternions(this.fq, q, m);
+      F = lp3(this.ff, F, m);
+    }
+    c.position.copy(pos);
+    c.quaternion.copy(q);
+    if (Math.abs(c.fov - F) > 0.01) {
+      c.fov = F;
+      c.updateProjectionMatrix();
+    }
+    c.updateMatrixWorld();
+    this.room = room;
+  }
+};
+
+// src/semantics.js
+var SEM = {
+  ground: { n: "\u5730\u9762\u30FB\u77F3\u7573\u30FB\u8349\u5730", at: "\u9AD8\u539F\u305C\u3093\u305F\u3044", mean: "\u884C\u304D\u305F\u3044\u6240\u3002\u3069\u3053\u3078\u3067\u3082\u6B69\u3051\u308B", re: "\u5C0F\u3055\u306A\u5149\u306E\u8F2A\u304C\u7ACB\u3061\u3001\u59EB\u304C\u305D\u3053\u307E\u3067\u6B69\u304F\u3002\u8DB3\u3082\u3068\u306E\u8349\u306F\u3088\u3051\u3001\u8DB3\u97F3\u306F\u571F\u30FB\u77F3\u30FB\u677F\u3067\u5909\u308F\u308B", fb: "mls", q: "\u79FB\u52D5" },
+  hime: { n: "\u59EB", at: "\u3044\u3064\u3082", mean: "\u3053\u306E\u4E16\u754C\u306E\u661F\u5B88\u3002\u559C\u3073\u3092\u8FD4\u3059\u76F8\u624B", re: "\u304F\u308B\u308A\u3068\u56DE\u308A\u3001\u88FE\u3068\u7DE8\u307F\u9AEA\u304C\u3072\u308D\u304C\u308B\u3002\u9023\u308C\u3066\u3044\u308B\u661F\u3082\u3044\u3063\u3057\u3087\u306B\u56DE\u3063\u3066\u5149\u308B", fb: "mls" },
+  owl: { n: "\u767D\u3044\u3075\u304F\u308D\u3046", at: "\u6B21\u306B\u89E6\u308B\u3068\u3088\u3044\u6240\u306E\u305D\u3070", mean: "\u552F\u4E00\u306E\u6848\u5185\u5F79", re: "\u9996\u3092\u3050\u308B\u308A\u3068\u56DE\u3057\u3001\u307B\u3046\u3068\u9CF4\u3044\u3066\u7FBD\u3092\u3075\u304F\u3089\u307E\u305B\u308B\u3002\u884C\u304D\u5148\u307E\u3067\u5149\u306E\u7C89\u304C\u306E\u3073\u308B", fb: "mls", q: "\u6848\u5185" },
+  star: { n: "\u7720\u308A\u661F", at: "\u4E00\u65E5\u76EE3\u30FB\u4E8C\u65E5\u76EE3\u30FB\u4E09\u65E5\u76EE2\uFF08\u304B\u304F\u308C\u5834\u6240\u306F\u4E0B\u306E\u8868\uFF09", mean: "\u663C\u306E\u3042\u3044\u3060\u9AD8\u539F\u306B\u964D\u308A\u3066\u7720\u3063\u3066\u3044\u308B\u661F\u3002\u96C6\u3081\u308B\u3082\u306E", re: "\u76EE\u3092\u899A\u307E\u3057\u3066\u5F3E\u307F\u3001\u59EB\u306E\u3046\u3057\u308D\u306E\u5217\u306B\u52A0\u308F\u308B\u3002\u4E0A\u306E\u661F\u306E\u7D75\u304C\u3072\u3068\u3064\u6E80\u3061\u308B", fb: "mls", q: "\u4E00\u6BB5\u76EE\uFF1A\u3072\u308B\u30FB\u3042\u3064\u3081\u308B\uFF08\u6E9C\u307E\u308B\u3082\u306E1\uFF09" },
+  arm: { n: "\u5929\u7403\u5100", at: "\u5E83\u5834\u30FB\u6CC9\u306E\u8107\u306E\u77F3\u53F0", mean: "\u592A\u967D\u3068\u6708\u3092\u307E\u308F\u3059\u771F\u936E\u306E\u8F2A\u3002\u4E00\u65E5\u306E\u6249", re: "\u8F2A\u304C\u307E\u308F\u308A\u6642\u8A08\u306E\u97F3\u304C\u3059\u308B\u3002\u661F\u304C\u63C3\u3063\u3066\u3044\u308C\u3070\u65E5\u304C\u6C88\u307F\uFF08\u3042\u3068\u306E\u65E5\u306F\u6607\u308A\uFF09\u3001\u4E38\u5C4B\u6839\u304C\u958B\u304F", fb: "mls", q: "\u4E8C\u6BB5\u76EE\uFF1A\u3086\u3046\u3050\u308C\u30FB\u307E\u308F\u3059" },
+  lamp: { n: "\u706F\u7C60", at: "\u516B\u304B\u6240", mean: "\u661F\u306E\u5BDD\u5E8A\u3002\u6697\u3044\u591C\u306E\u9AD8\u539F\u3092\u660E\u308B\u304F\u3057\u3066\u3044\u304F", re: "\u9023\u308C\u3066\u3044\u308B\u661F\u304C\u4E00\u3064\u98DB\u3073\u3053\u3093\u3067\u706F\u308A\u3001\u307E\u308F\u308A\u306E\u591C\u306E\u82B1\u304C\u958B\u304D\u3001\u7DBF\u6BDB\u304C\u821E\u3046\u3002\u706F\u3059\u524D\u306F\u785D\u5B50\u304C\u9CF4\u308A\u3001\u706F\u3063\u305F\u5F8C\u306F\u4E2D\u306E\u661F\u304C\u56DE\u308B", fb: "mls", q: "\u4E09\u6BB5\u76EE\uFF1A\u3088\u308B\u30FB\u3068\u3082\u3059\uFF08\u6E9C\u307E\u308B\u3082\u306E2\uFF09" },
+  scope: { n: "\u5927\u671B\u9060\u93E1", at: "\u5929\u6587\u53F0\u306E\u4E2D", mean: "\u7A7A\u3092\u8FD1\u304F\u3078\u9023\u308C\u3066\u304F\u308B\u9053\u5177", re: "\u59EB\u304C\u63A5\u773C\u93E1\u3092\u306E\u305E\u304F\u3002\u591C\u306F\u661F\u5EA7\u306E\u661F\u304C\u73FE\u308C\u3001\u663C\u306F\u9060\u3044\u5CF0\u304C\u898B\u3048\u308B", fb: "mls", q: "\u56DB\u6BB5\u76EE\uFF1A\u3088\u308B\u30FB\u306E\u305E\u304F" },
+  cstar: { n: "\u661F\u5EA7\u306E\u661F", at: "\u671B\u9060\u93E1\u306E\u4E2D", mean: "\u7D50\u3070\u308C\u308B\u306E\u3092\u5F85\u3064\u661F", re: "\u89E6\u308B\u3068\u91D1\u8272\u306B\u706F\u3063\u3066\u97F3\u968E\u304C\u9CF4\u308A\u3001\u96A3\u3068\u7DDA\u3067\u7D50\u3070\u308C\u308B\u3002\u5168\u90E8\u3067\u661F\u5EA7\u306E\u7D75\u304C\u76EE\u3092\u899A\u307E\u3057\u3001\u4EE5\u5F8C\u305A\u3063\u3068\u591C\u7A7A\u306B\u3044\u308B", fb: "mls", q: "\u56DB\u6BB5\u76EE\uFF08\u6E9C\u307E\u308B\u3082\u306E3\uFF1A\u661F\u5EA7\uFF09" },
+  meteor: { n: "\u6D41\u308C\u661F", at: "\u661F\u5EA7\u304C\u8D77\u304D\u305F\u591C\u306E\u7A7A", mean: "\u9858\u3044\u3092\u304B\u3051\u308B\u76F8\u624B", re: "\u59EB\u304C\u624B\u3092\u5408\u308F\u305B\u3001\u6D41\u308C\u661F\u306F\u5411\u304D\u3092\u5909\u3048\u3066\u6CC9\u3078\u843D\u3061\u308B", fb: "mls", q: "\u4E94\u6BB5\u76EE\uFF1A\u3088\u308B\u30FB\u306D\u304C\u3046" },
+  tree: { n: "\u661F\u306E\u6728", at: "\u6CC9\u306E\u4E2D\u306E\u5CF6", mean: "\u9858\u3044\u304C\u82BD\u5439\u3044\u305F\u6728\u3002\u4E09\u3064\u306E\u591C\u3067\u80B2\u3064", re: "\u679D\u304C\u3086\u308C\u3001\u82B1\u304C\u9234\u306E\u3088\u3046\u306B\u9CF4\u308A\u3001\u5149\u306E\u7C89\u304C\u3053\u307C\u308C\u308B", fb: "mls", q: "\u6E9C\u307E\u308B\u3082\u306E4\uFF1A\u6728\u306E\u80B2\u3061" },
+  spring: { n: "\u6CC9", at: "\u5E83\u5834\u306E\u4E2D\u592E", mean: "\u9858\u3044\u3092\u53D7\u3051\u3068\u3081\u308B\u6C34", re: "\u6CE2\u7D0B\u304C\u3072\u308D\u304C\u308A\u6C34\u304C\u306F\u306D\u308B\u3002\u7A7A\u3068\u706F\u308A\u306E\u6620\u308A\u3053\u307F\u304C\u3086\u308C\u308B", fb: "mls" },
+  sheep: { n: "\u3072\u3064\u3058\uFF08\u4E09\u982D\uFF09", at: "\u8349\u5730", mean: "\u306E\u3093\u3073\u308A\u3057\u305F\u96A3\u4EBA\u3002\u4E00\u982D\u306F\u4E8C\u65E5\u76EE\u306B\u661F\u3092\u6BDB\u306B\u306E\u305B\u3066\u3044\u308B", re: "\u3081\u3048\u3068\u9CF4\u3044\u3066\u5F3E\u307F\u3001\u8033\u3068\u3057\u3063\u307D\u3092\u3075\u308B\u3002\u6BDB\u304C\u3072\u3068\u3075\u3055\u821E\u3046", fb: "ms" },
+  crystal: { n: "\u6C34\u6676\uFF08\u4E03\u3064\uFF09", at: "\u5CA9\u5C4B", mean: "\u89E6\u308B\u3068\u6F84\u3093\u3060\u97F3\u306E\u51FA\u308B\u77F3\u3002\u5927\u304D\u3044\u307B\u3069\u4F4E\u3044", re: "\u305D\u308C\u305E\u308C\u9055\u3046\u9AD8\u3055\u3067\u9CF4\u3063\u3066\u3075\u308B\u3048\u3001\u6620\u3063\u305F\u5149\u304C\u304D\u3089\u3081\u304F", fb: "mls" },
+  menhir: { n: "\u7ACB\u77F3\uFF08\u4E94\u3064\uFF09", at: "\u6D41\u308C\u661F\u306E\u4E18", mean: "\u6614\u306E\u4EBA\u304C\u4E26\u3079\u305F\u3001\u97F3\u306E\u9CF4\u308B\u77F3", re: "\u6DF1\u3044\u97F3\u304C\u9CF4\u3063\u3066\u77F3\u304C\u3086\u308C\u3001\u82D4\u306E\u307B\u3053\u308A\u304C\u821E\u3046\u3002\u4E94\u3064\u3067\u97F3\u968E\u306B\u306A\u308B", fb: "ms" },
+  bell: { n: "\u9418", at: "\u5929\u6587\u53F0\u306E\u524D", mean: "\u9AD8\u539F\u306B\u6642\u3092\u77E5\u3089\u305B\u308B\u9418", re: "\u5927\u304D\u304F\u3086\u308C\u3066\u9CF4\u308A\u3001\u3072\u3064\u3058\u3068\u3075\u304F\u308D\u3046\u304C\u3075\u308A\u5411\u304F", fb: "ms" },
+  bucket: { n: "\u4F0F\u305B\u305F\u624B\u6876", at: "\u5929\u6587\u53F0\u306E\u8107", mean: "\u4F55\u304B\u3092\u96A0\u3057\u3066\u3044\u308B\u6876", re: "\u304B\u305F\u3080\u3044\u3066\u4E2D\u304C\u898B\u3048\u308B\u3002\u4E00\u65E5\u76EE\u306F\u661F\u304C\u7720\u3063\u3066\u3044\u308B", fb: "ms" },
+  basket: { n: "\u304B\u3054", at: "\u3042\u305A\u307E\u3084\u306E\u9577\u6905\u5B50", mean: "\u6458\u3093\u3060\u82B1\u3092\u5165\u308C\u308B\u304B\u3054", re: "\u82B1\u3073\u3089\u304C\u3075\u308F\u308A\u3068\u3042\u3075\u308C\u308B\u3002\u4E8C\u65E5\u76EE\u306F\u661F\u304C\u7720\u3063\u3066\u3044\u308B", fb: "ms" },
+  chest: { n: "\u661F\u56F3\u306E\u7BB1", at: "\u5929\u6587\u53F0\u306E\u4E2D", mean: "\u53E4\u3044\u661F\u56F3\u3092\u3057\u307E\u3046\u7BB1", re: "\u3075\u305F\u304C\u958B\u304F\u3002\u4E09\u65E5\u76EE\u306F\u661F\u304C\u7720\u3063\u3066\u3044\u308B\u3002\u307B\u304B\u306E\u65E5\u306F\u7D19\u306E\u5302\u3044\u306E\u307B\u3053\u308A\u304C\u821E\u3046", fb: "ms" },
+  book: { n: "\u3072\u3089\u3044\u305F\u661F\u306E\u672C", at: "\u5929\u6587\u53F0\u306E\u673A", mean: "\u591C\u7A7A\u306E\u5199\u3057", re: "\u3071\u3089\u308A\u3068\u9801\u304C\u3081\u304F\u308C\u308B", fb: "ms" },
+  globe: { n: "\u661F\u306E\u5730\u7403\u5100", at: "\u5929\u6587\u53F0\u306E\u673A", mean: "\u624B\u3067\u56DE\u305B\u308B\u591C\u7A7A", re: "\u304F\u308B\u304F\u308B\u56DE\u308A\u3001\u771F\u936E\u306E\u661F\u304C\u5149\u3092\u8FD4\u3057\u3001\u785D\u5B50\u306E\u3088\u3046\u306A\u97F3\u304C\u3059\u308B", fb: "mls" },
+  shelf: { n: "\u66F8\u68DA\uFF08\u516D\u3064\uFF09", at: "\u5929\u6587\u53F0\u306E\u58C1", mean: "\u661F\u5B88\u305F\u3061\u306E\u672C", re: "\u672C\u304C\u4E00\u518A\u305B\u308A\u51FA\u3057\u3066\u623B\u308A\u3001\u80CC\u3092\u306A\u3067\u308B\u97F3\u304C\u3059\u308B", fb: "ms" },
+  oldtree: { n: "\u8001\u6728", at: "\u6D41\u308C\u661F\u306E\u4E18", mean: "\u4E18\u306E\u4E3B\u3002\u4E09\u65E5\u76EE\u306F\u679D\u306B\u661F\u304C\u7720\u3063\u3066\u3044\u308B", re: "\u679D\u304C\u3056\u308F\u3081\u304D\u3001\u8449\u304C\u821E\u3044\u843D\u3061\u308B", fb: "ms" },
+  flowers: { n: "\u82B1\u3080\u3089", at: "\u8349\u5730\u306E\u5404\u6240\u30FB\u82B1\u58C7\u30FB\u9262", mean: "\u9AD8\u539F\u306E\u5B63\u7BC0", re: "\u82B1\u304C\u3086\u308C\u3001\u82B1\u3073\u3089\u304C\u821E\u3044\u3001\u3084\u308F\u3089\u304B\u3044\u97F3\u304C\u3059\u308B", fb: "ms" },
+  cotton: { n: "\u7DBF\u3059\u3052", at: "\u8349\u5730\u306E\u6E7F\u3063\u305F\u3068\u3053\u308D", mean: "\u98A8\u306E\u5F62\u304C\u898B\u3048\u308B\u8349", re: "\u7DBF\u6BDB\u304C\u3044\u3063\u305B\u3044\u306B\u98A8\u306B\u306E\u308B", fb: "ms" },
+  seat: { n: "\u8170\u304B\u3051\uFF08\u9577\u6905\u5B50\u30FB\u5207\u308A\u682A\uFF09", at: "\u4E18\u30FB\u3042\u305A\u307E\u3084\u30FB\u5C0F\u9053", mean: "\u773A\u3081\u308B\u305F\u3081\u306E\u5834\u6240", re: "\u59EB\u304C\u8170\u3092\u304A\u308D\u3057\u3066\u7A7A\u3092\u898B\u4E0A\u3052\u308B", fb: "ms" },
+  edge: { n: "\u7E01\u306E\u5CA9\u3068\u77F3\u7A4D\u307F", at: "\u9AD8\u539F\u306E\u7E01", mean: "\u884C\u3051\u306A\u3044\u6240\u3067\u306F\u306A\u304F\u3001\u773A\u3081\u308B\u6240", re: "\u59EB\u304C\u96F2\u6D77\u3092\u773A\u3081\u3001\u98A8\u304C\u3072\u3068\u5439\u304D\u3057\u3066\u8349\u304C\u306A\u3073\u304F", fb: "ms" },
+  vane: { n: "\u98A8\u898B\u306E\u661F", at: "\u4E38\u5C4B\u6839\u306E\u4E0A", mean: "\u98A8\u306E\u5411\u304D\u3092\u6559\u3048\u308B\u661F", re: "\u304D\u3044\u3068\u9CF4\u3063\u3066\u304F\u308B\u304F\u308B\u56DE\u308B", fb: "mls" },
+  sky: { n: "\u7A7A", at: "\u898B\u4E0A\u3052\u305F\u6240", mean: "\u663C\u306F\u96F2\u3001\u591C\u306F\u661F", re: "\u591C\u306F\u89E6\u3063\u305F\u6240\u306E\u661F\u304C\u307E\u305F\u305F\u3044\u3066\u9CF4\u308B\u3002\u663C\u306F\u98A8\u306E\u97F3\u304C\u3057\u3066\u59EB\u304C\u898B\u4E0A\u3052\u308B", fb: "mls" }
+};
+var STARS = [
+  { day: 0, host: "flowers", name: "\u5C0F\u9053\u306E\u9262\u690D\u3048\u306E\u82B1\u306E\u4E2D", p: [-1.9, 0.8, 7.9] },
+  { day: 0, host: "spring", name: "\u6CC9\u306E\u6C34\u306E\u4E0A", p: [0.82, 0.43, 0.52] },
+  { day: 0, host: "bucket", name: "\u4F0F\u305B\u305F\u624B\u6876\u306E\u4E2D", p: [4.9, 0.3, -9.3] },
+  { day: 1, host: "crystal", name: "\u5CA9\u5C4B\u306E\u6C34\u6676\u306E\u3042\u3044\u3060", p: [-20.75, 0.55, -5.1] },
+  { day: 1, host: "basket", name: "\u3042\u305A\u307E\u3084\u306E\u304B\u3054\u306E\u4E2D", p: [-12.95, 0.85, 7.88] },
+  { day: 1, host: "sheep", name: "\u3072\u3064\u3058\u306E\u80CC\u4E2D\u306E\u6BDB\u306E\u4E0A", p: [0, 0, 0] },
+  { day: 2, host: "oldtree", name: "\u4E18\u306E\u8001\u6728\u306E\u679D", p: [17.75, 4.45, 2] },
+  { day: 2, host: "chest", name: "\u661F\u56F3\u306E\u7BB1\u306E\u4E2D", p: [1.985, 1.12, -13.367] }
+];
+var NIGHTS = [[3, 1, 2], [0, 4, 5], [6, 7]];
+
+// src/game.js
+var V2 = (x, y, z) => new Vector3(x, y, z);
+var cl4 = (x, a, b) => Math.min(b, Math.max(a, x));
+var rnd3 = (a = 1, b) => b === void 0 ? Math.random() * a : a + (b - a) * Math.random();
+var D2R = Math.PI / 180;
+var CS = [[1, 0.72, 0.34], [1, 0.86, 0.62], [0.8, 0.86, 1.1]];
+var KEY = "p04-hoshi-1";
+async function startGame(app2, hud, audio) {
+  const { renderer: renderer2, scene: scene2, camera: camera2, post: post2, nature } = app2, dyn = app2.dyn, lay = world.h.layout, PIV = lay.PIV, R = world.regions, hime = app2.hime;
+  const cam = new Cam(camera2), fx = new Particles(scene2), cons = makeConst(scene2);
+  const owl = await makeOwl(dyn), sheep = await makeSheep(dyn, [[9.6, 9, 3.2, 1], [-8.6, -4.6, 2.6, 0.92], [11.6, -5, 3, 0.78]]);
+  const wy = (x, z) => world.height(x, z);
+  const ARM = V2(lay.ARM[0], 1.72, lay.ARM[1]);
+  const arm = ["arm0", "arm1", "arm2"].map((n) => {
+    const m = prop(n, dyn, { h: 0.8 });
+    m.position.copy(ARM);
+    return m;
+  });
+  arm[1].rotation.order = arm[2].rotation.order = "ZYX";
+  for (const i of [1, 2]) {
+    arm[i].userData.rig.u = arm[0].userData.rig.u;
+  }
+  const vane = prop("vane", dyn);
+  vane.position.set(0, 9.36, -17);
+  const DESK = V2(0, 1.325, -20.98);
+  const globe0 = prop("globe0", dyn);
+  globe0.position.copy(DESK).add(V2(-0.44, 0.285, 0.12));
+  const globe = prop("globe", dyn);
+  globe.position.copy(globe0.position);
+  globe.rotation.order = "ZYX";
+  globe.rotation.z = 0.38;
+  const book = prop("book", dyn), page = prop("page", dyn, { double: true }), quill = prop("quill", dyn, { double: true });
+  book.position.copy(DESK).add(V2(0.02, 0.032, 0.04));
+  book.rotation.y = -0.1;
+  page.position.copy(book.position);
+  page.rotation.order = "YXZ";
+  quill.position.copy(DESK).add(V2(0.27, 0.07, 0.12));
+  quill.rotation.set(0.2, 0.5, -0.25);
+  const tomes = [];
+  [-1.86, 1.86].forEach((am, s) => [-1, 0, 1].forEach((k, j) => {
+    const a = am + k * 0.262, m = prop("tome", dyn), r = 4.36 - 0.075, row = [1, 2, 1][j];
+    m.position.set(lay.O[0] + r * Math.sin(a) + 0.22 * Math.cos(a) * (j - 1), lay.FLOOR + 0.1 + row * 0.485 + 0.19, lay.O[1] + r * Math.cos(a) - 0.22 * Math.sin(a) * (j - 1));
+    m.rotation.y = a + Math.PI;
+    m.userData.a = a;
+    m.userData.home = m.position.clone();
+    m.userData.t = 0;
+    tomes.push(m);
+  }));
+  const CR = [[-21.05, -5.9, 0, 1.15, 0.3], [-20.55, -3.75, 1, 1.05, 1.9], [-19.6, -7.45, 2, 1.1, 2.6], [-20.55, -7, 1, 0.85, 4.1], [-18.9, -3.45, 2, 0.95, 0.8], [-21.2, -4.75, 2, 0.9, 5], [-17.7, -3.65, 1, 0.62, 3]];
+  const cry = CR.map(([x, z, k, s, r], i) => {
+    const m = prop("cry" + k, dyn, { h: 0.5 });
+    m.position.set(x, 0.02, z);
+    m.scale.setScalar(s);
+    m.rotation.y = r;
+    m.userData = { ...m.userData, i, t: 0, r0: r, s };
+    return m;
+  });
+  const lampG = lay.LAMPS.map((p, i) => {
+    const m = glass(scene2);
+    m.position.set(p[0], p[1] + 1.385 + (i === 0 || i === 3 ? 0.05 : 0) - (i === 0 || i === 3 ? 0.05 : 0), p[2]);
+    return m;
+  });
+  lay.LAMPS.forEach((p, i) => {
+    lampG[i].position.y = G.uLampP.value[i].y;
+  });
+  const trees = [0, 1, 2].map((k) => {
+    const a = prop("tree" + k, dyn, { h: 0.6, double: true }), b = prop("tflow" + k, dyn, { rig: a.userData.rig, double: true });
+    a.position.set(0, 0.455, 0);
+    b.position.copy(a.position);
+    a.visible = b.visible = false;
+    a.userData.rig.u.uEm.value = 0;
+    return { a, b, s: 0, em: b.material.uniforms.uEm };
+  });
+  const stars = STARS.map((d, i) => {
+    const m = prop("star", dyn, { h: 0.15 });
+    m.layers.set(1);
+    m.userData.em = m.userData.rig.u.uEm;
+    const sh = d.host === "sheep" ? sheep[1] : null;
+    return { i, d, m, st: "none", p: V2(...d.p), sh, em: 0, sp: 0, ph: i * 1.7, v: V2(0, 0, 0), t: 0 };
+  });
+  const trail = [new Trail(scene2), new Trail(scene2), new Trail(scene2)], mTrail = new Trail(scene2, 40);
+  mTrail.w = 7;
+  const g = { day: 0, phase: "intro", got: Array(8).fill(false), lit: Array(8).fill(false), cons: 0, tree: 0, free: false, tod: 0, todT: null, ex: 1, busy: false, scope: null, log: {}, idle: 0, t: 0, hint: null, shut: 0 };
+  app2.game = g;
+  g.sem = SEM;
+  const lampI = new Float32Array(8), lampO = new Float32Array(8);
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ day: g.day, phase: g.phase, got: g.got, lit: g.lit, cons: g.cons, tree: g.tree, free: g.free }));
+    } catch {
+    }
+  };
+  const fb = (id, ...k) => {
+    const s = g.log[id] ??= /* @__PURE__ */ new Set();
+    k.forEach((x) => s.add(x));
+  };
+  const snd = (id, n, o) => {
+    fb(id, "s");
+    audio.play(n, o);
+  };
+  const spark = (id, p, n, o) => {
+    fb(id, "l");
+    fx.burst(p, n, o);
+  };
+  const puff = (id, p, n, o) => {
+    fb(id, "m");
+    fx.burst(p, n, o);
+  };
+  const today = () => STARS.map((s, i) => i).filter((i) => STARS[i].day === g.day), left = () => today().filter((i) => !g.got[i]), dark = () => g.tod > 0.8, lampsLeft = () => g.free ? [] : NIGHTS[g.day].filter((i) => !g.lit[i]), carry = () => stars.filter((s) => s.st === "follow");
+  const hudNow = () => {
+    const T = today();
+    hud.set(g.free ? 3 : T.filter((i) => g.got[i]).length, g.free ? 3 : T.length, g.lit, g.phase === "collect", g.phase === "light" ? NIGHTS[g.day] : []);
+  };
+  const wait = (s) => new Promise((r) => tasks.push({ t: s, r })), tasks = [], anims = [];
+  const tween = (sec, f, ez = true) => new Promise((r) => anims.push({ t: 0, sec, f: ez ? (k) => f(k * k * (3 - 2 * k)) : f, r }));
+  const objs = [];
+  const reg = (id, o) => {
+    if (!SEM[id]) throw new Error("\u610F\u5473\u306E\u7121\u3044\u7269\u306F\u7F6E\u3051\u307E\u305B\u3093: " + id);
+    objs.push({ id, r: 0.4, reach: 0.75, on: () => true, h: null, ...o, pos: typeof o.pos === "function" ? o.pos : () => o.pos });
+    return objs[objs.length - 1];
+  };
+  const wake = (s) => {
+    if (s.st !== "sleep") return;
+    s.st = "wake";
+    s.t = 0;
+    g.got[s.i] = true;
+    fb("star", "m");
+    s.from = s.m.position.clone();
+    spark("star", s.from, 46, { v: 1.5, cs: CS, L: 1.5, s: 0.075 });
+    snd("star", "wake", { rate: 1 + 0.06 * today().indexOf(s.i) });
+    hime.setPose("cheer");
+    hudNow();
+    save();
+    wait(1.35).then(() => {
+      if (hime.st.pose === "cheer") hime.setPose("idle");
+      if (!left().length && g.phase === "collect") toTurn();
+    });
+  };
+  const wakeAt = (host) => {
+    const s = stars.find((s2) => s2.st === "sleep" && s2.d.host === host);
+    if (s) wait(0.45).then(() => wake(s));
+    return !!s;
+  };
+  stars.forEach((s) => reg("star", { pos: () => s.m.position, r: 0.42, reach: 0.95, pri: 2, inst: s, on: () => s.st === "sleep", act: () => {
+    const h = s.d.host;
+    if (h === "bucket") tilt();
+    if (h === "chest") openChest();
+    if (h === "oldtree") shakeTree();
+    if (h === "spring") nature.ripple(s.m.position.x, s.m.position.z, 1.4);
+    wait(h === "chest" || h === "bucket" ? 0.5 : 0.05).then(() => wake(s));
+  } }));
+  let armV = 0, armA = 0, armGlow = 0;
+  const spinArm = (v) => {
+    armV = Math.max(armV, v);
+    fb("arm", "m");
+  };
+  reg("arm", { pos: ARM, r: 0.85, reach: 1.15, h: 1.25, pose: "push", act: () => {
+    spark("arm", ARM, 16, { r: 0.5, v: 0.5, cs: CS });
+    snd("arm", "gear");
+    if (g.phase === "turn") dusk();
+    else if (g.free) {
+      spinArm(5);
+      g.tod < 0.5 ? turnTo(1, 7) : turnTo(0, 7);
+    } else spinArm(3.2);
+  } });
+  const lampSpin = Array(8).fill(0);
+  const lightLamp = (i) => {
+    const c = carry().sort((a, b) => a.m.position.distanceTo(lampG[i].position) - b.m.position.distanceTo(lampG[i].position))[0];
+    if (!c) return false;
+    c.st = "fly";
+    c.t = 0;
+    c.lamp = i;
+    c.from = c.m.position.clone();
+    c.tr = trail[i % 3];
+    c.tr.w = 0.05;
+    c.tr.m.material.uniforms.a.value = 1;
+    c.tr.reset(c.from);
+    fb("lamp", "m");
+    snd("lamp", "fly");
+    return true;
+  };
+  const lampArrive = (s) => {
+    const i = s.lamp;
+    s.st = "lamp";
+    g.lit[i] = true;
+    s.lampI = i;
+    const p = lampG[i].position;
+    spark("lamp", p, 60, { v: 1.7, cs: CS, L: 1.7, s: 0.07 });
+    fx.burst(p.clone().add(V2(0, -1, 0)), 26, { k: 1, c: [0.9, 0.88, 0.84], v: 0.7, up: 0.5, r: 0.7, w: 0.5, L: 5, s: 0.045, d: 0.8 });
+    snd("lamp", "lamp", { rate: [1, 1.122, 1.26, 1.335, 1.498, 1.682, 1.888, 2][g.lit.filter(Boolean).length - 1] });
+    hudNow();
+    save();
+    hime.setPose("cheer");
+    wait(1.5).then(() => {
+      if (hime.st.pose === "cheer") hime.setPose("idle");
+      if (g.phase === "light" && !lampsLeft().length) {
+        g.phase = "scope";
+        save();
+        say("scope");
+      }
+    });
+  };
+  lay.LAMPS.forEach((p, i) => reg("lamp", { pos: lampG[i].position, r: 0.42, reach: 0.85, inst: i, act: () => {
+    if (dark() && !g.lit[i] && lampsLeft().includes(i) && lightLamp(i)) return;
+    lampSpin[i] = 1;
+    fb("lamp", "m");
+    snd("lamp", "glass", { rate: 0.84 + 0.07 * i });
+    spark("lamp", lampG[i].position, g.lit[i] ? 24 : 8, { r: 0.12, v: 0.6, cs: CS, s: 0.045 });
+  } }));
+  const EYE = V2(...PIV.eyepiece), scopeP = R.mv_scope;
+  let scopeK = 0;
+  reg("scope", { pos: V2(0, 2.1, -17.1), r: 0.95, reach: 0.5, stand: [EYE.x + 0.02, EYE.z - 0.36], face: 0, act: async () => {
+    scopeK = 1;
+    fb("scope", "m");
+    snd("scope", "brass");
+    spark("scope", EYE.clone().add(V2(0, 0.05, 0)), 10, { v: 0.4, cs: CS, s: 0.04 });
+    hime.setPose("peek");
+    await wait(0.9);
+    enterScope();
+  } });
+  const met = { on: false, t: 0, n: 0, p: V2(0, 0, 0) };
+  const metPath = (t, o) => {
+    const a = met.n * 1.9, az = lerp2(214, 150, t) + 9 * Math.sin(a), al = lerp2(60, 27, t) + 4 * Math.cos(a);
+    return o.copy(dirAz(az, al)).multiplyScalar(760);
+  };
+  reg("meteor", { pos: () => met.p.clone().normalize().multiplyScalar(60).add(camera2.position), r: 9, far: true, pri: 3, on: () => met.on, act: () => wish() });
+  let treeK = 0, treeEm = 1;
+  const bloom = () => {
+    const t = trees[g.tree - 1];
+    return t ? t.a.position.clone().add(V2(0, [0.35, 1, 1.9][g.tree - 1], 0)) : V2(0, 0.6, 0);
+  };
+  reg("tree", { pos: () => bloom(), r: 0.65, reach: 1.75, h: 1, pri: 1, on: () => g.tree > 0, act: () => {
+    treeK = 1;
+    fb("tree", "m");
+    snd("tree", "bells");
+    spark("tree", bloom(), 40, { r: 0.5, v: 0.5, up: -0.1, g: 0.15, cs: CS, L: 2.4, s: 0.05 });
+  } });
+  reg("spring", { pos: V2(0, 0.42, 0), r: 1.35, flat: true, reach: 1.95, h: 0.5, pose: "pick", act: (o) => {
+    const a = Math.atan2(hime.pos.x, hime.pos.z), p = V2(0.92 * Math.sin(a), 0.37, 0.92 * Math.cos(a));
+    nature.ripple(p.x, p.z, 1.3);
+    nature.ripple(-p.z * 0.5, p.x * 0.5, 0.7);
+    puff("spring", p, 22, { k: 3, v: 1, up: 1.5, g: 5, d: 0.4, L: 0.9, s: 0.035, c: [0.8, 0.9, 1] });
+    snd("spring", "water");
+    spark("spring", p, 8, { v: 0.5, up: 0.6, c: [0.75, 0.85, 1.1], s: 0.04 });
+    wakeAt("spring");
+  } });
+  reg("hime", { pos: () => V2(hime.pos.x, hime.pos.y + 0.75, hime.pos.z), r: 0.34, far: true, pri: -1, act: () => {
+    if (g.walk || hime.st.pose === "twirl") return;
+    twirl();
+  } });
+  const twirl = async (n = 1) => {
+    fb("hime", "m");
+    hime.setPose("twirl");
+    snd("hime", "twirl");
+    spark("hime", hime.chest.clone(), 22, { r: 0.3, v: 1, cs: CS, s: 0.05 });
+    const y0 = hime.yaw;
+    await tween(1.15 * n, (k) => {
+      if (!g.walk) hime.yaw = y0 + k * 6.28318 * n;
+    });
+    if (hime.st.pose === "twirl") hime.setPose("idle");
+  };
+  reg("owl", { pos: () => owl.pos.clone().add(V2(0, 0.18, 0)), r: 0.42, far: true, pri: 1, act: () => {
+    owl.spin = 1;
+    owl.puff = 1;
+    owl.hop = 1;
+    fb("owl", "m");
+    snd("owl", "owl");
+    spark("owl", owl.pos.clone().add(V2(0, 0.3, 0)), 8, { v: 0.5, cs: CS, s: 0.04 });
+    guide();
+  } });
+  sheep.forEach((s, i) => reg("sheep", { pos: () => s.pos.clone().add(V2(0, 0.42 * s.s, 0)), r: 0.46, reach: 0.8, h: 0.7, inst: s, act: () => {
+    s.hop = 1;
+    s.earT = 1;
+    s.st = "look";
+    s.t = 4;
+    puff("sheep", s.pos.clone().add(V2(0, 0.6 * s.s, 0)), 14, { k: 1, c: [0.95, 0.9, 0.8], v: 0.7, up: 0.6, w: 0.35, L: 3.5, s: 0.05 });
+    snd("sheep", "baa", { rate: [1, 1.12, 1.4][i] });
+    if (stars.some((q) => q.st === "sleep" && q.sh === s)) wakeAt("sheep");
+  } }));
+  const NOTE = [1, 1.122, 1.26, 1.498, 1.682, 2, 2.244];
+  cry.forEach((m, i) => reg("crystal", { pos: () => m.position.clone().add(V2(0, 0.26 * m.scale.x, 0)), r: 0.4, reach: 0.72, h: 0.4, act: () => {
+    m.userData.t = 1;
+    fb("crystal", "m");
+    snd("crystal", "crystal", { rate: [0.75, 1, 1.26, 1.122, 1.498, 1.682, 2][i] });
+    spark("crystal", m.position.clone().add(V2(0, 0.4, 0)), 20, { r: 0.2, v: 0.7, cs: [[0.8, 0.75, 1.2], [0.7, 0.9, 1.2], [1, 0.9, 1]], s: 0.045 });
+    if (i === 5 || i === 0) wakeAt("crystal");
+  } }));
+  const men = [0, 0, 0, 0, 0];
+  lay.MENHIR.forEach(([x, y, z, h], i) => reg("menhir", { pos: V2(x, y + h * 0.5, z), r: 0.42, reach: 0.7, h: 0.8, act: () => {
+    men[i] = 1;
+    fb("menhir", "m");
+    snd("menhir", "stone", { rate: [1, 1.122, 1.335, 1.498, 1.782][i] });
+    puff("menhir", V2(x, y + h * 0.8, z), 14, { k: 5, c: [0.62, 0.6, 0.42], r: 0.25, v: 0.5, L: 1.8, s: 0.1 });
+  } }));
+  let bellA = 0, bellV = 0;
+  reg("bell", { pos: V2(PIV.mv_bell[0], PIV.mv_bell[1] - 0.25, PIV.mv_bell[2]), r: 0.45, reach: 0.7, h: 0.98, act: () => {
+    bellV += 5.2;
+    fb("bell", "m");
+    snd("bell", "bell");
+    owl.lookT = 2;
+    sheep.forEach((s) => {
+      s.st = "look";
+      s.t = 3;
+      s.earT = 1;
+    });
+    fx.burst(V2(PIV.mv_bell[0], PIV.mv_bell[1] - 0.2, PIV.mv_bell[2]), 10, { v: 0.8, cs: CS, s: 0.04 });
+  } });
+  let bk = 0, bkT = 0;
+  const tilt = () => {
+    bkT = 2.6;
+    fb("bucket", "m");
+    snd("bucket", "wood");
+  };
+  reg("bucket", { pos: V2(4.9, 0.28, -9.3), r: 0.42, reach: 0.72, h: 0.35, pose: "pick", act: () => {
+    tilt();
+    puff("bucket", V2(4.7, 0.15, -9.3), 8, { k: 5, c: [0.6, 0.5, 0.35], v: 0.4, L: 1.2, s: 0.1 });
+    wakeAt("bucket");
+  } });
+  let ch = 0, chT = 0;
+  const openChest = () => {
+    chT = 5;
+    fb("chest", "m");
+    snd("chest", "chest");
+  };
+  const CH2 = V2(...PIV.chest);
+  reg("chest", { pos: CH2, r: 0.6, reach: 0.75, h: 0.55, pose: "pick", act: () => {
+    openChest();
+    puff("chest", CH2.clone().add(V2(0, 0.35, 0)), 16, { k: 5, c: [0.8, 0.7, 0.5], v: 0.35, up: 0.3, L: 2.4, s: 0.08 });
+    wakeAt("chest");
+  } });
+  reg("basket", { pos: V2(...PIV.basket), r: 0.38, reach: 0.8, h: 0.85, act: () => {
+    puff("basket", V2(PIV.basket[0], 0.95, PIV.basket[2]), 26, { k: 2, cs: [[0.85, 0.25, 0.12], [0.9, 0.82, 0.75], [0.4, 0.32, 0.8]], v: 0.9, up: 1.2, g: 0.9, w: 0.3, L: 3, s: 0.035, sp: 2 });
+    snd("basket", "petal");
+    wakeAt("basket");
+  } });
+  let pg = 0;
+  reg("book", { pos: book.position.clone(), r: 0.3, reach: 0.62, h: 0.86, act: () => {
+    pg = 1;
+    fb("book", "m");
+    snd("book", "page");
+    fx.burst(book.position, 8, { v: 0.4, up: 0.4, cs: CS, s: 0.035 });
+  } });
+  let glV = 0;
+  reg("globe", { pos: globe.position.clone(), r: 0.27, reach: 0.7, h: 0.95, act: () => {
+    glV = 7;
+    fb("globe", "m");
+    snd("globe", "globe");
+    spark("globe", globe.position, 14, { r: 0.17, v: 0.4, cs: CS, s: 0.035 });
+  } });
+  tomes.forEach((m, i) => reg("shelf", { pos: m.position.clone(), r: 0.55, reach: 0.75, h: 0.9, act: () => {
+    m.userData.t = 1;
+    fb("shelf", "m");
+    snd("shelf", "book", { rate: 0.9 + 0.05 * i });
+    fx.burst(m.position, 10, { k: 5, c: [0.8, 0.7, 0.5], v: 0.3, L: 2, s: 0.07 });
+  } }));
+  let shakeT = 0;
+  const shakeTree = () => {
+    shakeT = 1;
+    fb("oldtree", "m");
+    snd("oldtree", "leaves");
+    fx.burst(V2(17.9, 4.2, 1.6), 34, { k: 4, cs: [[0.1, 0.22, 0.04], [0.18, 0.3, 0.06], [0.3, 0.32, 0.08]], r: 1.7, v: 0.5, g: 0.55, w: 0.7, d: 0.7, L: 4.5, s: 0.055, sp: 2.4 });
+  };
+  reg("oldtree", { pos: V2(18.2, 3.3, 1.4), r: 1.7, reach: 1, stand: [17.5, 1.7], h: 1.1, act: () => {
+    shakeTree();
+    wakeAt("oldtree");
+  } });
+  let poke = 0;
+  const pokeAt = (x, z) => {
+    poke = 1;
+    G.uPoke.value.set(x, z, 0, 1);
+  };
+  nature.patches.forEach((p) => reg(p.k === "cotton" ? "cotton" : "flowers", { pos: V2(p.x, p.y + 0.15, p.z), r: p.r * 0.8, flat: true, reach: 0.5, h: 0.3, pose: "pick", act: () => {
+    pokeAt(p.x, p.z);
+    if (p.k === "cotton") {
+      puff("cotton", V2(p.x, p.y + 0.3, p.z), 60, { k: 1, c: [0.95, 0.93, 0.88], r: p.r * 0.8, v: 0.4, up: 0.75, w: 1, L: 7, d: 0.6, s: 0.055, sp: 0.6 });
+      snd("cotton", "wind", { vol: 0.7 });
+    } else {
+      puff("flowers", V2(p.x, p.y + 0.22, p.z), 26, { k: 2, cs: p.k === "daisy" ? [[0.9, 0.9, 0.84], [0.9, 0.84, 0.7]] : [[0.24, 0.19, 0.74], [0.45, 0.4, 0.9]], r: p.r * 0.6, v: 0.6, up: 0.9, g: 0.7, w: 0.5, L: 3.2, s: 0.03, sp: 2 });
+      snd("flowers", "petal");
+    }
+  } }));
+  PIV.pots.forEach(([x, y, z, s], i) => reg("flowers", { pos: V2(x, y + 0.12, z), r: 0.34, reach: 0.62, h: 0.5, act: () => {
+    pokeAt(x, z);
+    puff("flowers", V2(x, y + 0.22, z), 18, { k: 2, cs: [[0.85, 0.22, 0.08], [0.9, 0.4, 0.15], [0.3, 0.24, 0.8]], r: 0.12, v: 0.7, up: 1, g: 0.8, w: 0.4, L: 2.8, s: 0.03, sp: 2 });
+    snd("flowers", "petal");
+    if (i === 2) wakeAt("flowers");
+  } }));
+  reg("flowers", { pos: V2(lay.GAZ[0] + 2.4, 0.3, lay.GAZ[1] + 2.2), r: 0.8, flat: true, reach: 0.6, h: 0.3, act: () => {
+    pokeAt(lay.GAZ[0] + 2.4, lay.GAZ[1] + 2.2);
+    puff("flowers", V2(lay.GAZ[0] + 2.4, 0.4, lay.GAZ[1] + 2.2), 26, { k: 2, cs: [[0.85, 0.22, 0.08], [0.9, 0.8, 0.7]], r: 0.6, v: 0.6, up: 0.9, g: 0.7, w: 0.5, L: 3, s: 0.03, sp: 2 });
+    snd("flowers", "petal");
+  } });
+  for (const [x, z, top, yaw, r] of [[16.3, 2.1, wy(16.3, 2.1), -90, 0.8], [PIV.bench[0], PIV.bench[2], 0, 0, 0.45], [2.9, 10.2, 0, 190, 0.36]]) {
+    const y = x > 10 ? null : x < 0 ? 0.605 : null;
+    reg("seat", { pos: () => V2(x, seatY(x, z) - 0.08, z), r, reach: 0.7, act: async () => {
+      const sy = seatY(x, z);
+      fb("seat", "m");
+      snd("seat", "cloth");
+      g.sit = { back: hime.pos.clone() };
+      const p0 = hime.pos.clone(), y0 = hime.yaw;
+      let dy = yaw * D2R - y0;
+      dy -= Math.round(dy / 6.28318) * 6.28318;
+      hime.setPose("sit");
+      await tween(0.7, (k) => {
+        hime.pos.lerpVectors(p0, V2(x, sy - 0.475, z), k);
+        hime.pos.y += Math.sin(k * Math.PI) * 0.08;
+        hime.yaw = y0 + dy * k;
+      });
+    } });
+  }
+  function seatY(x, z) {
+    return x > 10 ? 0.505 + gyAt(16.3, 2.1) : x < 0 ? 0.605 : gyAt(2.9, 10.2) + 0.355;
+  }
+  function gyAt(x, z) {
+    let m = 1e9;
+    for (let i = 0; i < 8; i++) {
+      const a = i * 0.785;
+      m = Math.min(m, world.height(x + 1.1 * Math.cos(a), z + 1.1 * Math.sin(a)));
+    }
+    let s = 0;
+    for (let i = 0; i < 8; i++) {
+      const a = i * 0.785;
+      s += world.height(x + 1.1 * Math.cos(a), z + 1.1 * Math.sin(a));
+    }
+    return s / 8;
+  }
+  let gust = 0;
+  const blow = () => {
+    gust = 1;
+    audio.play("wind", { vol: 0.8 });
+  };
+  const edgeAct = (o) => {
+    fb("edge", "m", "s");
+    blow();
+    hime.setPose("up");
+    fx.burst(hime.chest.clone().add(V2(0, 0.3, 0)), 14, { k: 1, c: [0.95, 0.93, 0.88], r: 1.2, v: 0.6, up: 0.4, w: 1.4, L: 5, s: 0.045 });
+    wait(2.6).then(() => {
+      if (hime.st.pose === "up" && !g.busy) hime.setPose("idle");
+    });
+  };
+  let vaneV = 0.3;
+  reg("vane", { pos: V2(0, 9.95, -17), r: 0.9, far: true, act: () => {
+    vaneV = 14;
+    fb("vane", "m");
+    snd("vane", "squeak");
+    spark("vane", V2(0, 10, -17), 16, { r: 0.4, v: 1.4, cs: CS, s: 0.14, L: 1.8 });
+  } });
+  const skyAct = (d) => {
+    const p = camera2.position.clone().addScaledVector(d, 40);
+    fb("sky", "m", "s");
+    if (dark()) {
+      spark("sky", p, 14, { r: 0.4, v: 3, cs: [[0.8, 0.9, 1.2], [1, 0.9, 0.7]], s: 1.1, L: 1.6, d: 2 });
+      audio.play("note", { rate: NOTE[rnd3(7) | 0] * 1.5 });
+    } else {
+      fb("sky", "l");
+      blow();
+    }
+    hime.st.look = p;
+    if (!g.walk && !g.busy) hime.setPose("up");
+    wait(2.4).then(() => {
+      hime.st.look = null;
+      if (hime.st.pose === "up" && !g.busy) hime.setPose("idle");
+    });
+  };
+  const near = (x, z, r = 0.9) => {
+    for (let k = 0; k < 14; k++) {
+      const a = k * 2.4 + Math.atan2(cam.c.position.x - x, cam.c.position.z - z), q = [x + r * Math.sin(a), z + r * Math.cos(a)];
+      if (world.free(...q)) return V2(q[0], wy(...q), q[1]);
+    }
+    return V2(x, wy(x, z), z);
+  };
+  const PERCH = { 0: () => V2(-1.3, wy(-1.3, 8.3), 8.3), 1: () => {
+    const p = V2(1.05, 0.5, -0.98);
+    return p;
+  }, 2: () => near(5.6, -8.9, 0.3), 3: () => near(-20.3, -5.2, 0.4), 4: () => V2(-12.4, 0.607, 7.86), 5: () => sheep[1].pos.clone().add(V2(0, 0.56 * sheep[1].s, 0)), 6: () => V2(16.3, seatY(16.3, 2.1), 1.55), 7: () => near(1.5, -13.8, 0.3) };
+  const target = () => {
+    const p = g.phase;
+    if (p === "collect") {
+      const a = left();
+      if (!a.length) return null;
+      const b = a.sort((x, y) => stars[x].m.position.distanceTo(hime.pos) - stars[y].m.position.distanceTo(hime.pos));
+      if (g.tgt === void 0 || !a.includes(g.tgt)) g.tgt = b[0];
+      return { k: "s" + g.tgt, p: stars[g.tgt].m.position, perch: PERCH[g.tgt](), dyn: g.tgt === 5 };
+    }
+    if (p === "turn") return { k: "arm", p: ARM, perch: near(5.7, -1.8, 0.3) };
+    if (p === "light") {
+      const a = lampsLeft();
+      if (!a.length || !carry().length) return null;
+      if (!a.includes(g.lt)) g.lt = a.sort((x, y) => lampG[x].position.distanceTo(hime.pos) - lampG[y].position.distanceTo(hime.pos))[0];
+      const q = lampG[g.lt].position;
+      return { k: "l" + g.lt, p: q, perch: near(q.x, q.z, 0.75) };
+    }
+    if (p === "scope") return { k: "scope", p: V2(EYE.x, EYE.y, EYE.z), perch: V2(-0.95, 0.605, -17.7) };
+    if (p === "wish") return { k: "w", p: met.on ? null : null, perch: V2(1.05, 0.5, 0.98) };
+    return null;
+  };
+  let guideT = -1, guideP = null;
+  const guide = () => {
+    const t = target();
+    if (!t || !t.p) return;
+    const P = findPath(hime.pos.x, hime.pos.z, t.p.x, t.p.z);
+    guideP = [[hime.pos.x, hime.pos.z], ...P];
+    guideT = 0;
+  };
+  const say = () => {
+    g.idle = 6;
+  };
+  const turnTo = (to, sec) => {
+    const a = g.tod;
+    g.turning = true;
+    return tween(sec, (k) => {
+      g.tod = a + (to - a) * k;
+      spinArm(3);
+    }).then(() => {
+      g.turning = false;
+    });
+  };
+  const lock = () => {
+    g.busy = true;
+    g.walk = null;
+    hime.vel.set(0, 0, 0);
+    hud.show(false);
+  }, unlock = () => {
+    g.busy = false;
+    hud.show(true);
+    hudNow();
+    hime.setPose("idle");
+    hime.st.look = null;
+  };
+  const toTurn = () => {
+    g.phase = "turn";
+    save();
+    snd("arm", "ready");
+    hudNow();
+  };
+  const fade = (to, sec) => {
+    const a = post2.mF.uniforms.fade.value;
+    post2.mF.uniforms.fc.value.setRGB(0.012, 0.016, 0.055);
+    return tween(sec, (k) => {
+      post2.mF.uniforms.fade.value = a + (to - a) * k;
+    });
+  };
+  const sky = (az, al, d = 40) => dirAz(az, al).multiplyScalar(d);
+  async function dusk() {
+    if (g.phase !== "turn") return;
+    g.phase = "dusk";
+    lock();
+    spinArm(5);
+    audio.play("dusk");
+    hime.st.look = V2(-30, 12, 10);
+    const c0 = camera2.position.clone();
+    const A2 = V2(8.2, 2.3, 4.6);
+    cam.play([{ p: V2(6.9, 1.9, -0.6), look: ARM.clone().add(V2(-0.3, -0.05, 0)), t: 1.6, fov: 46, hold: 0.5 }, { p: A2, look: V2(-1.5, 3.4, -12), t: 3.4, fov: 56, hold: 2.6 }, { p: V2(6.6, 2, 6.2), look: V2(0, 4.6, -15), t: 2.6, fov: 58, hold: 1.4 }]).then(() => {
+      unlock();
+      g.phase = "light";
+      if (!carry().length && !lampsLeft().length) g.phase = "scope";
+      save();
+      hudNow();
+      say();
+    });
+    await wait(1.2);
+    await turnTo(1, 8.2);
+    audio.play("night");
+  }
+  async function enterScope(quiet) {
+    lock();
+    await fade(1, 0.5);
+    const night = dark(), C = night && !g.free && g.phase === "scope" ? cons[g.day] : null;
+    const look2 = C ? C.dir.clone() : night ? cons[(g.t | 0) % 3].dir.clone() : dirAz(159.5, 7);
+    g.scope = { C, look: look2, y: 0, p: 0, t: 0, fov: C ? 40 : night ? 40 : 15, idle: 0, n: 0 };
+    if (C) {
+      C.lit.fill(0);
+      C.set(1, 0);
+    }
+    await fade(0, 0.7);
+    if (!C) {
+      fb("scope", "l");
+      await wait(night ? 4.2 : 3.6);
+      await leaveScope();
+      unlock();
+      hime.setPose("idle");
+    }
+  }
+  async function leaveScope() {
+    await fade(1, 0.5);
+    g.scope = null;
+    await fade(0, 0.6);
+  }
+  objs.push({ id: "cstar", on: () => false, pos: () => V2(0, 0, 0), inst: "scope" });
+  function scopeTap(x, y) {
+    const S = g.scope, C = S.C;
+    S.idle = 0;
+    if (!C || C.done) return;
+    let b = -1, bd = 1e9;
+    const v = V2(0, 0, 0);
+    C.stars.forEach((m, i) => {
+      if (C.lit[i]) return;
+      m.getWorldPosition(v).project(camera2);
+      const d = Math.hypot((v.x * 0.5 + 0.5) * innerWidth - x, (0.5 - v.y * 0.5) * innerHeight - y);
+      if (d < bd) {
+        bd = d;
+        b = i;
+      }
+    });
+    if (b < 0 || bd > innerHeight * 0.22) {
+      audio.play("note", { rate: 0.75, vol: 0.4 });
+      return;
+    }
+    litStar(b);
+  }
+  async function litStar(i) {
+    const S = g.scope, C = S.C;
+    C.lit[i] = 1e-3;
+    S.n++;
+    fb("cstar", "m", "l", "s");
+    audio.play("note", { rate: [1, 1.122, 1.26, 1.498, 1.682, 2, 2.244, 2.52, 3, 3.36][Math.min(9, S.n - 1)] * 0.75 });
+    if (S.n < C.stars.length) return;
+    C.done = 1;
+    g.cons = Math.max(g.cons, g.day + 1);
+    await wait(0.9);
+    audio.play("const" + g.day);
+    fb("cstar", "l");
+    await tween(3.2, (k) => {
+      C.show2 = k;
+    });
+    await wait(2.4);
+    await fade(1, 0.7);
+    g.scope = null;
+    hime.pos.set(0.35, wy(0.35, 4.6), 4.6);
+    hime.yaw = Math.PI * 0.985;
+    hime.setPose("up");
+    hime.st.look = sky(182, 45, 200);
+    hime.rig.first = true;
+    g.phase = "wish";
+    met.n = 0;
+    met.t = -1.2;
+    save();
+    startWish();
+    await fade(0, 1);
+  }
+  function startWish() {
+    g.busy = false;
+    g.walk = null;
+    hud.show(true);
+    hudNow();
+    const p = hime.pos;
+    hime.yaw = 0;
+    cam.release(0.01);
+    cam.yaw = 182;
+    cam.pitch = 19;
+    cam.idle = 0;
+    cam.first = true;
+    cam.d = cam.dist;
+    owl.goto(V2(1.3, wy(1.3, 5.6), 5.6));
+  }
+  async function wish() {
+    if (g.phase !== "wish" || !met.on) return;
+    g.phase = "wishing";
+    met.on = false;
+    lock();
+    fb("meteor", "m", "l");
+    snd("meteor", "wish");
+    const dir = met.p.clone().normalize();
+    const a = camera2.position.clone().addScaledVector(dir, 90), b = V2(0, 0.5, 0), m = V2(lerp2(a.x, 0, 0.55), 26, lerp2(a.z, 0, 0.55));
+    mTrail.m.visible = false;
+    const t = trail[0];
+    t.w = 0.3;
+    t.m.material.uniforms.a.value = 1.4;
+    const dy = Math.atan2(-hime.pos.x, -hime.pos.z);
+    hime.st.look = null;
+    hime.setPose("pray");
+    const y0 = hime.yaw;
+    let q = dy - y0;
+    q -= Math.round(q / 6.28318) * 6.28318;
+    tween(0.9, (k) => {
+      hime.yaw = y0 + q * k;
+    });
+    const side = V2(hime.pos.x, 0, hime.pos.z).normalize(), per = V2(side.z, 0, -side.x);
+    const st = app2.wishStar ??= prop("star", dyn, { h: 0.15 });
+    st.layers.set(1);
+    st.visible = true;
+    st.userData.rig.u.uEm.value = 3.2;
+    const pos = V2(0, 0, 0);
+    t.reset(a);
+    const face = hime.pos.clone().add(V2(0, 0.98, 0));
+    cam.play([{ p: hime.pos.clone().addScaledVector(side, -1.55).addScaledVector(per, 0.75).add(V2(0, 1.05, 0)), look: face, t: 1.5, fov: 40, hold: 1.7 }, { p: hime.pos.clone().addScaledVector(side, 2.3).addScaledVector(per, 1.5).add(V2(0, 1.75, 0)), look: () => V2(0, 1 + 0.5 * g.tree, 0), t: 1.8, fov: 50, hold: 6 + (g.day === 2 ? 1.5 : 0) }]);
+    await wait(2.6);
+    await tween(2.5, (k) => {
+      const u = 1 - k;
+      pos.set(u * u * a.x + 2 * u * k * m.x + k * k * b.x, u * u * a.y + 2 * u * k * m.y + k * k * b.y, u * u * a.z + 2 * u * k * m.z + k * k * b.z);
+      st.position.copy(pos);
+      st.rotation.set(g.t * 3, g.t * 4, 0);
+      st.scale.setScalar(lerp2(3.2, 1, k));
+      for (let i = 0; i < t.n; i++) {
+        const kk = Math.max(0, k - i * 6e-3), v = 1 - kk;
+        t.pts[i].set(v * v * a.x + 2 * v * kk * m.x + kk * kk * b.x, v * v * a.y + 2 * v * kk * m.y + kk * kk * b.y, v * v * a.z + 2 * v * kk * m.z + kk * kk * b.z);
+      }
+      t.build(camera2.position);
+      t.m.visible = true;
+    });
+    st.visible = false;
+    tween(0.6, (k) => {
+      t.m.material.uniforms.a.value = 1.4 * (1 - k);
+      if (k >= 1) t.m.visible = false;
+    });
+    for (let i = 0; i < 4; i++) nature.ripple(rnd3(-0.4, 0.4), rnd3(-0.4, 0.4), 1.6);
+    fx.burst(V2(0, 0.45, 0), 40, { k: 3, r: 0.4, v: 1.4, up: 2.6, g: 5.5, d: 0.3, L: 1.2, s: 0.05, c: [0.8, 0.9, 1] });
+    fx.burst(V2(0, 0.5, 0), 90, { r: 0.3, v: 2, up: 1.2, cs: CS, L: 2.2, s: 0.09 });
+    audio.play("splash");
+    hime.setPose("up");
+    hime.st.look = V2(0, 1.3, 0);
+    await wait(0.5);
+    await grow(g.tree);
+    await wait(1.2);
+    dawn();
+  }
+  async function grow(k) {
+    audio.play("grow");
+    const t = trees[k], o = trees[k - 1];
+    const s0 = [0.02, 0.34, 0.52][k];
+    t.a.visible = t.b.visible = true;
+    g.tree = k + 1;
+    fb("tree", "m", "l");
+    await tween(3.4, (q) => {
+      const e = q + Math.sin(q * Math.PI) * 0.1, s = lerp2(s0, 1, e);
+      t.s = s;
+      t.a.scale.set(s, s * (1 + 0.1 * Math.sin(q * 9) * (1 - q)), s);
+      t.b.scale.copy(t.a.scale);
+      if (o) {
+        const u = Math.max(1e-3, 1 - q * 2.2);
+        o.a.scale.setScalar(lerp2(0.75, 1, u));
+        o.b.scale.copy(o.a.scale);
+        if (q > 0.42) o.a.visible = o.b.visible = false;
+      }
+      if (Math.random() < 0.5) fx.burst(V2(rnd3(-0.6, 0.6) * s, 0.5 + rnd3(2.2) * s * (k + 1) / 3, rnd3(-0.6, 0.6) * s), 2, { v: 0.5, cs: CS, s: 0.06, L: 1.6 });
+    }, false);
+    save();
+  }
+  async function dawn() {
+    const fin = g.day === 2;
+    hime.st.look = null;
+    if (fin) {
+      audio.play("finale");
+      riverT = 1;
+      hime.setPose("cheer");
+      owl.goto(V2(1.05, 0.5, 0.98));
+      fx.burst(bloom(), 160, { r: 1.2, v: 1.4, up: 0.4, g: 0.1, cs: CS, L: 4.5, s: 0.08 });
+      lock();
+      wait(3.2).then(() => twirl(2));
+      const c = V2(0, 0, 0);
+      cam.release(0.01);
+      await cam.play([{ p: V2(3.6, 1, 5.6), look: V2(0, 2.3, -0.5), t: 2.4, fov: 58, hold: 2.6 }, { p: V2(5.2, 1.3, 8.2), look: V2(0, 5.6, -9), t: 3.6, fov: 64, hold: 4.4 }, { p: V2(-6.4, 2.6, 7.6), look: V2(0, 3.4, -9), t: 5, fov: 58, hold: 1.2 }]);
+    }
+    g.phase = "dawn";
+    lock();
+    audio.play("dawn");
+    spinArm(4);
+    if (!fin) cam.play([{ p: V2(-5.6, 2.1, 7.4), look: V2(0, 3, -9), t: 3.2, fov: 58, hold: 5.6 }]);
+    await turnTo(0, fin ? 7.5 : 8.2);
+    audio.play("day");
+    await wait(0.6);
+    if (fin) {
+      g.free = true;
+      g.phase = "free";
+      g.day = 2;
+    } else {
+      g.day++;
+      g.phase = "collect";
+    }
+    g.tgt = void 0;
+    g.lt = void 0;
+    setStars();
+    save();
+    unlock();
+    if (!cam.cine) cam.release(1.4);
+    say();
+  }
+  let riverT = 0, river = 0;
+  function setStars() {
+    stars.forEach((s, i) => {
+      const d = s.d.day;
+      if (g.lit[i2lamp(i)] && g.got[i]) {
+        s.st = "lamp";
+        s.lampI = i2lamp(i);
+      } else if (g.got[i]) {
+        s.st = "follow";
+        s.m.position.copy(hime.pos).add(V2(rnd3(-0.5, 0.5), 1.2, rnd3(-0.5, 0.5)));
+      } else if (d === g.day && !g.free) s.st = "sleep";
+      else s.st = "none";
+    });
+  }
+  const i2lamp = (i) => NIGHTS.flat()[i];
+  function restore() {
+    let s;
+    try {
+      s = JSON.parse(localStorage.getItem(KEY));
+    } catch {
+    }
+    if (!s || app2.q.has("new")) return false;
+    Object.assign(g, s);
+    if (["dusk", "intro"].includes(g.phase)) g.phase = "turn";
+    if (["dawn", "wishing"].includes(g.phase)) g.phase = "wish";
+    if (g.phase === "turn" && left().length) g.phase = "collect";
+    if (g.phase === "collect" && !left().length) g.phase = "turn";
+    if (["light", "scope", "wish"].includes(g.phase)) g.tod = 1;
+    setStars();
+    const need = g.lit.map((v, i) => v ? i : -1).filter((i) => i >= 0), L_ = stars.filter((s2) => g.got[s2.i]);
+    L_.forEach((s2, k) => {
+      if (k < need.length) {
+        s2.st = "lamp";
+        s2.lampI = need[k];
+      } else s2.st = "follow";
+    });
+    if (g.tree) {
+      const t = trees[g.tree - 1];
+      t.a.visible = t.b.visible = true;
+      t.s = 1;
+    }
+    if (g.free) riverT = 1;
+    if (g.phase === "light" && !lampsLeft().length) g.phase = "scope";
+    return true;
+  }
+  const walkTo = (x, z, then, face) => {
+    if (g.sit) {
+      hime.pos.copy(g.sit.back);
+      hime.pos.y = wy(hime.pos.x, hime.pos.z);
+      g.sit = null;
+    }
+    const P = findPath(hime.pos.x, hime.pos.z, x, z);
+    g.walk = { P, i: 0, then, face, stuck: 0 };
+    if (["cheer", "up", "sit", "pick", "pray", "wave", "peek"].includes(hime.st.pose)) hime.setPose("idle");
+    hime.st.look = null;
+  };
+  const ring = { m: new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { t: { value: 1 }, e: { value: 1 } }, vertexShader: "varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "precision highp float;varying vec2 u;uniform float t,e;void main(){float d=length(u),r=mix(.25,.92,1.-pow(1.-t,3.));float k=exp(-pow((d-r)*16.,2.))+.35*exp(-d*d*18.)*(1.-t);gl_FragColor=vec4(vec3(1.,.80,.46)*k*(1.-t)*(1.-t)*1.6/e,1.);}" })), t: 1 };
+  ring.m.renderOrder = 10;
+  ring.m.scale.setScalar(0.9);
+  scene2.add(ring.m);
+  const mark2 = (p) => {
+    ring.t = 0;
+    ring.m.position.set(p.x, p.y + 0.035, p.z);
+  };
+  const doAct = (o) => {
+    const p = o.pos();
+    if (o.far) {
+      g.lastAct = o.id;
+      o.act(o);
+      return;
+    }
+    let stand = o.stand;
+    if (!stand) {
+      const a = Math.atan2(hime.pos.x - p.x, hime.pos.z - p.z);
+      const c = nearestFree(p.x + o.reach * Math.sin(a), p.z + o.reach * Math.cos(a), 3);
+      stand = c || [p.x, p.z];
+    }
+    const here = Math.hypot(hime.pos.x - stand[0], hime.pos.z - stand[1]) < 0.22;
+    const run = async () => {
+      const q = o.pos();
+      g.lastAct = o.id;
+      hime.vel.set(0, 0, 0);
+      const want = o.face !== void 0 ? o.face * D2R : Math.atan2(q.x - hime.pos.x, q.z - hime.pos.z);
+      g.turn = want;
+      const ty = o.h ?? q.y - hime.pos.y;
+      if (o.pose) hime.setPose(o.pose);
+      if (o.pose !== "pick" || ty > 0.6) hime.st.reach = q.clone();
+      await wait(0.34);
+      o.act(o);
+      g.count = (g.count || 0) + 1;
+      await wait(0.75);
+      hime.st.reach = null;
+      if (o.pose && hime.st.pose === o.pose) hime.setPose("idle");
+    };
+    if (here) {
+      g.walk = null;
+      run();
+    } else walkTo(stand[0], stand[1], run);
+    fx.burst(p, 5, { v: 0.5, cs: CS, s: 0.04, r: 0.1, L: 0.7 });
+    audio.play("tick");
+  };
+  const rc = new Raycaster();
+  const rayOf = (x, y) => {
+    rc.setFromCamera(new Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera2);
+    return rc.ray;
+  };
+  const pick = (x, y) => {
+    const r = rayOf(x, y), px2 = 2 * Math.tan(camera2.fov * D2R / 2) / innerHeight;
+    let b = null, bs = 1e9;
+    const v = V2(0, 0, 0);
+    const hit = rayGround(r.origin, r.direction);
+    for (const o of objs) {
+      if (!o.on()) continue;
+      const p = o.pos();
+      v.subVectors(p, r.origin);
+      const t = v.dot(r.direction);
+      if (t < 0.3) continue;
+      let d;
+      if (o.flat) {
+        if (!hit) continue;
+        d = Math.hypot(hit.p.x - p.x, hit.p.z - p.z) + Math.abs(hit.p.y - p.y) * 0.3;
+      } else d = Math.sqrt(Math.max(0, v.lengthSq() - t * t));
+      const tol = o.r + px2 * t * (o.id === "star" ? 46 : 26);
+      if (d > tol) continue;
+      if (!o.far || o.id === "owl") {
+        if (o.id !== "hime" && blocked(r.origin, p, o.r + 0.55)) continue;
+      }
+      const s = d / tol + (o.flat ? 0.55 : 0) - (o.pri || 0) * 0.6 + t * 0.012;
+      if (s < bs) {
+        bs = s;
+        b = o;
+      }
+    }
+    return { o: b, hit, ray: r };
+  };
+  app2.pick = pick;
+  app2.doAct = doAct;
+  app2.objs = objs;
+  const tap = (x, y) => {
+    audio.unlock();
+    g.idle = 0;
+    guideT = -1;
+    if (g.scope) return scopeTap(x, y);
+    if (cam.cine) {
+      g.fast = 1;
+      return;
+    }
+    if (g.busy) return;
+    const h = pick(x, y);
+    g.lastPick = h.o ? h.o.id : h.hit ? "ground" : "sky";
+    if (g.phase === "wish" && met.on && (!h.o || h.o.id === "meteor") && !h.hit) return wish();
+    if (h.o) return doAct(h.o);
+    if (!h.hit) {
+      g.lastAct = "sky";
+      return skyAct(h.ray.direction.clone());
+    }
+    const p = h.hit.p, r = Math.hypot(p.x, p.z);
+    if (r > 24.5 && !world.free(p.x, p.z)) {
+      const c = nearestFree(p.x * 0.97, p.z * 0.97, 6) || [p.x * 0.8, p.z * 0.8];
+      mark2(V2(c[0], wy(...c), c[1]));
+      walkTo(c[0], c[1], async () => {
+        g.lastAct = "edge";
+        g.turn = Math.atan2(p.x - hime.pos.x, p.z - hime.pos.z);
+        await wait(0.3);
+        edgeAct();
+      });
+      return;
+    }
+    let q = nearestFree(p.x, p.z, 7);
+    if (!q) return;
+    mark2(V2(q[0], wy(...q), q[1]));
+    fb("ground", "m", "l", "s");
+    g.lastAct = "ground";
+    audio.play("tick");
+    walkTo(q[0], q[1]);
+  };
+  input(renderer2.domElement, { tap, down: () => audio.unlock(), drag: (dx, dy) => {
+    g.idle = Math.min(g.idle, 4);
+    if (g.scope) {
+      g.scope.y = cl4(g.scope.y - dx * 0.02, -7, 7);
+      g.scope.p = cl4(g.scope.p + dy * 0.02, -5, 5);
+      return;
+    }
+    if (!cam.cine) cam.drag(dx, dy, innerHeight);
+  } });
+  app2.tap = tap;
+  hud.onSound((on) => audio.mute(!on));
+  hime.step = (s, sp) => {
+    const [a, b] = zoneWeights(hime.pos.x, hime.pos.z), x = hime.pos.x, z = hime.pos.z;
+    const stone = Math.hypot(x, z) < 7.8 || Math.hypot(x, z + 17) < 6.6 || Math.hypot(x - lay.GAZ[0], z - lay.GAZ[1]) < 2.6;
+    audio.play(a > 0.5 ? "stepW" : stone || b > 0.5 ? "stepS" : "stepG", { vol: 0.34 + 0.1 * sp, rate: rnd3(0.92, 1.1) });
+  };
+  owl.onFlap = () => audio.play("flap", { vol: 0.25 });
+  owl.onLand = () => {
+  };
+  let sheepN = 0;
+  const tmp2 = V2(0, 0, 0), look = V2(0, 0, 0);
+  const exOut = [0.9, 1.55, 2.7], exIn = [4.6, 5.2, 4.4], exGr = [2.5, 3.2, 3.4];
+  const lg = (a, u) => Math.exp(Math.log(a[0]) * u.x + Math.log(a[1]) * u.y + Math.log(a[2]) * u.z);
+  g.step = (dt) => {
+    g.t += dt;
+    g.idle += dt;
+    for (let i = tasks.length - 1; i >= 0; i--) {
+      const k = tasks[i];
+      k.t -= dt * (cam.cine && g.fast ? 1 : 1);
+      if (k.t <= 0) {
+        tasks.splice(i, 1);
+        k.r();
+      }
+    }
+    for (let i = anims.length - 1; i >= 0; i--) {
+      const a2 = anims[i];
+      a2.t = Math.min(1, a2.t + dt / a2.sec);
+      a2.f(a2.t);
+      if (a2.t >= 1) {
+        anims.splice(anims.indexOf(a2), 1);
+        a2.r();
+      }
+    }
+    const h = hime;
+    if (g.walk) {
+      const w = g.walk;
+      if (w.i >= w.P.length) {
+        g.walk = null;
+        h.vel.multiplyScalar(0);
+        w.then && w.then();
+      } else {
+        let [tx, tz] = w.P[w.i];
+        let dx = tx - h.pos.x, dz = tz - h.pos.z, d = Math.hypot(dx, dz);
+        let rem = d;
+        for (let i = w.i; i < w.P.length - 1; i++) rem += Math.hypot(w.P[i + 1][0] - w.P[i][0], w.P[i + 1][1] - w.P[i][1]);
+        const last = w.i === w.P.length - 1;
+        if (d < (last ? 0.05 : 0.22)) {
+          w.i++;
+        } else {
+          const sp = Math.min(rem > 5 ? 2.35 : 1.65, 0.45 + rem * 2.4);
+          let dy = Math.atan2(dx, dz) - h.yaw;
+          dy -= Math.round(dy / 6.28318) * 6.28318;
+          h.yaw += cl4(dy, -dt * 7.5, dt * 7.5) * Math.min(1, 0.35 + Math.abs(dy));
+          const f = Math.max(0.12, Math.cos(cl4(dy, -1.5, 1.5)));
+          const v = lerp2(Math.hypot(h.vel.x, h.vel.z), sp * f, 1 - Math.exp(-dt * 7));
+          const m = Math.min(d, v * dt);
+          h.pos.x += dx / d * m;
+          h.pos.z += dz / d * m;
+          h.vel.set(dx / d * v, 0, dz / d * v);
+          w.time = (w.time || 0) + dt;
+          if (w.time > 40) {
+            h.pos.x = w.P.at(-1)[0];
+            h.pos.z = w.P.at(-1)[1];
+            w.i = w.P.length;
+          }
+        }
+      }
+    } else {
+      h.vel.multiplyScalar(Math.exp(-dt * 12));
+      if (g.turn !== void 0 && g.turn !== null) {
+        let dy = g.turn - h.yaw;
+        dy -= Math.round(dy / 6.28318) * 6.28318;
+        h.yaw += dy * Math.min(1, dt * 9);
+        if (Math.abs(dy) < 0.02) g.turn = null;
+      }
+    }
+    if (!g.sit) {
+      const y = wy(h.pos.x, h.pos.z);
+      h.pos.y = Math.abs(y - h.pos.y) > 0.6 ? y : lerp2(h.pos.y, y, 1 - Math.exp(-dt * 13));
+    }
+    if (g.walk) g.turn = null;
+    h.update(dt);
+    let n = 0, sum = tmp2.set(0, 0, 0);
+    const F = carry(), ex = Math.pow(Math.max(0.8, g.ex), 0.55);
+    stars.forEach((s) => {
+      const m = s.m, T = g.t;
+      let em = 0;
+      if (s.st === "none") {
+        m.visible = false;
+        return;
+      }
+      m.visible = true;
+      if (s.st === "sleep") {
+        if (s.sh) {
+          const o = s.sh;
+          s.p.set(o.pos.x - Math.sin(o.yaw) * 0.04, o.pos.y + 0.585 * o.s + Math.abs(o.mesh.position.y - o.pos.y), o.pos.z - Math.cos(o.yaw) * 0.04);
+        }
+        m.position.copy(s.p);
+        if (s.d.host === "spring") {
+          m.position.y += Math.sin(T * 1.6) * 0.012;
+          m.rotation.set(-1.25 + 0.06 * Math.sin(T * 1.3), T * 0.22, 0.1);
+          if (Math.random() < dt * 0.35) nature.ripple(s.p.x, s.p.z, 0.35);
+        } else m.rotation.set(-0.25, 0.4 + s.i + 0.05 * Math.sin(T * 0.9), 0.12 * Math.sin(T * 0.8 + s.i));
+        const b2 = 0.5 + 0.5 * Math.sin(T * 1.9 + s.ph);
+        m.scale.setScalar(0.92 + 0.05 * b2);
+        em = (0.42 + 0.42 * b2) * ex;
+        if (Math.random() < dt * 1.5) fx.add(m.position.x + rnd3(-0.1, 0.1), m.position.y + 0.08, m.position.z + rnd3(-0.1, 0.1), 0, 0.16, 0, { c: CS[rnd3(3) | 0], s: 0.035, L: 1.7, d: 0.3 });
+      } else if (s.st === "wake") {
+        s.t += dt;
+        const k = Math.min(1, s.t / 1.25), e2 = smooth(0, 1, k);
+        m.position.copy(s.from).add(V2(0, 0.72 * Math.sin(k * 2.1) * 1, 0));
+        m.rotation.set(0, e2 * 12, 0);
+        m.scale.setScalar(1 + 0.35 * Math.sin(k * 3.14));
+        em = (1.3 + 1.2 * Math.sin(k * 3.14)) * ex;
+        if (Math.random() < 0.6) fx.burst(m.position, 1, { v: 0.4, cs: CS, s: 0.05 });
+        if (k >= 1) s.st = "follow";
+      } else if (s.st === "follow") {
+        const j = F.indexOf(s), tw = h.st.pose === "twirl";
+        const a2 = h.yaw + Math.PI + (j - (F.length - 1) / 2) * 0.85 + 0.16 * Math.sin(T * 0.8 + s.ph) + (tw ? T * 6 : 0), r = 0.7 + 0.06 * Math.sin(T * 1.1 + j);
+        look.set(h.pos.x + r * Math.sin(a2), h.pos.y + 1.02 + 0.13 * j % 0.3 + 0.07 * Math.sin(T * 1.7 + s.ph), h.pos.z + r * Math.cos(a2));
+        const k = 1 - Math.exp(-dt * 3.6);
+        m.position.lerp(look, k);
+        m.rotation.set(0.12 * Math.sin(T * 1.4 + j), Math.atan2(camera2.position.x - m.position.x, camera2.position.z - m.position.z) + 0.55 * Math.sin(T * 0.9 + j * 2) + (tw ? T * 9 : 0), 0.22 * Math.sin(T * 1.2 + j));
+        m.scale.setScalar(0.95);
+        em = 0.82 * ex;
+        sum.add(m.position);
+        n++;
+        if (Math.random() < dt * 4) fx.add(m.position.x, m.position.y, m.position.z, 0, -0.05, 0, { c: CS[rnd3(3) | 0], s: 0.04, L: 1.1, d: 0.5, g: 0.1 });
+      } else if (s.st === "fly") {
+        s.t += dt;
+        const k = Math.min(1, s.t / 1.25), e2 = smooth(0, 1, k), q = lampG[s.lamp].position;
+        m.position.lerpVectors(s.from, q, e2);
+        m.position.y += Math.sin(e2 * 3.14) * 0.75;
+        const a2 = e2 * 9;
+        m.position.x += Math.sin(a2) * 0.22 * Math.sin(e2 * 3.14);
+        m.position.z += Math.cos(a2) * 0.22 * Math.sin(e2 * 3.14);
+        m.rotation.y += dt * 12;
+        em = 1.4 * ex;
+        s.tr.push(m.position, camera2.position);
+        sum.add(m.position);
+        n++;
+        if (k >= 1) {
+          lampArrive(s);
+          const tr = s.tr;
+          tween(0.5, (k2) => {
+            tr.m.material.uniforms.a.value = 1 - k2;
+            if (k2 >= 1) tr.m.visible = false;
+          });
+        }
+      } else if (s.st === "lamp") {
+        const i = s.lampI;
+        m.position.copy(lampG[i].position);
+        m.position.y += 0.01 * Math.sin(T * 1.3 + i);
+        m.rotation.set(0, Math.atan2(camera2.position.x - m.position.x, camera2.position.z - m.position.z) + 0.4 * Math.sin(T * 0.6 + i) + lampSpin[i] * lampSpin[i] * 12, 0.1 * Math.sin(T + i));
+        m.scale.setScalar(0.8 + 0.1 * lampSpin[i]);
+        em = lerp2(0.3, 1, lampO[i]) * ex * (1 + 0.7 * lampSpin[i]);
+      }
+      s.em = lerp2(s.em, em, 1 - Math.exp(-dt * 8));
+      m.userData.em.value = s.em;
+    });
+    const SL = G.uStarL.value;
+    if (n) {
+      sum.divideScalar(n);
+      SL.x = sum.x;
+      SL.y = sum.y;
+      SL.z = sum.z;
+    }
+    SL.w = lerp2(SL.w, n ? (0.05 + 0.035 * n) * lerp2(0.25, 1, smooth(0.3, 0.9, g.tod)) : 0, 1 - Math.exp(-dt * 3));
+    const nk = smooth(0.42, 0.82, g.tod);
+    for (let i = 0; i < 8; i++) {
+      lampSpin[i] = Math.max(0, lampSpin[i] - dt * 0.8);
+      lampI[i] = lerp2(lampI[i], g.lit[i] ? 1 : 0, 1 - Math.exp(-dt * 2.1));
+      lampO[i] = lampI[i] * nk;
+      const fl = 1 + 0.025 * Math.sin(g.t * 7.3 + i * 2) + 0.02 * Math.sin(g.t * 11.7 + i) + 0.35 * lampSpin[i] * Math.sin(g.t * 16);
+      L.lamp[i] = lampO[i] * fl;
+      nature.open[i] = lerp2(nature.open[i], lampO[i], 1 - Math.exp(-dt * 0.9));
+      lampG[i].material.uniforms.uLit.value = lampO[i];
+      lampG[i].rotation.z = Math.sin(g.t * 20) * 0.03 * lampSpin[i];
+    }
+    const ready = g.phase === "turn";
+    armV = lerp2(armV, ready ? 0.8 : 0.06, 1 - Math.exp(-dt * 0.8));
+    armA += armV * dt;
+    arm[1].rotation.set(0, armA, 0.41);
+    arm[2].rotation.set(0, armA * -1.6 + 1, 0.41 + 0.41);
+    armGlow = lerp2(armGlow, ready ? 0.5 + 0.5 * Math.sin(g.t * 3) : 0, 1 - Math.exp(-dt * 4));
+    arm[0].userData.rig.u.uGlow.value.set(0.55 * armGlow, 0.34 * armGlow, 0.12 * armGlow, 0.15);
+    if (ready && Math.random() < dt * 5) {
+      const a2 = rnd3(6.28);
+      fx.add(ARM.x + 0.6 * Math.sin(a2), ARM.y + rnd3(-0.3, 0.5), ARM.z + 0.6 * Math.cos(a2), 0, 0.15, 0, { c: CS[rnd3(3) | 0], s: 0.05, L: 1.5, d: 0.3 });
+    }
+    vaneV = lerp2(vaneV, 0.25 * Math.sin(g.t * 0.4), 1 - Math.exp(-dt * 0.7));
+    vane.rotation.y += vaneV * dt;
+    glV = lerp2(glV, 0.05, 1 - Math.exp(-dt * 0.6));
+    globe.rotation.y += glV * dt;
+    if (pg > 0) pg = Math.max(0, pg - dt * 0.62);
+    page.rotation.set(0, -0.1, Math.PI * smooth(0, 1, 1 - pg) * (pg > 0 ? 1 : 0));
+    page.position.y = book.position.y + 0;
+    page.visible = pg > 0;
+    quill.rotation.z = -0.25 + 0.05 * Math.sin(g.t * 1.1);
+    for (const m of tomes) {
+      const u2 = m.userData;
+      u2.t = Math.max(0, u2.t - dt * 0.55);
+      const k = Math.sin(Math.min(1, u2.t) * Math.PI) * 0.13;
+      m.position.set(u2.home.x - Math.sin(u2.a) * k, u2.home.y, u2.home.z - Math.cos(u2.a) * k);
+      m.rotation.x = k * 0.9;
+    }
+    for (const m of cry) {
+      const u2 = m.userData;
+      u2.t = Math.max(0, u2.t - dt * 0.7);
+      const k = u2.t * u2.t;
+      m.rotation.z = Math.sin(g.t * 46) * 0.022 * k;
+      m.scale.setScalar(u2.s * (1 + 0.03 * Math.sin(g.t * 39) * k));
+    }
+    for (let i = 0; i < 5; i++) {
+      men[i] = Math.max(0, men[i] - dt * 0.75);
+      R["mv_men" + i].rotation.set(Math.sin(g.t * 15 + i) * 0.035 * men[i] * men[i], 0, Math.cos(g.t * 13) * 0.03 * men[i] * men[i]);
+    }
+    bellV += (-bellA * 26 - bellV * 0.75) * dt;
+    bellA += bellV * dt;
+    bellA = cl4(bellA, -0.8, 0.8);
+    R.mv_bell.rotation.z = bellA;
+    if (scopeK > 0) {
+      scopeK = Math.max(0, scopeK - dt * 0.7);
+      R.mv_scope.rotation.y = Math.sin(g.t * 9) * 0.012 * scopeK;
+    }
+    bkT = Math.max(0, bkT - dt);
+    bk = lerp2(bk, bkT > 0.5 ? 1 : 0, 1 - Math.exp(-dt * 6));
+    R.mv_bucket.rotation.z = -bk * 0.85;
+    chT = Math.max(0, chT - dt);
+    ch = lerp2(ch, chT > 0.6 ? 1 : 0, 1 - Math.exp(-dt * 4));
+    {
+      const a2 = PIV.chest_axis;
+      R.mv_chest.quaternion.setFromAxisAngle(tmp2.set(a2[0], a2[1], a2[2]), -ch * 1.25);
+    }
+    shakeT = Math.max(0, shakeT - dt * 0.55);
+    world.leafMat.uniforms.uShake.value = shakeT;
+    world.leafMat.uniforms.uSway.value = 1 + gust * 2;
+    poke = Math.max(0, poke - dt * 0.8);
+    G.uPoke.value.z += dt;
+    G.uPoke.value.w = poke * poke;
+    gust = Math.max(0, gust - dt * 0.35);
+    G.uWind.value.w = Math.sin(Math.min(1, gust) * Math.PI);
+    treeK = Math.max(0, treeK - dt * 0.5);
+    if (g.tree) {
+      const t2 = trees[g.tree - 1], a2 = 0.01 * Math.sin(g.t * 0.9) + Math.sin(g.t * 14) * 0.05 * treeK;
+      t2.a.rotation.set(a2, 0, a2 * 0.7);
+      t2.b.rotation.copy(t2.a.rotation);
+      const em = lerp2(0.3, 1.05, nk) * (1 + 0.15 * Math.sin(g.t * 1.6) + treeK) * ex;
+      t2.a.userData.rig.u.uEm.value = em;
+      if (nk > 0.5 && Math.random() < dt * 1.6 * g.tree) {
+        const b2 = bloom();
+        fx.add(b2.x + rnd3(-0.8, 0.8) * g.tree / 3, b2.y + rnd3(-0.3, 0.4), b2.z + rnd3(-0.8, 0.8) * g.tree / 3, 0, -0.12, 0, { c: CS[rnd3(3) | 0], s: 0.04, L: 3.4, d: 0.2, w: 0.12 });
+      }
+    }
+    river = lerp2(river, riverT, 1 - Math.exp(-dt * 0.5));
+    app2.sky.userData.dome.material.uniforms.uRiver.value = river;
+    const inS = !!g.scope;
+    cons.forEach((c, i) => {
+      const act = inS && g.scope.C === c, own = i < g.cons;
+      c.group.visible = (own || act) && g.tod > 0.4;
+      if (!c.group.visible) return;
+      const k = act ? c.show2 || 0 : 1;
+      c.pic.material.uniforms.a.value = act ? k * 1.1 : inS ? 0.9 : 0.62;
+      c.pic.material.uniforms.t.value = act ? k * 1.4 : 2;
+      c.stars.forEach((m, j) => {
+        if (act && c.lit[j]) c.lit[j] = Math.min(1, c.lit[j] + dt * 2.4);
+        const l = act ? c.lit[j] : 1, hint = act && !l && g.scope.idle > 5 && j === c.lit.findIndex((v) => !v) ? 0.5 + 0.5 * Math.sin(g.t * 4) : 0;
+        m.material.uniforms.t.value = l;
+        m.material.uniforms.a.value = act ? 1 + hint * 1.6 : 1.1;
+        m.scale.setScalar((act ? 0.15 : 0.12) * (1 + 0.5 * Math.sin(Math.min(1, l) * 3.14) * (act ? 1 : 0) + hint * 0.7 + (act && !l ? 0.12 * Math.sin(g.t * 2.2 + j) : 0)));
+      });
+      c.lines.forEach((m, j) => {
+        const [a2, b2] = c.C.l[j];
+        const t2 = act ? Math.min(c.lit[a2], c.lit[b2]) : 1;
+        m.material.uniforms.t.value = lerp2(m.material.uniforms.t.value, t2 >= 1 ? 1.1 : 0, act ? 1 - Math.exp(-dt * 5) : 1);
+        m.material.uniforms.a.value = act ? 1 : 0.55;
+      });
+    });
+    if (g.phase === "wish" || g.free && dark() && !inS) {
+      met.t += dt / (g.phase === "wish" ? 7.5 : 6);
+      if (met.t > 1) {
+        met.t = g.phase === "wish" ? -0.16 : -2.2;
+        met.n++;
+      }
+      const t2 = met.t;
+      met.on = t2 > 0.02 && t2 < 0.97 && g.phase === "wish" && !g.busy;
+      mTrail.m.visible = t2 > 0 && t2 < 1.15;
+      if (mTrail.m.visible) {
+        metPath(cl4(t2, 0, 1), met.p);
+        for (let i = 0; i < mTrail.n; i++) metPath(cl4(t2 - i * 52e-4, 0, 1), mTrail.pts[i]).add(camera2.position);
+        mTrail.build(camera2.position);
+        mTrail.m.material.uniforms.a.value = 3.2 * smooth(0, 0.08, t2) * smooth(1, 0.88, t2) / Math.max(1, ex * 0.5);
+      }
+      if (g.phase === "wish" && t2 > 0 && Math.abs(t2 - 0.02) < dt / 7.5) audio.play("meteor", { vol: 0.6 });
+    } else {
+      met.on = false;
+      mTrail.m.visible = false;
+    }
+    const t = target();
+    owl.lookT = (owl.lookT || 0) - dt;
+    if (t && !g.busy) {
+      if (g.owlK !== t.k && (g.owlW = (g.owlW || 0) + dt) > 0.8) {
+        g.owlK = t.k;
+        g.owlW = 0;
+        owl.goto(t.perch);
+      } else if (t.dyn && g.owlK === t.k && owl.t >= 1) {
+        owl.pos.copy(t.perch);
+        owl.to.copy(t.perch);
+      }
+    } else if (!t && g.free && Math.random() < dt * 0.03) {
+      const q = [V2(1.05, 0.5, 0.98), near(-1.3, 8.3), V2(-12.4, 0.607, 7.86), V2(16.3, seatY(16.3, 2.1), 1.55), near(5.7, -1.8, 0.3)];
+      owl.goto(q[rnd3(5) | 0]);
+    }
+    owl.look = owl.lookT > 0 ? tmp2.set(PIV.mv_bell[0], 1.5, PIV.mv_bell[2]).clone() : Math.sin(g.t * 0.33) > 0.1 || !t || !t.p ? hime.headP : t.p;
+    owl.update(dt, camera2.position);
+    if (g.idle > 11 && !g.busy && t && t.p && guideT < 0 && !cam.cine) {
+      g.idle = 2;
+      guide();
+      if (Math.random() < 0.5) audio.play("owl", { vol: 0.35 });
+    }
+    if (guideT >= 0 && guideP) {
+      const a2 = guideT;
+      guideT += dt * 5.5;
+      let acc = 0;
+      for (let i = 0; i < guideP.length - 1; i++) {
+        const [x0, z0] = guideP[i], [x1, z1] = guideP[i + 1], d = Math.hypot(x1 - x0, z1 - z0);
+        for (let s = Math.ceil(a2 * 3) / 3; s < guideT; s += 1 / 3) if (s >= acc && s < acc + d) {
+          const k = (s - acc) / d, x = lerp2(x0, x1, k), z = lerp2(z0, z1, k);
+          fx.burst(V2(x, wy(x, z) + 0.28, z), 2, { v: 0.12, r: 0.08, up: 0.1, cs: CS, s: 0.06, L: 2, d: 0.6 });
+        }
+        acc += d;
+      }
+      if (guideT > acc + 0.5) guideT = -1;
+    }
+    sheep.forEach((s) => {
+      s.update(dt, h.pos);
+      s.mesh.layers.set(Math.hypot(s.pos.x - h.pos.x, s.pos.z - h.pos.z) < 4.4 ? 0 : 1);
+    });
+    owl.mesh.layers.set(owl.pos.distanceTo(h.pos) < 4.4 ? 0 : 1);
+    R.obs_int.visible = Math.hypot(camera2.position.x, camera2.position.z + 17) < 23;
+    updateRigs(dt, g.turning);
+    ring.t = Math.min(1, ring.t + dt * 1.5);
+    ring.m.material.uniforms.t.value = ring.t;
+    ring.m.material.uniforms.e.value = Math.max(1, g.ex * 0.6);
+    ring.m.visible = ring.t < 1;
+    G.uTime.value = g.t;
+    if (inS) {
+      const S = g.scope;
+      S.t += dt;
+      S.idle += dt;
+      const az = Math.atan2(S.look.x, -S.look.z) / D2R + S.y + 0.4 * Math.sin(g.t * 0.3), al = Math.asin(S.look.y) / D2R + S.p + 0.3 * Math.sin(g.t * 0.23);
+      camera2.position.set(0, 2.4, -17);
+      camera2.rotation.set(al * D2R, -az * D2R, 0, "YXZ");
+      camera2.fov = S.fov * lerp2(1.12, 1, smooth(0, 1.6, S.t));
+      camera2.updateProjectionMatrix();
+      camera2.updateMatrixWorld();
+      cam.release(0.01);
+    } else {
+      cam.update(dt, h, !!g.walk, g.fast ? 2.2 : 1);
+      if (!cam.cine) g.fast = 0;
+    }
+    world.group.visible = nature.group.visible = app2.dynOn = !inS;
+    lampG.forEach((m) => m.visible = !inS);
+    fx.m.visible = fx.m.visible && !inS;
+    hime.mesh.visible = !inS && (cam.cine || cam.d > 0.62 || cam.blend < 1);
+    post2.mF.uniforms.scope.value = inS ? 1 : 0;
+    const u = G.uSky.value, cp = camera2.position;
+    const [a, b] = inS ? [0, 0] : zoneWeights(cp.x, cp.z);
+    const under = cp.y < 4.4 ? 1 : 0, wi = a * under, wg = b * (cp.y < 2.6 ? 1 : 0);
+    const l2 = lampO[2], l4 = lampO[4];
+    exIn[2] = lerp2(8, 3.9, l2);
+    exIn[1] = lerp2(5.6, 4.6, l2);
+    exGr[2] = lerp2(6.5, 3, l4);
+    const e = Math.exp(Math.log(lg(exOut, u)) * (1 - wi - wg) + Math.log(lg(exIn, u)) * wi + Math.log(lg(exGr, u)) * wg);
+    g.ex = g.exF ? g.exF : lerp2(g.ex, e, 1 - Math.exp(-dt * 2));
+    g.shut = lerp2(g.shut, g.tod > 0.72 ? 1 : 0, 1 - Math.exp(-dt * 0.9));
+    fx.update(dt, post2.h, g.ex);
+    audio.update(dt, g.tod, a, camera2);
+    return g.ex;
+  };
+  g.begin = async () => {
+    const old = restore();
+    hudNow();
+    if (old && g.phase !== "intro") {
+      hime.pos.set(0.3, wy(0.3, 5.4), 5.4);
+      hime.yaw = Math.PI;
+      if (g.phase === "wish") {
+        hime.pos.z = 4.6;
+        startWish();
+      }
+      cam.yaw = g.phase === "wish" ? 182 : 0;
+      owl.goto(V2(1.3, wy(1.3, 5.6), 5.6), true);
+      updateRigs(1, true);
+      g.ex = 1;
+      hud.show(true);
+      return;
+    }
+    g.phase = "intro";
+    setStars();
+    hime.pos.set(0.3, wy(0.3, 12.6), 12.6);
+    hime.yaw = Math.PI * 1.02;
+    owl.goto(V2(2, wy(2, 11.4), 11.4), true);
+    owl.pos.set(0, 6, -8);
+    owl.t = 1;
+    updateRigs(1, true);
+    g.busy = true;
+    const q = hime.pos;
+    camera2.position.set(-15, 7.5, 15);
+    camera2.lookAt(0, 2.5, -8);
+    await Promise.all([cam.play([{ p: V2(-15, 7.5, 15), look: V2(0, 2.6, -8), t: 0.01, fov: 52 }, { p: V2(-4.5, 3.2, 17.6), look: V2(0, 2.2, -4), t: 6.5, fov: 54, hold: 0.2 }, { p: V2(q.x - 0.75, q.y + 1.02, q.z - 1.55), look: () => V2(q.x, q.y + 0.9, q.z), t: 3.2, fov: 40, hold: 2.4 }]), (async () => {
+      await wait(5.5);
+      hime.setPose("wave");
+      owl.goto(V2(1.55, wy(1.55, 11.9), 11.9));
+      await wait(4.2);
+    })()]);
+    g.phase = "collect";
+    unlock();
+    cam.yaw = 0;
+    cam.pitch = -8;
+    cam.idle = 0;
+    save();
+    g.idle = 4;
+  };
+  return g;
+}
+
+// src/hud.js
+var S5 = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => {
+  const q = i % 2 ? r : R, a = i * Math.PI / 5;
+  return `${(cx + q * Math.sin(a)).toFixed(1)},${(cy - q * Math.cos(a)).toFixed(1)}`;
+}).join(" ");
+var CSS = `#hud{position:fixed;inset:0;pointer-events:none;transition:opacity .8s}#hud svg{position:absolute;overflow:visible;filter:drop-shadow(0 2px 5px rgba(10,14,46,.55))}#hud .st{left:max(22px,env(safe-area-inset-left));top:20px;height:58px}#hud .lm{left:max(22px,env(safe-area-inset-left));top:88px;height:50px}#hud .au{right:max(20px,env(safe-area-inset-right));top:20px;width:52px;height:52px;pointer-events:auto;opacity:.8}
+#hud .s0{fill:rgba(20,28,74,.38);stroke:#f3e3bd;stroke-width:2.4;stroke-linejoin:round}#hud .s1{fill:url(#gg);stroke:#fff3cf;stroke-width:2;stroke-linejoin:round;transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .7s cubic-bezier(.3,1.9,.5,1)}#hud .on .s1{transform:scale(1)}#hud .gl{fill:url(#gr);opacity:0;transition:opacity 1.2s}#hud .on .gl{opacity:1}#hud .now .s0{animation:pl 1.6s ease-in-out infinite}@keyframes pl{50%{stroke-width:4.6;stroke:#fff}}
+#ld{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 110%,#5a4a86 0,#232a63 45%,#0d1230 100%);transition:opacity 1.4s;z-index:5}#ld svg{width:min(46vw,420px)}`;
+var DEF = `<defs><radialGradient id="gg" cx=".42" cy=".35"><stop offset="0" stop-color="#fffbe6"/><stop offset=".5" stop-color="#ffd97a"/><stop offset="1" stop-color="#e79a35"/></radialGradient><radialGradient id="gr"><stop offset="0" stop-color="#ffdf8c" stop-opacity=".85"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>`;
+function makeHud() {
+  const st = document.createElement("style");
+  st.textContent = CSS;
+  document.head.append(st);
+  const h = document.createElement("div");
+  h.id = "hud";
+  h.style.opacity = 0;
+  h.innerHTML = `<svg class="st" viewBox="0 0 190 58">${DEF}<g></g></svg><svg class="lm" viewBox="0 0 330 50"><g></g></svg><svg class="au" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="rgba(20,28,74,.42)" stroke="#f3e3bd" stroke-width="2"/><path d="M14 21h6l8-7v24l-8-7h-6z" fill="#fff0c8"/><path class="w" d="M33 19q5 7 0 14M37 15q8 11 0 22" fill="none" stroke="#fff0c8" stroke-width="2.6" stroke-linecap="round"/><path class="x" d="M34 20l9 12M43 20l-9 12" stroke="#fff0c8" stroke-width="2.8" stroke-linecap="round" style="display:none"/></svg>`;
+  document.body.append(h);
+  const G2 = h.querySelector(".st g"), M = h.querySelector(".lm g");
+  const lamp = (i) => `<g data-i="${i}" transform="translate(${i * 39 + 20} 0)"><circle class="gl" cx="0" cy="27" r="25"/><path class="s0" d="M-9 14L0 5L9 14ZM-8 14Q-13 27 -8 38H8Q13 27 8 14ZM-10 38H10V43H-10Z"/><polygon class="s1" points="${S5(0, 27, 9.5, 4.4)}"/></g>`;
+  M.innerHTML = Array.from({ length: 8 }, (_, i) => lamp(i)).join("");
+  let last = "";
+  return {
+    el: h,
+    show(v) {
+      h.style.opacity = v ? 1 : 0;
+    },
+    set(got, need, lit, now2, lampNow) {
+      const k = JSON.stringify([need]);
+      if (k !== last) {
+        last = k;
+        G2.innerHTML = Array.from({ length: need }, (_, i) => `<g transform="translate(${i * 60 + 30} 29)"><circle class="gl" r="30"/><polygon class="s0" points="${S5(0, 0, 25, 11.5)}"/><polygon class="s1" points="${S5(0, 0, 23, 10.5)}"/></g>`).join("");
+      }
+      requestAnimationFrame(() => {
+        [...G2.children].forEach((g, i) => {
+          g.classList.toggle("on", i < got);
+          g.classList.toggle("now", !!now2 && i === got);
+        });
+        [...M.children].forEach((g, i) => {
+          g.classList.toggle("on", !!lit[i]);
+          g.classList.toggle("now", lampNow.includes(i) && !lit[i]);
+        });
+      });
+    },
+    onSound(f) {
+      const a = h.querySelector(".au");
+      let on = true;
+      a.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        on = !on;
+        a.querySelector(".w").style.display = on ? "" : "none";
+        a.querySelector(".x").style.display = on ? "none" : "";
+        f(on);
+      });
+    }
+  };
+}
+function loader() {
+  const d = document.createElement("div");
+  d.id = "ld";
+  const st = document.createElement("style");
+  st.textContent = CSS;
+  document.head.append(st);
+  d.innerHTML = `<svg viewBox="0 0 400 240">${DEF}<clipPath id="cp"><rect x="0" y="240" width="400" height="240"/></clipPath><path d="M118 190V128a82 82 0 0 1 164 0v62Z" fill="#161c4c" stroke="#d9c79a" stroke-width="3"/><path d="M186 49L222 50L252 170H176Z" fill="#0c1136" stroke="#d9c79a" stroke-width="2"/><path d="M104 128H296M118 160H282M150 190v-22a14 14 0 0 1 28 0v22" fill="none" stroke="#d9c79a" stroke-width="3"/><path d="M20 192Q110 176 200 190T380 190" fill="none" stroke="#d9c79a" stroke-width="3"/><g fill="rgba(255,240,200,.10)" stroke="#d9c79a" stroke-width="2">${[0, 1, 2, 3, 4].map((i) => `<polygon points="${S5(80 + i * 60, 222, 13, 6)}"/>`).join("")}</g><g class="f" fill="url(#gg)">${[0, 1, 2, 3, 4].map((i) => `<polygon points="${S5(80 + i * 60, 222, 13, 6)}" style="opacity:0;transition:opacity .5s"/>`).join("")}</g></svg>`;
+  document.body.append(d);
+  const F = d.querySelectorAll(".f polygon");
+  return { set(p) {
+    F.forEach((f, i) => f.style.opacity = Math.min(1, Math.max(0, p * 5 - i)));
+  }, done() {
+    d.style.opacity = 0;
+    setTimeout(() => d.remove(), 1500);
+  } };
+}
+
+// src/audio.js
+var SFX = ["wake", "tick", "gear", "ready", "fly", "lamp", "glass", "brass", "note", "const0", "const1", "const2", "meteor", "wish", "splash", "grow", "bells", "water", "twirl", "owl", "baa", "crystal", "stone", "bell", "wood", "chest", "petal", "page", "globe", "book", "leaves", "wind", "cloth", "squeak", "stepS", "stepG", "stepW", "flap", "dusk", "dawn", "finale"];
+function makeAudio() {
+  let ac = null, master, sfx, bgD, bgN, amb, on = true;
+  const buf = {}, played = {};
+  let want = 0, duck = 0, room;
+  const load = async (n, loop) => {
+    try {
+      const r = await fetch("assets/snd/" + n + ".mp3");
+      if (!r.ok) return;
+      buf[n] = await ac.decodeAudioData(await r.arrayBuffer());
+      if (loop) loop(buf[n]);
+    } catch {
+    }
+  };
+  const api = {
+    played,
+    unlock() {
+      if (ac) {
+        if (ac.state !== "running") ac.resume().catch(() => {
+        });
+        return;
+      }
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      try {
+        ac = new C();
+      } catch {
+        return;
+      }
+      api.ac = ac;
+      const cp = ac.createDynamicsCompressor();
+      cp.threshold.value = -14;
+      cp.ratio.value = 4;
+      cp.connect(ac.destination);
+      master = ac.createGain();
+      master.gain.value = on ? 0.9 : 0;
+      master.connect(cp);
+      sfx = ac.createGain();
+      sfx.gain.value = 0.8;
+      sfx.connect(master);
+      const mk = () => {
+        const g = ac.createGain();
+        g.gain.value = 0;
+        g.connect(master);
+        return g;
+      };
+      bgD = mk();
+      bgN = mk();
+      amb = mk();
+      const loop = (g) => (b) => {
+        const s = ac.createBufferSource();
+        s.buffer = b;
+        s.loop = true;
+        s.connect(g);
+        s.start();
+      };
+      SFX.forEach((n) => load(n));
+      load("day", loop(bgD));
+      load("nightm", loop(bgN));
+      load("amb", loop(amb));
+      ac.resume().catch(() => {
+      });
+    },
+    play(n, o = {}) {
+      played[n] = (played[n] || 0) + 1;
+      if (["dusk", "finale", "const0", "const1", "const2", "dawn"].includes(n)) duck = n === "finale" ? 16 : 7;
+      if (!ac || !buf[n]) return;
+      const s = ac.createBufferSource();
+      s.buffer = buf[n];
+      s.playbackRate.value = o.rate || 1;
+      const g = ac.createGain();
+      g.gain.value = o.vol ?? 1;
+      s.connect(g).connect(sfx);
+      s.start();
+    },
+    mute(m) {
+      on = !m;
+      if (master) master.gain.setTargetAtTime(on ? 0.9 : 0, ac.currentTime, 0.05);
+    },
+    update(dt, tod, room2) {
+      if (!ac) return;
+      duck = Math.max(0, duck - dt);
+      const d = duck > 0 ? 0.18 : 1, t = ac.currentTime;
+      bgD.gain.setTargetAtTime(0.34 * Math.max(0, 1 - tod * 1.8) * d, t, 0.8);
+      bgN.gain.setTargetAtTime(0.36 * Math.max(0, tod * 1.8 - 0.8) * d, t, 0.8);
+      amb.gain.setTargetAtTime(0.3 * (1 - 0.75 * room2), t, 0.5);
+    }
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (!ac) return;
+    document.hidden ? ac.suspend() : ac.resume();
+  });
+  return api;
+}
+
 // src/main.js
 var Q2 = new URLSearchParams(location.search);
-var app = { q: Q2, t: 0, tod: 0 };
+var SHOT = Q2.has("shot");
+var app = { q: Q2, t: 0, tod: 0, dynOn: true, SEM };
 var canvas = document.getElementById("c");
-var renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: Q2.has("shot") });
+var renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: SHOT });
 renderer.autoClear = false;
 renderer.outputColorSpace = LinearSRGBColorSpace;
 renderer.info.autoReset = false;
 renderer.setPixelRatio(1);
 var scene = new Scene();
 var camera = new PerspectiveCamera(50, 1.33, 0.08, 2400);
+camera.layers.enable(1);
 var post = new Post(renderer);
-Object.assign(app, { renderer, scene, camera, post, world, L, G, mem });
+Object.assign(app, { renderer, scene, camera, post, world, L, G, mem, stats, THREE: three_module_exports });
+var DPR = [1.5, 1.3, 1.12, 1];
+var lvl = 0;
 function fit() {
-  const w = innerWidth, h = innerHeight, d = Q2.has("dpr") ? +Q2.get("dpr") : Math.min(1.5, devicePixelRatio || 1);
+  const w = innerWidth, h = innerHeight, d = Q2.has("dpr") ? +Q2.get("dpr") : Math.min(DPR[lvl], devicePixelRatio || 1);
   renderer.setSize(w * d | 0, h * d | 0, false);
   canvas.style.width = w + "px";
   canvas.style.height = h + "px";
@@ -21077,7 +34653,54 @@ function fit() {
   app.dpr = d;
   app.sky && (app.sky.userData.stars.material.uniforms.uPx.value = d);
 }
+var sc = new Vector3();
+app.draw = (t, tod, ex) => {
+  if (t !== void 0) G.uTime.value = t;
+  setTimeOfDay(tod);
+  syncLamps();
+  setShutter(app.game ? app.game.shut : Math.min(1, Math.max(0, (tod - 0.7) / 0.3)));
+  post.exposure = ex;
+  post.mF.uniforms.bl.value = 0.9 / Math.sqrt(Math.max(1, ex));
+  app.nature.lod(camera.position, 1);
+  renderer.info.reset();
+  const p = app.hime.pos, n = tod > 0.62;
+  if (app.dynOn) {
+    app.hime.rig.update(p.x, p.y, p.z, app.dt || 1);
+    const k = Math.max(0, 1 - Math.abs(tod - 0.62) * 14);
+    G.uShS.value.set(n ? 0 : 1 - k, n ? 1 - k : 0, 0);
+    G.uOcc.value[0].set(p.x, p.y + 0.16, p.z, 0.3);
+    app.shadow.render(app.dyn, sc.set(p.x, p.y + 0.5, p.z), n);
+  } else G.uShS.value.set(0, 0, 0);
+  post.render(scene, camera, app.dynOn ? app.dyn : null);
+};
+app.step = (dt, draw = true) => {
+  const g = app.game;
+  app.dt = dt;
+  const ex = g.step(dt);
+  if (draw) app.draw(void 0, g.tod, ex);
+  else {
+    setTimeOfDay(g.tod);
+    syncLamps();
+  }
+};
+app.look = (p, yaw, pitch, fov2 = 50) => {
+  camera.position.set(...p);
+  camera.rotation.set(pitch * Math.PI / 180, -yaw * Math.PI / 180, 0, "YXZ");
+  camera.fov = fov2;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+};
+app.place = (x, z, yawDeg, pose = "idle", n = 60) => {
+  const h = app.hime;
+  h.pos.set(x, world.height(x, z), z);
+  h.yaw = yawDeg * Math.PI / 180;
+  h.setPose(pose);
+  h.rig.first = true;
+  for (let i = 0; i < n; i++) h.update(1 / 30);
+};
 async function boot() {
+  const ld = loader();
+  onProgress((p) => ld.set(p * 0.92));
   await loadWorld(renderer, Q2.has("an") ? +Q2.get("an") : 4);
   const h = world.h;
   initLight(h);
@@ -21088,46 +34711,59 @@ async function boot() {
   scene.add(app.nature.group);
   await initDyn(renderer);
   app.dyn = new Scene();
-  app.dyn.matrixWorldAutoUpdate = true;
   app.shadow = new ShadowMap(renderer);
   app.hime = await makePrincess(app.dyn);
+  await initProps();
+  const hud = makeHud(), audio = makeAudio();
+  app.audio = audio;
+  app.hud = hud;
+  const g = await startGame(app, hud, audio);
   fit();
   addEventListener("resize", fit);
+  g.begin();
+  app.step(1 / 60);
+  app.dynAll && app.dynAll();
+  ld.set(1);
   app.ready = true;
-}
-app.look = (p, yaw, pitch, fov2 = 50) => {
-  camera.position.set(...p);
-  camera.rotation.set(pitch * Math.PI / 180, -yaw * Math.PI / 180, 0, "YXZ");
-  camera.fov = fov2;
-  camera.updateProjectionMatrix();
-  camera.updateMatrixWorld();
-};
-app.draw = (t, tod, ex) => {
-  G.uTime.value = t;
-  setTimeOfDay(tod);
-  syncLamps();
-  setShutter(Math.min(1, Math.max(0, (tod - 0.7) / 0.3)));
-  post.exposure = ex;
-  post.mF.uniforms.bl.value = 0.9 / Math.sqrt(Math.max(1, ex));
-  app.nature.lod(camera.position, 1);
-  renderer.info.reset();
-  if (app.hime.mesh.visible) {
-    const p = app.hime.pos, n = tod > 0.62;
-    app.hime.rig.update(p.x, p.y, p.z, app.dt || 1);
-    G.uShS.value.set(n ? 0 : 1, n ? 1 : 0, 0);
-    G.uOcc.value[0].set(p.x, p.y + 0.16, p.z, 0.3);
-    app.shadow.render(app.dyn, new Vector3(p.x, p.y + 0.5, p.z), n);
+  if (SHOT) {
+    ld.done();
+    return;
   }
-  post.render(scene, camera, app.dyn);
-};
-app.place = (x, z, yawDeg, pose = "idle", n = 60) => {
-  const h = app.hime;
-  h.pos.set(x, world.height(x, z), z);
-  h.yaw = yawDeg * Math.PI / 180;
-  h.setPose(pose);
-  h.rig.first = true;
-  for (let i = 0; i < n; i++) h.update(1 / 30);
-};
+  setTimeout(() => ld.done(), 350);
+  if (Q2.has("bench")) {
+    const { bench: bench2 } = await Promise.resolve().then(() => (init_bench(), bench_exports));
+    return bench2(app);
+  }
+  let last = performance.now(), acc = 0, n = 0, bad = 0;
+  const loop = (now2) => {
+    requestAnimationFrame(loop);
+    const raw = (now2 - last) / 1e3;
+    last = now2;
+    app.step(Math.min(0.05, Math.max(1e-3, raw)));
+    if (raw < 0.2 && !document.hidden) {
+      acc += raw;
+      n++;
+      if (n === 90) {
+        const f = acc / n;
+        app.fps = 1 / f;
+        if (f > 1 / 47 && lvl < DPR.length - 1 && !Q2.has("dpr")) {
+          if (++bad >= 2) {
+            lvl++;
+            bad = 0;
+            fit();
+          }
+        } else bad = 0;
+        n = 0;
+        acc = 0;
+      }
+    }
+  };
+  requestAnimationFrame(loop);
+}
+canvas.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  setTimeout(() => location.reload(), 400);
+});
 window.__app = app;
 boot().catch((e) => {
   console.error(e);

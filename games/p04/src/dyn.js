@@ -72,7 +72,7 @@ void main(){
  if(K==3||K==7){float fz=pow(1.-nv,3.);dif+=amb*fz*.9;}if(K==2||K==10||K==11)dif+=amb*pow(1.-nv,3.)*.6;
  sp=min(sp,vec3(5.));sp*=mix(1.,.55,metal);vec3 c=al*(1.-metal)*dif+sp*mix(vec3(1.),al,metal)*occ+env*mix(.45,1.,occ);
  if(K==6){vec3 r2=normalize(v+vec3(0.,.9,0.));vec3 key=normalize(cross(vec3(0.,1.,0.),v)*.55+vec3(0.,.75,0.)+v*.9);float g=ss(.984,.991,dot(n,normalize(key+v*.55)));c+=g*(amb*1.6+.10+lampSum*.25);c+=ss(.992,.996,dot(n,normalize(v*1.6-vec3(0.,.35,0.)-cross(vec3(0.,1.,0.),v)*.45)))*.35*(amb+.03);}
- if(K==8){c+=vC*uEm*(.42+.85*pow(1.-nv,1.6))+vec3(1.,.86,.62)*uEm*pow(nv,4.)*.75;}
+ if(K==8){c+=vC*uEm*(.42+.85*pow(1.-nv,1.6))+vec3(1.,.80,.50)*uEm*pow(nv,5.)*.45;}
  if(K==9){vec3 tr=refract(-v,n,.72);c=al*(shE(-n)*.55+amb*.35)+envD(tr,.35)*al*1.25+env*2.2+sp*1.4;float e=ss(.55,1.,vU.x);c+=al*(amb+sun*.4)*e*.35;c+=al*uEm*(.25+.8*pow(1.-nv,2.))*.0;}
  if(K==1){float rim=pow(1.-nv,4.);c+=al*amb*rim*.5;}
  c+=uGlow.rgb*(uGlow.a+(1.-uGlow.a)*pow(1.-nv,2.));

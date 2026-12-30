@@ -35,7 +35,7 @@ def face(p):
     # 耳
     e=ell(rot(m,'y',-.30,(.0830,-.012,-.010)),(.0835,-.012,-.010),(.0065,.0205,.0135)); e=smax(e,-ell(m,(.0915,-.010,-.006),(.0055,.0130,.0080)),.004); d=smin(d,e,.006)
     n=cap(q,(0,-.070,-.020),(0,-.180,-.026),.0310,.0345); return smin(d,n,.022)
-v,t,n=mesh(face,HC-V(.105,.185,.125),HC+V(.105,.140,.115),.0020,26000); q=v-HC; x=np.abs(q[:,0]); c=np.tile(SK,(len(v),1))
+v,t,n=mesh(face,HC-V(.105,.185,.125),HC+V(.105,.140,.115),.0020,20000); q=v-HC; x=np.abs(q[:,0]); c=np.tile(SK,(len(v),1))
 def tint(c,k,m): return c*(1-m[:,None])+np.asarray(k)*m[:,None]
 bl=np.exp(-((x-.045)/.020)**2-((q[:,1]+.040)/.014)**2)*(q[:,2]>.02); c=tint(c,(.84,.33,.27),.32*bl)
 c=tint(c,(.90,.42,.34),.30*np.exp(-(q[:,0]/.012)**2-((q[:,1]+.028)/.010)**2)*(q[:,2]>.08)); c=tint(c,(.90,.40,.32),.35*(np.abs(q[:,2]+.008)<.02)*(x>.085))
@@ -76,7 +76,7 @@ def hairc(n,u): j=rng.uniform(.80,1.22); return HAIR*j*np.repeat(lerp(.86,1.16,u
 hw=lambda y:None
 def hcap(p):
     q=p-HC; m=q.copy(); m[...,0]=np.abs(q[...,0]); d=skull(q)-.0085; fy=.055+.030*np.clip(1-(q[...,0]/.075)**2,0,1); cut=(fy-q[...,1])*.8+ (q[...,2]-.0)*0; fr=np.where(q[...,2]>.018,cut,-(q[...,1]+.078)*.8*-1); fr=np.where(q[...,2]>.018,cut,(-.082-q[...,1])); b=ss(.0,.036,q[...,2]); cutb=(-.080-q[...,1]); return smax(d,lerp(cutb,cut,b),.006)
-v,t,n=mesh(hcap,HC-V(.11,.10,.13),HC+V(.11,.15,.12),.0034,7000); q=v-HC; tn=-np.stack([q[:,0]*.2,np.ones(len(q)),q[:,2]*.2+.02],-1); tn-=n*(tn*n).sum(1,keepdims=True); F.add(v,t,n,HAIR*.92,HR,'head',np.stack([np.arctan2(q[:,0],q[:,2])*4,q[:,1]*4],-1),tn/np.linalg.norm(tn,axis=1,keepdims=True))
+v,t,n=mesh(hcap,HC-V(.11,.10,.13),HC+V(.11,.15,.12),.0034,3600); q=v-HC; tn=-np.stack([q[:,0]*.2,np.ones(len(q)),q[:,2]*.2+.02],-1); tn-=n*(tn*n).sum(1,keepdims=True); F.add(v,t,n,HAIR*.92,HR,'head',np.stack([np.arctan2(q[:,0],q[:,2])*4,q[:,1]*4],-1),tn/np.linalg.norm(tn,axis=1,keepdims=True))
 def lock(P,L,W,H,n=20,k=8,c=1.,w='head',side=0):
     C,N=drape(P,L,n); u=np.linspace(0,1,n); wd=W*np.interp(u,[0,.12,.55,.88,1],[.55,.9,1,.62,.06]); th=H*np.interp(u,[0,.12,.6,1],[.6,1,.9,.1]); vv,tt,nn,uv,ta=tube(C+HC,N,wd,th,k); cc=(HAIR*c*rng.uniform(.86,1.18))[None]*lerp(.84,1.20,ss(.1,.7,uv[:,1]))[:,None]; F.add(vv,tt,nn,cc,HR,w,uv+rng.uniform(0,9),ta)
 PX=.018 # 分け目
@@ -84,7 +84,7 @@ part=lambda z:V(PX*(1 if z>0 else 1-(-z/.11)),.13,z)
 for s in (1,-1):                                    # 分け目からうなじへ流れる束
     for i in range(15):
         f=i/14; z0=lerp(.062,-.095,f); a=lerp(1.0,.12,f**1.2); p0=part(z0); m1=V(s*.090*a+PX*(1-a),.075-.012*f,z0*.62-.012); m2=V(s*.108*a,.005-.012*f,lerp(-.018,-.100,f)); m3=V(s*(.062*a+.010),-.048,lerp(-.082,-.108,f)); e=V(s*(.010+.012*a),-.066,-.114)
-        lock([p0,m1,m2,m3,e],[.0085,.0125,.0135,.0125,.012],.0150+.003*np.sin(i*2.1),.0052,22,8,1.)
+        lock([p0,m1,m2,m3,e],[.0085,.0125,.0135,.0125,.012],.0150+.003*np.sin(i*2.1),.0052,18,7,1.)
     for i in range(7):                               # 間を埋める細い束
         f=(i+.5)/7; z0=lerp(.05,-.09,f); a=lerp(1.0,.15,f); lock([part(z0)+V(s*.004,0,0),V(s*.086*a,.082,z0*.6-.01),V(s*.106*a,.012,lerp(-.02,-.10,f)),V(s*.060*a,-.046,lerp(-.085,-.112,f)),V(s*.012,-.064,-.115)],[.0115,.0165,.0175,.016,.014],.0052,.0030,22,6,1.18)
 for s in (1,-1):

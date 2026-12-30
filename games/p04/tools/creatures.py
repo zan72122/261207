@@ -46,7 +46,7 @@ def sheep():
     from scipy.spatial import cKDTree; T=cKDTree(np.array(pts)); R_=r.uniform(.8,1.15,len(pts))
     def wool(p):
         d=smin(ell(p,(0,.415,-.02),(.150,.140,.252)),ell(p,(0,.475,.185),(.092,.098,.088)),.05); s=p.shape[:-1]; dd,ii=T.query(p.reshape(-1,3),k=2); m=np.exp(-(dd[:,0]/.024)**2)*R_[ii[:,0]]; sw=.0022*np.sin(dd[:,0]*420)*np.exp(-(dd[:,0]/.02)**2); return d-(.020*m+sw).reshape(s)
-    v,t,n=mesh(wool,(-.24,.20,-.36),(.24,.64,.34),.0085,17000); c=np.tile(V(.62,.565,.47),(len(v),1)); g=(n*(v-V(0,.415,-.02))).sum(1)/np.linalg.norm(v-V(0,.415,-.02),axis=1); c*=(.55+.5*ss(.35,.95,g))[:,None]; c=tint(c,V(.44,.40,.30),.35*ss(.36,.26,v[:,1])); nk=ss(.10,.22,v[:,2])*ss(.38,.47,v[:,1]); F.add(v,t,n,c,WOOL,{'body':1-nk,'neck':nk},np.stack([v[:,2]*2.2+v[:,0],v[:,1]*2.2+v[:,0]*.7],-1))
+    v,t,n=mesh(wool,(-.24,.20,-.36),(.24,.64,.34),.0085,9500); c=np.tile(V(.62,.565,.47),(len(v),1)); g=(n*(v-V(0,.415,-.02))).sum(1)/np.linalg.norm(v-V(0,.415,-.02),axis=1); c*=(.55+.5*ss(.35,.95,g))[:,None]; c=tint(c,V(.44,.40,.30),.35*ss(.36,.26,v[:,1])); nk=ss(.10,.22,v[:,2])*ss(.38,.47,v[:,1]); F.add(v,t,n,c,WOOL,{'body':1-nk,'neck':nk},np.stack([v[:,2]*2.2+v[:,0],v[:,1]*2.2+v[:,0]*.7],-1))
     FA=V(.30,.215,.150)
     def head(p): m=p.copy(); m[...,0]=np.abs(m[...,0]); d=smin(ell(p,(0,.570,.315),(.058,.062,.070)),cap(p,(0,.560,.350),(0,.528,.408),.046,.034),.03); d=smin(d,sph(m,(.036,.578,.345),.021),.016); d=smax(d,-sph(m,(.0125,.531,.4415),.0052),.004); d=smax(d,-(np.abs(p[...,1]-.514-.3*m[...,0]**1.)+0.0-.0012+np.maximum(.405-p[...,2],0)),.002); return d
     v,t,n=mesh(head,(-.09,.46,.22),(.09,.66,.47),.0046,4200); c=np.tile(FA,(len(v),1)); c=tint(c,V(.50,.33,.27),.7*ss(.405,.440,v[:,2])); c*=(1+.12*nz(v,60))[:,None]; F.add(v,t,n,c,FEA,'head',v[:,[0,2]]*V(3,2))
@@ -70,7 +70,7 @@ def rod(a,b,r,k=10,r2=None):
 def ball(c,r,n=16,m=24):
     a=np.linspace(1e-4,np.pi-1e-4,n); b=np.arange(m)/m*2*np.pi; P=np.stack([np.outer(np.sin(a),np.sin(b)),np.outer(np.cos(a),np.ones(m)),np.outer(np.sin(a),np.cos(b))],-1); v,t,_=grid(P); t=t[:,::-1] if vol(v,t)<0 else t; return v*r+V(*c),t,v.copy()
 def bx(c,h,b=.1):
-    v,t,n=mesh(lambda p:box(p,c,h,min(h)*b),V(*c)-V(*h)*1.2-.002,V(*c)+V(*h)*1.2+.002,max(min(h)*.5,max(h)/14)); return v,t,n
+    v,t,n=mesh(lambda p:box(p,c,h,min(h)*b),V(*c)-V(*h)*1.2-.002,V(*c)+V(*h)*1.2+.002,max(min(h)*.5,max(h)/14),160); return v,t,n
 def star3(c,R,th,nrm=(0,0,1),up=(0,1,0),n=5,inner=.46):
     Z=V(*nrm)/np.linalg.norm(nrm); up=(0,0,1) if abs(V(*up)@Z)>.98 else up; Y=V(*up)-Z*(V(*up)@Z); Y/=np.linalg.norm(Y); X=np.cross(Y,Z); a=np.arange(2*n)*np.pi/n; r=np.where(np.arange(2*n)%2,R*inner,R); P=[];T=[]
     for zc,zr,f in((th,th*.2,1),(-th,-th*.2,-1)):
@@ -128,6 +128,9 @@ def props():
         for i in range(4): G.add(leafpage(s,.007+.0042*i,.0038,0,0,.150-.002*i,.214,.012+.004*i),V(.56,.50,.39)*(1-.05*(i%2)),PAGE)
         for i in range(7): y=.062-.022*i
     G.end(); G.begin('page'); G.add(leafpage(1,.026,.0012,0,0,.146,.212,.026),V(.58,.52,.41),PAGE); G.end()
+    G.begin('tome'); G.add(bx((0,0,0),(.030,.170,.100),.12),V(.13,.17,.42),CLO); G.add(bx((0,0,-.004),(.024,.163,.098),.05),V(.60,.53,.41),PAGE)
+    for yy in(-.11,.10): G.add(bx((0,yy,.004),(.0315,.007,.0985),.2),B,GLD)
+    G.add(star3((0,.0,.1005),.019,.004),B,GLD); G.end()
     # --- 水晶の群れ（六角柱）を3種 ---
     for q in range(3):
         G.begin(f'cry{q}'); r=np.random.default_rng(30+q); N=[7,6,5][q]

@@ -4,7 +4,7 @@ import { G, COMMON, L } from './light.js';
 import { LIB } from './world.js'; import { PANO } from './sky.js';
 const C0 = COMMON.replace('precision highp sampler2DShadow;', '');
 let seed = 1234; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const rr = (a, b) => a + (b - a) * rnd();
-const LIT = /* glsl */`uniform sampler2D uTD,uTN,uT0,uT1,uT2;uniform vec4 uLS;uniform vec4 uWind;
+const LIT = /* glsl */`uniform vec4 uPoke;uniform sampler2D uTD,uTN,uT0,uT1,uT2;uniform vec4 uLS;uniform vec4 uWind;
 void ground(vec3 p,out vec3 amb,out vec2 vis,out vec3 lamp){vec2 u=(p.xz+34.)/68.;vec3 m0=textureLod(uT0,u,0.).rgb;vis=m0.rg;amb=vec3(0.);if(uDayTint.r>.001)amb+=cub(textureLod(uTD,u,0.).rgb)*uLS.x*uDayTint;if(uNgtTint.r>.001)amb+=cub(textureLod(uTN,u,0.).rgb)*uLS.y*uNgtTint;float l=0.;if(uLampA.x+uLampA.y+uLampA.z+uLampA.w+uLampB.x+uLampB.y+uLampB.z+uLampB.w>.001){vec3 m1=cub(textureLod(uT1,u,0.).rgb),m2=cub(textureLod(uT2,u,0.).rgb);l=(m0.b*m0.b*m0.b*uLampA.x+dot(m1,uLampA.yzw)+m2.r*(p.x<0.?uLampB.x:uLampB.w)+m2.g*uLampB.y+m2.b*uLampB.z)*uLS.z;}lamp=uLampC*l;}
 `;
 const HZ = LIB.SURF.slice(LIB.SURF.indexOf('vec3 haze'));
@@ -16,7 +16,7 @@ export function makeNature(world) {
   const blocked = (x, z) => Math.hypot(x - lay.O[0], z - lay.O[1]) < 6.7 || Math.hypot(x, z) < 8.1 || Math.hypot(x - lay.GAZ[0], z - lay.GAZ[1]) < 2.9 || Math.hypot(x - lay.GROT[0], z - lay.GROT[1]) < 3.1 || world.solid(x, hy(x, z) + .3, z);
   const noise = (x, z) => { const s = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); }, i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (s(i, j) * (1 - u) + s(i + 1, j) * u) * (1 - v) + (s(i, j + 1) * (1 - u) + s(i + 1, j + 1) * u) * v; };
   // ---- 草の株 ----
-  const P = [], S = [], I = []; const nb = 9;
+  const P = [], S = [], I = []; const nb = 7;
   for (let b = 0; b < nb; b++) { const a = b / nb * 6.283 + rr(-.3, .3), ln = rr(.62, 1), lean = rr(.18, .62), w = rr(.022, .034), r0 = rr(0, .16), ca = Math.cos(a), sa = Math.sin(a), px = -sa, pz = ca, k = P.length / 3; const pt = (t, s) => { const r = r0 + lean * t * t * ln, y = ln * (t - .18 * t * t * lean); P.push(ca * r + px * w * s, y, sa * r + pz * w * s); S.push(t, s, b / nb); }; pt(0, -1); pt(0, 1); pt(.5, -.85); pt(.5, .85); pt(1, 0); I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); }
   const base = { p: new THREE.Float32BufferAttribute(P, 3), s: new THREE.Float32BufferAttribute(S, 3), i: I };
   const cells = new Map(), CS = 8.5; const put = (x, z, s, c) => { const k = Math.floor((x + 34) / CS) + ',' + Math.floor((z + 34) / CS); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(x, hy(x, z) - .015, z, s, rnd() * 6.283, c); };
@@ -24,7 +24,7 @@ export function makeNature(world) {
   const gm = new THREE.ShaderMaterial({ uniforms: { ...G, uLS: { value: ls }, uAA: { value: world.arrA } }, side: THREE.DoubleSide,
     vertexShader: C0 + LIT + /* glsl */`uniform sampler2DArray uAA;attribute vec3 seg;attribute vec4 ip;attribute vec2 iq;uniform vec4 uFoot;varying vec3 vC,vT,vW;varying vec2 vV;varying float vH;
 void main(){float c=cos(iq.x),s=sin(iq.x);vec3 p=position;p.xz=mat2(c,s,-s,c)*p.xz;p.xz*=mix(.8,1.2,fract(iq.x*7.));p*=vec3(ip.w*1.25,ip.w,ip.w*1.25);p.xz*=1.+.0;vec3 w=ip.xyz+p;
- float t=seg.x;float g=sin(uTime*1.35+ip.x*.42+ip.z*.30)*.5+.5,f=sin(uTime*4.1+ip.x*2.+ip.z*3.+seg.z*6.);w.xz+=uWind.xy*0.+vec2(.8,.35)*t*t*ip.w*(.16+.38*g*g+.07*f);
+ float t=seg.x;float g=sin(uTime*1.35+ip.x*.42+ip.z*.30)*.5+.5,f=sin(uTime*4.1+ip.x*2.+ip.z*3.+seg.z*6.);w.xz+=uWind.xy*0.+vec2(.8,.35)*t*t*ip.w*(.16+(.38*g*g+.07*f)*(1.+uWind.w*2.6));{vec2 d=ip.xz-uPoke.xy;float q=length(d);w.xz+=d/max(q,.05)*uPoke.w*exp(-q*q*.55)*sin(uPoke.z*17.-q*3.)*t*t*ip.w*.9;}
  for(int i=0;i<2;i++){vec4 o=uOcc[i];if(o.w>0.){vec2 d=w.xz-o.xz;float q=length(d);float r=.42;if(q<r&&abs(w.y-o.y)<1.2){float k=(1.-q/r);w.xz+=d/max(q,.02)*k*.16*t;w.y-=k*ip.w*.7*t;}}}
  vec3 amb,lamp;vec2 vis;ground(ip.xyz,amb,vis,lamp);float dry=ss(.45,.98,iq.y);vec2 gx=ip.xz;float big=textureLod(uAA,vec3(gx*.043+.3,3.),3.).r,mid=textureLod(uAA,vec3(gx.yx*.13,1.),3.).g;vec3 gc=textureLod(uAA,vec3(gx/2.2,0.),5.5).rgb*mix(vec3(.80,.92,.70),vec3(1.22,1.10,.92),ss(.30,.62,big))*(.75+.6*mid);
  vec3 col=mix(gc*vec3(.62,.72,.50),gc*vec3(1.55,1.72,1.05)+vec3(.012,.022,.002),t)*(.80+.42*fract(seg.z*3.7+iq.x));col=mix(col,vec3(.42,.37,.17),.42*dry*t*t);
@@ -35,7 +35,7 @@ void main(){float c=cos(iq.x),s=sin(iq.x);vec3 p=position;p.xz=mat2(c,s,-s,c)*p.
     const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', base.p); q.setAttribute('seg', base.s); q.setIndex(base.i); q.setAttribute('ip', new THREE.InstancedBufferAttribute(ip, 4)); q.setAttribute('iq', new THREE.InstancedBufferAttribute(iq, 2)); q.instanceCount = c; q.boundingSphere = bx.getBoundingSphere(new THREE.Sphere()); q.boundingSphere.radius += .4; const m = new THREE.Mesh(q, gm); m.name = 'grass'; g.add(m); chunks.push([m, c, q.boundingSphere.center]); }
   // ---- 花 ----
   const flora = floraGeo(); const spots = { daisy: [], bell: [], cotton: [], poppy: [], night: [] };
-  const patch = (k, x, z, r, c, s = 1) => { for (let i = 0; i < c; i++) { const a = rnd() * 6.283, q = r * Math.sqrt(rnd()), X = x + q * Math.cos(a), Z = z + q * Math.sin(a); if (meadow(X, Z) < .35 || blocked(X, Z)) continue; spots[k].push(X, hy(X, Z), Z, rr(.8, 1.25) * s, rnd() * 6.283, rnd(), 0, 0); } };
+  const patches = []; const patch = (k, x, z, r, c, s = 1) => { patches.push({ k, x, z, r, y: hy(x, z) }); for (let i = 0; i < c; i++) { const a = rnd() * 6.283, q = r * Math.sqrt(rnd()), X = x + q * Math.cos(a), Z = z + q * Math.sin(a); if (meadow(X, Z) < .35 || blocked(X, Z)) continue; spots[k].push(X, hy(X, Z), Z, rr(.8, 1.25) * s, rnd() * 6.283, rnd(), 0, 0); } };
   [[-4.6, 10.6, 1.6, 26], [4.4, 9.6, 1.3, 20], [9.4, 5.2, 1.6, 26], [-9.4, -1.0, 1.4, 20], [12.6, -.6, 2.0, 30], [-15.6, 12.6, 1.6, 24], [8.6, -6.0, 1.7, 26], [-7.4, -7.0, 1.4, 18], [20.0, 5.6, 1.8, 22], [2.4, 20.2, 1.4, 14], [-2.8, 15.2, 1.1, 14]].forEach(p => patch('daisy', ...p));
   [[5.8, 9.0, 1.2, 22], [-7.6, 9.9, 1.2, 20], [14.6, 1.0, 1.4, 22], [-11.6, -7.0, 1.4, 22], [10.8, -4.4, 1.3, 20], [17.6, 8.6, 1.4, 20], [-19.4, 9.4, 1.4, 18], [6.0, 18.6, 1.4, 14]].forEach(p => patch('bell', ...p));
   [[-10.2, 12.9, 1.8, 24], [10.9, 11.6, 1.9, 26], [-13.0, 3.0, 1.6, 22], [15.0, -9.0, 2.0, 26], [22.2, 11.0, 1.6, 16], [-8.5, 18.0, 1.6, 16], [-20.5, 1.4, 1.4, 14]].forEach(p => patch('cotton', ...p, 1.1));
@@ -45,7 +45,7 @@ void main(){float c=cos(iq.x),s=sin(iq.x);vec3 p=position;p.xz=mat2(c,s,-s,c)*p.
   lay.LAMPS.forEach(([x, y, z], i) => { if (i === 2) return; for (let k = 0; k < 26; k++) { const a = k * 2.399 + i, r = .42 + .085 * k + rr(-.05, .08), X = x + r * Math.cos(a), Z = z + r * Math.sin(a); if (world.solid(X, world.height(X, Z) + .45, Z)) continue; const Y = Math.hypot(X, Z) < 7.8 || Math.hypot(X - lay.GROT[0], Z - lay.GROT[1]) < 3 ? world.height(X, Z) - .01 : Math.max(hy(X, Z), world.height(X, Z) - .02); spots.night.push(X, Y, Z, rr(.8, 1.35), rnd() * 6.283, rnd(), i + 1, r * .22); } });
   const open = { value: new Float32Array(8) }; const fm = new THREE.ShaderMaterial({ uniforms: { ...G, uLS: { value: ls }, uOpen: open }, side: THREE.DoubleSide,
     vertexShader: C0 + LIT + /* glsl */`attribute vec3 pos2,fcol;attribute vec2 fpar;attribute vec4 ip;attribute vec4 iq;uniform float uOpen[8];varying vec3 vC,vW,vG;varying float vL;varying vec2 vV;
-void main(){float id=iq.z;float o=1.;if(id>.5)o=clamp(uOpen[int(id-.5)]*(1.6)-iq.w,0.,1.);o=o*o*(3.-2.*o);vec3 p=mix(pos2,position,mix(1.,o,step(.5,id)));float gr=id>.5?mix(.55,1.,o):1.;float c=cos(iq.x),s=sin(iq.x);p.xz=mat2(c,s,-s,c)*p.xz;p*=ip.w*gr;vec3 w=ip.xyz+p;float t=clamp(position.y*3.6,0.,1.);float g=sin(uTime*1.35+ip.x*.42+ip.z*.30)*.5+.5;w.xz+=vec2(.8,.35)*t*t*(.012+.045*g*g+.008*sin(uTime*3.7+ip.x*5.+ip.z*4.));
+void main(){float id=iq.z;float o=1.;if(id>.5)o=clamp(uOpen[int(id-.5)]*(1.6)-iq.w,0.,1.);o=o*o*(3.-2.*o);vec3 p=mix(pos2,position,mix(1.,o,step(.5,id)));float gr=id>.5?mix(.55,1.,o):1.;float c=cos(iq.x),s=sin(iq.x);p.xz=mat2(c,s,-s,c)*p.xz;p*=ip.w*gr;vec3 w=ip.xyz+p;float t=clamp(position.y*3.6,0.,1.);float g=sin(uTime*1.35+ip.x*.42+ip.z*.30)*.5+.5;w.xz+=vec2(.8,.35)*t*t*(.012+(.045*g*g+.008*sin(uTime*3.7+ip.x*5.+ip.z*4.))*(1.+uWind.w*1.6));{vec2 d=ip.xz-uPoke.xy;float q=length(d);w.xz+=d/max(q,.05)*uPoke.w*exp(-q*q*.55)*sin(uPoke.z*15.-q*3.)*t*t*.10;}
  for(int i=0;i<2;i++){vec4 q=uOcc[i];if(q.w>0.){vec2 d=w.xz-q.xz;float l=length(d);if(l<.36&&abs(w.y-q.y)<1.2){float k=1.-l/.36;w.xz+=d/max(l,.02)*k*.14*t;w.y-=k*.08*t;}}}
  vec3 amb,lamp;vec2 vis;ground(ip.xyz,amb,vis,lamp);vec3 col=fcol*mix(.82,1.15,iq.y);if(fpar.x>.5&&fpar.x<1.5)col*=mix(vec3(1.),vec3(1.05,.88,1.05),iq.y);lamp+=starLit(ip.xyz,vec3(0.,1.,0.),.5);vC=col*(amb*1.05+lamp*1.05+uSunC*vis.x*.62+uMoonC*vis.y*.62);vG=col*fpar.y;vV=vis;vW=w;vL=id>.5?o:0.;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
     fragmentShader: C0 + HZ + /* glsl */`varying vec3 vC,vW,vG;varying float vL;varying vec2 vV;void main(){vec3 v=normalize(vW-cameraPosition);vec3 c=vC+vG*(uSunC*vV.x*.5*pow(max(dot(v,uSunD),0.),2.)+uLampC*vL*.10);gl_FragColor=vec4(haze(c,vW),1.);}` });
@@ -62,8 +62,8 @@ void main(){vec2 p=vW.xz;vec2 g=wv(p,.3,7.,1.3)*.010+wv(p,1.9,11.,-1.7)*.008+wv(
  vec3 lamp=vec3(0.);for(int i=0;i<8;i++){float w=i<4?uLampA[i]:uLampB[i-4];if(w>.01){vec3 d=uLampP[i].xyz-vW;float q=length(d);if(q<16.){float m=max(dot(r,d/q),0.);lamp+=uLampC*w*(pow(m,900.)*9.+pow(m,90.)*.35);}}}
  vec3 body=(vec3(.030,.085,.090)*(uSunC*.55+vec3(.9)*uDayTint)+vec3(.010,.022,.040)*uNgtTint*1.2);vec3 c=body+sky*(f+.03)+lamp;c+=uSunC*pow(max(dot(r,uSunD),0.),600.)*6.+uMoonC*pow(max(dot(r,uMoonD),0.),300.)*4.;float e=ss(1.30,1.20,length(p));gl_FragColor=vec4(c,mix(.78,.90,f)*e);}` }));
   water.position.y = .365; water.renderOrder = 8; g.add(water);
-  let ri = 0; const api = { group: g, water, open: open.value, grass: cnt, flowers: fc, spots, ripple(x, z, s = 1) { rip.value[ri++ % 6].set(x, z, G.uTime.value, s); },
-    lod(cam, q) { for (const [m, c, s] of chunks) { const d = Math.max(0, Math.hypot(cam.x - s.x, cam.z - s.z) - 5); const k = d < 5 ? 1 : d < 11 ? .62 : d < 19 ? .34 : .16; m.geometry.instanceCount = Math.max(1, c * k * q | 0); } } };
+  let ri = 0; const api = { group: g, water, patches, open: open.value, grass: cnt, flowers: fc, spots, ripple(x, z, s = 1) { rip.value[ri++ % 6].set(x, z, G.uTime.value, s); },
+    lod(cam, q) { for (const [m, c, s] of chunks) { const d = Math.max(0, Math.hypot(cam.x - s.x, cam.z - s.z) - 5); const k = d < 4 ? 1 : d < 9 ? .6 : d < 16 ? .32 : .13; m.geometry.instanceCount = Math.max(1, c * k * q | 0); } } };
   return api;
 }
 function floraGeo() {

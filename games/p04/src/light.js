@@ -19,7 +19,7 @@ export const G = {
   uOcc: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -99, 0, 0)) },
   uStarL: { value: new THREE.Vector4(0, -99, 0, 0) },   // 姫が連れている星の、まわりへの小さな灯り
   uEnv: { value: null }, uSkyDay: { value: null }, uSkyDusk: { value: null }, uSkyNgt: { value: null },
-  uWind: { value: new THREE.Vector4(1, 0, 0.35, 0) },
+  uWind: { value: new THREE.Vector4(1, 0, 0.35, 0) }, uPoke: { value: new THREE.Vector4(0, 0, 0, 0) }, // 風（w=突風） と 触れた花むらの揺れ
   uTD: { value: null }, uTN: { value: null }, uT0: { value: null }, uT1: { value: null }, uT2: { value: null },
 };
 let sunE, moonE;

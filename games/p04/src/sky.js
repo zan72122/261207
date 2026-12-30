@@ -41,7 +41,7 @@ function mountains() {
   const rid = (x, y) => { let s = 0, a = 1, w = 1; for (let o = 0; o < 6; o++) { let n = 1 - Math.abs(ns(x, y) * 2 - 1); n *= n * w; w = Math.min(1, n * 1.8); s += n * a; a *= .5; x = x * 2.03 + 7.1; y = y * 2.03 + 3.7; } return s / 1.6; };
   const P = [], I = []; const peaks = [[2.62, 640, 118, 330], [2.98, 860, 190, 430], [-2.75, 1000, 178, 480], [3.62, 800, 104, 340], [-1.95, 900, 126, 420], [1.75, 980, 150, 460], [.55, 1100, 170, 520], [-.75, 1150, 130, 480], [-.15, 1300, 120, 520]];
   for (const [a, d, h, w] of peaks) {
-    const cx = Math.sin(a) * d, cz = Math.cos(a) * d, n = 96, b = P.length / 3;
+    const cx = Math.sin(a) * d, cz = Math.cos(a) * d, n = d < 900 ? 84 : 52, b = P.length / 3;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = (i / n * 2 - 1) * w, z = (j / n * 2 - 1) * w, X = cx + x, Z = cz + z; const wx = 46 * (ns(X / 120, Z / 120) - .5), wz = 46 * (ns(X / 120 + 31, Z / 120 + 17) - .5); const r = Math.hypot(x + wx * .8, z + wz * .8) / w; let e = Math.max(0, 1 - r); e = e * e * (3 - 2 * e); const rg = rid((X + wx) / 230 + 9, (Z + wz) / 230 + 5); const y = -80 + (h + 80) * e * (.30 + 1.02 * rg) + 34 * e * (rid(X / 74 + 3, Z / 74) - .4); P.push(X, y, Z); }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = b + j * (n + 1) + i; I.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); }
   }

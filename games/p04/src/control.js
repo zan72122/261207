@@ -1,0 +1,41 @@
+// 入力（タップとドラッグだけ）、道さがし、三人称カメラ
+import * as THREE from 'three'; import { world } from './world.js'; import { zoneWeights } from './probes.js';
+const cl = (x, a, b) => Math.min(b, Math.max(a, x)), lp = (a, b, t) => a + (b - a) * t;
+export function input(el, h) {
+  let id = null, sx, sy, lx, ly, mv, t0;
+  el.addEventListener('pointerdown', e => { e.preventDefault(); if (id !== null) return; id = e.pointerId; sx = lx = e.clientX; sy = ly = e.clientY; mv = 0; t0 = performance.now(); try { el.setPointerCapture(id); } catch { } h.down && h.down(); });
+  el.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; mv = Math.max(mv, Math.hypot(lx - sx, ly - sy)); if (mv > 18) h.drag(dx, dy); });
+  const up = (e, c) => { if (e.pointerId !== id) return; id = null; if (!c && mv <= 18) h.tap(e.clientX, e.clientY); }; el.addEventListener('pointerup', e => up(e, false)); el.addEventListener('pointercancel', e => up(e, mv > 18)); for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+}
+// ---- 道さがし（0.2m格子の A*） ----
+export function nearestFree(x, z, rmax = 6) { const { S, cell, R, NAV } = world, i0 = Math.floor((x + R) / cell), j0 = Math.floor((z + R) / cell); let b = null, bd = 1e9; const n = Math.ceil(rmax / cell); for (let r = 0; r <= n; r++) { if (b && r * cell > Math.sqrt(bd) + cell) break; for (let i = -r; i <= r; i++) for (const [a, c] of [[i, -r], [i, r], [-r, i], [r, i]]) { const u = i0 + a, v = j0 + c; if (u < 0 || v < 0 || u >= S || v >= S || !NAV[v * S + u]) continue; const px = (u + .5) * cell - R, pz = (v + .5) * cell - R, d = (px - x) ** 2 + (pz - z) ** 2; if (d < bd) { bd = d; b = [px, pz]; } } } return b; }
+export function clearLine(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / .1); for (let i = 0; i <= n; i++) if (!world.free(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; }
+let gS, from, mark = 0, stamp;
+export function findPath(ax, az, bx, bz) {
+  const { S, cell, R, NAV } = world; const a = nearestFree(ax, az), b = nearestFree(bx, bz, 12); if (!a || !b) return []; if (clearLine(a[0], a[1], b[0], b[1])) return [b];
+  gS ??= new Float32Array(S * S); from ??= new Int32Array(S * S); stamp ??= new Int32Array(S * S); mark++; const s = world.cellOf(...a), g = world.cellOf(...b), gx = g % S, gy = g / S | 0; const hf = c => { const x = Math.abs(c % S - gx), y = Math.abs((c / S | 0) - gy); return Math.max(x, y) + .414 * Math.min(x, y); }; const H = []; const push = (c, f) => { let i = H.length; H.push([f, c]); while (i) { const p = i - 1 >> 1; if (H[p][0] <= H[i][0]) break;[H[p], H[i]] = [H[i], H[p]]; i = p; } }, pop = () => { const t = H[0], l = H.pop(); if (H.length) { H[0] = l; let i = 0; for (; ;) { let c = 2 * i + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[i][0] <= H[c][0]) break;[H[c], H[i]] = [H[i], H[c]]; i = c; } } return t[1]; };
+  gS[s] = 0; stamp[s] = mark; from[s] = -1; push(s, hf(s)); let ok = false, n = 0; while (H.length && n++ < 90000) { const c = pop(); if (c === g) { ok = true; break; } const x = c % S, y = c / S | 0; for (let k = 0; k < 8; k++) { const dx = [1, -1, 0, 0, 1, 1, -1, -1][k], dy = [0, 0, 1, -1, 1, -1, 1, -1][k], u = x + dx, v = y + dy; if (u < 0 || v < 0 || u >= S || v >= S) continue; const q = v * S + u; if (!NAV[q] || (k > 3 && (!NAV[y * S + u] || !NAV[v * S + x]))) continue; const w = gS[c] + (k > 3 ? 1.414 : 1); if (stamp[q] === mark && gS[q] <= w) continue; stamp[q] = mark; gS[q] = w; from[q] = c; push(q, w + hf(q)); } }
+  if (!ok) return []; const P = []; for (let c = g; c >= 0; c = from[c]) P.push([(c % S + .5) * cell - R, ((c / S | 0) + .5) * cell - R]); P.reverse(); const O = []; let i = 0; while (i < P.length - 1) { let j = Math.min(P.length - 1, i + 90); while (j > i + 1 && !clearLine(P[i][0], P[i][1], P[j][0], P[j][1])) j -= Math.max(1, (j - i) >> 3); O.push(P[j]); i = j; } return O;
+}
+// ---- 光線と地面・固いもの ----
+export function rayGround(o, d, max = 90) { let t = .3, py = 0; while (t < max) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (Math.hypot(x, z) > 33) { if (d.y > -.02) return null; } else { const g = world.height(x, z); if (y < g + .02) { return { p: new THREE.Vector3(x, g, z), t }; } if (t > .8 && world.solid(x, y, z)) return { p: new THREE.Vector3(x, y, z), t, solid: true }; } t += Math.min(.5, Math.max(.06, t * .012)); } return null; }
+export function blocked(o, p, pad = .45) { const d = p.clone().sub(o), L = d.length(); d.divideScalar(L); for (let t = .5; t < L - pad; t += .14) if (world.solid(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)) return true; return false; }
+// ---- カメラ ----
+export class Cam {
+  constructor(cam) { this.c = cam; this.yaw = 0; this.pitch = -10; this.dist = 3.6; this.d = 3.6; this.fov = 50; this.tg = new THREE.Vector3(); this.idle = 9; this.cine = null; this.first = true; this.pos = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.blend = 1; this.fp = new THREE.Vector3(); this.fq = new THREE.Quaternion(); this.ff = 50; }
+  drag(dx, dy, h) { const k = 75 / h; this.yaw -= dx * k; this.pitch = cl(this.pitch + dy * k * .8, -58, 48); this.idle = 0; }
+  // 演出：場面の列。各場面 {p,look,fov,t,hold}
+  play(shots) { return new Promise(r => { this.cine = { shots, i: 0, t: 0, r, p0: this.c.position.clone(), l0: this.c.position.clone().add(new THREE.Vector3(0, 0, -5).applyQuaternion(this.c.quaternion)), f0: this.c.fov }; }); }
+  release(sec = 1.4) { this.fp.copy(this.c.position); this.fq.copy(this.c.quaternion); this.ff = this.c.fov; this.blend = 0; this.bs = sec; this.cine = null; }
+  update(dt, hime, moving, fast) {
+    const c = this.c; this.idle += dt; const ref = hime.pos, [inn, gro] = zoneWeights(ref.x, ref.z), room = Math.max(inn, gro);
+    if (this.cine) { const C = this.cine, s = C.shots[C.i]; C.t += dt * (fast || 1); const k = s.t ? cl(C.t / s.t, 0, 1) : 1, e = k * k * k * (k * (k * 6 - 15) + 10); const L = typeof s.look === 'function' ? s.look() : s.look, P = typeof s.p === 'function' ? s.p() : s.p; c.position.lerpVectors(C.p0, P, e); const l = C.l0.clone().lerp(L, e); c.up.set(0, 1, 0); c.lookAt(l); c.fov = lp(C.f0, s.fov || 50, e); c.updateProjectionMatrix(); c.updateMatrixWorld(); if (C.t >= s.t + (s.hold || 0)) { C.i++; C.t = 0; C.p0 = c.position.clone(); C.l0 = l; C.f0 = c.fov; s.end && s.end(); if (C.i >= C.shots.length) { const r = C.r; this.cine = null; this.last = { p: c.position.clone() }; r(); this.release(1.6); } } return; }
+    // 歩いているあいだは、うしろへゆっくり回りこむ
+    if (moving && this.idle > 1.6) { let q = 180 - hime.yaw * 180 / Math.PI - this.yaw; q -= Math.round(q / 360) * 360; if (Math.abs(q) < 150) this.yaw += q * Math.min(1, dt * (.55 + .6 * room)); this.pitch = lp(this.pitch, room > .5 ? -9 : -11, dt * .35); }
+    const D = lp(this.dist, 2.35, room); const t = new THREE.Vector3(ref.x, ref.y + lp(1.12, 1.05, room), ref.z); if (this.first) { this.tg.copy(t); this.first = false; } this.tg.lerp(t, 1 - Math.exp(-dt * 7)); const y = this.yaw * Math.PI / 180, p = this.pitch * Math.PI / 180; const f = new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)); const o = this.tg.clone();
+    let L = D; for (let q = .25; q <= D; q += .07) { const x = o.x - f.x * q, yy = o.y - f.y * q, z = o.z - f.z * q; if (world.solid(x, yy, z) || yy < world.height(x, z) + .16) { L = Math.max(.55, q - .22); break; } } this.d = L < this.d ? lp(this.d, L, 1 - Math.exp(-dt * 16)) : lp(this.d, L, 1 - Math.exp(-dt * 2.2)); if (this.d > L + .25) this.d = L + .25;
+    const pos = o.clone().addScaledVector(f, -this.d); pos.y = Math.max(pos.y, world.height(pos.x, pos.z) + .14); const e = new THREE.Euler(p, -y, 0, 'YXZ'), q = new THREE.Quaternion().setFromEuler(e); this.fov = lp(50, 58, room); let F = this.fov;
+    if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt / this.bs); const k = this.blend, m = k * k * (3 - 2 * k); pos.lerpVectors(this.fp, pos, m); q.slerpQuaternions(this.fq, q, m); F = lp(this.ff, F, m); }
+    c.position.copy(pos); c.quaternion.copy(q); if (Math.abs(c.fov - F) > .01) { c.fov = F; c.updateProjectionMatrix(); } c.updateMatrixWorld(); this.room = room;
+  }
+}
