@@ -20,4 +20,26 @@ STATUS: RUNNING
 
 ## 記録（日本時間）
 - 15:46 着手。Ditty の在りかを探し、公開ソースを取得して読了
-- 16:05 作曲部 `game/js/compose.js`。変奏の強さを0〜4の5段階で切り替えられる
+- 15:55 作曲部 `game/js/compose.js`。変奏の強さを0〜4の5段階で切り替えられる
+- 16:02 音色 `tone.js`、演奏 `music.js`、森の背景 `world.js`、人形の道具とうさぎの手本 `puppet.js`
+- 16:05 所有者の決定「サブエージェント15個を同時に使う」を受け、担当を15に分けて起動（下の表）
+
+## サブエージェントの分担（第1陣、16:05〜）
+取り込みは、本体が画面・数値・コードを確かめてから。
+| # | 担当 | 成果物 | 検収 |
+|---|---|---|---|
+| 01 | くま（コントラバス）・たぬき（はらつづみ） | `game/js/animals_bass_drum.js` | |
+| 02 | しか（角のハープ）・かえる（アコーディオン） | `game/js/animals_harp_acc.js` | |
+| 03 | りす（どんぐりのマラカス）・ふくろう（オカリナ） | `game/js/animals_shake_oca.js` | |
+| 04 | きつね（ヴァイオリン）・はりねずみ（トライアングル） | `game/js/animals_vln_glock.js` | |
+| 05 | 月・流れ星・星座・ほたる | `game/js/sky.js` | |
+| 06 | 花・すずらんの橋・きのこ・つるの飾り | `game/js/flora.js` | |
+| 07 | 木の実の灯り・光の音符・花火・満開 | `game/js/fx.js` | |
+| 08 | 手の見本・始まりの絵・縦向きの絵・アイコン | `game/js/guide.js`、`game/icon.png`、`measure/icon.mjs` | |
+| 09 | 作曲の質（にごり・単調さ・歌いやすさの検査と調整） | `game/js/compose.js`、`measure/theory.mjs`、`results/theory.json` | |
+| 10 | 音色の質（高さ・継ぎ目・雑音・音量の検査と調整） | `game/js/tone.js`、`measure/tone.mjs`、`results/tone.json` | |
+| 11 | 演奏の丈夫さ（iPad の音の始まり・中断・裏に回る） | `game/js/music.js`、`measure/unlock.mjs`、`results/unlock.json` | |
+| 12 | 問い1：変奏の強さ5段階と「同じ曲の続き」の実測 | `measure/variation.mjs`、`results/variation.json` | |
+| 13 | 問い2：容量と生成時間の実測 | `measure/size.mjs`、`measure/time.mjs`、`results/size.json`、`results/time.json` | |
+| 14 | 問い3：動物の数と、同時発音数・処理時間の実測 | `measure/voices.mjs`、`results/voices.json` | |
+| 15 | 人が耳で答えるための聴き比べページ | `listen.html` | |

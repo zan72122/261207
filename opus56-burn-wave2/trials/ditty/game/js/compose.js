@@ -136,7 +136,7 @@ globalThis.Compose = (() => {
       const p = { ...plan(n), ...opt.over }, vary = L.cont ? n : 0, here = opt.here, has = k => !here || here.has(k);
       const key = root + p.key + (opt.lift || 0), tonic = 60 + mod(key, 12) + (mod(key, 12) < 5 ? 12 : 0); // 主旋律の主音は 65〜76
       const ch = [...p.A, ...p.B], T = theme(n), ev = [], h = rng(seed, 20, vary);
-      const add = (part, t, len, m, v, x) => { const late = swing && t % 4 === 2 ? swing * 2 : 0; ev.push({ p: part, t: Math.max(0, t + late + (h() - .5) * .16), n: len, m, v: clamp(v * (1 + (h() - .5) * .14), .02, 1), ...x }); };
+      const add = (part, t, len, m, v, x) => { if (!has(part)) return; const late = swing && t % 4 === 2 ? swing * 2 : 0; ev.push({ p: part, t: Math.max(0, t + late + (h() - .5) * .16), n: len, m, v: clamp(v * (1 + (h() - .5) * .14), .02, 1), ...x }); };
 
       // 主旋律。B の歌い手は周ごとに替わる。まだ来ていない動物の番なら、うさぎが歌う
       const tune = [phrase(T, p.a, p.A, rng(seed, 30, vary)), phrase(T, p.b, p.B, rng(seed, 31, vary))];
