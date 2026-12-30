@@ -1,0 +1,167 @@
+[
+ {
+  "id": 0,
+  "name": "meadow",
+  "size": 2.2,
+  "mean": [
+   0.1435380967721206,
+   0.13384012800179232,
+   0.02818012992444465
+  ],
+  "source": "MapSynth preset grass_ground"
+ },
+ {
+  "id": 1,
+  "name": "gravel",
+  "size": 1.6,
+  "mean": [
+   0.3266421586166381,
+   0.24489717845854922,
+   0.15205435619594782
+  ],
+  "source": "MapSynth preset gravel_ground_01"
+ },
+ {
+  "id": 2,
+  "name": "cobble",
+  "size": 1.0,
+  "mean": [
+   0.28016333476176003,
+   0.2298209274662401,
+   0.1542250161791757
+  ],
+  "source": "MapSynth preset cobblestone_square"
+ },
+ {
+  "id": 3,
+  "name": "rock",
+  "size": 2.4,
+  "mean": [
+   0.41136662848248723,
+   0.33752159974114704,
+   0.2718711531564245
+  ],
+  "source": "MapSynth preset rock_boulder_dry"
+ },
+ {
+  "id": 4,
+  "name": "flag",
+  "size": 1.5,
+  "mean": [
+   0.26615369220318674,
+   0.21678174727168825,
+   0.1742052213977715
+  ],
+  "source": "MapSynth preset rock_surface"
+ },
+ {
+  "id": 5,
+  "name": "ashlar",
+  "size": 1.9,
+  "mean": [
+   0.4823884522420013,
+   0.37275975644628934,
+   0.2850992556104521
+  ],
+  "source": "MapSynth preset sandstone_cracks"
+ },
+ {
+  "id": 6,
+  "name": "plaster",
+  "size": 2.0,
+  "mean": [
+   0.6523824899310011,
+   0.6058740221462686,
+   0.5398462328676904
+  ],
+  "source": "MapSynth preset white_stucco"
+ },
+ {
+  "id": 7,
+  "name": "floor",
+  "size": 2.4,
+  "mean": [
+   0.29055967403198923,
+   0.16734674577319286,
+   0.08578796107499397
+  ],
+  "source": "MapSynth solid/carpet/mural floor"
+ },
+ {
+  "id": 8,
+  "name": "oak",
+  "size": 1.2,
+  "mean": [
+   0.25715772438944384,
+   0.1253856600742458,
+   0.04774446935168619
+  ],
+  "source": "MapSynth solid/carpet/mural oak"
+ },
+ {
+  "id": 9,
+  "name": "copper",
+  "size": 1.6,
+  "mean": [
+   0.17803189588309593,
+   0.301530381422082,
+   0.2632830972586976
+  ],
+  "source": "procedural copper"
+ },
+ {
+  "id": 10,
+  "name": "brass",
+  "size": 0.8,
+  "mean": [
+   0.7554582726886699,
+   0.5261812811121177,
+   0.22597760436235
+  ],
+  "source": "procedural brass"
+ },
+ {
+  "id": 11,
+  "name": "cloth",
+  "size": 0.5,
+  "mean": [
+   0.5331999999999768,
+   0.5331999999999768,
+   0.5331999999999768
+  ],
+  "source": "procedural cloth"
+ },
+ {
+  "id": 12,
+  "name": "carpet",
+  "size": 2.76,
+  "mean": [
+   0.23490769038504933,
+   0.1499190614250896,
+   0.11726642600275561
+  ],
+  "source": "MapSynth solid/carpet/mural carpet"
+ },
+ {
+  "id": 13,
+  "name": "dome",
+  "size": 1.0,
+  "mean": [
+   0.20471144301008692,
+   0.16701875513019449,
+   0.20251632081294701
+  ],
+  "source": "MapSynth solid/carpet/mural dome"
+ },
+ {
+  "id": 14,
+  "name": "bark",
+  "size": 1.0,
+  "mean": [
+   0.06941558930347043,
+   0.04605168305461988,
+   0.030384754002997852
+  ],
+  "source": "MapSynth preset bark_willow"
+ }
+]

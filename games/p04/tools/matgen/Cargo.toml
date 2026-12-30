@@ -1,0 +1,10 @@
+[package]
+name = "matgen"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+# git clone https://github.com/xirtus/mapsynth を MAPSYNTH に置く（tools/materials.py が既定の場所を使う）
+mapsynth = { path = "/home/user/xirtus/mapsynth" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+[profile.release]
+opt-level = 3
