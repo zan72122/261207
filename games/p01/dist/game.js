@@ -31982,7 +31982,7 @@ function poolMesh(p, i, uScene) {
   return mesh;
 }
 function ribbon(points, half, uScene, o = {}) {
-  const P = points.map((p) => new Vector3(...p)), n = P.length, V2 = [], U = [], W = [], I = [];
+  const P = points.map((p) => new Vector3(...p)), n = P.length, V2 = [], U = [], W = [], I = [], F2 = [];
   let L = 0;
   const len = [0];
   for (let i = 1; i < n; i++) len.push(L += P[i].distanceTo(P[i - 1]));
@@ -31993,6 +31993,32 @@ function ribbon(points, half, uScene, o = {}) {
   const tt = [0];
   for (let i = 1; i < n; i++) tt.push(tt[i - 1] + (len[i] - len[i - 1]) / (1 + 0.45 * (slope(i) + slope(i - 1))));
   const nx = 8;
+  const D = [], raw = (i) => {
+    const a = P[Math.max(i - 1, 0)], b = P[i];
+    return i && a.y - b.y > (len[i] - len[i - 1]) * 0.6;
+  };
+  {
+    let k = 0, s0 = 0, e0 = -9;
+    const end = [];
+    for (let i = n - 1, e = -1; i >= 0; i--) {
+      if (raw(i) && !raw(i + 1 < n ? i + 1 : i - 1)) e = i;
+      end[i] = e;
+    }
+    let on = false;
+    for (let i = 0; i < n; i++) {
+      if (raw(i) && !on) {
+        on = true;
+        k++;
+        s0 = len[Math.max(i - 1, 0)];
+      }
+      if (!raw(i) && on) {
+        on = false;
+        e0 = len[i - 1];
+      }
+      const h = on ? Math.min(1, (len[i] - s0) / Math.max(len[end[i] >= 0 ? end[i] : i] - s0, 1e-3)) : 0;
+      D.push([on ? h * h * 0.85 : k ? Math.exp(-(len[i] - e0) * 5.5) : 0, on ? 1 : 0, k]);
+    }
+  }
   for (let i = 0; i < n; i++) {
     const t = P[Math.min(i + 1, n - 1)].clone().sub(P[Math.max(i - 1, 0)]);
     t.y = 0;
@@ -32003,6 +32029,7 @@ function ribbon(points, half, uScene, o = {}) {
       V2.push(P[i].x + s.x * u2 * h, P[i].y, P[i].z + s.z * u2 * h);
       U.push(u2, len[i]);
       W.push(slope(i), h, tt[i]);
+      F2.push(...D[i]);
     }
   }
   for (let i = 0; i < n - 1; i++) for (let k = 0; k < nx; k++) {
@@ -32013,6 +32040,7 @@ function ribbon(points, half, uScene, o = {}) {
   g2.setAttribute("position", new Float32BufferAttribute(V2, 3));
   g2.setAttribute("uv", new Float32BufferAttribute(U, 2));
   g2.setAttribute("st", new Float32BufferAttribute(W, 3));
+  g2.setAttribute("fz", new Float32BufferAttribute(F2, 3));
   g2.setIndex(I);
   const u = { uHead: { value: 0 }, uTail: { value: 0 }, uFlow: { value: 0 }, uSpeed: { value: o.speed ?? 1.6 }, uAmb: { value: new Vector3(0.5, 0.8, 0.85) }, uLen: { value: L }, uDeep: { value: o.deep ?? 0.1 }, uFoam: { value: o.foam ?? 0.3 } };
   const m = new ShaderMaterial({
@@ -32020,13 +32048,21 @@ function ribbon(points, half, uScene, o = {}) {
     side: DoubleSide,
     transparent: true,
     depthWrite: false,
-    vertexShader: COMMON + `attribute vec3 st;uniform float uFlow,uDeep;varying vec3 vW,vS;varying vec2 vU;void main(){vU=uv;vS=st;vec3 p=position;p.y+=uDeep*(uFlow-1.)+.012*sin(uv.y*5.-uTime*7.+uv.x*2.)*uFlow;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: COMMON + NRM + `uniform sampler2D tScene,tDepth;uniform vec2 uRes;uniform float uHead,uTail,uFlow,uSpeed,uLen,uFoam;uniform vec3 uAmb;varying vec3 vW,vS;varying vec2 vU;
+    vertexShader: COMMON + `attribute vec3 st,fz;uniform float uFlow,uDeep;varying vec3 vW,vS,vF;varying vec2 vU;void main(){vU=uv;vS=st;vF=fz;vec3 p=position;p.y+=uDeep*(uFlow-1.)+.012*sin(uv.y*5.-uTime*7.+uv.x*2.)*uFlow;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader: COMMON + NRM + `uniform sampler2D tScene,tDepth;uniform vec2 uRes;uniform float uHead,uTail,uFlow,uSpeed,uLen,uFoam;uniform vec3 uAmb;varying vec3 vW,vS,vF;varying vec2 vU;
     void main(){ float s=vU.y/uLen; float wob=.18*noise(vec2(vU.x*2.5,uTime*2.))/uLen; if(s>uHead-wob||s<uTail)discard; vec3 V=normalize(cameraPosition-vW); vec2 p=vec2(vU.x*vS.y,vS.z); float t=uTime*uSpeed;
       vec2 q1=vec2(p.x*3.,p.y*1.1-t*1.1),q2=vec2(p.x*6.+3.,p.y*2.0-t*2.2); vec2 e=vec2(.05,0.);float a=noise(q1)+.5*noise(q2); vec2 g=vec2(noise(q1+e)+.5*noise(q2+e)-a,noise(q1+e.yx)+.5*noise(q2+e.yx)-a)/.05; g*=.10+.10*vS.x; vec3 n=normalize(vec3(-g.x,1.,-g.y));
       vec2 uv=gl_FragCoord.xy/uRes; vec3 bg=texture2D(tScene,clamp(uv+g*vec2(1./uAspect,1.)*.022,.002,.998)).rgb; vec3 c=bg*vec3(.78,.95,.95)+vec3(.0,.02,.022)*uAmb; vec3 R=reflect(-V,n);float fr=.02+.98*pow(1.-sat(dot(n,V)),5.); c=mix(c,seaBase(abs(R.y)*.9+.1),fr*.85); c+=uSunCol*ggx(n,V,uSunDir,.16)*.018;
       float fl=sat(vS.x*.8); float n1=noise(vec2(p.x*6.,p.y*.8-t*.95)),n2=noise(vec2(p.x*17.+3.,p.y*1.3-t*1.05)),n3=noise(vec2(p.x*43.+9.,p.y*2.6-t*1.15)); float str=n1*.38+n2*.36+n3*.26; float head=smoothstep(uHead-.5/uLen,uHead,s); float ed=smoothstep(.70,1.,abs(vU.x)); float cr=noise(vec2(p.x*11.,p.y*9.-t*4.))*noise(vec2(p.x*23.+5.,p.y*17.-t*5.));
       float F=uFoam*smoothstep(.52,.80,str)*.8+fl*.62*smoothstep(.36,.74,str)+fl*(1.-fl)*3.2*smoothstep(.12,.50,cr)*.55+ed*.30*smoothstep(.30,.65,noise(p*9.-vec2(0.,t*2.)))+head*.8*smoothstep(.2,.6,noise(p*6.-t)); F=clamp(F,0.,.88);
+      if(vF.z>.01){ // \u6BB5\u3092\u843D\u3061\u308B\u6C34
+        float k=floor(vF.z+.5)*3.71; float sx=p.x+k+.05*(noise(vec2(p.x*5.+k,p.y*2.6-t*1.6))-.5)+.02*(noise(vec2(p.x*17.,p.y*6.-t*3.))-.5);
+        float w1=noise(vec2(sx*5.5,p.y*.9-t*.9)),w2=noise(vec2(sx*15.,p.y*1.7-t*1.25+k)),w3=noise(vec2(sx*38.,p.y*3.4-t*1.7)); float st2=w1*.42+w2*.34+w3*.24;
+        float br=noise(vec2(sx*13.,p.y*8.-t*4.2)),b2=noise(vec2(sx*31.,p.y*17.-t*6.)); float pg=sqrt(clamp(vF.x/.85,0.,1.))*vF.y;
+        float fall=vF.y*smoothstep(.70-.34*pg,.92-.20*pg,st2+(br*.6+b2*.4-.5)*(.20+.45*pg));
+        float cell=noise(vec2(p.x*10.,p.y*7.-t*2.6)+k)*.55+noise(vec2(p.x*24.+3.,p.y*17.-t*4.4))*.45; float ch=smoothstep(1.02-vF.x*.86,1.30-vF.x*.86,cell+.18*b2+.10);
+        float calm=(1.-vF.y)*.30*smoothstep(.60,.80,st2)*(1.-vF.x);
+        F=clamp(max(max(fall*.86,ch*.90*max(vF.x,.0)),calm)+ed*.22*smoothstep(.35,.7,cell),0.,.90); n3=mix(n3,b2,.6); n2=br; }
       vec3 li=(uAmb*.82+uSunCol*.10)*(.66+.42*n3+.18*n2); c=mix(c,vec3(.84,.95,.97)*li,F); float al=smoothstep(1.,.90,abs(vU.x))*smoothstep(.0,.35,uFlow); gl_FragColor=vec4(applySea(c,vW,cameraPosition),al); }`
   });
   const mesh = new Mesh(g2, m);
