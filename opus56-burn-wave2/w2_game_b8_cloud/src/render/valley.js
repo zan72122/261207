@@ -1,0 +1,10 @@
+// 雲の下の町の街灯。原典の谷に立つ1万7千の灯の1つ1つを、小さな光の玉として1回で描く
+import { gl, Program, buffer } from '../base/gl.js'; import { COMMON, VEIL } from './glsl.js';
+export class Valley {
+  constructor() { this.n = 0; }
+  fill(u8) { const n = (this.n = u8.length / 12), b = buffer(u8); this.v = gl.createVertexArray(); gl.bindVertexArray(this.v); gl.bindBuffer(gl.ARRAY_BUFFER, b); [[3, gl.SHORT, false, 0], [2, gl.UNSIGNED_BYTE, true, 6], [3, gl.UNSIGNED_BYTE, true, 8]].forEach(([c, t, z, o], k) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, c, t, z, 12, o); gl.vertexAttribDivisor(k, 1); }); gl.bindVertexArray(null); }
+  programs() { this.p = new Program('谷の灯', COMMON + VEIL.replace(/vec3 hazeCol[\s\S]*$/, '') + `layout(location=0) in vec3 a;layout(location=1) in vec2 s;layout(location=2) in vec3 c;out vec2 q;out vec3 vC;void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;q=k;vec3 p=a*.1-vec3(0,1000,0);vec3 e=p-uEye.xyz;float t=length(e),px=t*uFwd.w;vec2 vl=valLit(p.xz,s.y);float on=max(vl.x,step(s.y,.10))+vl.y*1.3;on*=smoothstep(9.,-3.,uKey.w-2.*s.y)*smoothstep(-300.,-500.,p.y);
+     float r=max(3.2+s.x*5.,px*2.1);float I=on*mix(.55,1.2,s.x)*min(1.,pow(7./(px*2.1),.6))*(.92+.08*sin(uEye.w*(1.5+s.y*2.)+s.y*90.));vec4 cc=uVP*vec4(p-e/t*4.,1);float T=1.;vec2 uv=cc.xy/cc.w*.5+.5;if(uMisc.z>.5&&cc.w>0.&&all(greaterThan(uv,vec2(0)))&&all(lessThan(uv,vec2(1)))){float Ta=textureLod(tCloudA,uv,0.).a,cv=1.-Ta;if(cv>.004){vec2 B=textureLod(tCloudB,uv,0.).xy/cv;if(t>B.x)T=max(exp(-B.y*(t-B.x)),Ta);}}
+     vC=c*c*mix(1.,.8,s.x)*I*T;gl_Position=(on<.02||T<.01||cc.w<=0.)?vec4(2,2,2,1):uVP*vec4(p-e/t*4.+(uRight.xyz*k.x+uUp.xyz*k.y)*r,1);}`, `in vec2 q;in vec3 vC;out vec4 o;void main(){float r=length(q);if(r>1.)discard;float g=(exp(-r*r*4.5)*.35+exp(-r*r*26.)*2.2)*(1.-r*r);vec3 c=vC*g;c=sqrt(c/(1.+c));o=vec4(c,1);}`); }
+  draw(tex) { if (!this.n) return; gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); this.p.use(tex); gl.bindVertexArray(this.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.n); gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.depthMask(true); }
+}

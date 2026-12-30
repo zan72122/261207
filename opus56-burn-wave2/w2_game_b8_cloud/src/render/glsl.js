@@ -20,6 +20,7 @@ layout(std140) uniform Frame{
  vec4 uRingC[6];      // 色, 幅
  vec4 uWind;          // 風向き xz, 強さ, 位相
  vec4 uRes;           // 画面の大きさ, その逆数
+ vec4 uVal[2];        // 谷の町の灯の波: [中心xz, 半径, ともり具合], [触れた所xz, 半径, 強さ]
  vec4 uMisc;          // 影の一辺, 姫影の一辺, 雲の読み取り有無, 現れ具合
 };
 `;
@@ -32,6 +33,8 @@ float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))
 vec4 encC(vec3 c,vec2 px){c=max(c*uHazeC.w,0.);c=sqrt(c/(1.+c));return vec4(c+(ign(px)-.5)/255.,1.);}
 // 目が暗さに慣れるほど（露出が開くほど）灯そのものは控えめに。電球が白く飛ばず、灯の色が残る
 float eK(float p){return pow(.385/max(uHazeC.w,.385),p);}
+// 谷の町: x=その場所の灯のともり具合 y=波がちょうど通っている明るみ
+vec2 valLit(vec2 p,float r){float d=length(p-uVal[0].xy)+r*110.,f=uVal[0].z-d;float l=smoothstep(0.,130.,f)*uVal[0].w,g=exp(-pow((f-100.)/120.,2.))*uVal[0].w;float e=length(p-uVal[1].xy)+r*70.-uVal[1].z;return vec2(max(l,uVal[1].w*smoothstep(130.,-60.,e)),g+uVal[1].w*exp(-e*e/9000.)*1.2);}
 vec3 decC(vec3 e){e=e*e;return e/max(1.-e,vec3(.004));}
 `;
 export const SKY = `

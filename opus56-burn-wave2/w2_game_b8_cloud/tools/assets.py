@@ -28,11 +28,15 @@ for f in ['c0.bin','c1.bin','c2.bin','bil.bin','sky.bin','terr.bin','nav.bin']: 
 Image.open(src+'/pano_a.png').save(dst+'/pano_a.jpg',quality=88,subsampling=0,optimize=True)
 Image.open(src+'/pano_n.png').save(dst+'/pano_n.jpg',quality=86,subsampling=0,optimize=True)
 Image.open(src+'/ground.png').save(dst+'/ground.jpg',quality=80,optimize=True)
+Image.open(src+'/valley.png').save(dst+'/valley.jpg',quality=82,optimize=True)  # 谷の町の灯だまり（ground と同じ範囲）
+raw=open(src+'/valley.bin','rb').read();raw=b''.join(raw[i:i+12] for i in range(0,len(raw),12) if int.from_bytes(raw[i+2:i+4],'little',signed=True)<5800)  # 雲より下の灯だけ
+import zlib;z=zlib.compressobj(9,zlib.DEFLATED,-15);open(dst+'/valley.bin','wb').write(z.compress(raw)+z.flush())
 Image.open(src+'/cirrus.png').convert('L').save(dst+'/cirrus.jpg',quality=90,optimize=True)
 if os.path.exists(os.path.join(dst,'../../princess/princess.bin')): shutil.copy(os.path.join(dst,'../../princess/princess.bin'),dst)
 if os.path.exists(os.path.join(dst,'../../companion/cat.bin')): shutil.copy(os.path.join(dst,'../../companion/cat.bin'),dst)
 rd=lambda f:json.load(open(src+'/'+f))
 m={'world':w,'cloud':rd('cloud.json'),'terr':rd('terr.json'),'sky':rd('sky.json'),'nav':rd('nav.json')}
+m['valley']={'raw':len(raw),'n':len(raw)//12}
 m['size']={f:os.path.getsize(dst+'/'+f) for f in sorted(os.listdir(dst)) if f!='scene.json'}
 json.dump(m,open(dst+'/scene.json','w'),separators=(',',':'),ensure_ascii=False)
 print('files',len(m['size']),'total %.1f MB'%(sum(m['size'].values())/1e6),'scene.json %.0f KB'%(os.path.getsize(dst+'/scene.json')/1e3))
