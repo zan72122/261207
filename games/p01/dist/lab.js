@@ -29113,7 +29113,7 @@ var SEE = (
   `
 // \u59EB\u306E\u624B\u524D\u306B\u6765\u305F\u67F1\u3084\u58C1\u306F\u3001\u900F\u304B\u3059\u30024\u500D\u30B5\u30F3\u30D7\u30EB\u306E\u63CF\u753B\u3067\u306F\u30011\u753B\u7D20\u306E\u4E2D\u306E\u8986\u3046\u5272\u5408\u3067\u534A\u900F\u660E\u306B\u3059\u308B\uFF08\u7DB2\u76EE\u304C\u51FA\u306A\u3044\uFF09
 float seeThrough(vec3 wp,vec4 frag,vec3 cam){
-  if(uFocus.w<.5)return 1.; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.42||t<0.)return 1.;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.42,L-.95,t);
+  if(uFocus.w<.5||wp.y<uFocus.y-.70)return 1.; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.42||t<0.)return 1.;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.42,L-.95,t);
   if(k<.02)return 1.; float n=fract(52.9829189*fract(dot(floor(frag.xy),vec2(.06711056,.00583715))));
 #ifdef A2C
   return clamp(1.-k*1.02+(n-.5)*.25,0.,1.);
@@ -29140,6 +29140,121 @@ function shared(extra = {}) {
 }
 var defs = (o) => Object.entries(o).filter(([, v]) => v).map(([k, v]) => `#define ${k} ${v === true ? "" : v}
 `).join("");
+
+// src/gl/view.js
+var V3 = Vector3;
+var CZ = 6;
+var R = 1.55;
+function split(mesh) {
+  const g2 = mesh.geometry, ix = g2.index.array, p = g2.attributes.position.array, n = ix.length / 3, key = new Int32Array(n), cnt = /* @__PURE__ */ new Map();
+  for (let i = 0; i < n; i++) {
+    const a = ix[i * 3] * 3, b = ix[i * 3 + 1] * 3, c = ix[i * 3 + 2] * 3, x = (p[a] + p[b] + p[c]) / 3, z = (p[a + 2] + p[b + 2] + p[c + 2]) / 3;
+    const k = Math.floor((z + 300) / CZ) * 4 + (x < -5 ? 0 : x > 5 ? 2 : 1);
+    key[i] = k;
+    cnt.set(k, (cnt.get(k) ?? 0) + 1);
+  }
+  const ks = [...cnt.keys()].sort((a, b) => a - b), at = /* @__PURE__ */ new Map(), cells = [];
+  let o = 0;
+  for (const k of ks) {
+    at.set(k, o);
+    cells.push({ s: o * 3, n: cnt.get(k) * 3, b: new Box3() });
+    o += cnt.get(k);
+  }
+  const out = new ix.constructor(ix.length), v = new V3(), id = new Map(ks.map((k, i) => [k, i]));
+  for (let i = 0; i < n; i++) {
+    const j = at.get(key[i]);
+    at.set(key[i], j + 1);
+    const b = cells[id.get(key[i])].b;
+    for (let c = 0; c < 3; c++) {
+      const q2 = ix[i * 3 + c];
+      out[j * 3 + c] = q2;
+      b.expandByPoint(v.set(p[q2 * 3], p[q2 * 3 + 1], p[q2 * 3 + 2]));
+    }
+  }
+  g2.setIndex(new BufferAttribute(out, 1));
+  mesh.frustumCulled = false;
+  mesh.userData.cells = cells;
+  mesh.userData.key = "";
+  mesh.material = [mesh.material, mesh.material.userData.see];
+  return mesh;
+}
+var View = class {
+  constructor() {
+    this.fr = new Frustum();
+    this.m = new Matrix4();
+    this.d = new V3();
+    this.c = new V3();
+    this.e = new Box3();
+    this.s = new Sphere();
+  }
+  // 箱と線分（カメラ→姫）が近いか
+  seg(b, a, d) {
+    let t0 = 0, t1 = 1;
+    for (const k of ["x", "y", "z"]) {
+      const lo = b.min[k] - R - a[k], hi = b.max[k] + R - a[k];
+      if (Math.abs(d[k]) < 1e-6) {
+        if (lo > 0 || hi < 0) return false;
+        continue;
+      }
+      let u = lo / d[k], v = hi / d[k];
+      if (u > v) [u, v] = [v, u];
+      t0 = Math.max(t0, u);
+      t1 = Math.min(t1, v);
+      if (t0 > t1) return false;
+    }
+    return true;
+  }
+  ball(s, a, d, L2) {
+    const c = this.c.copy(s.center).sub(a), t = Math.min(1, Math.max(0, c.dot(d) / L2)), r = s.radius + R;
+    return c.addScaledVector(d, -t).lengthSq() < r * r;
+  }
+  update(scene, cam, f, force) {
+    this.fr.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const a = cam.position, d = this.d.set(f.x, f.y, f.z).sub(a), L2 = d.lengthSq() || 1, on = f.w > 0.5;
+    for (const o of scene.children) {
+      const u = o.userData;
+      if (u.cells) {
+        let key = "";
+        for (const c of u.cells) key += force != null ? force : !this.fr.intersectsBox(c.b) ? "-" : on && c.b.max.y > f.y - 0.7 && this.seg(c.b, a, d) ? "1" : "0";
+        if (key === u.key) continue;
+        u.key = key;
+        const g2 = o.geometry;
+        g2.clearGroups();
+        let i = 0;
+        while (i < key.length) {
+          const k = key[i];
+          let j = i;
+          while (j + 1 < key.length && key[j + 1] === k) j++;
+          if (k !== "-") {
+            const A3 = u.cells[i], B = u.cells[j];
+            g2.addGroup(A3.s, B.s + B.n - A3.s, +k);
+          }
+          i = j + 1;
+        }
+        o.visible = g2.groups.length > 0;
+        continue;
+      }
+      const P = o.material?.userData?.pair;
+      if (!P || !o.visible) continue;
+      let near;
+      if (force != null) near = !!force;
+      else if (!on) near = false;
+      else if (o.isInstancedMesh) near = o.boundingSphere ? this.ball(o.boundingSphere, a, d, L2) : true;
+      else {
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        near = this.ball(this.s.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld), a, d, L2);
+      }
+      o.material = near ? P.see : P.plain;
+    }
+  }
+};
+var pair = (mk) => {
+  const plain = mk(false), see = mk(true);
+  see.uniforms = plain.uniforms;
+  plain.userData.see = see;
+  plain.userData.pair = see.userData.pair = { plain, see };
+  return plain;
+};
 
 // src/gl/pipeline.js
 var FS = `varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
@@ -29204,6 +29319,8 @@ var Pipeline = class {
     this.pre = [];
     this.mid = [];
     this.stats = {};
+    this.view = new View();
+    this.force = null;
   }
   resize(w, h, dpr) {
     this.css = [w, h];
@@ -29243,10 +29360,33 @@ var Pipeline = class {
     this.r.domElement.width = Math.round(this.css[0] * Math.min(this.dpr, 2));
     this.r.domElement.height = Math.round(this.css[1] * Math.min(this.dpr, 2));
   }
+  // 始まる前に全部の部品を小さく1度ずつ描き、シェーダーと形を GPU に載せておく（遊んでいる途中で止まらないように）
+  warm() {
+    const S3 = [], s = this.opt.scale;
+    for (const c of [this.opaque, this.trans, this.falls, this.casters]) c.traverse((o) => {
+      S3.push([o, o.visible, o.frustumCulled]);
+      o.visible = true;
+      o.frustumCulled = false;
+    });
+    this.setScale(0.12);
+    for (const f of [0, 1]) {
+      this.force = f;
+      for (const [o] of S3) o.visible = true;
+      this.render();
+    }
+    this.force = null;
+    for (const [o, v, c] of S3) {
+      o.visible = v;
+      o.frustumCulled = c;
+      if (o.userData.cells) o.userData.key = "";
+    }
+    this.setScale(s);
+  }
   render() {
     const r = this.r, gl = r.getContext(), cam = this.cam;
     r.info.reset();
     cam.updateMatrixWorld();
+    this.view.update(this.opaque, cam, G.uFocus.value, this.force);
     this.uScene.uInvPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert();
     this.pCaus.render(r, this.rtCaus);
     for (const f of this.pre) f(r);
@@ -29316,7 +29456,10 @@ var TF = (
 uniform sampler2D tA,tN,tLA,tLB; uniform vec2 uLamp; uniform float uMetal,uGloss,uNs,uMacro; varying vec2 vUv,vUv1; varying vec3 vW,vN;
 vec3 bump(vec3 n,vec3 t){vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 u1=dFdx(vUv),u2=dFdy(vUv);vec3 a=cross(p2,n),b=cross(n,p1);vec3 T=a*u1.x+b*u2.x,B=a*u1.y+b*u2.y;float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));return normalize(T*k*t.x+B*k*t.y+n*t.z);}
 void main(){
-  float see=seeThrough(vW,gl_FragCoord,cameraPosition);
+  float see=1.;
+#ifdef SEEON
+  see=seeThrough(vW,gl_FragCoord,cameraPosition);
+#endif
   vec3 alb=texture2D(tA,vUv).rgb; vec3 nr=texture2D(tN,vUv).rgb; vec2 xy=(nr.xy*2.-1.)*uNs; vec3 ng=normalize(vN);
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(ng,V)<0.&&!gl_FrontFacing)ng=-ng;
   vec3 n=bump(ng,vec3(xy,sqrt(max(1.-dot(xy,xy),.05)))); float rough=nr.b;
@@ -29339,13 +29482,8 @@ void main(){
 }`
 );
 function templeMat(tex, lm, area, o = {}) {
-  return new ShaderMaterial({
-    uniforms: shared({ tA: { value: tex.a }, tN: { value: tex.n }, tLA: { value: lm.a }, tLB: { value: lm.b }, uLamp: G.uLamps.value[area] ? { value: G.uLamps.value[area] } : { value: new Vector2() }, uMetal: { value: 0 }, uGloss: { value: 0 }, uNs: { value: o.ns ?? 1 }, uMacro: { value: o.macro ?? 0.55 } }),
-    vertexShader: COMMON + TV,
-    fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true, A2C: CFG.a2c }) + COMMON + SEE + TF,
-    side: DoubleSide,
-    alphaToCoverage: CFG.a2c
-  });
+  const uniforms = shared({ tA: { value: tex.a }, tN: { value: tex.n }, tLA: { value: lm.a }, tLB: { value: lm.b }, uLamp: G.uLamps.value[area] ? { value: G.uLamps.value[area] } : { value: new Vector2() }, uMetal: { value: 0 }, uGloss: { value: 0 }, uNs: { value: o.ns ?? 1 }, uMacro: { value: o.macro ?? 0.55 } });
+  return pair((see) => new ShaderMaterial({ uniforms, vertexShader: COMMON + TV, fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true, SEEON: see, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : "") + TF, side: DoubleSide, alphaToCoverage: see && CFG.a2c }));
 }
 var PV = (
   /* glsl */
@@ -29393,7 +29531,7 @@ uniform sampler2D tN; uniform float uDs;
 #endif
 void main(){
   float see=1.;
-#ifndef NOSEE
+#ifdef SEEON
   see=seeThrough(vW,gl_FragCoord,cameraPosition);
 #endif
   vec3 n=normalize(vN); vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(n,V)<-.05)n=-n; vec3 alb=vC*uTint;float rough=uRough;
@@ -29417,7 +29555,8 @@ function propMat(o = {}) {
     u.tN = { value: o.detail };
     u.uDs = { value: o.ds ?? 1 };
   }
-  return new ShaderMaterial({ uniforms: shared({ ...u, ...o.u ?? {} }), vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace("/*ATTR*/", o.attr ?? "").replace("/*HOOK*/", o.hook ?? ""), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, NOSEE: o.nosee, PROBE_WIDE: o.wide, A2C: CFG.a2c && !o.nosee }) + COMMON + SEE + PROBE_LIGHT + PF, side: o.side ?? DoubleSide, alphaToCoverage: CFG.a2c && !o.nosee });
+  const uniforms = shared({ ...u, ...o.u ?? {} }), mk = (see) => new ShaderMaterial({ uniforms, vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace("/*ATTR*/", o.attr ?? "").replace("/*HOOK*/", o.hook ?? ""), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, SEEON: see, PROBE_WIDE: o.wide, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : "") + PROBE_LIGHT + PF, side: o.side ?? DoubleSide, alphaToCoverage: see && CFG.a2c });
+  return o.nosee ? mk(false) : pair(mk);
 }
 function pearlMat(o = {}) {
   return new ShaderMaterial({ uniforms: shared({ uLampK: { value: o.lamp ?? 0 }, uHue: { value: o.hue ?? 0 }, uSel: { value: 1 } }), vertexShader: COMMON + `
@@ -31225,7 +31364,7 @@ var World = class {
       const mesh = new Mesh(m.g, templeMat(T2[m.mat], LM[m.area], m.area, { ns: { trim: 1.25, panel: 1.3, sand: 0.8 }[m.mat] ?? 1, macro: { mosaic: 0.15, medallion: 0, trim: 0.25, panel: 0.2 }[m.mat] ?? 0.5 }));
       mesh.matrixAutoUpdate = false;
       mesh.name = k;
-      O.add(mesh);
+      O.add(split(mesh));
     }
     const P = this.mats = { shell: propMat({ rough: 0.34, iri: 0.55, spec: 1.2, trans: 0.25 }), nacre: propMat({ rough: 0.22, iri: 1, spec: 1.6, trans: 0.2 }), coral: propMat({ rough: 0.55, trans: 0.45, detail: T2.limestone.n, ds: 1.6 }), flower: propMat({ rough: 0.5, trans: 0.9, flower: true }), grass: propMat({ rough: 0.5, trans: 0.9, sway: 0.05 }), kelp: propMat({ rough: 0.45, trans: 1, sway: 0.1 }), stone: propMat({ rough: 0.7, detail: T2.limestone.n, ds: 0.9 }), bronze: propMat({ rough: 0.38, metal: 0.85, spec: 1.7, detail: T2.bronze.n, ds: 1.3 }), wood: propMat({ rough: 0.72, detail: T2.limestone.n, ds: 0.8 }), crab: propMat({ rough: 0.3, spec: 1.2, trans: 0.3, crab: true, nosee: true }), star: propMat({ rough: 0.42, spec: 1.1, trans: 0.3, detail: T2.limestone.n, ds: 3 }) };
     const matOf = (n) => n.startsWith("stag") || n.startsWith("fan") || n.startsWith("plate") ? P.coral : n.startsWith("flower") ? P.flower : n.startsWith("grass") ? P.grass : n.startsWith("kelp") ? P.kelp : n.startsWith("star") ? P.star : P.shell;
@@ -31243,7 +31382,7 @@ var World = class {
       O.add(im2);
       const L2 = M["p_" + n + "_lo"];
       if (L2) {
-        const lo = new InstancedMesh(L2.g, im2.material, a.length);
+        const lo = new InstancedMesh(L2.g.clone(), im2.material, a.length);
         lo.boundingSphere = im2.boundingSphere;
         lo.name = k + "~";
         O.add(lo);
@@ -31255,11 +31394,11 @@ var World = class {
         this.lods.push({ a, ms, im: im2, lo, key: -1 });
       }
       if (n.startsWith("flower")) {
-        const op = new Float32Array(a.length).fill(0.12);
-        g2.setAttribute("open", new InstancedBufferAttribute(op, 1).setUsage(DynamicDrawUsage));
+        const D2 = this.lods[this.lods.length - 1], op = D2.op = new Float32Array(a.length).fill(0.12);
+        for (const x of [g2, D2.lo.geometry]) x.setAttribute("open", new InstancedBufferAttribute(new Float32Array(a.length).fill(0.12), 1).setUsage(DynamicDrawUsage));
         a.forEach((d, i) => this.flowers.push({ x: d[1], y: d[2], z: d[3], g: d[6], v: 0.12, t: 0.12, set: (v) => {
           op[i] = v;
-          g2.attributes.open.needsUpdate = true;
+          D2.dirty = true;
         } }));
       }
     }
@@ -31387,7 +31526,10 @@ var World = class {
         if (r) key += 2 ** (i % 30);
         return r;
       });
-      if (key === g2.key) continue;
+      if (key === g2.key) {
+        if (g2.dirty) this.opens(g2);
+        continue;
+      }
       g2.key = key;
       g2.near = near;
       near.forEach((r, i) => r ? g2.im.setMatrixAt(h++, g2.ms[i]) : g2.lo.setMatrixAt(l++, g2.ms[i]));
@@ -31396,7 +31538,15 @@ var World = class {
       g2.im.visible = h > 0;
       g2.lo.visible = l > 0;
       g2.im.instanceMatrix.needsUpdate = g2.lo.instanceMatrix.needsUpdate = true;
+      if (g2.op) this.opens(g2);
     }
+  }
+  opens(g2) {
+    const A3 = g2.im.geometry.attributes.open, B = g2.lo.geometry.attributes.open;
+    let h = 0, l = 0;
+    g2.near.forEach((r, i) => r ? A3.array[h++] = g2.op[i] : B.array[l++] = g2.op[i]);
+    A3.needsUpdate = B.needsUpdate = true;
+    g2.dirty = false;
   }
   setDoor(k) {
     for (const b of this.blades) {
@@ -31791,8 +31941,8 @@ function poolMesh(p, i, uScene) {
   } else {
     const r0 = p.r0 ?? 0, nr = r0 ? 12 : 26, na = 96, P = [], I = [];
     for (let a = 0; a <= na; a++) for (let r = 0; r <= nr; r++) {
-      const R = r0 - 0.02 + (p.r + 0.04 - r0) * (r / nr), A3 = a / na * 6.28318530718;
-      P.push(p.cx + Math.cos(A3) * R, 0, p.cz + Math.sin(A3) * R);
+      const R2 = r0 - 0.02 + (p.r + 0.04 - r0) * (r / nr), A3 = a / na * 6.28318530718;
+      P.push(p.cx + Math.cos(A3) * R2, 0, p.cz + Math.sin(A3) * R2);
     }
     for (let a = 0; a < na; a++) for (let r = 0; r < nr; r++) {
       const k = a * (nr + 1) + r;
@@ -32443,7 +32593,7 @@ var CamRig = class {
 };
 
 // src/game/hero.js
-var V3 = Vector3;
+var V32 = Vector3;
 var Q = Quaternion;
 var HV = (
   /* glsl */
@@ -32512,12 +32662,12 @@ void main(){ vec3 n=normalize(vN),V=cameraPosition-vW;V=normalize(V);if(dot(n,V)
 #endif
  gl_FragColor=vec4(applySea(c,vW,cameraPosition),1.);}`
 );
-var mat = (d, side = FrontSide, u = {}) => new ShaderMaterial({ uniforms: shared({ uGaze: { value: new Vector2() }, uCrown: { value: 0 }, uM: { value: new V3(0, 1, 0) }, ...u }), vertexShader: defs(d) + COMMON + HV, fragmentShader: defs({ ...d, USE_WATERLIGHT: true, USE_HEROSHADOW: true }) + COMMON + PROBE_LIGHT + HF, side });
+var mat = (d, side = FrontSide, u = {}) => new ShaderMaterial({ uniforms: shared({ uGaze: { value: new Vector2() }, uCrown: { value: 0 }, uM: { value: new V32(0, 1, 0) }, ...u }), vertexShader: defs(d) + COMMON + HV, fragmentShader: defs({ ...d, USE_WATERLIGHT: true, USE_HEROSHADOW: true }) + COMMON + PROBE_LIGHT + HF, side });
 var tq = new Q();
 var tq2 = new Q();
-var tv = new V3();
-var tv2 = new V3();
-var tv3 = new V3();
+var tv = new V32();
+var tv2 = new V32();
+var tv3 = new V32();
 var tm = new Matrix4();
 var damp2 = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 var sm = (a, b, x) => {
@@ -32531,7 +32681,7 @@ var Hero = class {
     const B = this.B = CM.bones.map((b) => {
       const o = new Bone();
       o.name = b.n;
-      o.userData.q = new V3(...b.q);
+      o.userData.q = new V32(...b.q);
       return o;
     });
     this.b = {};
@@ -32549,7 +32699,7 @@ var Hero = class {
     for (const o of B) o.userData.r = o.position.clone();
     this.root.updateMatrixWorld(true);
     const sk = this.sk = new Skeleton(B);
-    this.uM = { value: new V3(0, 1, 0) };
+    this.uM = { value: new V32(0, 1, 0) };
     this.uGaze = { value: new Vector2() };
     this.uCrown = { value: 0 };
     const u = { uM: this.uM, uGaze: this.uGaze, uCrown: this.uCrown };
@@ -32600,11 +32750,11 @@ vec4 v=vec4(position,1.);vec4 s=boneMatX*v*skinWeight.x+boneMatY*v*skinWeight.y+
     this.smileT = 0.55;
     this.mouth = 0;
     this.hop = 0;
-    this.arm = { L: { w: 0, t: new V3() }, R: { w: 0, t: new V3() } };
+    this.arm = { L: { w: 0, t: new V32() }, R: { w: 0, t: new V32() } };
     this.spin = 0;
     this.happy = 0;
     const Sd = CM.strand, od = Sd.map((p, i) => i).sort((a, b) => Math.abs(a - 11.6) - Math.abs(b - 11.6));
-    this.sp = od.map((i) => new V3(...Sd[i]).sub(this.b.chest.userData.q));
+    this.sp = od.map((i) => new V32(...Sd[i]).sub(this.b.chest.userData.q));
     this.sk_ = Sd.map(() => 0);
     const sg = new SphereGeometry(1, 12, 9);
     sg.setAttribute("glow", new InstancedBufferAttribute(new Float32Array(24), 1));
@@ -32618,7 +32768,7 @@ vec4 v=vec4(position,1.);vec4 s=boneMatX*v*skinWeight.x+boneMatY*v*skinWeight.y+
       const J = names.map((n, i) => {
         const b = this.b[n], c = this.b[names[i + 1]];
         const d = c ? c.userData.r.clone() : b.userData.r.clone().normalize().multiplyScalar(o.tip);
-        return { b, d, l: d.length(), dn: d.clone().normalize(), p: new V3(), v: new V3(), ...o, i };
+        return { b, d, l: d.length(), dn: d.clone().normalize(), p: new V32(), v: new V32(), ...o, i };
       });
       this.ch.push(J);
     };
@@ -32682,10 +32832,10 @@ vec4 v=vec4(position,1.);vec4 s=boneMatX*v*skinWeight.x+boneMatY*v*skinWeight.y+
     if (A3) {
       const u = A3.t / A3.d, e = sm(0, 0.22, u) * sm(1, 0.8, u);
       if (A3.n === "turn") {
-        const an = (A3.dir ?? 1) * A3.t * 2.3, R = 0.3, c0 = A3.p, ax = [Math.cos(this.yaw), -Math.sin(this.yaw)];
+        const an = (A3.dir ?? 1) * A3.t * 2.3, R2 = 0.3, c0 = A3.p, ax = [Math.cos(this.yaw), -Math.sin(this.yaw)];
         for (const [k, o] of [["L", 1], ["R", -1]]) {
           const a = Math.sin(an + (o > 0 ? 0 : Math.PI)) * 0.55 + (o > 0 ? 0 : Math.PI);
-          this.arm[k].t.set(c0[0] + ax[0] * Math.cos(a) * R, c0[1] + Math.sin(a) * R, c0[2] + ax[1] * Math.cos(a) * R);
+          this.arm[k].t.set(c0[0] + ax[0] * Math.cos(a) * R2, c0[1] + Math.sin(a) * R2, c0[2] + ax[1] * Math.cos(a) * R2);
         }
         gl = gr = e;
         lean += 0.1 * e;
@@ -32833,7 +32983,7 @@ vec4 v=vec4(position,1.);vec4 s=boneMatX*v*skinWeight.x+boneMatY*v*skinWeight.y+
   }
   springs(dt, t) {
     const back = this.b.chest.matrixWorld, fx = Math.sin(this.yaw + this.spin), fz = Math.cos(this.yaw + this.spin);
-    const pw = new V3(), pq = new Q(), sc = new V3(), dir = new V3(), rd = new V3(), n = dt > 0.017 ? 2 : 1, h = dt / n;
+    const pw = new V32(), pq = new Q(), sc = new V32(), dir = new V32(), rd = new V32(), n = dt > 0.017 ? 2 : 1, h = dt / n;
     if (this.reset || this.lp && Math.hypot(this.x - this.lp[0], this.z - this.lp[2], this.y - this.lp[1]) > 0.9) {
       this.reset = false;
       for (const J of this.ch) for (const j of J) {
@@ -32882,16 +33032,16 @@ vec4 v=vec4(position,1.);vec4 s=boneMatX*v*skinWeight.x+boneMatY*v*skinWeight.y+
       j.b.matrixWorld.multiplyMatrices(par, j.b.matrix);
     }
   }
-  handPos(k = "R", o = new V3()) {
+  handPos(k = "R", o = new V32()) {
     return o.setFromMatrixPosition(this.b["hand" + k].matrixWorld);
   }
-  headPos(o = new V3()) {
+  headPos(o = new V32()) {
     return o.set(0, 0.09, 0).applyMatrix4(this.b.head.matrixWorld);
   }
 };
 
 // src/game/beasts.js
-var V32 = Vector3;
+var V33 = Vector3;
 var damp3 = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 function bubbleMat(uScene) {
   return new ShaderMaterial({ uniforms: shared({ ...uScene, uWob: { value: 1 } }), transparent: true, depthWrite: false, vertexShader: COMMON + `uniform float uWob;varying vec3 vN,vW;varying vec2 vS;void main(){mat4 M=modelMatrix;
@@ -32916,12 +33066,12 @@ var Beasts = class {
     this.pb = new Mesh(new SphereGeometry(0.42, 40, 28), bm);
     this.pb.renderOrder = 13;
     pipe2.trans.add(this.pb);
-    this.pp = new V32(1.4, 1.2, 9);
-    this.pv = new V32();
+    this.pp = new V33(1.4, 1.2, 9);
+    this.pv = new V33();
     this.pyaw = 0;
     this.pph = 0;
     this.spin = 0;
-    this.pgo = new V32(1.4, 1.2, 9);
+    this.pgo = new V33(1.4, 1.2, 9);
     const wh = { attr: "attribute vec4 aux;uniform vec4 uAct;", hook: `float k=p.z*.42;float A=smoothstep(3.,-6.,p.z);p.y+=sin(uAct.x+k)*(.10+.62*A*A);float sl=cos(uAct.x+k)*(.05+.20*A);n.z-=n.y*sl*.5;if(aux.x>.5){float a=sin(uAct.x*.8+1.)*.30*aux.y;p.y+=a*max(abs(p.x)-.9,0.);p.z-=a*.25*max(abs(p.x)-.9,0.);}` };
     this.whales = [[3.7, 0, 1], [1.45, 0.16, 1.75]].map(([s, off, sp], i) => {
       const u = { uAct: { value: new Vector4(i * 2, 0, 0, 0) } };
@@ -33034,7 +33184,7 @@ var Beasts = class {
     }
     if (this.pp.distanceTo(g2) > 16) this.pp.copy(g2);
     const k = orbit ? 5 : 3.2;
-    this.pv.addScaledVector(new V32().copy(g2).sub(this.pp), k * dt * 2.2);
+    this.pv.addScaledVector(new V33().copy(g2).sub(this.pp), k * dt * 2.2);
     this.pv.multiplyScalar(Math.exp(-2.9 * dt));
     this.pp.addScaledVector(this.pv, dt);
     const fl = o.floor(this.pp.x, this.pp.z);
@@ -33054,15 +33204,15 @@ var Beasts = class {
     this.wa += this.wv * dt;
     this.sing = Math.max(0, this.sing - dt);
     for (const w of this.whales) {
-      const a = this.wa - w.off, R = this.wr - w.off * 24, y = this.wh + Math.sin(t * 0.11 + w.off * 9) * 4 - w.off * 22;
-      w.m.position.set(Math.cos(a) * R, y, -42 + Math.sin(a) * R);
+      const a = this.wa - w.off, R2 = this.wr - w.off * 24, y = this.wh + Math.sin(t * 0.11 + w.off * 9) * 4 - w.off * 22;
+      w.m.position.set(Math.cos(a) * R2, y, -42 + Math.sin(a) * R2);
       const v = Math.sign(this.wv);
       w.m.rotation.set(-Math.cos(t * 0.11 + w.off * 9) * 0.08, Math.atan2(-Math.sin(a) * v, Math.cos(a) * v), -0.22 * v, "YXZ");
       w.u.uAct.value.x += dt * w.sp * (0.75 + (this.sing > 0 ? 0.5 : 0));
     }
     this.rays.forEach((r, i) => {
-      const a = -t * 0.021 + 1.2 + r.a, R = 82 + i * 3, y = 22 + 6 * Math.sin(t * 0.07 + i);
-      r.m.position.set(Math.cos(a) * R, y, -42 + Math.sin(a) * R);
+      const a = -t * 0.021 + 1.2 + r.a, R2 = 82 + i * 3, y = 22 + 6 * Math.sin(t * 0.07 + i);
+      r.m.position.set(Math.cos(a) * R2, y, -42 + Math.sin(a) * R2);
       r.m.rotation.set(0, Math.atan2(Math.sin(a), -Math.cos(a)), 0.25, "YXZ");
       r.u.uAct.value.x += dt * 1.6;
     });
@@ -33087,7 +33237,7 @@ var Beasts = class {
       f.b.position.set(x, y, z);
       f.u.uAct.value.x += dt * (5 + f.boost * 14);
     }
-    const m4 = new Matrix4(), q2 = new Quaternion(), Y = new V32(0, 1, 0), S3 = new V32(1.15, 1.15, 1.15);
+    const m4 = new Matrix4(), q2 = new Quaternion(), Y = new V33(0, 1, 0), S3 = new V33(1.15, 1.15, 1.15);
     this.crabs.forEach((c, i) => {
       c.t -= dt;
       c.wave = Math.max(0, c.wave - dt);
@@ -33121,7 +33271,7 @@ var Beasts = class {
         e = Math.atan2(Math.sin(e), Math.cos(e));
         c.a += e * (1 - Math.exp(-6 * dt));
       }
-      this.cm.setMatrixAt(i, m4.compose(new V32(c.x, c.y + (c.wave > 0 ? Math.abs(Math.sin(c.wave * 9)) * 0.07 : 0), c.z), q2.setFromAxisAngle(Y, c.a), S3));
+      this.cm.setMatrixAt(i, m4.compose(new V33(c.x, c.y + (c.wave > 0 ? Math.abs(Math.sin(c.wave * 9)) * 0.07 : 0), c.z), q2.setFromAxisAngle(Y, c.a), S3));
       if (this.cw) this.cw.array[i] = Math.max(c.w, c.wave > 0 ? 0.9 : 0);
     });
     this.cm.instanceMatrix.needsUpdate = true;
@@ -33849,7 +33999,7 @@ function motes(n = 260) {
 }
 
 // src/game/game.js
-var V33 = Vector3;
+var V34 = Vector3;
 var damp4 = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 var sm2 = (a, b, x) => {
   x = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -33901,7 +34051,7 @@ var Game = class {
     this.sh = L.shells.map(() => ({ dip: 0, v: 0 }));
     this.raft = { x: L.raft.sleep[0], z: L.raft.sleep[1], y: L.pools.deep.bottom + 0.35, v: 0, w: 0 };
     this.stepAcc = 0;
-    this.amb = POOLS.map(() => new V33(0.5, 0.8, 0.85));
+    this.amb = POOLS.map(() => new V34(0.5, 0.8, 0.85));
     this.ambT = 0;
     this.readProbe();
     this.setPearls();
@@ -34194,9 +34344,9 @@ var Game = class {
     addEventListener("visibilitychange", () => this.sound.hush(document.hidden));
   }
   proj(p) {
-    const v = new V33(...p).project(this.pipe.cam);
+    const v = new V34(...p).project(this.pipe.cam);
     const [W2, H] = this.pipe.css;
-    return { x: (v.x * 0.5 + 0.5) * W2, y: (-v.y * 0.5 + 0.5) * H, z: v.z, d: this.pipe.cam.position.distanceTo(new V33(...p)) };
+    return { x: (v.x * 0.5 + 0.5) * W2, y: (-v.y * 0.5 + 0.5) * H, z: v.z, d: this.pipe.cam.position.distanceTo(new V34(...p)) };
   }
   world_(x, y) {
     const [W2, H] = this.pipe.css, r = this.pipe.r, u = this.pick.u;
@@ -34206,11 +34356,11 @@ var Game = class {
     const b = this.pb_ ??= new Float32Array(4);
     r.readRenderTargetPixels(this.pickRT, 0, 0, 1, 1, b);
     r.setRenderTarget(null);
-    return { p: [b[0], b[1], b[2]], sky: b[3] > 0.99999 || new V33(b[0], b[1], b[2]).distanceTo(new V33(0, -6, -42)) > 76 };
+    return { p: [b[0], b[1], b[2]], sky: b[3] > 0.99999 || new V34(b[0], b[1], b[2]).distanceTo(new V34(0, -6, -42)) > 76 };
   }
   // 画面の点から、いちばんそれらしいものを選ぶ
   what(x, y) {
-    const hit = this.world_(x, y), cam = this.pipe.cam.position, hd = hit.sky ? 999 : cam.distanceTo(new V33(...hit.p));
+    const hit = this.world_(x, y), cam = this.pipe.cam.position, hd = hit.sky ? 999 : cam.distanceTo(new V34(...hit.p));
     let best = null, bs = 1;
     const f = this.pipe.css[1] / (2 * Math.tan(this.pipe.cam.fov * Math.PI / 360));
     for (const it of this.items) {
@@ -34218,7 +34368,7 @@ var Game = class {
       const p = it.p(), s = this.proj(p);
       if (s.z > 1 || s.d > 46) continue;
       if (hd < s.d - it.r * 1.3 - 1.6) continue;
-      const R = clamp2(it.r * f / s.d, it.key === "princess" ? 26 : 34, 190), d = Math.hypot(s.x - x, s.y - y) / R;
+      const R2 = clamp2(it.r * f / s.d, it.key === "princess" ? 26 : 34, 190), d = Math.hypot(s.x - x, s.y - y) / R2;
       if (d < bs) {
         bs = d;
         best = it;
@@ -34404,15 +34554,15 @@ var Game = class {
     this.air = false;
   }
   *sail(x, z) {
-    const R = this.raft, x0 = R.x, z0 = R.z, d = Math.hypot(x - x0, z - z0);
+    const R2 = this.raft, x0 = R2.x, z0 = R2.z, d = Math.hypot(x - x0, z - z0);
     if (d < 0.05) return;
     const T2 = Math.max(1.1, d / 1.9);
     for (let t = 0; t < T2; ) {
       t += this.dt;
       const u = sm2(0, 1, t / T2);
-      R.x = x0 + (x - x0) * u;
-      R.z = z0 + (z - z0) * u;
-      if (Math.random() < 0.5) this.water.waves.drop(2, R.x - (x - x0) / d * 1.3, R.z - (z - z0) / d * 1.3, 0.3, -0.35, 0.012, 0);
+      R2.x = x0 + (x - x0) * u;
+      R2.z = z0 + (z - z0) * u;
+      if (Math.random() < 0.5) this.water.waves.drop(2, R2.x - (x - x0) / d * 1.3, R2.z - (z - z0) / d * 1.3, 0.3, -0.35, 0.012, 0);
       if (this.on.raft) this.hero.yaw = this.turnTo(this.hero.yaw, Math.atan2(x - x0, z - z0), 3);
       yield 0;
     }
@@ -34941,11 +35091,11 @@ var Game = class {
       o.rotation.z = damp4(o.rotation.z, a > 0.3 ? Math.cos(this.t * 0.7 + i * 2) * 0.02 : 0.1 * (i % 2 ? 1 : -1), 2, dt);
     });
     {
-      const R = this.raft, rest = L.pools.deep.bottom + 0.35, fl = W2.lv[2] - 0.1;
-      R.v += (-R.w * 26 - R.v * 3.2) * dt;
-      R.w += R.v * dt;
-      R.y = Math.max(rest, fl) + (fl > rest ? R.w * 0.14 + Math.sin(this.t * 0.9) * 0.025 : 0);
-      w.raft.position.set(R.x, R.y, R.z);
+      const R2 = this.raft, rest = L.pools.deep.bottom + 0.35, fl = W2.lv[2] - 0.1;
+      R2.v += (-R2.w * 26 - R2.v * 3.2) * dt;
+      R2.w += R2.v * dt;
+      R2.y = Math.max(rest, fl) + (fl > rest ? R2.w * 0.14 + Math.sin(this.t * 0.9) * 0.025 : 0);
+      w.raft.position.set(R2.x, R2.y, R2.z);
       w.raft.rotation.set(Math.sin(this.t * 0.7) * 0.018, 0, Math.cos(this.t * 0.8) * 0.018);
     }
     if (W2.bucketFlow > 0.5) this.bfill = Math.min(1, this.bfill + dt / 2.2);
@@ -35067,7 +35217,7 @@ var Game = class {
     c.position.set(H.x + Math.sin(a + 2.75) * 3.1, 1.02, H.z + Math.cos(a + 2.75) * 3.1);
     {
       const f = [H.x - c.position.x, H.z - c.position.z], n = Math.hypot(...f), r = [-f[1] / n, f[0] / n];
-      this.cam.lastL = new V33(H.x + r[0] * 0.42, 1.06, H.z + r[1] * 0.42);
+      this.cam.lastL = new V34(H.x + r[0] * 0.42, 1.06, H.z + r[1] * 0.42);
       this.beasts.pose = [H.x + r[0] * 1.25 + f[0] / n * 0.5, 1.28, H.z + r[1] * 1.25 + f[1] / n * 0.5, c.position.x, c.position.z];
     }
     c.lookAt(this.cam.lastL);
@@ -35097,7 +35247,7 @@ var Game = class {
         p.r = w > p.y0 ? 2 : 0.9;
       }
       const s = Math.max(p.k, 1e-4);
-      this.dish.setMatrixAt(i, m.compose(new V33(p.x, p.y + 0.035 * s, p.z), q2.setFromEuler(new Euler(0, i * 2.4, 0)), new V33(0.25 * s, 0.25 * s, 0.25 * s)));
+      this.dish.setMatrixAt(i, m.compose(new V34(p.x, p.y + 0.035 * s, p.z), q2.setFromEuler(new Euler(0, i * 2.4, 0)), new V34(0.25 * s, 0.25 * s, 0.25 * s)));
       const v = p.got ? 1e-4 : 0.115 * s;
       W2.pearls.setMatrixAt(i, m.makeScale(v, v, v).setPosition(p.x, p.y + 0.155 * s, p.z));
       if (p.up && !p.got && p.k > 0.6 && this.started) {
@@ -35109,7 +35259,7 @@ var Game = class {
     for (let i = this.pfly.length - 1; i >= 0; i--) {
       const f = this.pfly[i];
       f.k += dt / 0.75;
-      const n = this.hero.b.chest.matrixWorld, t = new V33(0, 0.06, 0.07).applyMatrix4(n), u = Math.min(1, f.k), e = u * u * (3 - 2 * u);
+      const n = this.hero.b.chest.matrixWorld, t = new V34(0, 0.06, 0.07).applyMatrix4(n), u = Math.min(1, f.k), e = u * u * (3 - 2 * u);
       this.fx.put([f.p[0] + (t.x - f.p[0]) * e, f.p[1] + (t.y - f.p[1]) * e + Math.sin(e * Math.PI) * 0.55, f.p[2] + (t.z - f.p[2]) * e], [0, 0, 0], 0.35, [1, 0.93, 0.85], 0, 0.1);
       if (u >= 1) {
         this.pfly.splice(i, 1);
@@ -35147,7 +35297,7 @@ var Game = class {
         o.scale.setScalar(damp4(o.scale.x, T2.s * 0.72, 6, dt));
       } else if (T2.st === "toUI") {
         const u = Math.min(1, T2.k / 0.55);
-        const c = this.ui.slot(i), v = new V33(c[0], c[1], 0.5).unproject(this.pipe.cam).sub(this.pipe.cam.position).normalize().multiplyScalar(2.2).add(this.pipe.cam.position);
+        const c = this.ui.slot(i), v = new V34(c[0], c[1], 0.5).unproject(this.pipe.cam).sub(this.pipe.cam.position).normalize().multiplyScalar(2.2).add(this.pipe.cam.position);
         o.position.lerp(v, u * u * 0.6);
         o.scale.setScalar(T2.s * 0.72 * (1 - 0.72 * u));
         o.rotation.y += dt * 8;
@@ -35508,7 +35658,7 @@ for (const m in NAMES) {
 }
 var med = (a, p = 0.5) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))];
 async function bench(sec = 6) {
-  const R = [];
+  const R2 = [];
   for (const m in NAMES) {
     await set(m);
     const d = [], c = [], w = [];
@@ -35531,12 +35681,12 @@ async function bench(sec = 6) {
       };
       requestAnimationFrame(f);
     });
-    R.push([NAMES[m], 1e3 / med(d), med(d, 0.95), med(c), med(w), full.on ? full.n : 0]);
-    $("t").innerHTML = `<table><tr><th>\u65B9\u5F0F</th><th>fps\uFF08\u4E2D\u592E\uFF09</th><th>1\u679Ams\uFF0895%\uFF09</th><th>CPU ms</th><th>\u3046\u3061\u6C34 ms</th><th>\u7C92\u306E\u6570</th></tr>${R.map((r) => `<tr><td>${r[0]}</td>${r.slice(1).map((v, i) => `<td>${i === 4 ? v : v.toFixed(1)}</td>`).join("")}</tr>`).join("")}</table>`;
+    R2.push([NAMES[m], 1e3 / med(d), med(d, 0.95), med(c), med(w), full.on ? full.n : 0]);
+    $("t").innerHTML = `<table><tr><th>\u65B9\u5F0F</th><th>fps\uFF08\u4E2D\u592E\uFF09</th><th>1\u679Ams\uFF0895%\uFF09</th><th>CPU ms</th><th>\u3046\u3061\u6C34 ms</th><th>\u7C92\u306E\u6570</th></tr>${R2.map((r) => `<tr><td>${r[0]}</td>${r.slice(1).map((v, i) => `<td>${i === 4 ? v : v.toFixed(1)}</td>`).join("")}</tr>`).join("")}</table>`;
   }
   $("s").textContent = `\u8A08\u6E2C\u304A\u308F\u308A\uFF08${innerWidth}\xD7${innerHeight}\u3001\u63CF\u753B\u500D\u7387 ${pipe.opt.scale}\uFF09`;
   await set("h");
-  return R;
+  return R2;
 }
 var bb = document.createElement("button");
 bb.textContent = "\u81EA\u52D5\u3067\u8A08\u6E2C\uFF08\u7D0440\u79D2\uFF09";

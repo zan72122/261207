@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pair } from './view.js';
 import { G, CFG, COMMON, SEE, PROBE_LIGHT, shared, defs } from './shared.js';
 // ---------- 神殿：素材テクスチャ × 焼き込みの光 ----------
 const TV = /* glsl */`
@@ -8,7 +9,10 @@ const TF = /* glsl */`
 uniform sampler2D tA,tN,tLA,tLB; uniform vec2 uLamp; uniform float uMetal,uGloss,uNs,uMacro; varying vec2 vUv,vUv1; varying vec3 vW,vN;
 vec3 bump(vec3 n,vec3 t){vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 u1=dFdx(vUv),u2=dFdy(vUv);vec3 a=cross(p2,n),b=cross(n,p1);vec3 T=a*u1.x+b*u2.x,B=a*u1.y+b*u2.y;float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));return normalize(T*k*t.x+B*k*t.y+n*t.z);}
 void main(){
-  float see=seeThrough(vW,gl_FragCoord,cameraPosition);
+  float see=1.;
+#ifdef SEEON
+  see=seeThrough(vW,gl_FragCoord,cameraPosition);
+#endif
   vec3 alb=texture2D(tA,vUv).rgb; vec3 nr=texture2D(tN,vUv).rgb; vec2 xy=(nr.xy*2.-1.)*uNs; vec3 ng=normalize(vN);
   vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(ng,V)<0.&&!gl_FrontFacing)ng=-ng;
   vec3 n=bump(ng,vec3(xy,sqrt(max(1.-dot(xy,xy),.05)))); float rough=nr.b;
@@ -30,8 +34,8 @@ void main(){
   col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,see);
 }`;
 export function templeMat(tex, lm, area, o = {}) {
-  return new THREE.ShaderMaterial({ uniforms: shared({ tA: { value: tex.a }, tN: { value: tex.n }, tLA: { value: lm.a }, tLB: { value: lm.b }, uLamp: G.uLamps.value[area] ? { value: G.uLamps.value[area] } : { value: new THREE.Vector2() }, uMetal: { value: 0 }, uGloss: { value: 0 }, uNs: { value: o.ns ?? 1 }, uMacro: { value: o.macro ?? .55 } }),
-    vertexShader: COMMON + TV, fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true, A2C: CFG.a2c }) + COMMON + SEE + TF, side: THREE.DoubleSide, alphaToCoverage: CFG.a2c });
+  const uniforms = shared({ tA: { value: tex.a }, tN: { value: tex.n }, tLA: { value: lm.a }, tLB: { value: lm.b }, uLamp: G.uLamps.value[area] ? { value: G.uLamps.value[area] } : { value: new THREE.Vector2() }, uMetal: { value: 0 }, uGloss: { value: 0 }, uNs: { value: o.ns ?? 1 }, uMacro: { value: o.macro ?? .55 } });
+  return pair(see => new THREE.ShaderMaterial({ uniforms, vertexShader: COMMON + TV, fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true, SEEON: see, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : '') + TF, side: THREE.DoubleSide, alphaToCoverage: see && CFG.a2c }));
 }
 // ---------- 部品：頂点色 × 光の地図 ----------
 const PV = /* glsl */`
@@ -75,7 +79,7 @@ uniform sampler2D tN; uniform float uDs;
 #endif
 void main(){
   float see=1.;
-#ifndef NOSEE
+#ifdef SEEON
   see=seeThrough(vW,gl_FragCoord,cameraPosition);
 #endif
   vec3 n=normalize(vN); vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(n,V)<-.05)n=-n; vec3 alb=vC*uTint;float rough=uRough;
@@ -95,7 +99,8 @@ void main(){
 export function propMat(o = {}) {
   const u = { uRough: { value: o.rough ?? .6 }, uSpec: { value: o.spec ?? 1 }, uIri: { value: o.iri ?? 0 }, uTrans: { value: o.trans ?? 0 }, uGlow: { value: o.glow ?? 0 }, uMetal: { value: o.metal ?? 0 }, uRipple: { value: 0 }, uTint: { value: o.tint ?? new THREE.Vector3(1, 1, 1) }, uSway: { value: o.sway ?? 0 } };
   if (o.detail) { u.tN = { value: o.detail }; u.uDs = { value: o.ds ?? 1 }; }
-  return new THREE.ShaderMaterial({ uniforms: shared({ ...u, ...(o.u ?? {}) }), vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, NOSEE: o.nosee, PROBE_WIDE: o.wide, A2C: CFG.a2c && !o.nosee }) + COMMON + SEE + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide, alphaToCoverage: CFG.a2c && !o.nosee });
+  const uniforms = shared({ ...u, ...(o.u ?? {}) }), mk = see => new THREE.ShaderMaterial({ uniforms, vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, SEEON: see, PROBE_WIDE: o.wide, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : '') + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide, alphaToCoverage: see && CFG.a2c });
+  return o.nosee ? mk(false) : pair(mk);
 }
 // ---------- 真珠と灯り ----------
 export function pearlMat(o = {}) {

@@ -1,6 +1,7 @@
 // 描画の流れ：光の網 → 波 → 姫の影 → 不透明 → 空中の水 → 水面と透明物 → 光のにじみ → 仕上げ
 import * as THREE from 'three';
 import { G, CFG, COMMON } from './shared.js';
+import { View } from './view.js';
 const FS = `varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 export const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...o });
 export class Pass { // 画面いっぱいの三角形1枚
@@ -34,7 +35,7 @@ export class Pipeline {
        c+=texture2D(tB,vUv).rgb*.30; vec2 q=vUv-.5; c*=1.-dot(q,q)*.38; c*=uExp;
        c=aces(c*1.05); float L=dot(c,vec3(.25,.65,.10)); c=max(mix(vec3(L),c,uGrade.x),0.); c=mix(c,c*c*(3.-2.*c),uGrade.y); c=mix(vec3(.012,.020,.045),vec3(1.,.992,.975),c);
        c*=uFade; c=mix(12.92*c,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); c+=(hash(gl_FragCoord.xy+fract(uTime)*61.)-.5)/255.; gl_FragColor=vec4(c,1.);}`, { ...G, tC: { value: null }, tB: { value: null }, e: { value: new THREE.Vector2() }, uFade: { value: 1 }, uExp: { value: 1.06 } });
-    this.pre = []; this.mid = []; this.stats = {};
+    this.pre = []; this.mid = []; this.stats = {}; this.view = new View(); this.force = null;
   }
   resize(w, h, dpr) {
     this.css = [w, h]; this.dpr = dpr; const r = this.r; r.setSize(w, h, false); r.domElement.width = Math.round(w * Math.min(dpr, this.opt.maxOut ?? 2)); r.domElement.height = Math.round(h * Math.min(dpr, this.opt.maxOut ?? 2)); this.setScale(this.opt.scale);
@@ -44,8 +45,13 @@ export class Pipeline {
     const dA = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); dA.format = THREE.DepthFormat; this.rtA = rt(W, H, { depthBuffer: true, depthTexture: dA, samples: this.opt.msaa }); this.rtC = rt(W, H, { depthBuffer: true }); this.rtF = rt(W >> 1, H >> 1); this.bl = []; let bw = W >> 1, bh = H >> 1; for (let i = 0; i < 6 && bh > 8; i++) { this.bl.push(rt(bw, bh)); bw >>= 1; bh >>= 1; }
     const u = this.uScene; u.tScene.value = this.rtA.texture; u.tDepth.value = dA; u.tFalls.value = this.rtF.texture; u.uRes.value.set(W, H); this.cam.aspect = W / H; G.uAspect.value = W / H; this.cam.updateProjectionMatrix(); this.r.domElement.width = Math.round(this.css[0] * Math.min(this.dpr, 2)); this.r.domElement.height = Math.round(this.css[1] * Math.min(this.dpr, 2));
   }
+  // 始まる前に全部の部品を小さく1度ずつ描き、シェーダーと形を GPU に載せておく（遊んでいる途中で止まらないように）
+  warm() {
+    const S = [], s = this.opt.scale; for (const c of [this.opaque, this.trans, this.falls, this.casters]) c.traverse(o => { S.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    this.setScale(.12); for (const f of [0, 1]) { this.force = f; for (const [o] of S) o.visible = true; this.render(); } this.force = null; for (const [o, v, c] of S) { o.visible = v; o.frustumCulled = c; if (o.userData.cells) o.userData.key = ''; } this.setScale(s);
+  }
   render() {
-    const r = this.r, gl = r.getContext(), cam = this.cam; r.info.reset(); cam.updateMatrixWorld(); this.uScene.uInvPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert();
+    const r = this.r, gl = r.getContext(), cam = this.cam; r.info.reset(); cam.updateMatrixWorld(); this.view.update(this.opaque, cam, G.uFocus.value, this.force); this.uScene.uInvPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert();
     this.pCaus.render(r, this.rtCaus); for (const f of this.pre) f(r);
     // 影
     const h = G.uHero.value, s = G.uSunDir.value, c = this.shCam; c.position.set(h.x + s.x * 7, h.y + .8 + s.y * 7, h.z + s.z * 7); c.lookAt(h.x, h.y + .8, h.z); c.updateMatrixWorld(); c.updateProjectionMatrix(); G.uShadowM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); r.setRenderTarget(this.rtSh); r.setClearColor(0xffffff, 1); r.clear(); r.render(this.casters, c);
