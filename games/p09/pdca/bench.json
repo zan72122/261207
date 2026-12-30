@@ -1,0 +1,251 @@
+{
+ "date": "2026-12-30T07:34:23.313Z",
+ "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz x4",
+ "size": "800x560",
+ "result": [
+  {
+   "mode": "mesh",
+   "n": 500,
+   "view": "all",
+   "calls": 500,
+   "tris": 86705,
+   "js": 1.3,
+   "frame": 18
+  },
+  {
+   "mode": "kind-same",
+   "n": 500,
+   "view": "all",
+   "calls": 21,
+   "tris": 86705,
+   "js": 0.3,
+   "frame": 16.5
+  },
+  {
+   "mode": "kind",
+   "n": 500,
+   "view": "all",
+   "calls": 21,
+   "tris": 86705,
+   "js": 0.3,
+   "frame": 21.7
+  },
+  {
+   "mode": "kind-zone",
+   "n": 500,
+   "view": "all",
+   "calls": 336,
+   "tris": 86705,
+   "js": 1.4,
+   "frame": 25
+  },
+  {
+   "mode": "mesh",
+   "n": 2000,
+   "view": "all",
+   "calls": 2000,
+   "tris": 347290,
+   "js": 5.7,
+   "frame": 72.3
+  },
+  {
+   "mode": "kind-same",
+   "n": 2000,
+   "view": "all",
+   "calls": 21,
+   "tris": 347290,
+   "js": 0.3,
+   "frame": 62.6
+  },
+  {
+   "mode": "kind",
+   "n": 2000,
+   "view": "all",
+   "calls": 21,
+   "tris": 347290,
+   "js": 0.3,
+   "frame": 83.6
+  },
+  {
+   "mode": "kind-zone",
+   "n": 2000,
+   "view": "all",
+   "calls": 336,
+   "tris": 347290,
+   "js": 1.6,
+   "frame": 88.3
+  },
+  {
+   "mode": "mesh",
+   "n": 5000,
+   "view": "all",
+   "calls": 5000,
+   "tris": 867922,
+   "js": 19.5,
+   "frame": 175.9
+  },
+  {
+   "mode": "kind-same",
+   "n": 5000,
+   "view": "all",
+   "calls": 21,
+   "tris": 867922,
+   "js": 0.3,
+   "frame": 153.1
+  },
+  {
+   "mode": "kind",
+   "n": 5000,
+   "view": "all",
+   "calls": 21,
+   "tris": 867922,
+   "js": 0.3,
+   "frame": 200.3
+  },
+  {
+   "mode": "kind-zone",
+   "n": 5000,
+   "view": "all",
+   "calls": 336,
+   "tris": 867922,
+   "js": 1.9,
+   "frame": 208.1
+  },
+  {
+   "mode": "mesh",
+   "n": 500,
+   "view": "near",
+   "calls": 34,
+   "tris": 5731,
+   "js": 0.3,
+   "frame": 4
+  },
+  {
+   "mode": "kind",
+   "n": 500,
+   "view": "near",
+   "calls": 21,
+   "tris": 86705,
+   "js": 0.1,
+   "frame": 16.6
+  },
+  {
+   "mode": "kind-zone",
+   "n": 500,
+   "view": "near",
+   "calls": 29,
+   "tris": 8281,
+   "js": 0.3,
+   "frame": 5
+  },
+  {
+   "mode": "mesh",
+   "n": 2000,
+   "view": "near",
+   "calls": 138,
+   "tris": 24243,
+   "js": 1.2,
+   "frame": 20.2
+  },
+  {
+   "mode": "kind",
+   "n": 2000,
+   "view": "near",
+   "calls": 21,
+   "tris": 347290,
+   "js": 0.2,
+   "frame": 69.7
+  },
+  {
+   "mode": "kind-zone",
+   "n": 2000,
+   "view": "near",
+   "calls": 59,
+   "tris": 60408,
+   "js": 0.6,
+   "frame": 26.6
+  },
+  {
+   "mode": "mesh",
+   "n": 5000,
+   "view": "near",
+   "calls": 353,
+   "tris": 60805,
+   "js": 2.6,
+   "frame": 46.7
+  },
+  {
+   "mode": "kind",
+   "n": 5000,
+   "view": "near",
+   "calls": 21,
+   "tris": 867922,
+   "js": 0.3,
+   "frame": 173.9
+  },
+  {
+   "mode": "kind-zone",
+   "n": 5000,
+   "view": "near",
+   "calls": 52,
+   "tris": 133134,
+   "js": 0.5,
+   "frame": 61.1
+  },
+  {
+   "mode": "kind",
+   "n": 10000,
+   "view": "all",
+   "calls": 21,
+   "tris": 1736080,
+   "js": 0.3,
+   "frame": 391.8
+  },
+  {
+   "mode": "kind-zone",
+   "n": 10000,
+   "view": "near",
+   "calls": 63,
+   "tris": 325256,
+   "js": 0.6,
+   "frame": 106.7
+  },
+  {
+   "mode": "kind",
+   "n": 20000,
+   "view": "all",
+   "calls": 21,
+   "tris": 3472327,
+   "js": 0.3,
+   "frame": 763.2
+  },
+  {
+   "mode": "kind-zone",
+   "n": 20000,
+   "view": "near",
+   "calls": 63,
+   "tris": 650801,
+   "js": 0.8,
+   "frame": 186.9
+  },
+  {
+   "mode": "kind",
+   "n": 40000,
+   "view": "all",
+   "calls": 21,
+   "tris": 6944660,
+   "js": 0.2,
+   "frame": 1491.5
+  },
+  {
+   "mode": "kind-zone",
+   "n": 40000,
+   "view": "near",
+   "calls": 63,
+   "tris": 1302016,
+   "js": 0.6,
+   "frame": 316.6
+  }
+ ]
+}

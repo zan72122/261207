@@ -22,7 +22,7 @@ export class Goods {
   }
   hide(h) { _m.makeScale(0, 0, 0); h.g.m.setMatrixAt(h.i, _m); h.g.m.instanceMatrix.needsUpdate = true; h.g.free.push(h.i); this.total--; }
   // 近い売り場は細かい形、遠い売り場は粗い形
-  lod(cam) { let hi = 0; for (const z of ZONES) z.near = z.c.distanceTo(cam) < (z.near ? 14 : 13) + (z.far || 0); for (const q in this.groups) { const g = this.groups[q]; g.m.geometry = ZONES[g.isl].near ? g.hi : g.lo; if (ZONES[g.isl].near) hi += g.n - g.free.length; } this.hiCount = hi; }
+  lod(cam) { let hi = 0; for (const z of ZONES) z.near = z.c.distanceTo(cam) < (z.near ? 12 : 11) + (z.far || 0); for (const q in this.groups) { const g = this.groups[q]; g.m.geometry = ZONES[g.isl].near ? g.hi : g.lo; if (ZONES[g.isl].near) hi += g.n - g.free.length; } this.hiCount = hi; }
 }
 // 1個だけ動く品物（車の荷、ふきだしの中、飛んでいく物）
 export function single(kind, ci = 0) { mats(); const k = KI[kind], c = color(k, ci), iCol = new THREE.InstancedBufferAttribute(new Float32Array([...c, 1]), 4), iFx = new THREE.InstancedBufferAttribute(new Float32Array([-99, 0]), 2); const m = new THREE.InstancedMesh(wrap(k, 0, iCol, iFx), MAT, 1); m.setMatrixAt(0, new THREE.Matrix4()); m.customDepthMaterial = DEP; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData = { kind, ci, iFx }; return m; }

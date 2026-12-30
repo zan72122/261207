@@ -1,0 +1,5 @@
+// 意味マップの件数と、動いているゲームの実物の数を照合する。--fix で表を実数に合わせる
+import { chromium } from 'playwright'; import fs from 'fs'; import path from 'path';
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); await p.goto('file://' + path.resolve('index.html') + '?hold&pr=.3'); await p.waitForFunction('window.__game&&__game.ready', null, { timeout: 60000 }); const C = await p.evaluate('__game.census()'); await b.close();
+let s = fs.readFileSync('MEANING_MAP.md', 'utf8'), bad = 0; const seen = new Set(); s = s.replace(/^\| ([a-z_]+) \| (.*) \| (\d+) \|$/gm, (l, id, mid, n) => { seen.add(id); const ok = C[id] === +n; console.log(ok ? 'OK  ' : 'DIFF', id, '表', n, '実物', C[id]); if (!ok) bad++; return `| ${id} | ${mid} | ${C[id]} |`; }); for (const k in C) if (!seen.has(k)) { bad++; console.log('MISSING', k, C[k]); }
+if (process.argv.includes('--fix')) fs.writeFileSync('MEANING_MAP.md', s); console.log('不一致', bad, '/ 項目', seen.size); process.exit(bad ? 1 : 0);
