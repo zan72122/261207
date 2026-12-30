@@ -1,5 +1,5 @@
 // 生成後の検査。配置データだけを見て、必須施設・最低数・重なり・到達可能性を確かめる
-import {FACILITIES,MIN,CANAL_W,canalAt,terrain,towerH,bridgeH,TOWN_R,TERRACE_R,stairT,ST_LEN} from './plan.js';
+import {FACILITIES,MIN,CANAL_W,canalAt,terrain,towerH,bridgeH,TOWN_R,TERRACE_R,stairT,ST_LEN,BEDS} from './plan.js';
 import {obbHit,inObb,toWorld,clamp} from './util.js';
 export const CELL=.5, N=Math.ceil((TOWN_R*2+8)/CELL), OFF=-(TOWN_R+4);
 export const cellOf=(x,z)=>{ const i=Math.floor((x-OFF)/CELL),j=Math.floor((z-OFF)/CELL); return i<0||j<0||i>=N||j>=N?-1:j*N+i; };
@@ -7,7 +7,7 @@ const SOLID={fountain:3.1,timetree:1.35,watergate:[4.6,3],mill:1,bakery:1,glassw
 export function solids(t){ // 通れないもの（円と矩形）
   const o=[]; for(const b of t.houses)if(!b.far)o.push({x:b.x,z:b.z,r:b.r,w:b.w+.5,d:b.d+.5});
   for(const k in t.fac){ const f=t.fac[k],s=SOLID[k]; if(!s)continue; if(s===1)o.push({x:f.x,z:f.z,r:f.r,w:f.w-.6,d:f.d-.6}); else if(s.length)o.push({x:f.x,z:f.z,r:f.r,w:s[0],d:s[1]}); else o.push({x:f.x,z:f.z,c:s}); }
-  if(t.fac.garden){ const f=t.fac.garden; const [a,b]=toWorld(f,0,-3.4); o.push({x:a,z:b,r:f.r,w:8.8,d:5.4}); }
+  if(t.fac.garden){ const f=t.fac.garden; const [a,b]=toWorld(f,0,-3.4); o.push({x:a,z:b,r:f.r,w:8.8,d:5.4}); for(const q of BEDS){ const[u,v]=toWorld(f,q[0],q[1]); o.push({x:u,z:v,c:.34}); } }
   if(t.fac.gate)for(const s of[-1,1]){ const [a,b]=toWorld(t.fac.gate,s*4.1,0); o.push({x:a,z:b,r:0,w:2.8,d:2.8}); }
   for(const p of t.trees)if(!p.far)o.push({x:p.x,z:p.z,c:.42}); for(const l of t.lamps)o.push({x:l.x,z:l.z,c:.3});
   for(const p of t.props)o.push({x:p.x,z:p.z,c:p.c||.5}); return o; }

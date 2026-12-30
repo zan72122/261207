@@ -34,3 +34,6 @@ export function terrain(x,z){ let h=ground(x,z); const c=canalAt(x,z); if(c.d<CA
 export function towerH(x,z){ const r=Math.hypot(x,z); if(r<TERRACE_R)return TERRACE_Y; if(r<STAIR_R){ const t=stairT(x,z); if(t<=1)return mix(TOP_Y,TERRACE_Y,clamp(t)); if(t<1+.42/ (ST_LEN))return TERRACE_Y; } return null; }
 export function bridgeH(br,x,z){ // br {x,z,r,w(橋の長さ=道方向),d(幅)}
   const c=Math.cos(br.r),s=Math.sin(br.r),dx=x-br.x,dz=z-br.z,l=dx*c-dz*s,k=dx*s+dz*c; if(Math.abs(l)>br.w/2||Math.abs(k)>br.d/2)return null; const u=l/(br.w/2); return 1.42+.95*(1-u*u); }
+
+// 花畑の花壇（garden の局所座標）。3本の弧。咲く順番は列に沿って隣へ
+export const BEDS=(()=>{ const o=[]; [[2.7,7],[4.3,11],[5.9,15]].forEach(([r,n],k)=>{ for(let i=0;i<n;i++){ const a=Math.PI*(1.06+.88*i/(n-1)); if(Math.abs(Math.cos(a))*r<.95&&k<3)continue; o.push([Math.cos(a)*r,6.7+Math.sin(a)*r,k,i]); } }); return o; })();

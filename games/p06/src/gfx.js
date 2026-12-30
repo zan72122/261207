@@ -3,14 +3,15 @@ import * as THREE from 'three';
 import {clamp,mix,ss,lch} from './util.js';
 const C3=THREE.ShaderChunk, V3=THREE.Vector3;
 export const U={ uSunDir:{value:new V3(.4,.7,.5)}, uSunCol:{value:new THREE.Color()}, uZen:{value:new THREE.Color()}, uHor:{value:new THREE.Color()}, uGnd:{value:new THREE.Color()}, uGlow:{value:new THREE.Color()}, uAmb:{value:1},
-  uNight:{value:0}, uTime:{value:0}, uCloudT:{value:0}, uFogD:{value:.0032}, uDust:{value:1}, uGreen:{value:0}, uBlossom:{value:0}, uLampOn:{value:0}, uSh0:{value:null}, uSh1:{value:null}, uShM0:{value:new THREE.Matrix4()}, uShM1:{value:new THREE.Matrix4()}, uShOn:{value:1}, uHero:{value:new V3()} };
+  uNight:{value:0}, uTime:{value:0}, uCloudT:{value:0}, uFogD:{value:.0032}, uDust:{value:1}, uGreen:{value:0}, uBlossom:{value:0}, uLampOn:{value:0}, uSh0:{value:null}, uSh1:{value:null}, uShM0:{value:new THREE.Matrix4()}, uShM1:{value:new THREE.Matrix4()}, uShOn:{value:1}, uHero:{value:new V3()}, uPL:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,-99,0,1))}, uPC:{value:[0,1,2,3].map(()=>new THREE.Color(0,0,0))} };
 export const COMMON=/*glsl*/`
 uniform vec3 uSunDir,uSunCol,uZen,uHor,uGnd,uGlow,uHero; uniform float uAmb,uNight,uTime,uFogD,uDust,uGreen,uBlossom,uLampOn,uShOn;
-uniform highp sampler2DShadow uSh0,uSh1; uniform mat4 uShM0,uShM1;
+uniform vec4 uPL[4]; uniform vec3 uPC[4]; uniform highp sampler2DShadow uSh0,uSh1; uniform mat4 uShM0,uShM1;
 vec3 skyEnv(vec3 d,float rough){ float y=d.y; float h=1.-abs(y); vec3 up=mix(uZen,uHor,smoothstep(.0,1.,pow(h,mix(3.,1.4,rough)))); vec3 c=mix(uGnd,up,smoothstep(-.22-.5*rough,.10+.5*rough,y)); float s=max(dot(d,uSunDir),0.); c+=uSunCol*pow(s,mix(220.,5.,sqrt(rough)))*mix(1.2,.05,rough)*step(0.,uSunDir.y+.1); return c*uAmb; }
 vec3 skyIrr(vec3 n){ float t=n.y*.5+.5; vec3 c=mix(uGnd,mix(uHor,uZen,smoothstep(.35,1.,t)),smoothstep(0.,.75,t)); c+=uGlow*.35*max(dot(n,normalize(uSunDir*vec3(1.,.25,1.))),0.); return c*uAmb*3.14159265; }
 float shTap(highp sampler2DShadow m,vec3 c,float r){ vec2 t=vec2(r)/2048.; float s=texture(m,c)*.28; s+=texture(m,c+vec3(t.x,t.y*.4,0.))*.18; s+=texture(m,c+vec3(-t.x*.4,t.y,0.))*.18; s+=texture(m,c+vec3(-t.x,-t.y*.4,0.))*.18; s+=texture(m,c+vec3(t.x*.4,-t.y,0.))*.18; return s; }
 float sunShadow(vec3 wp,vec3 wn){ if(uShOn<.5)return 1.; float nl=clamp(dot(wn,uSunDir),0.,1.); vec3 p=wp+wn*(.035+.05*(1.-nl)); vec3 c=(uShM0*vec4(p,1.)).xyz; vec3 e=abs(c-.5); float m=max(e.x,e.y); float s1=1.; if(m>.42){ vec3 q=(uShM1*vec4(wp+wn*(.16+.2*(1.-nl)),1.)).xyz; vec3 f=abs(q-.5); if(max(f.x,f.y)<.495&&q.z<1.)s1=shTap(uSh1,q,1.3); if(m>=.49)return s1; } float s0=shTap(uSh0,c,1.5); return mix(s0,s1,smoothstep(.42,.49,m)); }
+vec3 ptLights(vec3 wp,vec3 wn){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec3 d=uPL[i].xyz-wp; float q=dot(d,d),r=uPL[i].w; float a=clamp(1.-q/(r*r),0.,1.); c+=uPC[i]*a*a*(.25+.75*max(dot(wn,d)*inversesqrt(q+.01),0.))/(1.+q*.35); } return c; }
 vec3 fogColor2(vec3 d){ float s=max(dot(d,uSunDir),0.); return uHor*1.02+uGlow*(pow(s,6.)*.55+pow(s,40.)*.5); }
 vec3 applyFog(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); float h=exp(-max(wp.y,0.)*.012); float f=1.-exp(-pow(d*uFogD*h,1.35)); return mix(c,fogColor2(v/max(d,.001))*uAmb,clamp(f,0.,.96)); }
 `;
@@ -24,7 +25,7 @@ C3.fog_pars_fragment='varying vec3 vWPos;\n'+COMMON;
 C3.fog_fragment='gl_FragColor.rgb=applyFog(gl_FragColor.rgb,vWPos);';
 C3.lights_fragment_begin=C3.lights_fragment_begin
  .replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=sunShadow(vWPos,normalize(inverseTransformDirection(vNormal,viewMatrix)));')
- .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );','vec3 nW_=inverseTransformDirection(normal,viewMatrix); vec3 irradiance = skyIrr(nW_);')
+ .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );','vec3 nW_=inverseTransformDirection(normal,viewMatrix); vec3 irradiance = skyIrr(nW_)+ptLights(vWPos,nW_)*3.14159;')
  .replace('vec3 radiance = vec3( 0.0 );','vec3 radiance = skyEnv(reflect(normalize(vWPos-cameraPosition),nW_),material.roughness);');
 // 材質へ共通ユニフォームを差し込む。edit(shader) で個別の改造を足す
 export function patch(m,edit,key=''){ m.fog=true; m.onBeforeCompile=(s)=>{ Object.assign(s.uniforms,U,m.userData.u||{}); if(edit)edit(s); }; m.customProgramCacheKey=()=>'p'+key; return m; }

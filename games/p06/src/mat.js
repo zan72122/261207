@@ -1,21 +1,34 @@
 // 材質。建材16種を配列テクスチャ1組にまとめ、町のほぼすべてを1つの材質で描く
 import * as THREE from 'three'; import {U,patch} from './gfx.js'; import {TILE} from './geo.js';
 async function img(u){ const i=new Image(); i.src=u; await i.decode(); return i; }
-function pixels(i){ const c=document.createElement('canvas'); c.width=i.width;c.height=i.height; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(i,0,0); const d=x.getImageData(0,0,i.width,i.height).data; c.width=c.height=1; return d; }
-export async function loadSet(base,name,size,aniso){ const [a,n]=await Promise.all([img(`${base}${name}_a.webp`),img(`${base}${name}_n.webp`)]); const L=a.height/size; const pa=pixels(a),pn=pixels(n),W=size*4,o=new Uint8Array(size*size*4*L); for(let y=0;y<size*L;y++)for(let x=0;x<size;x++){ const k=(y*size+x)*4,s=(y*W+x)*4; o[k]=pn[s];o[k+1]=pn[s+size*4];o[k+2]=pn[s+size*8];o[k+3]=pn[s+size*12]; }
+// 画像を1層ずつ小さな canvas に写して画素を取り出す（iPad の canvas 面積上限を超えないため）
+export async function loadSet(base,name,size,L,ch,aniso){ const nf=Math.ceil(L/ch),fs=await Promise.all(Array.from({length:nf*2},(_,i)=>img(`${base}${name}_${i%2?'n':'a'}${i>>1}.webp`))); const A=new Uint8Array(size*size*4*L),o=new Uint8Array(size*size*4*L),W=size*4; const cv=(w,h)=>{ const c=document.createElement('canvas'); c.width=w;c.height=h; return c.getContext('2d',{willReadFrequently:true}); }; const xa=cv(size,size),xn=cv(W,size); for(let l=0;l<L;l++){ const f=(l/ch)|0,y0=(l%ch)*size,B=l*size*size*4; xa.drawImage(fs[f*2],0,y0,size,size,0,0,size,size); A.set(xa.getImageData(0,0,size,size).data,B); xn.drawImage(fs[f*2+1],0,y0,W,size,0,0,W,size); const pn=xn.getImageData(0,0,W,size).data; for(let y=0;y<size;y++)for(let x=0;x<size;x++){ const k=B+(y*size+x)*4,s=(y*W+x)*4; o[k]=pn[s];o[k+1]=pn[s+size*4];o[k+2]=pn[s+size*8];o[k+3]=pn[s+size*12]; } } xa.canvas.width=xn.canvas.width=1;
   const mk=(d,cs)=>{ const t=new THREE.DataArrayTexture(d,size,size,L); t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.colorSpace=cs;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=aniso;t.needsUpdate=true; t.onUpdate=()=>{t.image.data=null;}; return t; };
-  return {a:mk(new Uint8Array(pa.buffer),THREE.SRGBColorSpace),n:mk(o,THREE.NoColorSpace),bytes:size*size*4*L*2*1.333}; }
-export const TOWN_VERT_P=/*glsl*/`attribute vec4 col; attribute vec4 aux; varying vec4 vC; varying vec3 vT; flat varying vec4 vX; uniform float uTime,uGreen,uBlossom; uniform vec3 uHero;
+  return {a:mk(A,THREE.SRGBColorSpace),n:mk(o,THREE.NoColorSpace),bytes:size*size*4*L*2*1.333}; }
+export const TOWN_VERT_P=/*glsl*/`
+#ifdef LIT_INST
+ attribute float iLit;
+#endif
+#ifdef TINT_INST
+ attribute vec4 iTint;
+#endif
+attribute vec4 col; attribute vec4 aux; varying vec4 vC; varying vec3 vT; flat varying vec4 vX; uniform float uTime,uGreen,uBlossom; uniform vec3 uHero;
 #ifdef FAR_TIER
- attribute vec4 iCol; attribute vec4 iAux; uniform float uTile[16];
+ attribute vec4 iCol; attribute vec4 iAux; uniform float uTile[17];
 #endif
 `;
 export const TOWN_FRAG_P=/*glsl*/`varying vec4 vC; varying vec3 vT; flat varying vec4 vX; uniform highp sampler2DArray tA,tN; uniform float uFade; uniform vec3 uFire;
 vec3 pn(vec3 n,vec2 xy,vec2 uv,vec3 p){ vec3 q0=dFdx(p),q1=dFdy(p); vec2 s0=dFdx(uv),s1=dFdy(uv); vec3 a=cross(q1,n),b=cross(n,q0); vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(B,B)); float k=d==0.?0.:inversesqrt(d); return normalize(T*(xy.x*k)+B*(xy.y*k)+n*sqrt(max(0.,1.-dot(xy,xy)))); }
 vec4 gN;`;
-export function townEdit(o={}){ return (s)=>{ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+(o.far?'#define FAR_TIER\n':'')+TOWN_VERT_P)
+export function townEdit(o={}){ return (s)=>{ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+(o.far?'#define FAR_TIER\n':'')+(o.lit?'#define LIT_INST\n':'')+(o.tint?'#define TINT_INST\n':'')+TOWN_VERT_P)
   .replace('#include <begin_vertex>',`#include <begin_vertex>
    vC=vec4(pow(col.rgb,vec3(2.2)),col.a); vX=aux; vT=vec3(uv,aux.x);
+  #ifdef LIT_INST
+   if(aux.z>1.5&&aux.z<2.5)vX.w=iLit*255.;
+  #endif
+  #ifdef TINT_INST
+   if(aux.x>12.5&&aux.x<13.5)vC.rgb*=pow(iTint.rgb,vec3(2.2));
+  #endif
   #ifdef FAR_TIER
    vec3 is=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); float ly=aux.w>.5?aux.x:iAux.x; vX=vec4(ly,0.,aux.z,iCol.a*255.); vC=vec4(aux.w>.5?vC.rgb:pow(iCol.rgb,vec3(2.2)),col.a); if(aux.y>.5)vC.rgb=pow(iAux.yzw/255.,vec3(2.2));
    if(position.y>.99&&aux.w<.5)transformed.x*=1.-iCol.a; // 寄棟の棟の長さ
@@ -26,11 +39,11 @@ export function townEdit(o={}){ return (s)=>{ s.vertexShader=s.vertexShader.repl
   if(o.vert)s.vertexShader=o.vert(s.vertexShader);
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+TOWN_FRAG_P)
   .replace('#include <map_fragment>',(o.fade?`{ float bn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(bn>uFade)discard; }\n`:'')+`vec4 aT=texture(tA,vT); gN=texture(tN,vT); diffuseColor.rgb*=vC.rgb*aT.rgb*1.62;
-   vec3 gW=normalize(inverseTransformDirection(vNormal,viewMatrix)); float du=uDust*smoothstep(.35,.95,gW.y+(gN.w-.5)*.5)*.75+uDust*.22*exp(-max(vWPos.y-1.5,0.)*.35); if(vX.y<100.&&vX.z<.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.42,.20),clamp(du,0.,.8));`)
+   vec3 gW=normalize(inverseTransformDirection(vNormal,viewMatrix)); float du=uDust*smoothstep(.72,1.,gW.y+(gN.w-.5)*.35)*.6+uDust*.22*exp(-max(vWPos.y-1.5,0.)*.35); if(${o.noDust?'false':'vX.y<100.&&vX.z<.5'})diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.42,.20),clamp(du,0.,.8));`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(gN.z*(vX.z>.5&&vX.z<1.5?.18:1.),.06,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vX.y/255.;')
   .replace('#include <normal_fragment_maps>','{ vec2 xy=(gN.xy*2.-1.)*1.05; if(vX.z>.5&&vX.z<1.5)xy*=.1; normal=pn(normal,xy,vT.xy,-vViewPosition); }')
   .replace('#include <emissivemap_fragment>',`if(vX.z>.5&&vX.z<1.5){ float id=vX.w; float on=step(fract(id*.618),.72)*smoothstep(.25+fract(id*.37)*.5,.55+fract(id*.37)*.5,uNight); totalEmissiveRadiance+=vec3(1.7,.86,.30)*on*(.75+.25*gN.w); }
-   else if(vX.z>1.5&&vX.z<2.5)totalEmissiveRadiance+=vec3(2.6,1.5,.55)*uLampOn*(.45+.75*uNight); else if(vX.z>2.5&&vX.z<3.5)totalEmissiveRadiance+=uFire*(.8+.2*sin(uTime*11.+vWPos.x*9.)*sin(uTime*7.3+vWPos.y*13.)); else if(vX.z>5.5)totalEmissiveRadiance+=vC.rgb*1.4;`)
+   else if(vX.z>1.5&&vX.z<2.5)totalEmissiveRadiance+=vec3(2.6,1.45,.50)*${o.lit?'(vX.w/255.)':'uLampOn'}*(.55+.75*uNight); else if(vX.z>2.5&&vX.z<3.5)totalEmissiveRadiance+=uFire*(.8+.2*sin(uTime*11.+vWPos.x*9.)*sin(uTime*7.3+vWPos.y*13.)); else if(vX.z>5.5)totalEmissiveRadiance+=vC.rgb*1.4;`)
   .replace('#include <aomap_fragment>',`float ao_=vC.a; reflectedLight.indirectDiffuse*=ao_*mix(vec3(1.10,1.0,.93),vec3(1.),ao_); reflectedLight.indirectSpecular*=ao_*smoothstep(0.,.6,ao_); reflectedLight.directDiffuse*=mix(.62,1.,ao_);`); if(o.frag)s.fragmentShader=o.frag(s.fragmentShader); }; }
 export const fireU={value:new THREE.Color(0,0,0)};
-export function townMat(tex,o={}){ const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:o.side||THREE.FrontSide}); m.userData.u={tA:{value:tex.a},tN:{value:tex.n},uFade:{value:1},uFire:fireU,uTile:{value:TILE},...(o.u||{})}; return patch(m,townEdit(o),'town'+(o.far?'F':'')+(o.fade?'D':'')+(o.key||'')); }
+export function townMat(tex,o={}){ const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:o.side||THREE.FrontSide}); m.userData.u={tA:{value:tex.a},tN:{value:tex.n},uFade:{value:1},uFire:fireU,uTile:{value:TILE},...(o.u||{})}; return patch(m,townEdit(o),'town'+(o.lit?'L':'')+(o.tint?'T':'')+(o.far?'F':'')+(o.fade?'D':'')+(o.key||'')); }

@@ -77,7 +77,7 @@ def plaster(s):
 def ashlar(s):
     dx,dy,i,fu,fv,w,hh=bricks(s,4,6,.5,.35,3); e=rbox(dx-.006,dy-.006,.022)
     n=s.noise(1.9,4,120); b=ss(0,.016,e); h=b*.016+.0016*n*b+.0012*s.noise(1.0,40,240)+(1-b)*.001*s.noise(1,30,240)
-    L,C,H=pal(i,5,(.80,.055),(.035,.012),(76,6)); L=L+.018*n-.10*(1-b); return h,oklch(L,C,H),.84+.04*n-.02*b
+    L,C,H=pal(i,5,(.82,.034),(.030,.008),(78,5)); L=L+.018*n-.07*(1-b); return h,oklch(L,C,H),.84+.04*n-.02*b
 def rubble(s):
     p=s.relaxed(6,8,.9); du,dv=.012*s.noise(2.4,2,14),.012*s.noise(2.4,2,14); e,i,rel=s.cells(p,du,dv); e=e*s.size
     r=np.random.default_rng(8); tx,ty=(r.random((2,4096))-.5)*.10; d=dome(e-.008,.05); n=s.noise(2.0,4,120)
@@ -106,8 +106,8 @@ def cloth(s):
     n=64; a=np.sin(2*np.pi*s.u*n); b=np.sin(2*np.pi*s.v*n); ck=(np.floor(s.u*n*2)+np.floor(s.v*n*2))%2; h=.0006*np.where(ck>0,np.abs(a),np.abs(b))+.0025*s.noise(3,1,6)
     return h,oklch(.88+.02*np.where(ck>0,np.abs(a),np.abs(b))+.012*s.noise(1.6,4,90),.008+0*h,80+0*h),.92+0*h
 def metal(s):
-    p=s.relaxed(13,13,.8); e,i,rel=s.cells(p); d=np.hypot(rel[...,0],rel[...,1])*s.size; h=.10*d*d+.0004*s.noise(1.6,4,160); pt=ss(.6,2.,s.noise(2.2,2,50))
-    return h,oklch(.84-.10*pt+.02*s.noise(1.4,8,200),.02+.01*pt,85+20*pt),.34+.20*pt+.03*s.noise(1.4,8,200)
+    p=s.relaxed(13,13,.8); e,i,rel=s.cells(p); d=np.hypot(rel[...,0],rel[...,1])*s.size; h=.10*d*d+.0004*s.noise(1.6,4,160); pt=.45*ss(1.,2.4,s.noise(2.2,2,50))
+    return h,oklch(.86-.10*pt+.02*s.noise(1.4,8,200),.02+.01*pt,80-10*pt),.34+.20*pt+.03*s.noise(1.4,8,200)
 def wicker(s):
     n=10; x=s.u*n; y=s.v*n*2; ck=(np.floor(x)+np.floor(y))%2; fy=y-np.floor(y); fx=x-np.floor(x); a=np.sin(np.pi*fy); w=np.where(ck>0,np.sin(np.pi*fx),-np.sin(np.pi*fx))
     h=.005*a+.005*w*a+.0004*s.noise(1.5,6,200,.2,1); return h,oklch(.66+.10*(a*.5+.5*w*a)+.02*s.noise(1.5,6,200,.2,1),.07+0*h,70+0*h),.78+0*h
@@ -129,7 +129,7 @@ def scallop(s):
     h=.012*ss(0,.25,edge)+.004*edge+.0008*s.noise(1.8,4,140); L,C,H=pal(ids,7,(.80,.07),(.03,.012),(180,16)); return h,oklch(L+.02*s.noise(2.2,3,60)-.2*(1-ss(0,.12,edge)),C,H),.42+.06*s.noise(1.8,4,120)
 
 BUILD=[('plaster',2.4,plaster),('ashlar',2.4,ashlar),('rubble',2.0,rubble),('timber',1.0,timber),('planks',1.0,planks),('clay',1.0,clay),('rooftile',2.0,rooftile),('brick',1.0,brick),
- ('cloth',.6,cloth),('metal',1.0,metal),('wicker',.5,wicker),('sandfine',1.0,sandfine),('hay',.8,hay),('smooth',1.0,smooth),('leaf',.5,leaf),('scallop',2.0,scallop)]
+ ('cloth',.6,cloth),('metal',1.0,metal),('wicker',.5,wicker),('sandfine',1.0,sandfine),('hay',.8,hay),('smooth',1.0,smooth),('leaf',.5,leaf),('scallop',2.0,scallop),('rockb',3.0,lambda s: rock(s))]
 
 # ---- 地面 1024px ----
 def joint_fill(s,h,b,depth): return h
@@ -166,15 +166,21 @@ GROUND=[('cobble',3.0,cobble),('setts',3.2,setts),('grass',3.0,grass),('sand',5.
 
 def layer(a):
         name,k,n=a; nm,size,fn=(BUILD if name=='build' else GROUND)[k]
-        s=S(n,size,100+k); h,c,r=fn(s); ao=s.ao(h,tuple(size*x for x in(.004,.012,.03)),7.); nx,ny=s.normal(h)
+        s=S(n,size,100+k); h,c,r=fn(s)
+        if nm=='rockb': c=np.clip(c*1.45,0,1)
+        ao=s.ao(h,tuple(size*x for x in(.004,.012,.03)),7.); nx,ny=s.normal(h)
         c=np.clip(c,0,1)*(.45+.55*ao[...,None]); r=np.clip(r+.10*(1-ao),.12,1); lo,hi=np.percentile(h,[.5,99.5]); hh=np.clip((h-lo)/(hi-lo+1e-9),0,1)
         return (srgb(c)*255+.5).astype('uint8'),np.concatenate([np.clip(nx*.5+.5,0,1),np.clip(ny*.5+.5,0,1),r,hh],1),f"{nm} mean {srgb(c).mean((0,1)).round(2)} h {hi-lo:.4f}"
 def run(name,defs,n,only):
     from multiprocessing import Pool
     with Pool(4) as p: o=p.map(layer,[(name,k,n) for k in range(len(defs))],1)
     al=[x[0] for x in o]; nr=[x[1] for x in o]; print('\n'.join(x[2] for x in o))
-    A=np.concatenate(al,0); N=(np.concatenate(nr,0)*255+.5).astype('uint8'); Image.fromarray(A).save(f'{OUT}/{name}_a.webp',quality=80,method=4); Image.fromarray(N).convert('L').save(f'{OUT}/{name}_n.webp',quality=(62 if name=='build' else 40),method=4)
-    for f in('a','n'): print(name,f,os.path.getsize(f'{OUT}/{name}_{f}.webp')//1024,'KB')
+    import glob; [os.remove(f) for f in glob.glob(f'{OUT}/{name}_*.webp')]
+    ch=8 if name=='build' else 2; tot=0   # iPad の画像・canvas の面積上限(約1600万画素)を超えないよう分割する
+    for c in range(0,len(al),ch):
+        A=np.concatenate(al[c:c+ch],0); N=(np.concatenate(nr[c:c+ch],0)*255+.5).astype('uint8'); fa,fn=f'{OUT}/{name}_a{c//ch}.webp',f'{OUT}/{name}_n{c//ch}.webp'
+        Image.fromarray(A).save(fa,quality=80,method=4); Image.fromarray(N).convert('L').save(fn,quality=(46 if name=='build' else 38),method=4); tot+=os.path.getsize(fa)+os.path.getsize(fn)
+    print(name,'total',tot//1024,'KB')
 if __name__=='__main__':
     if sys.argv[1]=='build': run('build',BUILD,512,None)
     else: run('ground',GROUND,1024,None)
