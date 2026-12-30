@@ -7,7 +7,7 @@
   W.MAT_TOP = 0.3;
   W.MAT_W = 46; W.MAT_D = 34;
   W.CHOCO_COLORS = [
-    { id: 'dark', hex: 0x3a1f14, top: '#3a1f14', side: 0x4b2a1b },
+    { id: 'dark', hex: 0x4a2617, top: '#4a2617', side: 0x5a321f },
     { id: 'milk', hex: 0x7b4a2c, top: '#7b4a2c', side: 0x8e5a37 },
     { id: 'berry', hex: 0xe58aa1, top: '#e58aa1', side: 0xeea2b4 }
   ];
@@ -310,8 +310,8 @@
     lamp.position.set(-8, 92, -6); scene.add(lamp);
 
     const chef = buildChef();
-    chef.group.position.set(-22, 0, -27);
-    chef.group.rotation.y = 0.35;
+    chef.group.position.set(-14, 0, -27);
+    chef.group.rotation.y = 0.2;
     scene.add(chef.group);
 
     const world = {

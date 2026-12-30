@@ -374,6 +374,40 @@
     return out.slice(0, cap);
   };
 
+  // Douglas–Peucker, then the sharpest convex corner (radians) of a piece.
+  G.simplify = function (pts, tol) {
+    if (pts.length < 4) return pts.slice();
+    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+    const st = [[0, pts.length - 1]];
+    while (st.length) {
+      const [a, b] = st.pop();
+      let md = 0, mi = -1;
+      for (let i = a + 1; i < b; i++) { const d = G.distSeg(pts[i], pts[a], pts[b]); if (d > md) { md = d; mi = i; } }
+      if (md > tol && mi > 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+    }
+    return pts.filter((p, i) => keep[i]);
+  };
+  G.minCorner = function (poly) {
+    const A = Math.abs(G.area(poly));
+    // split the loop at its farthest pair so the simplification sees both halves
+    let far = 0, fi = 0;
+    for (let i = 0; i < poly.length; i++) { const d = Math.hypot(poly[i].x - poly[0].x, poly[i].y - poly[0].y); if (d > far) { far = d; fi = i; } }
+    const tol = Math.max(0.05, Math.sqrt(A) * 0.06);
+    const h1 = G.simplify(poly.slice(0, fi + 1), tol), h2 = G.simplify(poly.slice(fi).concat([poly[0]]), tol);
+    const s = h1.concat(h2.slice(1, -1));
+    const pts = G.area(s) < 0 ? s.slice().reverse() : s;
+    let best = Math.PI;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[(i - 1 + pts.length) % pts.length], b = pts[i], c = pts[(i + 1) % pts.length];
+      const ux = a.x - b.x, uy = a.y - b.y, vx = c.x - b.x, vy = c.y - b.y;
+      const cross = vx * uy - vy * ux;
+      if (cross <= 0) continue; // reflex corner
+      const ang = Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1))));
+      if (ang < best) best = ang;
+    }
+    return best;
+  };
+
   // Scale a fragment outline into a small topping silhouette.
   G.miniature = function (pts, size) {
     const b = G.bounds(pts);

@@ -55,6 +55,50 @@
     return geo;
   }
 
+  // The whole slab's top face gets interior vertices (longest-edge bisection, so shared
+  // edges split identically) so a press can dent it.
+  function subdivideTop(geo, t, L) {
+    const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv, col = geo.attributes.color;
+    const g0 = geo.groups.find(g => g.materialIndex === 0), g1 = geo.groups.find(g => g.materialIndex === 1);
+    const P = [], N = [], U = [], C = [];
+    const copy = i => { P.push(pos.getX(i), pos.getY(i), pos.getZ(i)); N.push(nor.getX(i), nor.getY(i), nor.getZ(i)); U.push(uv.getX(i), uv.getY(i)); C.push(col.getX(i), col.getY(i), col.getZ(i)); };
+    const stack = [];
+    for (let i = g0.start; i < g0.start + g0.count; i += 3) {
+      if (Math.min(pos.getY(i), pos.getY(i + 1), pos.getY(i + 2)) > t - 1e-3) stack.push([[pos.getX(i), pos.getZ(i)], [pos.getX(i + 1), pos.getZ(i + 1)], [pos.getX(i + 2), pos.getZ(i + 2)]]);
+      else { copy(i); copy(i + 1); copy(i + 2); }
+    }
+    const L2 = L * L;
+    let guard = 0;
+    while (stack.length && guard++ < 200000) {
+      const tri = stack.pop();
+      let bi = -1, bl = L2;
+      for (let k = 0; k < 3; k++) {
+        const a = tri[k], b = tri[(k + 1) % 3];
+        const l = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+        if (l > bl) { bl = l; bi = k; }
+      }
+      if (bi < 0) {
+        for (const v of tri) { P.push(v[0], t, v[1]); N.push(0, 1, 0); U.push(v[0], -v[1]); C.push(1, 1, 1); }
+        continue;
+      }
+      const a = tri[bi], b = tri[(bi + 1) % 3], c = tri[(bi + 2) % 3];
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      stack.push([a, m, c], [m, b, c]);
+    }
+    const capCount = P.length / 3;
+    for (let i = g1.start; i < g1.start + g1.count; i++) copy(i);
+    const out = new T3.BufferGeometry();
+    out.setAttribute('position', new T3.Float32BufferAttribute(P, 3));
+    out.setAttribute('normal', new T3.Float32BufferAttribute(N, 3));
+    out.setAttribute('uv', new T3.Float32BufferAttribute(U, 2));
+    out.setAttribute('color', new T3.Float32BufferAttribute(C, 3));
+    out.addGroup(0, capCount, 0);
+    out.addGroup(capCount, P.length / 3 - capCount, 1);
+    out.computeBoundingSphere();
+    geo.dispose();
+    return out;
+  }
+
   function patchPress(mat, U) {
     mat.onBeforeCompile = function (sh) {
       sh.uniforms.uPress = U.uPress; sh.uniforms.uDepth = U.uDepth; sh.uniforms.uRad = U.uRad; sh.uniforms.uSoft = U.uSoft;
@@ -72,6 +116,24 @@
           '}'
         ].join('\n'));
     };
+    const nrm = [
+      '#include <beginnormal_vertex>',
+      '{',
+      '  vec2 dd = position.xz - uPress.xz;',
+      '  float r = max(length(dd), 1e-4);',
+      '  float R = uRad;',
+      '  float f = exp(-(r * r) / (R * R));',
+      '  float ring = exp(-pow(r - R * 1.45, 2.0) / (R * R * 0.35));',
+      '  float topW = clamp(position.y / max(uPress.y, 0.01), 0.0, 1.0);',
+      '  float dfr = -2.0 * r / (R * R) * f;',
+      '  float drr = -2.0 * (r - R * 1.45) / (R * R * 0.35) * ring;',
+      '  float dh = -uDepth * dfr * (0.25 + 0.75 * topW) + uDepth * uSoft * 0.32 * drr * topW;',
+      '  vec2 gr = dh * dd / r;',
+      '  if (objectNormal.y > 0.5) objectNormal = normalize(vec3(-gr.x, 1.0, -gr.y));',
+      '}'
+    ].join('\n');
+    const prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = function (sh) { prev(sh); sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', nrm); };
     mat.customProgramCacheKey = function () { return 'press'; };
   }
   function pressOffset(U, x, z, y) {
@@ -385,7 +447,7 @@
       patchPress(this.topMat, this.U); patchPress(this.sideMat, this.U);
       this.U.uPress.value.y = t;
       this.U.uSoft.value = this.temper === 'SOFT' ? 1 : 0;
-      this.slab = new T3.Mesh(slabGeometry(this.shape, t, null, this.rnd), [this.topMat, this.sideMat]);
+      this.slab = new T3.Mesh(subdivideTop(slabGeometry(this.shape, t, null, this.rnd), t, Math.max(0.45, Math.sqrt(this.area) * 0.05)), [this.topMat, this.sideMat]);
       this.slab.castShadow = true; this.slab.receiveShadow = true;
       this.group.add(this.slab);
       this.liquid.visible = false;
@@ -422,9 +484,11 @@
     }
     beginPress(u, v) {
       this.pressP = { x: u, y: v };
+      // a light press leaves one hairline through the point; a real push opens the full star of cracks
       this.pressSys = this.temper === 'SOFT' ? null : G.crackSystem(this.shape, this.pressP, this.crackOpts(1));
+      this.lineSys = this.temper === 'SOFT' ? null : G.crackSystem(this.shape, this.pressP, Object.assign(this.crackOpts(1), { maxRays: 2, attractors: [] }));
       this.U.uPress.value.set(u, this.thickness, -v);
-      this.U.uRad.value = this.temper === 'SOFT' ? 1.6 : 1.1 + this.thickness * 0.4;
+      this.U.uRad.value = this.temper === 'SOFT' ? 2.1 + Math.sqrt(this.area) * 0.06 : 1.1 + this.thickness * 0.4;
       this.pressD = 0;
     }
     updatePress(d) {
@@ -435,7 +499,9 @@
       } else {
         this.U.uDepth.value = Math.min(0.18, d * 1.2) * Math.min(1, this.thickness);
         const f = Math.min(1, (d + (this.hibi ? 0.03 : 0)) / th.d1);
-        this.drawCracks(this.pressSys ? [{ sys: this.pressSys, f: Math.pow(f, 0.8) }] : []);
+        const list = [{ sys: this.lineSys, f: Math.pow(f, 0.8) }];
+        if (d >= th.d1) list.push({ sys: this.pressSys, f: Math.min(1, 0.6 + (d - th.d1) / (th.d2 - th.d1)) });
+        this.drawCracks(list);
       }
       this.sinkToppings();
     }
@@ -453,7 +519,7 @@
       this.shape.forEach((p, i) => { const x = this.px(p.x), y = this.py(p.y); i ? g.lineTo(x, y) : g.moveTo(x, y); });
       g.closePath(); g.clip();
       const list = this.systems.map(s => ({ sys: s, f: 1 })).concat(extra || []);
-      const w = Math.max(1.6, 0.09 / this.S * this.TN);
+      const w = Math.max(2.2, 0.11 / this.S * this.TN);
       for (const { sys, f } of list) {
         for (const ray of sys.rays) {
           const n = ray.pts.length - 2;
@@ -471,8 +537,8 @@
             }
             g.stroke();
           };
-          draw(0.9, 0.9, 'rgba(255,235,210,0.35)', w * 0.7);
-          draw(0, 0, 'rgba(18,8,4,0.85)', w);
+          draw(1.2, 1.2, 'rgba(255,236,214,0.75)', w * 1.1);
+          draw(0, 0, 'rgba(14,6,3,0.92)', w);
         }
       }
       g.restore();
@@ -487,12 +553,15 @@
         this.sinkToppings();
         this.state = 'GUNYARI';
       } else if (res === 'HIBI') {
+        this.pressSys = this.lineSys;
         this.systems.push(this.pressSys);
         this.hibi++;
         this.U.uDepth.value = 0; this.sinkToppings();
         this.drawCracks([]);
         this.state = 'HIBI';
       } else {
+        // the third light tap joins the hairlines; a real push uses its full crack star
+        if (d < this.thresholds().d1) this.pressSys = this.lineSys;
         this.systems.push(this.pressSys);
         this.U.uDepth.value = 0;
         this.drawCracks([]);
@@ -526,7 +595,7 @@
           t: 0, dur: mode === 'KONAGONA' ? 0.7 + rnd() * 0.3 : 0.38 + rnd() * 0.1
         };
       });
-      this.frags.forEach(f => { f.sharp = f.compact < 0.5; });
+      this.frags.forEach(f => { f.corner = G.minCorner(f.poly); f.sharp = f.corner < 1.2 || f.compact < 0.5; });
       // toppings follow the piece they sit on
       for (const tp of this.toppings) {
         let host = this.frags.find(f => G.pointIn(f.poly, { x: tp.u, y: tp.v }));

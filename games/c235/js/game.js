@@ -708,6 +708,7 @@
     const s = world.stream;
     if (game.phase === 'POUR' && game.pour && c) {
       const b = bowls[game.color];
+      b.updateMatrixWorld();
       const rim = new V3(4.9, 4.0, 0).applyMatrix4(b.matrixWorld);
       const lvl = c.levelAt(game.pour.x, -game.pour.z);
       const bot = new V3(game.pour.x, W.MAT_TOP + (lvl || 0.02), game.pour.z);
