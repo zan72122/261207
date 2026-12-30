@@ -18,7 +18,7 @@ export class Shallow {
   constructor(rockTop) {
     const n = NX * NZ; this.h = new Float32Array(n); this.b = new Float32Array(n); this.b0 = new Float32Array(n); this.u = new Float32Array((NX + 1) * NZ); this.w = new Float32Array(NX * (NZ + 1));
     this.u2 = this.u.slice(); this.w2 = this.w.slice(); this.f = new Float32Array(n); this.f2 = new Float32Array(n); this.D = [0, 1, 2, 3].map(() => new Float32Array(n)); this.D2 = this.D.map(a => a.slice());
-    this.texA = new Float32Array(n * 4); this.texB = new Float32Array(n * 4); this.t = 0; this.swellK = 1; this.phase = [0, .5]; this.ledger = { sea: 0, sand: 0, pour: 0 };
+    this.texA = new Float32Array(n * 4); this.texB = new Float32Array(n * 4); this.t = 0; this.swellK = 1; this.phase = [0, .5]; this.ledger = { sea: 0, sand: 0, pour: 0, spray: 0 };
     this.rockTop = rockTop;
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const c = j * NX + i, x = X0 + (i + .5) * DX, z = Z0 + (j + .5) * DX; const by = beach(x, z), rk = rockTop ? rockTop(x, z) : -9; this.b[c] = this.b0[c] = rk > -.12 && rk > by + .10 ? 2.5 : Math.max(by, rk); this.h[c] = Math.max(0, -this.b[c]); }
     this.findSolid();
@@ -47,10 +47,14 @@ export class Shallow {
   }
   /** 岸へ向かう大きな波のもと。幅 span の山を速度つきで置く */
   bump(x, z, amp, span, dirx, dirz, len = 1.5) {
+    const L = []; let up = 0, dn = 0;
     for (let j = 2; j < NZ - 2; j++) for (let i = 2; i < NX - 2; i++) {
       const c = j * NX + i; if (this.h[c] < .06) continue; const X = X0 + (i + .5) * DX - x, Z = Z0 + (j + .5) * DX - z, a = X * dirx + Z * dirz, p = -X * dirz + Z * dirx;
-      const pp = Math.exp(-((p / span) ** 4)), a2 = a + len * 1.9, e = (Math.exp(-(a * a) / (len * len)) - .72 * Math.exp(-(a2 * a2) / (len * len * 1.35))) * pp; if (Math.abs(e) < .015) continue; const top = .62 - this.h[c] - this.b[c]; const d = clamp(amp * e, -this.h[c] * .5, Math.max(0, Math.min(top, this.h[c] * .8))), v = Math.sqrt(G / this.h[c]) * d; this.h[c] += d; this.ledger.pour += d * DX * DX; this.u[j * (NX + 1) + i] += v * dirx; this.w[c] += v * dirz;
+      const pp = Math.exp(-((p / span) ** 4)), a2 = a + len * 1.9, e = (Math.exp(-(a * a) / (len * len)) - .72 * Math.exp(-(a2 * a2) / (len * len * 1.35))) * pp; if (Math.abs(e) < .015) continue;
+      const top = .62 - this.h[c] - this.b[c], d = clamp(amp * e, -this.h[c] * .5, Math.max(0, Math.min(top, this.h[c] * .8))); L.push(c, i, j, d); if (d > 0) up += d; else dn -= d;
     }
+    const kn = dn > up ? up / dn : 1, kp = up > dn * 1.05 ? Math.max(.15, dn * 1.05 / up) : 1;   // 山と谷の量をそろえる。岸で山が欠けても海の水を捨てず、続けて起こしても増えない
+    for (let q = 0; q < L.length; q += 4) { const c = L[q], d = L[q + 3] * (L[q + 3] < 0 ? kn : kp), v = Math.sqrt(G / this.h[c]) * d; this.h[c] += d; this.ledger.pour += d * DX * DX; this.u[L[q + 2] * (NX + 1) + L[q + 1]] += v * dirx; this.w[c] += v * dirz; }
   }
   step(dt) {
     this.t += dt; const { h, b, u, w, u2, w2, f, f2, D, D2 } = this, N1 = NX + 1, dtx = dt / DX, vmax = .42 / dtx;
@@ -99,9 +103,9 @@ export class Shallow {
     for (let j = 2; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const c = j * NX + i, a = w[c]; if (a === 0) continue; const s = a > 0 ? c - NX : c; let fl = a * dtx * h[s]; const m = h[s] * .24; if (fl > m) fl = m; else if (fl < -m) fl = -m; hn[c] += fl; hn[c - NX] -= fl; }
     h.set(hn);
     // --- 沖の境界：うねりを送り込み、余分は吸う。側面は静める
-    let sea = 0;
-    for (let j = 0; j < 9; j++) { const k = (1 - j / 9) ** 2 * .22, z = Z0 + (j + .5) * DX; for (let i = 0; i < NX; i++) { const c = j * NX + i, x = X0 + (i + .5) * DX, e = swell(x, z, this.t, this.swellK), H = Math.max(0, e - b[c]), d = (H - h[c]) * k; h[c] += d; sea += d; w[c + NX] += (e * Math.sqrt(G / H) - w[c + NX]) * k; } }
-    for (let j = 9; j < NZ; j++) for (let s = 0; s < 6; s++) { const k = (1 - s / 6) ** 2 * .10; for (const i of [s, NX - 1 - s]) { const c = j * NX + i, H = Math.max(0, swell(X0 + (i + .5) * DX, Z0 + (j + .5) * DX, this.t, this.swellK * .5) - b[c]); if (h[c] > .02 || H > .02) { const d = (H - h[c]) * k; h[c] += d; sea += d; } } }
+    let sea = 0; const ov = this.off || 0, dHi = ov > 150 ? 0 : 9, dLo = ov < -150 ? 0 : -9;   // 水が多すぎる間は沖から足さず、少なすぎる間は沖へ捨てない
+    for (let j = 0; j < 9; j++) { const k = (1 - j / 9) ** 2 * .22, z = Z0 + (j + .5) * DX; for (let i = 0; i < NX; i++) { const c = j * NX + i, x = X0 + (i + .5) * DX, e = swell(x, z, this.t, this.swellK), H = Math.max(0, e - b[c]), d = Math.max(dLo, Math.min(dHi, (H - h[c]) * k)); h[c] += d; sea += d; w[c + NX] += (e * Math.sqrt(G / H) - w[c + NX]) * k; } }
+    for (let j = 9; j < NZ; j++) for (let s = 0; s < 6; s++) { const k = (1 - s / 6) ** 2 * .10; for (const i of [s, NX - 1 - s]) { const c = j * NX + i, H = Math.max(0, swell(X0 + (i + .5) * DX, Z0 + (j + .5) * DX, this.t, this.swellK * .5) - b[c]); if (h[c] > .02 || H > .02) { const d = Math.max(dLo, Math.min(dHi, (H - h[c]) * k)); h[c] += d; sea += d; } } }
     // --- 砂へのしみこみ、泡の発生と消滅
     let sand = 0; const inf = dt * .010, dk = Math.exp(-dt * .62), dk2 = Math.exp(-dt * .46);
     for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) {
@@ -113,6 +117,8 @@ export class Shallow {
       F[c] = Math.min(1.25, F[c] * (b[c] > -.12 ? dk2 : dk) + add * dt);
     }
     for (let c = 0, l = .72; c < h.length; c++) if (h[c] > .3 && h[c] + b[c] > l) { const d = (h[c] + b[c] - l) * .2; h[c] -= d; sea -= d; }   // 盛り上がりすぎは崩す
+    // 潮：総量が基準から離れたら、深いところ全体でゆっくり戻す（目に見えない速さ）
+    let V = 0; for (let c = 0; c < h.length; c++) V += h[c]; this.V0 = this.V0 || V; const off = this.off = V - this.V0, lim = 150; if (Math.abs(off) > lim) { let n = 0; for (let c = 0; c < h.length; c++) if (h[c] > .2) n++; const d = clamp(-(off - Math.sign(off) * lim) / Math.max(1, n) * .02, -.0008, .0008); for (let c = 0; c < h.length; c++) if (h[c] > .2) { h[c] += d; sea += d; } }
     this.ledger.sea += sea * DX * DX; this.ledger.sand += sand * DX * DX;
   }
   /** GPU へ渡す並びに詰める */

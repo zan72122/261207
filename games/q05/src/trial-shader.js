@@ -1,7 +1,8 @@
 // 比較用①：全面シェーダーのみ。状態を持たず、時刻と出来事の一覧だけから全部を画素ごとに計算する
 import * as THREE from 'three';
 import { U, GLSL } from './gfx.js';
-export const EV = 8, RING = 40, FLY = 72;
+const q = +(new URLSearchParams(location.search).get('ring') || 40);
+export const RING = q, FLY = Math.max(3, Math.round(q * 1.8 / 3) * 3); // 同時に持てる着水の輪と、空中の粒の数
 export function makeShaderSea(src) {
   const u = { ...U, uT: { value: 0 }, uWave: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -99, 0)) }, uRing: { value: Array.from({ length: RING }, () => new THREE.Vector4(0, 0, -99, 0)) }, uFill: { value: 0 } };
   const FN = /* glsl */`uniform float uT; uniform vec4 uWave[4]; uniform vec4 uRing[${RING}];

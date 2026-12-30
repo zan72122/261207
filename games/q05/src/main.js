@@ -7,6 +7,7 @@ cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointe
 cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) return; G.move(e.pointerId, e.clientX, e.clientY); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, e => G.up(e.pointerId));
 for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
 document.addEventListener('visibilitychange', () => { last = 0; if (snd.c) document.hidden ? snd.c.suspend() : snd.c.resume(); });
+cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => location.reload());
 let last = 0, acc = 0, slow = 0, n = 0, manual = Q.has('manual'); const ft = [];
 function frame(t) { requestAnimationFrame(frame); if (manual) return; if (!last) { last = t; return; } const d = Math.min(.1, (t - last) / 1000); last = t; acc += d; if (acc < 1 / 60 - .002) return; let k = 0; while (acc >= 1 / 60 - .002 && k < 3) { G.step(); acc -= 1 / 60; k++; } if (acc > .05) acc = 0; G.render();
   // 重い端末では解像度だけを下げる（水の計算は変えない）

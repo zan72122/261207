@@ -16,7 +16,7 @@ const V3 = THREE.Vector3, V2 = THREE.Vector2;
 export const U = {
   uTime: { value: 0 }, uRes: { value: new V2(1, 1) }, uScene: { value: null }, uTile: { value: null }, uWaveN: { value: null }, uA: { value: null }, uB: { value: null }, uRip: { value: null }, uShore: { value: null }, uPhase: { value: new V2() },
   uSkyTop: { value: new THREE.Color() }, uSkyMid: { value: new THREE.Color() }, uSkyHor: { value: new THREE.Color() }, uSunCol: { value: new THREE.Color() }, uSunDir: { value: new V3(0, 1, 0) }, uAmb: { value: .6 }, uHaze: { value: new THREE.Color() },
-  uShal: { value: new THREE.Color() }, uMids: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uSwell: { value: 1 }, uRain: { value: 0 }, uRO: { value: new V2(-10, -14) },
+  uShal: { value: new THREE.Color() }, uMids: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uSwell: { value: 1 }, uRain: { value: 0 }, uRO: { value: new V2(-10, -14) }, uBk: { value: new THREE.Vector3(0, -99, 0) },
 };
 export function setMood(f, light) {
   const n = MOODS.length, a = MOODS[Math.floor(f) % n], b = MOODS[(Math.floor(f) + 1) % n], t = f - Math.floor(f), L = (u, k) => u.value.copy(a[k]).lerp(b[k], t);
@@ -54,7 +54,7 @@ uniform vec3 uSkyTop,uSkyMid,uSkyHor,uSunCol,uSunDir,uHaze; uniform float uAmb,u
 vec3 skyc(vec3 d){ float y=max(d.y,0.); vec3 c=mix(uSkyHor,uSkyMid,smoothstep(0.,.20,y)); c=mix(c,uSkyTop,smoothstep(.10,.85,y)); float s=max(dot(d,uSunDir),0.); return c+uSunCol*(pow(s,5.)*.035+pow(s,48.)*.10); }`;
 const DOM = `const vec2 D0=vec2(${X0.toFixed(1)},${Z0.toFixed(1)}); const vec2 DS=vec2(${(NX * DX).toFixed(3)},${(NZ * DX).toFixed(3)}); const vec2 DE=vec2(${(1 / NX).toFixed(7)},${(1 / NZ).toFixed(7)});`;
 const COMMON = /* glsl */`
-uniform sampler2D uScene,uTile,uWaveN,uA,uB,uRip,uShore; uniform vec2 uRes,uPhase; uniform vec3 uShal,uMids,uDeep; uniform float uSwell,uRain; uniform vec2 uRO;
+uniform sampler2D uScene,uTile,uWaveN,uA,uB,uRip,uShore; uniform vec2 uRes,uPhase; uniform vec3 uShal,uMids,uDeep; uniform float uSwell,uRain; uniform vec2 uRO; uniform vec3 uBk;
 ${DOM}
 float domMask(vec2 p){ vec2 q=(p-D0)/DS; vec2 e=smoothstep(vec2(0.),vec2(.045,.07),q)*smoothstep(vec2(0.),vec2(.045,.0001),1.-q); return e.x*e.y; }
 float coast(float x){ return .34*sin(x*.52+.8)+.16*sin(x*1.37+2.1); }
@@ -95,7 +95,7 @@ export function makeSea() {
       vec2 P=vW.xz; float m=domMask(P); vec2 uv=(P-D0)/DS; vec4 A=texture2D(uA,uv);
       vec4 ax=texture2D(uA,uv+vec2(DE.x,0.)), bx=texture2D(uA,uv-vec2(DE.x,0.)), az=texture2D(uA,uv+vec2(0.,DE.y)), bz=texture2D(uA,uv-vec2(0.,DE.y));
       float dep=max(-seabed(P),0.); float h=mix(dep+swellH(P),A.r,m); float hs=mix(h,(ax.r+bx.r+az.r+bz.r+A.r*2.)/6.,m);
-      vec4 tl=texture2D(uTile,P*.31); float jag=(tl.b-.5)*.020+(tl.g-.5)*.008; float cov=smoothstep(.0045,.0135,hs+jag*smoothstep(.10,.02,h)*step(.5,m)); if(cov<.01) discard;
+      vec4 tl=texture2D(uTile,P*.31); float jag=(tl.b-.5)*.020+(tl.g-.5)*.008; float cov=smoothstep(.0045,.0135,hs+jag*smoothstep(.10,.02,h)*step(.5,m)); if(cov<.01||length(vW.xz-uBk.xz)<.30+.60*max(0.,vW.y-uBk.y)) discard;
       float e=.25; vec2 gs=vec2(swellH(P+vec2(e,0.))-swellH(P-vec2(e,0.)),swellH(P+vec2(0.,e))-swellH(P-vec2(0.,e)))/(2.*e);
       vec2 g=mix(gs,vec2(ax.g-bx.g,az.g-bz.g)/${(2 * DX).toFixed(2)},m);
       vec2 ru=(P-uRO)/vec2(20.,19.); float rm=step(0.,ru.x)*step(ru.x,1.)*step(0.,ru.y)*step(ru.y,1.)*smoothstep(.008,.06,h); vec2 re=vec2(.005,.00526);
