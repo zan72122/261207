@@ -209,7 +209,7 @@
 
   function draw(t) {
     const k = p => keys(t, p);
-    const s = step(t, 2.6, 7.8) - step(t, 20, 25.4);
+    const s = step(t, 2.6, 7.8) - step(t, 20, 25.2) + .2 * hold(t, 27.6, 29.2, 29.8, 31.4);
     const dusk = step(s, .04, .8);
     paint('sky', '#C4BDF3', '#3A357E', dusk);
     paint('drops', '#E0DCFC', '#5E58AE', dusk);

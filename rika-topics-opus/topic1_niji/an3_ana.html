@@ -18,6 +18,7 @@
 <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
   <defs>
     <clipPath id="beam"><path id="beamShape"/></clipPath>
+    <clipPath id="above"><path d="M0 0H960V503H0Z"/></clipPath>
     <path id="skyShape" d="M0 0H960V540H0Z"/>
     <path id="cloudShape" d="M344 210C300 210 296 160 338 152C336 108 392 92 418 122C438 80 508 84 520 130C552 112 594 134 586 168C622 170 622 210 586 210ZM742 268C704 268 700 226 738 218C736 180 786 166 808 192C828 156 888 160 898 200C926 184 962 202 956 232C988 234 988 268 956 268Z"/>
     <path id="hillA" d="M0 372C90 306 190 316 262 366C350 306 470 310 548 372C640 318 750 322 822 372C870 344 920 340 960 352V540H0Z"/>
@@ -45,7 +46,7 @@
   <path id="ring" fill="#C9F0EA" fill-rule="evenodd"/>
   <path id="wet"/>
   <g id="chain"></g>
-  <path id="drop" fill="#2B83C4"/>
+  <g clip-path="url(#above)"><path id="drop" fill="#2B83C4"/></g>
   <path id="core"/>
   <g id="leaf">
     <path fill="#1B756F" d="M1010 -96C880 -120 770 -84 712 6C790 66 920 62 1010 14Z"/>
@@ -197,7 +198,10 @@
 
   get('fan').innerHTML = RAINBOW.map((c, i) => `<path id="fan${i}" fill="${c}"/>`).join('');
   get('threads').innerHTML = RAINBOW.map((c, i) => `<path id="thread${i}" fill="${c}"/>`).join('');
-  get('bow').innerHTML = RAINBOW.map((c, i) => `<path id="bow${i}" fill="${c}"/>`).join('');
+  // 空の粒の色。となりの色へは、あいだの色を三つ通って替わる
+  const tones = RAINBOW.flatMap((c, i) => i < 6 ? [0, .25, .5, .75].map(u => tint(c, RAINBOW[i + 1], u)) : [c]);
+  const toneAt = v => { const i = Math.floor(v + .5), u = (v - i + .15) / .3; return i < 1 || u < 0 || u >= 1 || i > 6 ? 4 * Math.max(0, Math.min(6, Math.floor(v))) : 4 * (i - 1) + Math.floor(u * 5); };
+  get('bow').innerHTML = tones.map((c, i) => `<path id="bow${i}" fill="${c}"/>`).join('');
   get('chain').innerHTML = Array.from({length: 18}, (_, i) => `<path id="bead${i}"/>`).join('');
 
   // 空いっぱいの粒。同じ高さの決まりを、弧にそってひろげたもの。まん中の列は、はじめの粒の列がそのまま受けもつ
@@ -210,7 +214,7 @@
     field.push({x, p: (k + (Math.abs(c) * .5) % 1 + (random() - .5) * .22) / 17,
       wait: Math.abs(x - line) / 400 + random() * .25, edge: step(x, 214, 292)});
   }
-  const bandAt = (x, y) => Math.floor((outer - (y < centre[1] ? Math.hypot(x - centre[0], y - centre[1]) : Math.abs(x - centre[0]))) / zone);
+  const bandAt = (x, y) => (outer - (y < centre[1] ? Math.hypot(x - centre[0], y - centre[1]) : Math.abs(x - centre[0]))) / zone;
 
   function draw(t) {
     // 雲のすきまの光。あとで大きくひらいて、景色ぜんぶに日がさす
@@ -228,7 +232,7 @@
     // はじめの一粒：葉先でふくらみ、ゆっくり落ちる
     const fall = t < 2.8 ? 48 : t < 3.8 ? 48 + 14 * ramp(t, 2.8, 3.8) ** 2 : t < 11.8 ? top + (t - 3.8) * 35 : bottom + 35 * (t - 11.8) + 14.5 * (t - 11.8) ** 2;
     const grown = t < 20 ? mix(.45, 1, step(t, 0, 2.4)) : .45 * step(t, 31.6, 34);
-    const hero = t < 14.6 && fall < 496;
+    const hero = t < 14.6;
     const r = 31 * grown, dy = t > 20 ? 48 : fall;
     const v = (dy - top) / zone, inLight = step(dy, top - 8, top + 6) - step(dy, bottom - 6, bottom + 12);
     const tip = 1 - step(t, 2.6, 3.8);
@@ -240,7 +244,7 @@
     set('core', 'fill', colourAt(v));
 
     // 扇：お姫様の目の高さに来た色だけが、目まで届く
-    const spread = step(t, 3.9, 5.2) - step(t, 11.4, 12.2);
+    const spread = step(t, 3.9, 5.2) - step(t, 11.2, 12);
     rays.slice(0, 7).forEach((q, i) => {
       if (spread < .01) return set('fan' + i, 'd', '');
       const near = 1 - step(Math.abs(v - i - .5), .42, 1);
@@ -250,11 +254,11 @@
     });
 
     // 水たまりの輪
-    const w1 = ramp(t, 14.4, 16.6);
+    const w1 = ramp(t, 13.95, 16.6);
     show('ring', w1 > 0 && w1 < 1);
     if (w1 > 0 && w1 < 1) {
-      const R = 12 + 88 * (1 - (1 - w1) ** 2), oval = (a, b) => `M${n1(line - a)} 502a${n1(a)} ${n1(b)} 0 1 0 ${n1(2 * a)} 0a${n1(a)} ${n1(b)} 0 1 0 ${n1(-2 * a)} 0Z`;
-      set('ring', 'd', oval(R, R * .15) + oval(R - 14 * (1 - w1), Math.max(.1, R * .15 - 3.6 * (1 - w1))));
+      const R = 22 + 82 * (1 - (1 - w1) ** 2), rim = 1 - w1 - (1 - step(w1, 0, .14)), oval = (a, b) => `M${n1(line - a)} 502a${n1(a)} ${n1(b)} 0 1 0 ${n1(2 * a)} 0a${n1(a)} ${n1(b)} 0 1 0 ${n1(-2 * a)} 0Z`;
+      set('ring', 'd', oval(R, R * .15) + oval(R - 14 * Math.max(0, rim), Math.max(.1, R * .15 - 3.6 * Math.max(0, rim))));
     }
 
     // つづく粒：前の粒が替えた色を、うしろの粒が受けつぐ
@@ -269,7 +273,7 @@
       if (size <= .3) continue;
       if (glow < 1) wet += disc(line, by, size);
       set('bead' + j, 'fill', colourAt(z));
-      const g = glow * (1 - step(t, 20.6, 21.8));
+      const g = step(glow, .4, 1) * (1 - step(t, 20.6, 21.8));
       if (z > 0 && z < 7 && g > .02) {
         const p = [eye[0] + 48, eye[1]], u = [p[0] - line, p[1] - by], d = Math.hypot(...u), nx = -u[1] / d, ny = u[0] / d;
         threads[Math.floor(z)] += `M${n1(line + nx * 7 * g)} ${n1(by + ny * 7 * g)}L${n1(p[0] + nx * 1.6)} ${n1(p[1] + ny * 1.6)}L${n1(p[0] - nx * 1.6)} ${n1(p[1] - ny * 1.6)}L${n1(line - nx * 7 * g)} ${n1(by - ny * 7 * g)}Z`;
@@ -280,14 +284,15 @@
     set('wet', 'fill', tint(WATER, '#B5E3DC', wide));
 
     // 空いっぱいの粒。粒は落ちつづけ、色の帯は動かない
-    const rows = RAINBOW.map(() => '');
+    const rows = tones.map(() => '');
     let mist = '';
     if (t > 20 && t < 33) for (const f of field) {
       const g = f.edge * (step(t, 20.8 + f.wait * 1.7, 21.9 + f.wait * 1.7) - step(t, 30 + (1 - f.wait) * .5, 31.4 + (1 - f.wait) * .5));
       if (g < .02) continue;
       const y = -24 + ((f.p + t * speed / 527) % 1) * 527, size = g * (1 - step(y, 478, 503));
-      const i = bandAt(f.x, y), lit = y > yT + (f.x - line) * slope && y < yB + (f.x - line) * slope;
-      if (i >= 0 && i < 7 && lit) rows[i] += disc(f.x, y, 13.2 * size); else mist += disc(f.x, y, 7.5 * size);
+      const v = bandAt(f.x, y), glow = y > yT + (f.x - line) * slope && y < yB + (f.x - line) * slope ? step(v, 0, .3) - step(v, 6.7, 7) : 0;
+      if (glow < .6) mist += disc(f.x, y, 7.5 * size);
+      if (glow > .03) rows[toneAt(v)] += disc(f.x, y, 13.2 * size * glow);
     }
     set('mist', 'd', mist); set('mist', 'fill', tint('#5DB2B4', '#B5E3DC', wide));
     rows.forEach((d, i) => set('bow' + i, 'd', d));
