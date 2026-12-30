@@ -2,30 +2,29 @@
  {
   "code": "K",
   "verdict": "簡単すぎ・触り損あり",
-  "penalty": 1.817,
-  "score": -1.506,
+  "penalty": 1.277,
+  "score": -1.015,
   "n": {
-   "idle": 1,
-   "one": 1,
-   "childA": 1,
-   "childB": 1,
-   "childC": 1
+   "idle": 2,
+   "childA": 2,
+   "childB": 2,
+   "childC": 2
   },
   "items": [
    {
     "id": "触らないうちに山場が来ない",
     "who": "idle",
     "key": "first",
-    "value": 71.233,
+    "value": 68.4,
     "min": 75,
     "side": "easy",
-    "off": 0.074
+    "off": 0.133
    },
    {
     "id": "はじめての子が飽きる前に山場へ着く",
     "who": "childA",
     "key": "first",
-    "value": 36.8,
+    "value": 43.508,
     "max": 120,
     "side": "よい",
     "off": 0
@@ -43,26 +42,26 @@
     "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
     "who": "childB",
     "key": "first",
-    "value": 29.033,
+    "value": 31.525,
     "min": 40,
     "max": 90,
     "side": "easy",
-    "off": 0.462
+    "off": 0.344
    },
    {
     "id": "なれた子でも30秒は楽しめる",
     "who": "childC",
     "key": "first",
-    "value": 25.55,
+    "value": 28.442,
     "min": 30,
     "side": "easy",
-    "off": 0.232
+    "off": 0.077
    },
    {
     "id": "ふつうの子の山場と山場の間がほどよい",
     "who": "childB",
     "key": "gap",
-    "value": 23.27,
+    "value": 25.05,
     "min": 20,
     "max": 90,
     "side": "よい",
@@ -72,67 +71,66 @@
     "id": "なれた子でも山場が続けざまに来ない",
     "who": "childC",
     "key": "gap",
-    "value": 12.07,
+    "value": 13.08,
     "min": 18,
     "side": "easy",
-    "off": 0.577
+    "off": 0.461
    },
    {
     "id": "ふつうの子が何度か触ってから山場が来る",
     "who": "childB",
     "key": "actsBeforeFirst",
-    "value": 8,
+    "value": 10.5,
     "min": 10,
-    "side": "easy",
-    "off": 0.161
+    "side": "よい",
+    "off": 0
    },
    {
     "id": "はじめての子が触ると玉が減ることがない",
     "who": "childA",
     "key": "vsIdle_born",
-    "value": 0.909,
+    "value": 0.882,
     "min": 1,
     "side": "unfair",
-    "off": 0.138
+    "off": 0.182
    },
    {
     "id": "ふつうの子が触ると合体が減ることがない",
     "who": "childB",
     "key": "vsIdle_merges",
-    "value": 0.887,
+    "value": 0.946,
     "min": 1,
     "side": "unfair",
-    "off": 0.173
+    "off": 0.08
    }
   ]
  },
  {
   "code": "R",
   "verdict": "簡単すぎ・触り損あり",
-  "penalty": 6.029,
-  "score": -5.917,
+  "penalty": 5.926,
+  "score": -5.785,
   "n": {
-   "idle": 1,
-   "one": 1,
-   "childA": 1,
-   "childB": 1,
-   "childC": 1
+   "idle": 2,
+   "childA": 2,
+   "childB": 2,
+   "childC": 2
   },
   "items": [
    {
     "id": "触らないうちに山場が来ない",
     "who": "idle",
     "key": "first",
-    "value": 35.75,
+    "value": 40.267,
     "min": 75,
     "side": "easy",
-    "off": 1.069
+    "off": 0.897
    },
    {
     "id": "はじめての子が飽きる前に山場へ着く",
     "who": "childA",
     "key": "first",
-    "value": 20.767,
+    "value": 28.983,
     "max": 120,
     "side": "よい",
     "off": 0
@@ -150,30 +148,30 @@
     "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
     "who": "childB",
     "key": "first",
-    "value": 21.633,
+    "value": 22.5,
     "min": 40,
     "max": 90,
     "side": "easy",
-    "off": 0.887
+    "off": 0.83
    },
    {
     "id": "なれた子でも30秒は楽しめる",
     "who": "childC",
     "key": "first",
-    "value": 18.417,
+    "value": 17.958,
     "min": 30,
     "side": "easy",
-    "off": 0.704
+    "off": 0.74
    },
    {
     "id": "ふつうの子の山場と山場の間がほどよい",
     "who": "childB",
     "key": "gap",
-    "value": 13.07,
+    "value": 11.595,
     "min": 20,
     "max": 90,
     "side": "easy",
-    "off": 0.614
+    "off": 0.786
    },
    {
     "id": "なれた子でも山場が続けざまに来ない",
@@ -188,25 +186,25 @@
     "id": "ふつうの子が何度か触ってから山場が来る",
     "who": "childB",
     "key": "actsBeforeFirst",
-    "value": 6,
+    "value": 7,
     "min": 10,
     "side": "easy",
-    "off": 0.368
+    "off": 0.257
    },
    {
     "id": "はじめての子が触ると玉が減ることがない",
     "who": "childA",
     "key": "vsIdle_born",
-    "value": 0.926,
+    "value": 0.907,
     "min": 1,
     "side": "unfair",
-    "off": 0.112
+    "off": 0.141
    },
    {
     "id": "ふつうの子が触ると合体が減ることがない",
     "who": "childB",
     "key": "vsIdle_merges",
-    "value": 1.018,
+    "value": 1.031,
     "min": 1,
     "side": "よい",
     "off": 0
@@ -216,30 +214,29 @@
  {
   "code": "T",
   "verdict": "簡単すぎ・触り損あり",
-  "penalty": 3.333,
-  "score": -3.095,
+  "penalty": 2.92,
+  "score": -2.746,
   "n": {
-   "idle": 1,
-   "one": 1,
-   "childA": 1,
-   "childB": 1,
-   "childC": 1
+   "idle": 2,
+   "childA": 2,
+   "childB": 2,
+   "childC": 2
   },
   "items": [
    {
     "id": "触らないうちに山場が来ない",
     "who": "idle",
     "key": "first",
-    "value": 55.933,
+    "value": 52.792,
     "min": 75,
     "side": "easy",
-    "off": 0.423
+    "off": 0.507
    },
    {
     "id": "はじめての子が飽きる前に山場へ着く",
     "who": "childA",
     "key": "first",
-    "value": 27.333,
+    "value": 38.5,
     "max": 120,
     "side": "よい",
     "off": 0
@@ -257,90 +254,301 @@
     "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
     "who": "childB",
     "key": "first",
-    "value": 24.633,
+    "value": 27.125,
     "min": 40,
     "max": 90,
     "side": "easy",
-    "off": 0.699
+    "off": 0.56
    },
    {
     "id": "なれた子でも30秒は楽しめる",
     "who": "childC",
     "key": "first",
-    "value": 21.05,
+    "value": 22.608,
     "min": 30,
     "side": "easy",
-    "off": 0.511
+    "off": 0.408
    },
    {
     "id": "ふつうの子の山場と山場の間がほどよい",
     "who": "childB",
     "key": "gap",
-    "value": 15.185,
+    "value": 14.73,
     "min": 20,
     "max": 90,
     "side": "easy",
-    "off": 0.397
+    "off": 0.441
    },
    {
     "id": "なれた子でも山場が続けざまに来ない",
     "who": "childC",
     "key": "gap",
-    "value": 10.28,
+    "value": 10.675,
     "min": 18,
     "side": "easy",
-    "off": 0.808
+    "off": 0.754
    },
    {
     "id": "ふつうの子が何度か触ってから山場が来る",
     "who": "childB",
     "key": "actsBeforeFirst",
-    "value": 7,
+    "value": 9,
     "min": 10,
     "side": "easy",
-    "off": 0.257
+    "off": 0.076
    },
    {
     "id": "はじめての子が触ると玉が減ることがない",
     "who": "childA",
     "key": "vsIdle_born",
-    "value": 0.88,
+    "value": 0.887,
     "min": 1,
     "side": "unfair",
-    "off": 0.184
+    "off": 0.174
    },
    {
     "id": "ふつうの子が触ると合体が減ることがない",
     "who": "childB",
     "key": "vsIdle_merges",
-    "value": 0.963,
+    "value": 1.001,
     "min": 1,
-    "side": "unfair",
-    "off": 0.054
+    "side": "よい",
+    "off": 0
    }
   ]
  },
  {
   "code": "M",
   "verdict": "ちょうどよい・触り損あり",
-  "penalty": 0.126,
+  "penalty": 0.164,
   "score": 0,
   "n": {
-   "idle": 1,
-   "one": 1,
-   "childA": 1,
-   "childB": 1,
-   "childC": 1
+   "idle": 2,
+   "childA": 2,
+   "childB": 2,
+   "childC": 2
   },
   "items": [
    {
     "id": "触らないうちに山場が来ない",
     "who": "idle",
     "key": "first",
-    "value": 91.433,
+    "value": 81.592,
     "min": 75,
     "side": "よい",
     "off": 0
+   },
+   {
+    "id": "はじめての子が飽きる前に山場へ着く",
+    "who": "childA",
+    "key": "first",
+    "value": 53.292,
+    "max": 120,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "はじめての子が3分以内に必ず山場へ着く",
+    "who": "childA",
+    "key": "reached",
+    "value": 1,
+    "min": 1,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
+    "who": "childB",
+    "key": "first",
+    "value": 42.825,
+    "min": 40,
+    "max": 90,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "なれた子でも30秒は楽しめる",
+    "who": "childC",
+    "key": "first",
+    "value": 35.233,
+    "min": 30,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "ふつうの子の山場と山場の間がほどよい",
+    "who": "childB",
+    "key": "gap",
+    "value": 24.65,
+    "min": 20,
+    "max": 90,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "なれた子でも山場が続けざまに来ない",
+    "who": "childC",
+    "key": "gap",
+    "value": 18.8,
+    "min": 18,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "ふつうの子が何度か触ってから山場が来る",
+    "who": "childB",
+    "key": "actsBeforeFirst",
+    "value": 15,
+    "min": 10,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "はじめての子が触ると玉が減ることがない",
+    "who": "childA",
+    "key": "vsIdle_born",
+    "value": 0.893,
+    "min": 1,
+    "side": "unfair",
+    "off": 0.164
+   },
+   {
+    "id": "ふつうの子が触ると合体が減ることがない",
+    "who": "childB",
+    "key": "vsIdle_merges",
+    "value": 1.027,
+    "min": 1,
+    "side": "よい",
+    "off": 0
+   }
+  ]
+ },
+ {
+  "code": "W",
+  "verdict": "ちょうどよい・触り損あり",
+  "penalty": 0.025,
+  "score": 0,
+  "n": {
+   "idle": 2,
+   "childA": 2,
+   "childB": 2,
+   "childC": 2
+  },
+  "items": [
+   {
+    "id": "触らないうちに山場が来ない",
+    "who": "idle",
+    "key": "first",
+    "value": 129.692,
+    "min": 75,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "はじめての子が飽きる前に山場へ着く",
+    "who": "childA",
+    "key": "first",
+    "value": 96.658,
+    "max": 120,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "はじめての子が3分以内に必ず山場へ着く",
+    "who": "childA",
+    "key": "reached",
+    "value": 1,
+    "min": 1,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
+    "who": "childB",
+    "key": "first",
+    "value": 88.267,
+    "min": 40,
+    "max": 90,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "なれた子でも30秒は楽しめる",
+    "who": "childC",
+    "key": "first",
+    "value": 63.667,
+    "min": 30,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "ふつうの子の山場と山場の間がほどよい",
+    "who": "childB",
+    "key": "gap",
+    "value": 58.73,
+    "min": 20,
+    "max": 90,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "なれた子でも山場が続けざまに来ない",
+    "who": "childC",
+    "key": "gap",
+    "value": 46.175,
+    "min": 18,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "ふつうの子が何度か触ってから山場が来る",
+    "who": "childB",
+    "key": "actsBeforeFirst",
+    "value": 29.5,
+    "min": 10,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "はじめての子が触ると玉が減ることがない",
+    "who": "childA",
+    "key": "vsIdle_born",
+    "value": 0.983,
+    "min": 1,
+    "side": "unfair",
+    "off": 0.025
+   },
+   {
+    "id": "ふつうの子が触ると合体が減ることがない",
+    "who": "childB",
+    "key": "vsIdle_merges",
+    "value": 1.228,
+    "min": 1,
+    "side": "よい",
+    "off": 0
+   }
+  ]
+ },
+ {
+  "code": "H",
+  "verdict": "簡単すぎ",
+  "penalty": 1.165,
+  "score": -1.165,
+  "n": {
+   "idle": 2,
+   "childA": 2,
+   "childB": 2,
+   "childC": 2
+  },
+  "items": [
+   {
+    "id": "触らないうちに山場が来ない",
+    "who": "idle",
+    "key": "first",
+    "value": 68.4,
+    "min": 75,
+    "side": "easy",
+    "off": 0.133
    },
    {
     "id": "はじめての子が飽きる前に山場へ着く",
@@ -364,26 +572,26 @@
     "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
     "who": "childB",
     "key": "first",
-    "value": 42.217,
+    "value": 32.017,
     "min": 40,
     "max": 90,
-    "side": "よい",
-    "off": 0
+    "side": "easy",
+    "off": 0.321
    },
    {
     "id": "なれた子でも30秒は楽しめる",
     "who": "childC",
     "key": "first",
-    "value": 36.017,
+    "value": 26.042,
     "min": 30,
-    "side": "よい",
-    "off": 0
+    "side": "easy",
+    "off": 0.204
    },
    {
     "id": "ふつうの子の山場と山場の間がほどよい",
     "who": "childB",
     "key": "gap",
-    "value": 29.21,
+    "value": 20.23,
     "min": 20,
     "max": 90,
     "side": "よい",
@@ -393,16 +601,16 @@
     "id": "なれた子でも山場が続けざまに来ない",
     "who": "childC",
     "key": "gap",
-    "value": 20.08,
+    "value": 12.665,
     "min": 18,
-    "side": "よい",
-    "off": 0
+    "side": "easy",
+    "off": 0.507
    },
    {
     "id": "ふつうの子が何度か触ってから山場が来る",
     "who": "childB",
     "key": "actsBeforeFirst",
-    "value": 14,
+    "value": 10.5,
     "min": 10,
     "side": "よい",
     "off": 0
@@ -411,49 +619,48 @@
     "id": "はじめての子が触ると玉が減ることがない",
     "who": "childA",
     "key": "vsIdle_born",
-    "value": 0.939,
+    "value": 1.021,
     "min": 1,
-    "side": "unfair",
-    "off": 0.091
+    "side": "よい",
+    "off": 0
    },
    {
     "id": "ふつうの子が触ると合体が減ることがない",
     "who": "childB",
     "key": "vsIdle_merges",
-    "value": 0.976,
+    "value": 1.084,
     "min": 1,
-    "side": "unfair",
-    "off": 0.035
+    "side": "よい",
+    "off": 0
    }
   ]
  },
  {
-  "code": "W",
-  "verdict": "未測定の線あり：難しすぎ",
-  "penalty": 0.231,
-  "score": 0.231,
+  "code": "P",
+  "verdict": "簡単すぎ・触り損あり",
+  "penalty": 0.533,
+  "score": -0.262,
   "n": {
-   "idle": 1,
-   "one": 0,
-   "childA": 1,
-   "childB": 1,
-   "childC": 1
+   "idle": 2,
+   "childA": 2,
+   "childB": 2,
+   "childC": 2
   },
   "items": [
    {
     "id": "触らないうちに山場が来ない",
     "who": "idle",
     "key": "first",
-    "value": 122.367,
+    "value": 72.7,
     "min": 75,
-    "side": "よい",
-    "off": 0
+    "side": "easy",
+    "off": 0.045
    },
    {
     "id": "はじめての子が飽きる前に山場へ着く",
     "who": "childA",
     "key": "first",
-    "value": 68.35,
+    "value": 58.558,
     "max": 120,
     "side": "よい",
     "off": 0
@@ -471,17 +678,17 @@
     "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
     "who": "childB",
     "key": "first",
-    "value": 105.65,
+    "value": 48.325,
     "min": 40,
     "max": 90,
-    "side": "hard",
-    "off": 0.231
+    "side": "よい",
+    "off": 0
    },
    {
     "id": "なれた子でも30秒は楽しめる",
     "who": "childC",
     "key": "first",
-    "value": 61.267,
+    "value": 31.542,
     "min": 30,
     "side": "よい",
     "off": 0
@@ -490,31 +697,26 @@
     "id": "ふつうの子の山場と山場の間がほどよい",
     "who": "childB",
     "key": "gap",
+    "value": 28.15,
     "min": 20,
     "max": 90,
-    "below": "easy",
-    "above": "hard",
-    "weight": 1,
-    "why": "下限：山場は決まりの上で約17〜19秒かかる（index.htmlのCL）。それより長く庭で遊べること。n09の『山場は最大35%』をそのまま当てると約32秒になる。上限：最初の山場の上限90秒にそろえた",
-    "strength": "仮置き",
-    "value": null,
-    "side": "なし",
+    "side": "よい",
     "off": 0
    },
    {
     "id": "なれた子でも山場が続けざまに来ない",
     "who": "childC",
     "key": "gap",
-    "value": 41.12,
+    "value": 15.49,
     "min": 18,
-    "side": "よい",
-    "off": 0
+    "side": "easy",
+    "off": 0.217
    },
    {
     "id": "ふつうの子が何度か触ってから山場が来る",
     "who": "childB",
     "key": "actsBeforeFirst",
-    "value": 35,
+    "value": 16,
     "min": 10,
     "side": "よい",
     "off": 0
@@ -523,16 +725,16 @@
     "id": "はじめての子が触ると玉が減ることがない",
     "who": "childA",
     "key": "vsIdle_born",
-    "value": 1.069,
+    "value": 0.829,
     "min": 1,
-    "side": "よい",
-    "off": 0
+    "side": "unfair",
+    "off": 0.271
    },
    {
     "id": "ふつうの子が触ると合体が減ることがない",
     "who": "childB",
     "key": "vsIdle_merges",
-    "value": 1.304,
+    "value": 1.122,
     "min": 1,
     "side": "よい",
     "off": 0
@@ -540,172 +742,215 @@
   ]
  },
  {
-  "code": "H",
-  "verdict": "未測定の線あり：簡単すぎ",
-  "penalty": 1.288,
-  "score": -1.288,
+  "code": "D",
+  "verdict": "簡単すぎ・触り損あり",
+  "penalty": 0.846,
+  "score": -0.554,
   "n": {
-   "idle": 0,
-   "one": 0,
-   "childA": 0,
-   "childB": 1,
-   "childC": 1
+   "idle": 2,
+   "childA": 2,
+   "childB": 2,
+   "childC": 2
   },
   "items": [
    {
     "id": "触らないうちに山場が来ない",
     "who": "idle",
     "key": "first",
+    "value": 68.4,
     "min": 75,
-    "below": "easy",
-    "weight": 1,
-    "why": "同じ作り手のほかの11作の放置での山場は48〜165秒（中央120秒、下から4分の1がおよそ79秒）。n11は133秒でも『子どもが触る前に見せ場が来てしまうことがある』と書いている。79秒を75秒へ丸めた",
-    "strength": "弱い",
-    "value": null,
-    "side": "なし",
-    "off": 0
+    "side": "easy",
+    "off": 0.133
    },
    {
     "id": "はじめての子が飽きる前に山場へ着く",
     "who": "childA",
     "key": "first",
+    "value": 43.508,
     "max": 120,
-    "above": "hard",
-    "weight": 1,
-    "why": "w2_game_b5_oasisの狙い『でたらめに触るだけでも2分以内に山場へ』。n09は2.5秒に1回で75秒。5歳児が何秒で飽きるかの文献の数字は見つからなかった",
-    "strength": "弱い",
-    "value": null,
-    "side": "なし",
+    "side": "よい",
     "off": 0
    },
    {
     "id": "はじめての子が3分以内に必ず山場へ着く",
     "who": "childA",
     "key": "reached",
+    "value": 1,
     "min": 1,
-    "below": "hard",
-    "weight": 1,
-    "why": "n11が作る前に決めた合格の線『1秒に1回のでたらめタップで10回中10回、3分以内に山場へ』。はじめての子はそれより遅く触るので、少しきびしい当てはめ",
-    "strength": "弱い",
-    "value": null,
-    "side": "なし",
+    "side": "よい",
     "off": 0
    },
    {
     "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
     "who": "childB",
     "key": "first",
-    "value": 30.233,
+    "value": 31.525,
     "min": 40,
     "max": 90,
     "side": "easy",
-    "off": 0.404
+    "off": 0.344
    },
    {
     "id": "なれた子でも30秒は楽しめる",
     "who": "childC",
     "key": "first",
-    "value": 26.9,
+    "value": 28.442,
     "min": 30,
     "side": "easy",
-    "off": 0.157
+    "off": 0.077
    },
    {
     "id": "ふつうの子の山場と山場の間がほどよい",
     "who": "childB",
     "key": "gap",
-    "value": 18.01,
+    "value": 30.325,
     "min": 20,
     "max": 90,
-    "side": "easy",
-    "off": 0.151
+    "side": "よい",
+    "off": 0
    },
    {
     "id": "なれた子でも山場が続けざまに来ない",
     "who": "childC",
     "key": "gap",
-    "value": 13.5,
+    "value": 30.565,
     "min": 18,
-    "side": "easy",
-    "off": 0.415
+    "side": "よい",
+    "off": 0
    },
    {
     "id": "ふつうの子が何度か触ってから山場が来る",
     "who": "childB",
     "key": "actsBeforeFirst",
-    "value": 8,
+    "value": 10.5,
     "min": 10,
-    "side": "easy",
-    "off": 0.161
+    "side": "よい",
+    "off": 0
    },
    {
     "id": "はじめての子が触ると玉が減ることがない",
     "who": "childA",
     "key": "vsIdle_born",
+    "value": 0.865,
     "min": 1,
-    "below": "unfair",
-    "weight": 1,
-    "why": "触ったのに放置より結果が悪いなら触り損、という定義そのもの。n09には実例がある（放置59秒に対し、2.5秒に1回では75秒と遅くなる）",
-    "strength": "弱い",
-    "value": null,
-    "side": "なし",
-    "off": 0
+    "side": "unfair",
+    "off": 0.21
    },
    {
     "id": "ふつうの子が触ると合体が減ることがない",
     "who": "childB",
     "key": "vsIdle_merges",
+    "value": 0.945,
     "min": 1,
-    "below": "unfair",
-    "weight": 1,
-    "why": "同じく触り損の定義。玉の数が増えても、合体が進まなければ山場へ近づかない",
-    "strength": "弱い",
-    "value": null,
-    "side": "なし",
-    "off": 0
+    "side": "unfair",
+    "off": 0.082
    }
   ]
  },
  {
-  "code": "P",
-  "verdict": "未測定",
-  "penalty": null,
-  "score": 0,
-  "n": {
-   "idle": 0,
-   "one": 0,
-   "childA": 0,
-   "childB": 0,
-   "childC": 0
-  },
-  "items": []
- },
- {
-  "code": "D",
-  "verdict": "未測定",
-  "penalty": null,
-  "score": 0,
-  "n": {
-   "idle": 0,
-   "one": 0,
-   "childA": 0,
-   "childB": 0,
-   "childC": 0
-  },
-  "items": []
- },
- {
   "code": "S",
-  "verdict": "未測定",
-  "penalty": null,
-  "score": 0,
+  "verdict": "簡単すぎ・触り損あり",
+  "penalty": 1.733,
+  "score": -1.626,
   "n": {
-   "idle": 0,
-   "one": 0,
-   "childA": 0,
-   "childB": 0,
-   "childC": 0
+   "idle": 2,
+   "childA": 2,
+   "childB": 2,
+   "childC": 2
   },
-  "items": []
+  "items": [
+   {
+    "id": "触らないうちに山場が来ない",
+    "who": "idle",
+    "key": "first",
+    "value": 54.408,
+    "min": 75,
+    "side": "easy",
+    "off": 0.463
+   },
+   {
+    "id": "はじめての子が飽きる前に山場へ着く",
+    "who": "childA",
+    "key": "first",
+    "value": 50.692,
+    "max": 120,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "はじめての子が3分以内に必ず山場へ着く",
+    "who": "childA",
+    "key": "reached",
+    "value": 1,
+    "min": 1,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
+    "who": "childB",
+    "key": "first",
+    "value": 31.975,
+    "min": 40,
+    "max": 90,
+    "side": "easy",
+    "off": 0.323
+   },
+   {
+    "id": "なれた子でも30秒は楽しめる",
+    "who": "childC",
+    "key": "first",
+    "value": 25.992,
+    "min": 30,
+    "side": "easy",
+    "off": 0.207
+   },
+   {
+    "id": "ふつうの子の山場と山場の間がほどよい",
+    "who": "childB",
+    "key": "gap",
+    "value": 22.28,
+    "min": 20,
+    "max": 90,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "なれた子でも山場が続けざまに来ない",
+    "who": "childC",
+    "key": "gap",
+    "value": 11.61,
+    "min": 18,
+    "side": "easy",
+    "off": 0.633
+   },
+   {
+    "id": "ふつうの子が何度か触ってから山場が来る",
+    "who": "childB",
+    "key": "actsBeforeFirst",
+    "value": 10.5,
+    "min": 10,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "はじめての子が触ると玉が減ることがない",
+    "who": "childA",
+    "key": "vsIdle_born",
+    "value": 0.929,
+    "min": 1,
+    "side": "unfair",
+    "off": 0.107
+   },
+   {
+    "id": "ふつうの子が触ると合体が減ることがない",
+    "who": "childB",
+    "key": "vsIdle_merges",
+    "value": 1.138,
+    "min": 1,
+    "side": "よい",
+    "off": 0
+   }
+  ]
  }
 ]

@@ -22,7 +22,7 @@ export const cases = [
   { name: 'ストロー長押しのまま別アプリへ → もどる', warm: 5, ops: [{ hold: 'straw', sec: .8, end: 'none' }, { hide: 5 }], after: 3 },
   { name: 'ストローを1秒に12回連打', warm: 3, ops: [{ tap: 'straw', times: 60, sec: .035, gap: .045 }], after: 2, more: { born: 40 } },
   { name: '画面の四すみをタップ', warm: 6, ops: [{ tap: [.001, .001] }, { tap: [.999, .001] }, { tap: [.001, .999] }, { tap: [.999, .999] }], after: .5, back: ['touch'] },
-  { name: '一度も触らずに70秒', ops: [{ wait: 70 }] },
+  { name: '一度も触らずに70秒', ops: [{ wait: 70 }], still: true },
   { name: '起動しおわる前にタップ', early: [[.5, .5], [.2, .4]], warm: 1, ops: [{ tap: 'straw' }], after: 1.5, more: { born: 6 } },
 ];
 // 返事の地図：この場面で、画面を格子に区切ってぜんぶ触る

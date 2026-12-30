@@ -2,7 +2,7 @@
 //  node core/tune.mjs --game m09 [--from birdIdle=2,...] [--seeds 1-4] [--budget 200] [--check 101-112] [--minutes 10] --out results/tune-m09.json
 // 進み方：① いまの数値を測って判定 → ② 数値を1つずつ上下に振り、どの項目がどちらへ動くかを覚える → ③ 1つか2つの数値を少し動かした候補を、覚えた効き方で並べ、上位だけ少ない種で測る
 //   → ④ 残った候補を全部の種で測り、外れ具合＋変更の罰が下がったものだけ採る → ⑤「ちょうどよい」か測定回数の上限で止まる → ⑥ 要らない変更を戻してみる → ⑦ 調整に使っていない種で、原本と測り直す
-// --reuse results/sweep-m09.jsonl … すでにある測定（数値を1つずつ振った記録）を借りて、②の手探りを省く。借りた回は測定回数に数えず、別に書く。--prefetch … 原本の記録だけ先に測る
+// --reuse results/sweep-m09.jsonl … すでにある測定（数値を1つずつ振った記録）を借りて、②の手探りを省く。借りた回は測定回数に数えず、別に書く。--prefetch … 原本（と --from の数値）の、確かめ用の記録だけ先に測る
 // 測定はすべて <out>.rows.jsonl に残り、途中で止めても同じ命令で続きから進む（同じ数値・同じ種なら結果が同じなので、測り直さない）。
 import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -76,7 +76,7 @@ const steady = (n, c) => SEEDS.map(s => { const S = SEEDS.filter(q => q !== s); 
 function table(L) { const head = ['項目', '線', ...L.map(o => o.title)], rows = lines.map(l => [l.id, `${l.min ?? ''}〜${l.max ?? ''}`, ...L.map(o => { const i = o.items.find(q => q.id === l.id); return !i ? '—' : f2(i.value) + (i.side === 'よい' ? '' : i.side === 'なし' ? '' : ` ×${{ easy: '簡単すぎ側', hard: '難しすぎ側', unfair: '触り損' }[i.side] || i.side}`); })]); rows.push(['外れ具合', '0', ...L.map(o => f2(o.penalty))], ['判定', '', ...L.map(o => o.verdict)], ['変えた数値', '', ...L.map(o => o.name)]); return [head, head.map(() => '---'), ...rows].map(r => '| ' + r.join(' | ') + ' |').join('\n'); }
 
 try {
-  if (a.prefetch) { await run([...jobs(BASE, PEOPLE, SEEDS), ...jobs(BASE, CWHO, CHECK)], false); say('原本を先に測った', memo.size); await closeBrowser(); process.exit(0); }
+  if (a.prefetch) { await run([...jobs(BASE, PEOPLE, SEEDS), ...jobs(BASE, CWHO, CHECK), ...jobs(setList(a.from), CWHO, CHECK)], false); say('原本を先に測った', memo.size); await closeBrowser(); process.exit(0); }
   await run(jobs(BASE, PEOPLE, SEEDS)); base = look(BASE, PEOPLE, SEEDS); log.base = { ...slim(base), table: base.sum.who }; cur = base; const from = full(setList(a.from)); if (name(from) !== '原本') { await run(jobs(from, PEOPLE, SEEDS)); cur = look(from, who, SEEDS, base.items); log.from = slim(cur); }
   log.path.push({ title: '調整前', ...slim(cur) }); say(`調整前（${cur.name}）： ${cur.verdict}・外れ具合 ${cur.penalty}・外れ： ${bad(cur)}`); save();
   const needNow = () => { const w = new Set(['idle', ...cur.items.filter(i => i.off > 0).map(i => i.who)]); return who.filter(q => w.has(q)); };

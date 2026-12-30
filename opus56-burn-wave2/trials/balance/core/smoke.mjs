@@ -47,7 +47,7 @@ async function script(game, S, opt) {
     const a = first[i], b = second[i], bad = [...troubles(a), ...(a.found || [])]; if (a.failed || a.dead) return { name: c.name, bad: [{ id: '最後まで動かない', detail: a.failed || '起動しない' }] }; for (const m of a.missed || []) bad.push({ id: '触るはずの物が見つからない', detail: m });
     for (const [k, v] of Object.entries(c.more || {})) { const g = (a.d[k] || 0) - (b.d[k] || 0); if (g < v) bad.push({ id: `効き目が足りない: ${k}`, detail: `何もしない回との差 ${g}（${v} 以上のはず）` }); }
     for (const k of c.back || []) if (!((a.f[k] || 0) > (b.f[k] || 0))) bad.push({ id: '無反応', detail: `「${k}」の返事が、何もしない回より多くない（${a.f[k] || 0} 対 ${b.f[k] || 0}）` });
-    if ((c.differ || !c.more && !c.back) && a.print === b.print) bad.push({ id: '無反応', detail: '最後の状態が、何もしない回と完全に同じ' });
+    if (!c.still && (c.differ || !c.more && !c.back) && a.print === b.print) bad.push({ id: '無反応', detail: '最後の状態が、何もしない回と完全に同じ' });
     return { name: c.name, bad, got: { 増えた数: a.d, 返事: a.f } };
   });
 }
@@ -98,8 +98,8 @@ async function soak(game, S, opt) {
 }
 
 export async function smoke(id, opt = {}) {
-  const game = await loadGame(id), S = await import(pathToFileURL(join(game.dir, 'smoke.mjs'))); const suites = opt.suites || ['live', 'script', 'monkey', 'map', 'screens', 'lost', 'soak'], o = Object.assign({ par: 4, autoKinds: S.autoKinds }, opt), R = { game: id, title: game.title, at: new Date().toISOString(), took: {} };
-  const F = { live, script, monkey, map, screens, lost, soak }; for (const s of suites) { const t = Date.now(); process.stderr.write(`[${s}]\n`); R[s] = s === 'live' ? await live(game, o) : await F[s](game, S, o); R.took[s] = Math.round((Date.now() - t) / 100) / 10; }
+  const game = await loadGame(id); let S = await import(pathToFileURL(join(game.dir, 'smoke.mjs'))); const suites = opt.suites || ['live', 'script', 'monkey', 'map', 'screens', 'lost', 'soak'], o = Object.assign({ par: 4, autoKinds: S.autoKinds }, opt), R = { game: id, title: game.title, at: new Date().toISOString(), took: {} };
+  if (opt.only) S = Object.assign({}, S, { cases: S.cases.filter(c => c.name.includes(opt.only)) }); const F = { live, script, monkey, map, screens, lost, soak }; for (const s of suites) { const t = Date.now(); process.stderr.write(`[${s}]\n`); R[s] = s === 'live' ? await live(game, o) : await F[s](game, S, o); R.took[s] = Math.round((Date.now() - t) / 100) / 10; }
   const list = []; const add = (suite, where, bad, must = true) => { for (const b of bad || []) list.push({ suite, where, id: b.id, detail: b.detail, must, at: b.at }); };
   if (R.live) add('live', '実物', R.live.found); for (const c of R.script || []) add('script', c.name, c.bad); if (R.monkey) for (const f of R.monkey.found) list.push({ suite: 'monkey', where: `${f.runs.length}/${R.monkey.runs} 回`, id: f.id, detail: f.detail, must: f.id !== '道具の問題', repro: f.repro }); for (const m of R.map || []) { add('map', m.name, m.bad); if (m.silent.length) list.push({ suite: 'map', where: m.name, id: '返事のない場所', detail: `${m.silent.length}/${m.touched} か所（${[...new Set(m.silent.map(s => s.kind))].join('・')}）`, must: true }); } for (const s of R.screens || []) add('screens', s.name, s.bad, s.must); for (const l of R.lost || []) add('lost', l.name, l.bad); for (const l of R.soak || []) add('soak', l.name, l.bad);
   R.found = list; R.pass = !list.some(l => l.must); return R;
