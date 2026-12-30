@@ -22,7 +22,7 @@ float jw(vec2 q){ float d=length(q),w=.007*sin(q.x*6.+uTime*2.1)+.006*sin(q.y*7.
 const chain = (m, fs, vs) => { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = fs(s.fragmentShader.replace('void main() {', JD + 'void main() {')); if (vs) s.vertexShader = vs(s.vertexShader.replace('void main() {', JD + 'void main() {')); }; return m; };
 const END = '#include <opaque_fragment>', Uj = o => ({ ...JU, uNight: U.uStar, ...o });
 // ガラス：正面は澄んで、ふちは濃く。昼は青緑の線、夜は明るい線になり、どの時刻でも輪郭が残る
-export const vesselGlass = () => chain(uber({ P_GLASS: 1, P_VESSEL: 1 }, Uj(), { transparent: true, depthWrite: false, side: THREE.DoubleSide }), s => s.replace(END, /*glsl*/`
+export const vesselGlass = (o = {}) => chain(uber({ P_GLASS: 1, P_VESSEL: 1 }, Uj(o), { transparent: true, depthWrite: false, side: THREE.DoubleSide }), s => s.replace(END, /*glsl*/`
 { vec3 Vv=normalize(vViewPosition); float e=1.-abs(dot(normal,Vv)); float ed=smoothstep(.44,.90,e); vec3 dk=mix(vec3(.055,.185,.27),vec3(.46,.66,.98),uNight); vec2 n=normal.xy; float win=smoothstep(.10,.05,abs(n.x+.50-n.y*.10))*smoothstep(.66,.42,abs(n.y-.12))+.55*smoothstep(.035,.012,abs(n.x+.70-n.y*.10))*smoothstep(.5,.3,abs(n.y-.05)); win*=gl_FrontFacing?1.:0.; float gl=exp(-max(uTime-uFull,0.)*.8)*step(uFull,uTime);
  vec3 body=mix(outgoingLight,vec3(.72,.90,.95)*mix(1.,.5,uNight),.35); outgoingLight=mix(body,dk,ed*.82)+vec3(1.,.985,.95)*win*mix(.75,.42,uNight)+vec3(1.,.92,.62)*gl*ed*.8; diffuseColor.a=clamp(mix(.07,.86,ed)+win*.42+min(.5,dot(totalSpecular,vec3(.33))*.5),0.,.94); }
 ` + END));
@@ -44,7 +44,7 @@ export const surfMat = () => chain(uber({ P_JARS: 1 }, Uj()), s => s.replace('#i
 ` + END), v => v.replace('#include <displacementmap_vertex>', 'transformed.y+=jw(position.xz*uR);\n#include <displacementmap_vertex>'));
 // 樋の水：筋が下流へ走る
 export const flowMat = u => chain(uber({ P_POP: 1, P_FLOW: 1 }, Uj(u)), s => s.replace(END, /*glsl*/`
-{ vec3 V=normalize(cameraPosition-vWp),N=normalize((vec4(normal,0.)*viewMatrix).xyz); float nv=clamp(dot(N,V),0.,1.); float x=vUvw.x,y=vUvw.y; float a=texture2D(uNoise,vec2(x*.16-uTime*.52,y*1.1)).g,b=texture2D(uNoise,vec2(x*.34-uTime*.83,y*2.1+.4)).r; float st=smoothstep(.56,.82,a*.55+b*.45); vec3 c=skyCol(normalize(N+vec3(0.,.6,0.))); c=mix(vec3(dot(c,vec3(.3,.45,.25))),c,.42)*vec3(.10,.50,.82)*1.1; c=mix(c,vec3(.90,.985,1.)*mix(1.,.7,uNight),st*.50+pow(1.-nv,3.)*.15); outgoingLight=c*(1.+uGlow*.35)+totalSpecular*.35; }
+{ vec3 V=normalize(cameraPosition-vWp),N=normalize((vec4(normal,0.)*viewMatrix).xyz); float nv=clamp(dot(N,V),0.,1.); float x=vUvw.x,y=vUvw.y; float a=texture2D(uNoise,vec2(x*.16-uTime*.52,y*1.1)).g,b=texture2D(uNoise,vec2(x*.34-uTime*.83,y*2.1+.4)).r; float st=smoothstep(.56,.82,a*.55+b*.45); vec3 c=skyCol(normalize(N+vec3(0.,.6,0.))); c=mix(vec3(dot(c,vec3(.3,.45,.25))),c,.42)*vec3(.17,.58,.84)*1.1; c=mix(c,vec3(.90,.985,1.)*mix(1.,.7,uNight),st*.50+pow(1.-nv,3.)*.15); outgoingLight=c*(1.+uGlow*.35)+totalSpecular*.35; }
 ` + END));
 // ---- 形 ----
 export function jarGeo() { const g = new GB(), pts = []; g.mat(C(.93, .03, 220), 'glass', .05); for (let i = 0; i <= 22; i++) { const y = i / 22 * 1.86; pts.push([i === 0 ? 0 : jarR(y) + .03, y]); } pts.push([.335, 1.90], [.395, 1.97], [.405, 1.99], [.385, 2.0], [.325, 1.93]); g.lathe(pts, 38); return g.build(); }

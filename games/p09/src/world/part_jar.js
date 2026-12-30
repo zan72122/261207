@@ -20,10 +20,12 @@ export class JarPart {
     const G = new THREE.Mesh(SC.jarGeo(), SC.vesselGlass()); G.position.y = SC.GY; G.renderOrder = 4; g.add(G); this.jarSpin = 0; w.receiveShadow = this.surf.receiveShadow = false;
     // 水位の花。開き具合は水位そのもので決まる
     const f = this.jarFl = popMesh(SC.jarFlowers(), .10, { open: -9 }); f.castShadow = false; g.add(f);
-    this.stream = popMesh(SC.stream(), .22); this.stream.material = SC.flowMat({ uOpen: this.stream.open, uSpan: { value: .22 } }); this.stream.castShadow = false; this.stream.visible = false; this.scene.add(this.stream); this.lvR = 0; this.ripI = 0; this.setLevel(0);
+    this.stream = popMesh(SC.stream(), .22); this.stream.material = SC.flowMat({ uOpen: this.stream.open, uSpan: { value: .22 } }); this.stream.castShadow = false;
+    // 初回の1こまだけ、つぶれた形で描いてシェーダを先に用意する（連鎖の最中に止まらないように）
+    this.stream.open.value = -9; this.stream.frustumCulled = false; this.stream.onAfterRender = () => { if (this.stream.open.value < 0) this.stream.visible = false; }; this.scene.add(this.stream); this.lvR = 0; this.ripI = 0; this.setLevel(0);
   }
   setLevel(k) {
-    const y = SC.LV(k), t = U.uTime.value, J = SC.JU; this.jlv.value = k > .002 ? y : -9; this.surf.position.y = SC.WY + y; const r = Math.max(.01, SC.jarR(y - .02) - .014) * (k > .002 ? 1 : 0); this.surf.scale.set(r, 1, r); this.surf.visible = k > .002; J.uR.value = r; this.jarFl.open.value = SC.WY + y;
+    const y = SC.LV(k), t = U.uTime.value, J = SC.JU; this.jlv.value = k > .002 ? y : -9; this.surf.position.y = SC.WY + y; const r = Math.max(.01, SC.jarR(y - .02) - .014) * (k > .002 ? 1 : 0); this.surf.scale.set(r, 1, r); J.uR.value = r; this.jarFl.open.value = SC.WY + y;
     // 1粒ぶん上がるたびに波紋。満ちた瞬間に下から上へ光が走る
     if (k < this.lvR) this.lvR = k; if (k > this.lvR + .035 && t - (this.ripT ?? -9) > .16) { this.lvR = k; this.ripT = t; J.uRp.value.setComponent(this.ripI = (this.ripI + 1) % 3, t); } if (k > .985 && (this.lv ?? 0) <= .985) J.uFull.value = t; this.lv = k;
   }
