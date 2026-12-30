@@ -81,7 +81,7 @@ export class GB {
     this.begin(); const e = 1e-3, th = o.th ?? .012; const g = [], b = [];
     for (let i = 0; i <= nv; i++) for (let j = 0; j <= nu; j++) {
       const u = j / nu, v = i / nv, p = f(u, v), pu = f(Math.min(1, u + e), v), pu0 = f(Math.max(0, u - e), v), pv = f(u, Math.min(1, v + e)), pv0 = f(u, Math.max(0, v - e));
-      const a = [pu[0] - pu0[0], pu[1] - pu0[1], pu[2] - pu0[2]], c = [pv[0] - pv0[0], pv[1] - pv0[1], pv[2] - pv0[2]]; let n = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]]; const l = Math.hypot(...n) || 1; n = n.map(x => x / l);
+      const a = [pu[0] - pu0[0], pu[1] - pu0[1], pu[2] - pu0[2]], c = [pv[0] - pv0[0], pv[1] - pv0[1], pv[2] - pv0[2]]; let n = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]]; let l = Math.hypot(...n); if (l < 1e-12) { const V2 = v < .5 ? v + .06 : v - .06, q0 = f(Math.max(0, u - .02), V2), q1 = f(Math.min(1, u + .02), V2), q2 = f(u, V2 - .02), q3 = f(u, V2 + .02), A = q1.map((x, k) => x - q0[k]), Bb = q3.map((x, k) => x - q2[k]); n = [A[1] * Bb[2] - A[2] * Bb[1], A[2] * Bb[0] - A[0] * Bb[2], A[0] * Bb[1] - A[1] * Bb[0]]; l = Math.hypot(...n); if (l < 1e-12) { n = [0, 1, 0]; l = 1; } } n = n.map(x => x / l);
       const col = o.colf ? o.colf(u, v) : this.col, mk = o.maskf ? o.maskf(u, v) : this.mask, ao = o.aof ? o.aof(u, v) : this.ao, U = (o.us ?? 1) * u, W = (o.vs ?? 1) * v; if (o.ordf) this.ord = o.ordf(u, v);
       g.push(this.v(p[0], p[1], p[2], n[0], n[1], n[2], U, W, col, ao, mk)); if (!o.single) b.push(this.v(p[0] - n[0] * th, p[1] - n[1] * th, p[2] - n[2] * th, -n[0], -n[1], -n[2], U, W, (o.back || col), ao * (o.backAo ?? .72), mk));
     }

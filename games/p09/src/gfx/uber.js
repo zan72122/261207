@@ -23,7 +23,7 @@ float elastic(float t){ t=clamp(t,0.,1.); return t>=1.?1.:1.-exp(-6.5*t)*cos(t*1
 const VPOS = /*glsl*/`
 vec3 hop=vec3(0.);
 #ifdef P_POP
- { float k=elastic((uOpen*(1.+uSpan)-aPiv.w)/uSpan); transformed=aPiv.xyz+(transformed-aPiv.xyz)*max(k,0.); if(k<=.001) transformed=aPiv.xyz; }
+ { float k=elastic((uOpen-aPiv.w)/uSpan); transformed=aPiv.xyz+(transformed-aPiv.xyz)*max(k,0.); if(k<=.001) transformed=aPiv.xyz; }
 #endif
 #ifdef P_GOODS
  { float bt=(uTime-iFx.x)*1.7; float k=bt<=0.?0.:elastic(bt); vHop=0.;
@@ -56,6 +56,12 @@ uniform sampler2D uFace; uniform vec2 uFaceO;
 #ifdef P_GOODS
 varying float vHop;
 #endif
+#ifdef P_TINT
+uniform vec3 uTint;
+#endif
+#ifdef P_LEVEL
+uniform float uLevel;
+#endif
 #ifdef P_PULSE
 uniform vec2 uPulse;
 #endif
@@ -82,8 +88,8 @@ gT=int(vM.y*15.9375+.5); vec3 alb=vC.rgb; gH=0.; float rgh=vM.x; vec2 q=vUvw;
 #ifndef P_LITE
 if(gT==1){ float s=texture2D(uNoise,vec2(q.x*.22,q.y*1.9)).r, f=texture2D(uNoise,vec2(q.x*.7,q.y*7.)).g; float g=smoothstep(.25,.75,s); alb*=mix(vec3(.70,.63,.60),vec3(1.12,1.09,1.02),g)*(.9+.2*f); gH=g*.6+f*.4; rgh+=(.5-g)*.12; }
 else if(gT==2){ float n=texture2D(uNoise,q*.6).r, th=texture2D(uNoise,q*vec2(5.,.9)).g; alb*=.90+.12*n+.08*th; gH=n; }
-else if(gT==3){ float n=texture2D(uNoise,vWp.xz*.045+vWp.y*.03).r, m=texture2D(uNoise,vWp.xz*.19+vWp.y*.13).g; gH=n*2.4+m*.8; alb*=.95+.08*n; }
-else if(gT==4){ float n=texture2D(uNoise,vWp.xz*.23).r, m=texture2D(uNoise,vWp.xz*1.3).g; alb*=.88+.16*n+.08*m; gH=n*.8+m*.5; }
+else if(gT==3){ float n=texture2D(uNoise,vWp.xz*.045+vWp.y*.03).r; alb*=.95+.08*n; }
+else if(gT==4){ float n=texture2D(uNoise,vWp.xz*.23).r, m=texture2D(uNoise,vWp.xz*1.3).g; alb*=.90+.13*n+.07*m; }
 else if(gT==5){ float n=texture2D(uNoise,q*1.7+vWp.xz*.1).r; alb*=.72+.5*n; gH=n; }
 else if(gT==6){ vec2 g=q*vec2(13.,15.)+(texture2D(uNoise,q*.8).rg-.5)*.9; float r=floor(g.y); g.x+=.5*mod(r,2.); vec2 f=fract(g)-vec2(.5,.0); float d=length(vec2(f.x*1.1,f.y-.25)); float s=smoothstep(.78,.30,d); float ba=texture2D(uNoise,q*vec2(9.,1.6)).g; alb*=.90+.11*s+.10*(ba-.5); gH=s*.5+ba*.2; }
 else if(gT==8){ float n=texture2D(uNoise,q*2.1+vOp.xz).r, m=texture2D(uNoise,vOp.xz*9.+vOp.y*5.).g; alb*=mix(vec3(.80,.70,.58),vec3(1.12,1.06,.98),n)*(.86+.22*m); gH=n+m*.6; }
@@ -98,11 +104,19 @@ else if(gT==15){ float a=sin(q.x*34.),r=q.y*26.; float o=mod(floor(r),2.)*2.-1.;
 #endif
 }
 #endif
+#ifdef P_TINT
+if(gT==6) alb=mix(alb,uTint*(alb.g*1.2+.15),.92);
+#endif
+#ifdef P_LEVEL
+if(vOp.y>uLevel) discard;
+#endif
 diffuseColor.rgb=alb;
 `;
 const FNORM = /*glsl*/`
 #ifndef P_LITE
-if(gH!=0.) normal=bump(normal,gH,gT==3?.55:gT==4?.05:gT==1?.012:gT==15?.012:gT==13?.004:gT==6?.005:gT==5?.03:.006);
+if(gT==3){ vec2 a=vWp.xz*.075+vWp.yy*vec2(.05,.031), b=vWp.xz*.27+vWp.yy*vec2(.19,.11); float e=.012; float n0=texture2D(uNoise,a).b, nx=texture2D(uNoise,a+vec2(e,0.)).b, nz=texture2D(uNoise,a+vec2(0.,e)).b, m0=texture2D(uNoise,b).r, mx=texture2D(uNoise,b+vec2(e*2.,0.)).r, mz=texture2D(uNoise,b+vec2(0.,e*2.)).r; vec3 g=vec3(n0-nx,0.,n0-nz)*2.0+vec3(m0-mx,0.,m0-mz)*.55; g.y=(g.x+g.z)*.3; normal=normalize(normal+(viewMatrix*vec4(g,0.)).xyz*.75); }
+float bf=1.-smoothstep(5.,18.,vViewPosition.z);
+if(gT!=3&&gH!=0.&&bf>0.) normal=bump(normal,gH,bf*(gT==4?.03:gT==1?.012:gT==15?.012:gT==13?.004:gT==6?.0016:gT==5?.02:.005));
 #endif
 `;
 const FEND = /*glsl*/`
@@ -116,6 +130,9 @@ const FEND = /*glsl*/`
  else if(gT==12||gT==10){ float w=clamp(ns*.6+.4,0.,1.); ex+=diffuseColor.rgb*vec3(1.,.55,.42)*uSunCol*w*.10+vec3(1.,.62,.5)*pow(1.-nv,2.5)*uSunCol*.05; }
  else if(gT==9){ ex+=diffuseColor.rgb*uSunCol*pow(1.-nv,2.)*.10; }
  reflectedLight.indirectDiffuse+=ex;
+#ifdef P_GLASS
+ reflectedLight.directDiffuse*=.4; diffuseColor.a=mix(.10,.80,pow(1.-abs(dot(normal,V)),2.2)); reflectedLight.indirectSpecular*=2.2;
+#endif
  totalEmissiveRadiance+=diffuseColor.rgb*vM.z*(.35+uGlow*3.2);
 #ifdef P_GOODS
  totalEmissiveRadiance+=diffuseColor.rgb*vHop*.35;

@@ -20,7 +20,7 @@ BRIDGES.forEach((b, i) => { const A = ISLANDS[b.a], B = ISLANDS[b.b], dx = B.x -
 export const gatesOf = i => BRIDGES.flatMap(b => b.a === i ? [Math.atan2(b.ux, b.uz)] : b.b === i ? [Math.atan2(-b.ux, -b.uz)] : []);
 const ss = t => t * t * (3 - 2 * t);
 // 橋の面の高さ：両端の高さをなめらかにつなぎ、木の根らしく弓なりに
-export const bridgeY = (b, t) => b.p0[1] + (b.p1[1] - b.p0[1]) * ss(t) + Math.sin(t * Math.PI) ** 1.2 * b.arch + .06;
+export const bridgeY = (b, t) => b.p0[1] + (b.p1[1] - b.p0[1]) * ss(t) + Math.max(0, Math.sin(t * Math.PI)) ** 1.2 * b.arch + .06;
 export function groundAt(x, z) {
   for (let i = 0; i < ISLANDS.length; i++) { const s = ISLANDS[i], d = Math.hypot(x - s.x, z - s.z); if (d < s.r - 1.05) return { y: s.y, isl: i, br: -1 }; }
   for (const b of BRIDGES) { const dx = x - b.p0[0], dz = z - b.p0[2], t = (dx * b.ux + dz * b.uz) / b.len, s = Math.abs(-dx * b.uz + dz * b.ux); if (t >= -.03 && t <= 1.03 && s < BW + .5) return { y: bridgeY(b, Math.min(1, Math.max(0, t))), isl: -1, br: b.i, t }; }

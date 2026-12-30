@@ -1,0 +1,75 @@
+// 店：巣箱の家＋布の屋根＋段々の棚。levelごとに棚が増える
+import * as THREE from 'three';
+import { GB, rng, curve } from '../geo/gb.js';
+import { P, C, mix } from '../gfx/palette.js';
+import { KI, kindGeo, color } from '../goods/kinds.js';
+import { enc } from '../gfx/palette.js';
+const PI = Math.PI, Q = (x = 0, y = 0, z = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+// 小枝を編んだかご
+export function nest(g, r, h = .2, twigs = 7, seed = 1) {
+  const R = rng(seed), k = r > .7 ? 26 : r > .3 ? 15 : 11, br = r > .7 ? 24 : 13; g.mat(P.wicker, 'wicker', .85); g.lathe([[r * .62, 0, mix(P.wicker, P.wickerD, .7)], [r * .86, h * .35], [r * .99, h * .85], [r * 1.02, h], [r * .97, h * 1.02], [r * .9, h * .8, P.wickerD, .7], [r * .6, h * .42, P.wickerD, .45], [0, h * .38, P.wickerD, .4]], k, { wob: (t, v) => 1 + .012 * Math.sin(t * 9), uvr: r });
+  g.mat(P.woodL, 'wood', .85); for (let i = 0; i < 2; i++) { const pts = []; for (let j = 0; j <= 16; j++) { const a = j / 16 * 2 * PI; pts.push([Math.sin(a) * r * (1.0 + .03 * Math.sin(a * 5 + i * 3)), h * (.98 + .09 * Math.sin(a * 4 + i * 2.5)), Math.cos(a) * r * (1.0 + .03 * Math.sin(a * 5 + i * 3))]); } g.col = i ? P.wickerD : P.woodL; g.tube(curve(pts, br), .024 * Math.min(1.4, r / .4), 4, { closed: true }); }
+  for (let i = 0; i < twigs; i++) { const a = R.r(0, 6.283), b = a + R.r(.5, .9), y = h * R.r(.7, 1.1); g.col = R() < .5 ? P.wickerD : P.barkD; g.tube(curve([[Math.sin(a) * r * 1.12, y + R.r(-.03, .05), Math.cos(a) * r * 1.12], [Math.sin((a + b) / 2) * r * 1.02, y, Math.cos((a + b) / 2) * r * 1.02], [Math.sin(b) * r * 1.14, y + R.r(-.02, .08), Math.cos(b) * r * 1.14]], 3), .011, 3); }
+}
+export function dropPot(g) { g.mat(C(.72, .10, 45), 'stone', .7).lathe([[0, 0], [.13, 0], [.19, .07], [.215, .17], [.19, .28], [.155, .32], [.175, .355], [.185, .36], [.17, .365], [.14, .33], [.16, .26], [0, .24]].map(([a, b]) => [a, b, mix(C(.62, .10, 42), C(.78, .09, 55), b * 2.5)]), 20); g.mat(P.cream, 'plain', .6); const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.283; pts.push([Math.sin(a) * .216, .165 + .018 * Math.sin(a * 8), Math.cos(a) * .216]); } g.tube(curve(pts, 48), .008, 4, { closed: true }); }
+export function crate(g, w = .62, h = .42, d = .5, col = P.woodL) { g.mat(col, 'wood', .82); g.jit = .25; for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) { g.at(0, h * (.17 + i * .33), s * d / 2, q => q.box(w, h * .27, .03, .008)); g.at(s * w / 2, h * (.17 + i * .33), 0, q => q.box(.03, h * .27, d - .03, .008)); } for (const t of [-1, 1]) g.at(s * (w / 2 - .045), h / 2, t * (d / 2 - .03), q => q.box(.06, h, .06, .01)); } g.at(0, .025, 0, q => q.box(w - .04, .04, d - .04, .01)); g.jit = 0; }
+export function barrel(g, r = .3, h = .72, col = P.wood) { g.mat(col, 'wood', .75); const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push([r * (.84 + .16 * Math.sin(t * PI)), t * h]); } g.lathe([[0, .04], [r * .78, .04], ...pts, [r * .78, h], [r * .74, h - .06, P.woodD], [0, h - .06, P.woodD]], 28, { wob: (t) => 1 - .018 * Math.pow(Math.abs(Math.cos(t * 7)), 14), uvr: .3 }); g.mat(P.wickerD, 'wicker', .8); for (const y of [.16, .82]) g.at(0, h * y, 0, q => q.torus(r * (.84 + .16 * Math.sin(y * PI)) + .008, .022, 24, 5)); }
+// 屋根のうろこ板（羽根の重なりのように葺く）
+function shingles(g, r0, y0, r1, y1, rows, cols, c1, c2, R, ord) {
+  for (let i = 0; i < rows; i++) { const t = i / rows, r = r0 + (r1 - r0) * t, y = y0 + (y1 - y0) * t, sl = Math.atan2(y1 - y0, r0 - r1), n = Math.max(7, Math.round(cols * (r / r0) * .95 + 2)), w = 2 * PI * r / n * 1.12, L = Math.hypot(r1 - r0, y1 - y0) / rows * 1.7; if (g.usePiv) g.ord = ord + t * .2;
+    for (let j = 0; j < n; j++) { const a = (j + (i % 2) * .5) / n * 2 * PI; g.col = mix(c1, c2, R() * .8 + t * .2).map(v => v * R.r(.92, 1.05)); g.push().RY(a).T(0, y, r).RX(-(PI / 2 - sl) + PI / 2 - PI / 2 - .10); g.sheet((u, v) => { const x = (u - .5) * 2, k = v < .3 ? Math.sqrt(1 - ((.3 - v) / .3) ** 2 * .82) : 1; return [x * w / 2 * k, v * L, -x * x * w * w / (8 * r) - .0]; }, 3, 3, { single: true, us: .3, vs: .4, aof: (u, v) => v > .55 ? .5 : .95 }); g.pop(); } }
+}
+export function house(g, s, R) {
+  const c = s.wall, ro = s.roof, ro2 = s.roof2, st = s.shape; g.mat(c, 'wood', .8); const wob = t => 1 - .022 * Math.pow(Math.abs(Math.cos(t * 11)), 16); let top, rr;
+  const wall = pts => { const n0 = g.nv; g.lathe(pts, 66, { wob, uvr: 1 }); for (let i = n0; i < g.nv; i++) { const a = g.uv[i * 2]; g.uv[i * 2] = g.uv[i * 2 + 1]; g.uv[i * 2 + 1] = Math.floor((a / (2 * PI) * 22 + .0)) * .37 + a * .3; } };
+  if (st === 'gourd') { wall([[.9, 0], [1.3, .3], [1.45, .95], [1.3, 1.6], [.98, 2.05], [.88, 2.3], [.98, 2.6], [1.0, 2.9]]); top = 2.75; rr = 1.32; } else if (st === 'pot') { wall([[1.05, 0], [1.35, .5], [1.42, 1.2], [1.28, 1.9], [1.1, 2.4]]); top = 2.25; rr = 1.62; } else if (st === 'tall') { wall([[1.05, 0], [1.12, .4], [1.08, 1.4], [1.0, 2.4], [.95, 3.1]]); top = 2.95; rr = 1.42; } else { wall([[1.25, 0], [1.3, .3], [1.3, 1.9], [1.22, 2.35]]); top = 2.2; rr = 1.78; }
+  const hh = s.rh || 1.5; g.mat(P.woodD, 'wood', .85); g.at(0, top, 0, q => q.lathe([[rr * .98, .02], [0.02, hh * .98]], 24)); g.mat(P.woodD, 'wood', .85).at(0, top - .02, 0, q => q.lathe([[0, .1], [rr * .96, .0], [rr, .03], [rr * .9, .1]], 24)); g.mat(ro, 'wood', .78); shingles(g, rr * 1.03, top - .02, .1, top + hh, 8, 22, ro, ro2, R, 0); g.mat(P.gold, 'gold', .3); g.at(0, top + hh - .06, 0, q => { q.lathe([[.0, 0], [.15, .01], [.12, .07], [.05, .13], [.04, .2], [.075, .26], [.06, .33], [0, .4]], 12); });
+  // 丸い出入り口
+  const zf = { gourd: 1.42, pot: 1.38, tall: 1.1, round: 1.3 }[st], y = { gourd: 1.15, pot: 1.35, tall: 1.75, round: 1.35 }[st]; g.push().T(0, y, zf - .06); g.mat(C(.40, .07, 50), 'plain', .9, .45); g.push().RX(PI / 2).cyl(.52, .52, .1, 24).pop(); g.mat(P.woodL, 'wood', .7); g.push().T(0, 0, .1).RX(PI / 2).torus(.54, .075, 28, 8).pop(); g.mat(P.wood, 'wood', .7); g.push().T(0, -.7, .12).RX(PI / 2).cyl(.045, .04, .42, 8).pop(); g.pop();
+  for (const sx of [-1, 1]) { g.push().RY(sx * .95).T(0, y + .35, zf - .1); g.mat(C(.42, .08, 55), 'plain', .9, .9); g.push().RX(PI / 2).cyl(.19, .19, .09, 16).pop(); g.mat(P.woodL, 'wood', .7); g.push().T(0, 0, .09).RX(PI / 2).torus(.2, .035, 18, 6).pop(); g.at(0, 0, .09, q => q.box(.035, .38, .03, .006)); g.at(0, 0, .09, q => q.box(.38, .035, .03, .006)); g.pop(); }
+  return top + hh;
+}
+export function awning(g, w, z0, y0, z1, y1, c1, c2, n, ord) {
+  const f = (u, v) => { const x = (u - .5) * w, s = Math.sin(v * PI) * .16, st = Math.sin(u * PI * n) ** 2; return [x * (1 + v * .03), y0 + (y1 - y0) * v - s - st * .035 * Math.sin(v * PI), z0 + (z1 - z0) * v]; };
+  g.mat(c1, 'cloth', .85); g.pivot(0, y0, z0, ord); g.sheet((u, v) => f(1 - u, v), n * 3, 6, { th: .025, us: w, vs: 1.6, colf: (u) => Math.floor(u * n) % 2 ? c1 : c2, maskf: (u, v) => v * v * .35, ordf: (u, v) => ord + v * .12, backAo: .6 });
+  g.ord = ord + .16; g.sheet((u, v) => { const p = f(1 - u, 1), sc = Math.abs(Math.sin(u * PI * n)); return [p[0], p[1] - v * (.17 + .11 * sc), p[2] + .012 + v * .03]; }, n * 5, 2, { th: .018, us: w, vs: .3, colf: (u) => Math.floor(u * n) % 2 ? c1 : c2, maskf: (u, v) => .35 + v * .5 }); g.mat(P.gold, 'cloth', .6); g.tube(curve(Array.from({ length: 9 }, (_, i) => { const p = f(i / 8, 1); return [p[0], p[1] + .015, p[2] + .02]; }), 24), .02, 5);
+}
+const rail = (g, a, b, r = .04) => g.tube([new THREE.Vector3(...a), new THREE.Vector3(...b)], r, 7);
+// 棚の一区画に品物を並べる。plan(item)
+function cell(g, kind, ci, x, y, z, w, d, ry, plan, lvl, R, big) {
+  const k = KI[kind], bin = { kind, ci, items: [], lvl, at: [x, y + .15, z], w }; const put = (dx, dy, dz, q, s = 1) => { const c = Math.cos(ry), n = Math.sin(ry); bin.items.push({ p: [x + dx * c + dz * n, y + dy, z - dx * n + dz * c], q: ry ? Q(0, ry, 0).multiply(q) : q, s: s * R.r(.94, 1.05) }); };
+  const ord = g.ord; g.push().T(x, y, z).RY(ry);
+  if (k.pile) { const r = big || Math.min(w, d * 1.75) * .5; g.push().S(1, 1, big ? 1 : Math.min(1, d / w * 1.25)).pivot(0, 0, 0, ord); nest(g, r, big ? .3 : .15, big ? 12 : 5, R.i(999)); g.pop(); const zz = big ? 1 : Math.min(1, d / w * 1.25), kr = k.r * .98, fl = k.flat || .9; let n = 0; const lim = (k.id === 'grape' ? .62 : 1) * (big ? 34 : 17), flr = k.id === 'grape' ? 1.35 : 1; for (let l = 0; l < 5 && n < lim; l++) { const rr = (r * .86 * flr - l * kr * .95), yy = (big ? .16 : .085) + kr * fl + l * kr * 1.42 * fl; const pts = [[0, 0]]; for (let q = 1; q * kr * 1.8 < rr; q++) { const m = Math.floor(2 * PI * q * kr * 1.8 / (kr * 1.86)); for (let i = 0; i < m; i++) { const a = i / m * 2 * PI + l * .5 + q; pts.push([Math.sin(a) * q * kr * 1.8, Math.cos(a) * q * kr * 1.8]); } } for (const [a, b] of pts) { if (n >= lim) break; if (Math.hypot(a, b) > rr) continue; n++; put(a + R.r(-.012, .012), yy + R.r(-.012, .012), b * Math.max(zz, k.id === 'grape' ? .72 : 0), Q(R.r(-.5, .5), R.r(0, 6.28), R.r(-.5, .5))); } } }
+  else if (k.roll) { const r = .105, m = Math.floor(w / (r * 2.05)); for (let l = 0; l < (big ? 4 : 3); l++) for (let i = 0; i < m - l; i++) put((i - (m - l - 1) / 2) * r * 2.04, r + l * r * 1.75, R.r(-.03, .03), Q(R.r(0, 6), 0, 0).premultiply(Q(0, PI / 2 + R.r(-.03, .03), 0)), 1); }
+  else if (k.stack) { const m = Math.max(1, Math.floor(w / .42)); for (let i = 0; i < m; i++) for (let l = 0; l < (big ? 9 : 6); l++) put((i - (m - 1) / 2) * .43, l * .096, R.r(-.015, .015), Q(0, R.r(-.08, .08), 0)); }
+  else { const s = k.r * 2.15, nx = Math.max(1, Math.floor((w - .02) / s)), nz = Math.max(1, Math.floor((d + .06) / s)); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) put((i - (nx - 1) / 2) * s + R.r(-.008, .008), k.hang ? .05 : 0, (j - (nz - 1) / 2) * s, Q(0, R.r(0, 6.28), 0)); }
+  g.pop(); g.ord = ord; plan.push(bin); return bin;
+}
+// 縄や棒に吊るす
+function hangRow(g, kind, x0, x1, y, z, n, plan, lvl, R, sag = .14) { const k = KI[kind], bin = { kind, ci: undefined, items: [], lvl, at: [(x0 + x1) / 2, y - .3, z], w: 1.4 }; g.mat(P.wicker, 'wicker', .8); g.pivot((x0 + x1) / 2, y, z, g.ord); const Y = t => y - Math.sin(t * PI) * sag; g.tube(curve(Array.from({ length: 9 }, (_, i) => [x0 + (x1 - x0) * i / 8, Y(i / 8), z]), 16), .012, 5); const hh = k.id === 'bell' ? .2 : k.id === 'lamp' ? .285 : k.id === 'starlamp' ? .33 : .2; for (let i = 0; i < n; i++) { const t = (i + .5) / n; bin.items.push({ p: [x0 + (x1 - x0) * t, Y(t) - hh, z], q: Q(0, R.r(-.3, .3), 0), s: 1, ci: i }); } plan.push(bin); return bin; }
+export function buildShop(s) {
+  const g = new GB(), R = rng(s.seed), plan = [], L = l => l * 1.5; const bins = s.bins; let bi = 0; const next = l => { const a = bins[l]; return a[bi++ % a.length]; };
+  // 家は眠っているときから見えている
+  g.pivot(0, 0, -1.9, -9); g.push().T(0, .1, -1.95); house(g, s, R); g.pop();
+  // 床板
+  g.jit = .22; for (let i = 0; i < 15; i++) { g.mat(P.woodL, 'wood', .85); const x = (i - 7) * .36; g.pivot(x, 0, .5, L(0) + i / 15 * .15); g.at(x, .075, .45, q => q.box(.345, .1, 3.0 + R.r(-.08, .08), .015)); } g.jit = 0;
+  // 柱
+  for (const sx of [-1, 1]) for (const [z, h] of [[1.95, 2.62], [-.55, 3.1]]) { g.mat(P.wood, 'wood', .82); g.pivot(sx * 2.55, 0, z, L(0) + .12); g.tube(curve([[sx * 2.55, 0, z], [sx * 2.58, h * .5, z + .03], [sx * 2.53, h, z]], 8), t => .085 - t * .02, 9); g.mat(P.wickerD, 'wicker', .8); g.at(sx * 2.55, h * .92, z, q => q.torus(.078, .02, 12, 5)); }
+  g.mat(P.wood, 'wood', .82); g.pivot(0, 2.6, 1.95, L(0) + .22); rail(g, [-2.7, 2.58, 1.95], [2.7, 2.58, 1.95], .05); g.pivot(0, 3.06, -.55, L(0) + .22); rail(g, [-2.7, 3.06, -.55], [2.7, 3.06, -.55], .05);
+  awning(g, 5.5, -.62, 3.14, 2.12, 2.66, s.aw[0], s.aw[1], s.stripe || 9, L(0) + .3);
+  // 三段の棚
+  const rows = [[1.62, .40], [1.04, .78], [.46, 1.16]]; rows.forEach(([z, y], r) => { g.mat(P.woodL, 'wood', .8); g.pivot(0, y, z, L(0) + .30 + r * .06); g.at(0, y - .03, z, q => q.box(4.5, .06, .6, .014)); g.mat(P.wood, 'wood', .82); g.at(0, y - .1, z + .28, q => q.box(4.5, .12, .035, .01)); for (const x of [-2.1, -.7, .7, 2.1]) g.at(x, y / 2, z, q => q.box(.07, y - .06, .44, .012)); for (let c = 0; c < 4; c++) { const [k, ci] = next(0); g.ord = L(0) + .45 + (r * 4 + c) * .03; cell(g, k, ci ?? c + r, (c - 1.5) * 1.1, y, z, 1.0, .54, 0, plan, 0, R); } });
+  // 看板＝品物そのものの大きな形
+  { const [k, ci] = bins[0][0], K = KI[k]; g.pivot(0, 2.6, 2.1, L(0) + .62); g.mat(P.woodL, 'wood', .7); g.push().T(0, 3.12, 2.02); g.push().RX(PI / 2).torus(.46, .05, 26, 7).pop(); g.mat(P.wickerD, 'wicker', .8); g.push().RX(PI / 2).torus(.46, .022, 26, 5, {}).pop(); g.mat(mix(s.aw[1], P.cream, .4), 'wood', .8); g.push().T(0, 0, -.03).RX(PI / 2).cyl(.44, .44, .05, 24).pop(); const sc = .30 / Math.max(K.r, K.h / 2) * (K.roll ? .62 : 1); g.push().T(0, K.pile || K.roll ? 0 : -.3, .1).S(sc).add(kindGeo(K, 0), { tint: enc(color(K, ci || 0)), mask: 0 }).pop(); g.pop(); }
+  // つぼ
+  g.pivot(-2.15, 0, 2.35, L(0) + .6); g.push().T(-2.95, .0, 2.0); g.mat(P.woodD, 'wood', .8).cyl(.3, .27, .32, 14); g.T(0, .32, 0); dropPot(g); g.pop();
+  // 敷物
+  { g.pivot(0, 0, 2.6, L(0) + .1); const cA = s.aw[0], cB = s.aw[1]; g.mat(cA, 'cloth', .9); g.sheet((u, v) => [(u - .5) * 3.6, .045 + .012 * Math.sin(u * 14 + v * 5), 3.35 - v * 1.3], 16, 10, { th: .02, us: 3.6, vs: 1.3, single: true, colf: (u, v) => { const e = Math.min(u * 3.6, (1 - u) * 3.6, v * 1.3, (1 - v) * 1.3); return e < .13 ? cB : e < .25 ? P.gold : cA; } }); }
+  // 二段目：左右の棚
+  for (const sx of [-1, 1]) { const X = sx * 3.45, Z = .75, ry = -sx * .42; g.push().T(X, 0, Z).RY(ry); const o = L(1) + (sx > 0 ? .0 : .1); g.mat(P.wood, 'wood', .82); for (const x of [-.78, .78]) for (const z of [-.26, .26]) { g.pivot(x, 0, z, o); g.at(x, 1.05, z, q => q.box(.07, 2.1, .07, .012)); } g.mat(mix(s.wall, P.woodL, .4), 'wood', .82); g.pivot(0, 1, -.28, o + .1); g.at(0, 1.05, -.28, q => q.box(1.55, 2.0, .035, .01)); [.38, .98, 1.56].forEach((y, r) => { g.mat(P.woodL, 'wood', .8); g.pivot(0, y, 0, o + .14 + r * .06); g.at(0, y - .025, 0, q => q.box(1.68, .05, .6, .012)); }); g.mat(s.roof, 'wood', .8); g.pivot(0, 2.1, 0, o + .4); for (const z of [-1, 1]) g.push().T(0, 2.2, z * .19).RX(z * .55).box(1.9, .05, .5, .014).pop(); g.pop();
+    const c = Math.cos(ry), n = Math.sin(ry); [.38, .98, 1.56].forEach((y, r) => { for (const x of [-.4, .4]) { const [k, ci] = next(1); g.ord = o + .42 + r * .08 + (x > 0 ? .04 : 0); cell(g, k, ci ?? r * 2 + (x > 0 ? 1 : 0), X + x * c, y, Z - x * n, .76, .5, ry, plan, 1, R); } }); }
+  // 三段目：足もとの大かご、樽、吊るし縄
+  const spots = [[-1.95, 2.75], [1.95, 2.75], [2.95, 2.25], [-4.6, 1.9], [4.6, 1.9]]; spots.forEach(([x, z], i) => { const [k, ci] = next(2); g.ord = L(2) + i * .1; const K = KI[k]; if (!K.pile) { g.pivot(x, 0, z, g.ord); g.mat(P.woodL, 'wood', .8); g.push().T(x, 0, z); crate(g, 1.0, .3, .74, P.woodL); g.pop(); cell(g, k, ci ?? i, x, .28, z, .98, .7, 0, plan, 2, R, .5); } else cell(g, k, ci ?? i, x, 0, z, 1.1, 1.1, 0, plan, 2, R, .55); });
+  g.ord = L(2) + .55; hangRow(g, s.hang, -2.4, 2.4, 2.44, 2.0, 15, plan, 2, R); g.ord = L(2) + .7; hangRow(g, s.hang, -2.4, 2.4, 2.86, .4, 15, plan, 2, R, .06);
+  return { geo: g.build(), plan };
+}
