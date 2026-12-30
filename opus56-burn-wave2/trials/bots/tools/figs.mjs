@@ -32,11 +32,11 @@ const figs = {}, G = group(R);
 
 // 図2：どの比較を使うと、本物とダミーを分けられるか
 {
-  const builds = Object.keys(names), ids = ['im', 'ia', 'mc', 'four', 'full'], x0 = 330, pw = 610, rh = 74, top = 84, sx = v => x0 + v * pw; let b = dot(332, 30, C.real) + T(344, 35, '本物（公開版の2本）', { fill: C.ink }) + dot(512, 30, C.fake) + T(524, 35, 'ダミー（5本）', { fill: C.ink });
+  const builds = Object.keys(names), ids = ['im', 'ia', 'mc', 'four', 'st', 'full'], x0 = 330, pw = 610, rh = 74, top = 84, sx = v => x0 + v * pw; let b = dot(332, 30, C.real) + T(344, 35, '本物（公開版の2本）', { fill: C.ink }) + dot(512, 30, C.fake) + T(524, 35, 'ダミー（5本）', { fill: C.ink });
   for (let v = 0; v <= 1; v += .2) b += L(sx(v), top - 12, sx(v), top + rh * ids.length) + T(sx(v), top + rh * ids.length + 20, v.toFixed(1), { size: 13, a: 'middle' });
-  b += T(sx(.5), top + rh * ids.length + 44, '総合点（0＝何をしても同じ、1＝まったく違う）', { size: 14, a: 'middle' }) + L(sx(TH.ok), top - 12, sx(TH.ok), top + rh * ids.length, C.sub, 1.5, '6 4') + T(sx(TH.ok) + 6, top - 16, `合格の線 ${TH.ok}`, { size: 13 });
+  b += T(sx(.5), top + rh * ids.length + 44, '総合点（0＝何をしても同じ、1＝まったく違う）', { size: 14, a: 'middle' }) + L(sx(TH.ok), top - 12, sx(TH.ok), top + rh * ids.length, C.sub, 1.5, '6 4') + T(sx(TH.ok) + 6, top - 16, `合格の線 ${TH.ok}`, { size: 13 }) + L(sx(TH.ng), top - 12, sx(TH.ng), top + rh * ids.length, C.sub, 1.5, '6 4') + T(sx(TH.ng) - 6, top - 16, `疑いの線 ${TH.ng}`, { size: 13, a: 'end' });
   ids.forEach((id, i) => {
-    const y = top + rh * i, t = totals(G, id, builds); if (i) b += L(20, y, sx(1), y); const nm = RULES[id].name.replace('の3つと比べる', ''); b += T(20, y + rh / 2 + 5, nm, { fill: C.ink, w: id === 'full' ? 700 : 400 });
+    const y = top + rh * i, t = totals(G, id, builds); if (i) b += L(20, y, sx(1), y); const nm = RULES[id].name; b += T(20, y + rh / 2 + 5, nm, { fill: C.ink, w: id === 'full' ? 700 : 400 });
     const F = builds.filter(z => !isReal(z) && t[z]), zero = F.filter(z => t[z].total < .02), rest = F.filter(z => t[z].total >= .02);
     if (zero.length) b += dot(sx(0), y + 52, C.fake) + T(sx(0) + 11, y + 57, `ダミー${zero.length}本（重なり）`, { size: 13 }); rest.forEach(z => { b += dot(sx(t[z].total), y + 52, C.fake) + T(sx(t[z].total) + 11, y + 57, names[z], { size: 13 }); });
     for (const z of builds.filter(isReal)) { const v = t[z].total, right = v > .9; b += dot(sx(v), y + 24, C.real) + T(sx(v) + (right ? -11 : 11), y + 29, z, { size: 13, a: right ? 'end' : 'start' }); }
