@@ -17,11 +17,11 @@ class Gfx {
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: /[?&]keep/.test(location.search) });
     if (!gl) throw new Error('webgl2');
     this.P = { bg:this.prog(SH.BG_VS,SH.BG_FS), shade:this.prog(SH.SHADE_VS,SH.SHADE_FS), blob:this.prog(SH.BLOB_VS,SH.BLOB_FS), fruit:this.prog(SH.FRUIT_VS,SH.FRUIT_FS), half:this.prog(SH.HALF_VS,SH.HALF_FS),
-      gum:this.prog(SH.GUM_VS,SH.GUM_FS), leaf:this.prog(SH.LEAF_VS,SH.LEAF_FS), solid:this.prog(SH.SOLID_VS,SH.LEAF_FS), part:this.prog(SH.PART_VS,SH.PART_FS) };
+      gum:this.prog(SH.GUM_VS,SH.GUM_FS), leaf:this.prog(SH.LEAF_VS,SH.LEAF_FS), solid:this.prog(SH.SOLID_VS,SH.LEAF_FS), part:this.prog(SH.PART_VS,SH.PART_FS), stamp:this.prog(SH.STAMP_VS,SH.STAMP_FS) };
     this.balls = new Float32Array(32); this.gust = [0,0,0,0]; this.flash = [0,0,0];
     this.quad = this.buf(new Float32Array([-1,-1,1,-1,-1,1,1,1]));
     this.vQuad = this.vao([[0,2,this.quad,0,0]]);
-    this.noiseTex(); this.cloudTex(); this.shadeTarget();
+    this.noiseTex(); this.cloudTex(); this.shadeTarget(); this.sandTarget();
     this.dirBuf = this.buf(DIR); this.triBuf = this.buf(TRI, gl.ELEMENT_ARRAY_BUFFER);
     this.gumMeshes(); this.partInit(); this.halfIndex();
     this.shake = 0; this.dolly = 0;
@@ -52,6 +52,15 @@ class Gfx {
   target(t) { const gl = this.gl, f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; }
   cloudTex() { const gl = this.gl, P = this.prog(SH.BG_VS, SH.CLOUD_FS); this.tCloud = this.tex(1024, 512, null, true); const f = this.target(this.tCloud); gl.viewport(0,0,1024,512); gl.disable(gl.DEPTH_TEST); this.use(P); this.bind(0, this.tNoise); this.set({ uNoise: 0 }); gl.bindVertexArray(this.vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindTexture(gl.TEXTURE_2D, this.tCloud); gl.generateMipmap(gl.TEXTURE_2D); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); }
   shadeTarget() { this.tShade = this.tex(512, 358, null); this.gl.generateMipmap(this.gl.TEXTURE_2D); this.fShade = this.target(this.tShade); this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null); }
+  /* 砂の高さの絵（畑 20×14 を 1024×716 で持つ）。触った時だけ描き足すので、毎コマの負担はない */
+  sandTarget() { const gl = this.gl; this.tDent = this.tex(1024, 716, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); this.fDent = this.target(this.tDent); gl.clearColor(.5,.5,.5,1); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.jobs = []; }
+  stamp(x, z, r, d) { if (this.jobs.length < 200) this.jobs.push([x, z, r, r, d, 0]); }
+  groove(x, z, r, d) { if (this.jobs.length < 400) this.jobs.push([x, z, r, r, d, 2]); }
+  smoothSand(z0, z1, a) { this.jobs.push([0, (z0+z1)/2, 11, (z1-z0)/2, a, 1]); }
+  flushSand() { const J = this.jobs, gl = this.gl; if (!J.length) return; gl.bindFramebuffer(gl.FRAMEBUFFER, this.fDent); gl.viewport(0,0,1024,716); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.use(this.P.stamp); this.bind(0, this.tNoise); this.set({ uNoise: 0 }); gl.bindVertexArray(this.vQuad); for (const j of J) { gl.blendEquation(j[5] === 2 ? gl.MIN : gl.FUNC_ADD); this.set({ uAt: j.slice(0,4), uD: [j[4], j[5]] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); J.length = 0; }
+  /* 空のその点に雲があるか。最初に聞かれた時に、小さく縮めた絵を1度だけ読みもどす */
+  cloudAt(u, h) { const gl = this.gl; if (!this.cloudA) { const f = gl.createFramebuffer(), d = this.cloudA = new Uint8Array(64*32*4); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tCloud, 4); gl.readPixels(0, 0, 64, 32, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); }
+    if (h < 0 || h >= 1) return 0; const x = Math.floor((u - Math.floor(u))*64) & 63, y = Math.min(31, h*32|0); return this.cloudA[(y*64 + x)*4 + 3] / 255; }
   bind(i, t) { this.gl.activeTexture(this.gl.TEXTURE0 + i); this.gl.bindTexture(this.gl.TEXTURE_2D, t); }
 
   /* ---- カメラ ---- */
@@ -126,14 +135,14 @@ class Gfx {
     const G = [lin('#2f8f3a'), lin('#49a83f'), lin('#6cc04a'), lin('#8fd05a')];
     const tube = (pts, r0, r1, c) => { let prev = -1; pts.forEach((p, i) => { const q = pts[Math.min(i+1, pts.length-1)], o = pts[Math.max(i-1, 0)], t = v3.norm(v3.sub(q, o)), a = v3.norm(v3.cross(t, [0,1,.01])), b = v3.cross(a, t), r = r0+(r1-r0)*i/(pts.length-1), base = P.length/14; for (let k = 0; k <= 6; k++) { const f = k/6*6.2832, n = v3.add(v3.mul(a, Math.cos(f)), v3.mul(b, Math.sin(f))); vert(v3.add(p, v3.mul(n, r)), n, c, p, .12); } if (prev >= 0) for (let k = 0; k < 6; k++) I.push(prev+k, base+k, prev+k+1, prev+k+1, base+k, base+k+1); prev = base; }); };
     const leaf = (o, ang, len, up, c) => { // すいかの葉：深く丸い切れ込み
-      const U = 15, V = 6, base = P.length/14, ca = Math.cos(ang), sa = Math.sin(ang), h = [], tw = rnd()*.5-.25;
+      this.leaves.push([o[0] + Math.cos(ang)*len*.5, o[2] + Math.sin(ang)*len*.5, len*.42]); const U = 15, V = 6, base = P.length/14, ca = Math.cos(ang), sa = Math.sin(ang), h = [], tw = rnd()*.5-.25;
       for (let i = 0; i <= U; i++) { const u = i/U, w = len*.44*Math.pow(Math.sin(Math.PI*Math.min(1, u*.93+.07)), .75)*(.52+.48*Math.abs(Math.sin(u*Math.PI*3.05+.25))); for (let j = 0; j <= V; j++) { const v = j/V*2-1, x = u*len - Math.abs(v)*w*.30, z = v*w, y = up*Math.sin(u*2.2)*len*.55 - Math.pow(u,2)*len*.30*up + Math.abs(v)*w*.35 - v*v*w*.42 + v*w*tw; h.push([x, y, z]); } }
       h.forEach((q, n) => { const i = n/(V+1)|0, j = n%(V+1), a = h[Math.min(U,i+1)*(V+1)+j], b = h[Math.max(0,i-1)*(V+1)+j], e = h[i*(V+1)+Math.min(V,j+1)], f = h[i*(V+1)+Math.max(0,j-1)], nn = v3.norm(v3.cross(v3.sub(e,f), v3.sub(a,b))), R = p => [p[0]*ca-p[2]*sa, p[1], p[0]*sa+p[2]*ca], mid = Math.abs(j/V*2-1), cc = v3.mix(c, G[3], mid < .1 ? .75 : .18*mid + .25*(i/U)); const w = R(q); vert([o[0]+w[0], Math.max(.02, o[1]+w[1]), o[2]+w[2]], R(nn), cc, o, .35+.65*i/U); });
       for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) { const a = base+i*(V+1)+j, b = a+V+1; I.push(a,b,a+1,a+1,b,b+1); }
     };
     const vine = pts => { const c = []; for (let i = 0; i < pts.length-1; i++) for (let k = 0; k < 8; k++) { const t = k/8, p = [pts[Math.max(0,i-1)], pts[i], pts[i+1], pts[Math.min(pts.length-1,i+2)]]; c.push([0,1].map(d => .5*((2*p[1][d])+(-p[0][d]+p[2][d])*t+(2*p[0][d]-5*p[1][d]+4*p[2][d]-p[3][d])*t*t+(-p[0][d]+3*p[1][d]-3*p[2][d]+p[3][d])*t*t*t))); } return c.map(([x,z], i) => [x, .07+.05*Math.sin(i*.9), z]); };
     const vs = [ [[-9.4,-2.9],[-6.6,-3.7],[-4.4,-3.1],[-2.9,-3.6],[-1.5,-3.1],[0,-3.7],[1.5,-3.1],[2.9,-3.6],[4.4,-3.1],[6.6,-3.7],[9.4,-2.9]], [[-3,-3.5],[-2.7,-1.9],[-3.4,.1],[-3.1,1.1]], [[0,-3.6],[-.1,-2],[.35,-.3],[0,1.2]], [[3,-3.5],[2.9,-1.9],[3.5,.1],[3.1,1.1]], [[-3.4,.1],[-5.1,.9],[-5.9,2.4],[-5.5,3.9]], [[3.5,.1],[5.2,.8],[5.9,2.3],[5.6,3.8]] ];
-    vs.forEach((v, n) => { const c = vine(v); tube(c, n ? .055 : .075, n ? .035 : .06, G[1]); for (let i = 2; i < c.length; i += 3) { const p = c[i]; if (slots.some(q => Math.hypot(p[0]-q[0], (p[2]-q[1])) < .72) && rnd() < .6) continue; const sd = rnd() < .5 ? 1 : -1, l = .78+rnd()*.55, a = -Math.PI/2 + sd*(.5+rnd()*1.6) + (n ? 0 : rnd()*.5); leaf([p[0], .10+rnd()*.12, p[2]], a, l, .5+rnd()*.5, v3.mix(G[0], G[2], rnd())); if (rnd() < .5) leaf([p[0], .08, p[2]], a+sd*1.5, l*.75, .6, v3.mix(G[0], G[1], rnd())); } });
+    this.leaves = []; vs.forEach((v, n) => { const c = vine(v); tube(c, n ? .055 : .075, n ? .035 : .06, G[1]); for (let i = 2; i < c.length; i += 3) { const p = c[i]; if (slots.some(q => Math.hypot(p[0]-q[0], (p[2]-q[1])) < .72) && rnd() < .6) continue; const sd = rnd() < .5 ? 1 : -1, l = .78+rnd()*.55, a = -Math.PI/2 + sd*(.5+rnd()*1.6) + (n ? 0 : rnd()*.5); leaf([p[0], .10+rnd()*.12, p[2]], a, l, .5+rnd()*.5, v3.mix(G[0], G[2], rnd())); if (rnd() < .5) leaf([p[0], .08, p[2]], a+sd*1.5, l*.75, .6, v3.mix(G[0], G[1], rnd())); } });
     const vb = this.buf(new Float32Array(P)), ib = this.buf(new Uint16Array(I), this.gl.ELEMENT_ARRAY_BUFFER);
     this.leafN = I.length; this.leafVao = this.vao([[0,3,vb,56,0],[1,3,vb,56,12],[2,4,vb,56,24],[3,4,vb,56,40]], ib);
   }
@@ -148,6 +157,12 @@ class Gfx {
       const R = 5, A = 18, st = []; for (let j = 0; j <= R; j++) for (let i = 0; i <= A; i++) { const u = j/R, f = i/A*6.2832, r = .19*Math.sin(u*1.57); st.push(vert([Math.cos(f)*r, 1+Math.sin(f)*r, .05+.07*Math.cos(u*1.57)], v3.norm([Math.cos(f)*u, Math.sin(f)*u, 1.1-u*.6]), (j+i)%2 && j ? br : bd, 1)); } for (let j = 0; j < R; j++) for (let i = 0; i < A; i++) { const a = st[j*(A+1)+i], b = st[(j+1)*(A+1)+i]; I.push(a,b,a+1,a+1,b,b+1); }
     });
   }
+  /* 種から咲く小さな花。花びらだけ、その実の色に染まる（頂点の w=2 が花びら） */
+  flower() { const g = lin('#4f9f3c'), g2 = lin('#79bf4c'), y = lin('#ffd24a'), o = lin('#f2a81e'); return this.solid((vert, I) => {
+    this.tubeInto(vert, I, Array.from({length:6},(_,i)=>[Math.sin(i*.7)*.035, i/5, -.02]), .034, g, 0, 5);
+    for (const s of [-1,1,.2]) { const b = []; for (let i = 0; i <= 6; i++) { const u = i/6, w = .15*Math.sin(Math.PI*Math.min(1,u*.9+.1)); for (const k of [-1,0,1]) b.push(vert([s*(.02+u*.40), .10+Math.sin(u*2.3)*.18+(k?.03:0), k*w+(s===.2?u*.3:0)], v3.norm([-s*.3,1,k*.4]), v3.mix(g, g2, u), 0)); } for (let i = 0; i < 6; i++) for (let k = 0; k < 2; k++) { const a = b[i*3+k], c = b[i*3+k+1], d = b[i*3+3+k], e = b[i*3+4+k]; I.push(a,d,c,c,d,e); } }
+    for (let p = 0; p < 5; p++) { const f = p/5*6.2832+.3, c = Math.cos(f), s = Math.sin(f), ids = []; for (let i = 0; i <= 6; i++) { const u = i/6, r = .05+u*.33, w = .165*Math.sin(Math.PI*Math.min(1,u*.80+.12)), z = .02+Math.sin(u*2.2)*.10; for (const k of [-1,-.5,0,.5,1]) { const l = .80+.26*u-(k?0:.10); ids.push(vert([c*r-s*w*k, 1+s*r+c*w*k, z+Math.abs(k)*.035], v3.norm([c*(.35-u*.9)-s*k*.5, s*(.35-u*.9)+c*k*.5, 1]), [l,l,l], 2)); } } for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) { const a = ids[i*5+k], b = ids[i*5+k+1], d = ids[i*5+5+k], e = ids[i*5+6+k]; I.push(a,d,b,b,d,e); } }
+    const st = [], R = 4, N = 12; for (let j = 0; j <= R; j++) for (let i = 0; i <= N; i++) { const u = j/R, f = i/N*6.2832, r = .10*Math.sin(u*1.57); st.push(vert([Math.cos(f)*r, 1+Math.sin(f)*r, .05+.08*Math.cos(u*1.57)], v3.norm([Math.cos(f)*u, Math.sin(f)*u, 1.1-u*.6]), u > .6 ? o : y, 1)); } for (let j = 0; j < R; j++) for (let i = 0; i < N; i++) { const a = st[j*(N+1)+i], b = st[(j+1)*(N+1)+i]; I.push(a,b,a+1,a+1,b,b+1); } }); }
   stalk() { const g = lin('#4f9a35'), g2 = lin('#7fc24d'); return this.solid((vert, I) => { this.tubeInto(vert, I, Array.from({length:12},(_,i)=>{const u=i/11;return [Math.sin(u*2.2)*.10, -.05+u*.34, -Math.sin(u*1.8)*.07];}), u=>.085*(1-u)*(1-u)+.032, g, 0, 7);
     this.tubeInto(vert, I, Array.from({length:26},(_,i)=>{const u=i/25,a=u*11;return [.06+u*.34+Math.cos(a)*.055*u, .12+u*.10+Math.sin(a)*.075*u, .04+u*.10];}), u=>.014*(1.1-u*.6), g2, 0, 5); }); }
   rope(pts) { const c = lin('#f2dcae'), c2 = lin('#d9b878'); if (this.ropeM) { this.gl.deleteBuffer(this.ropeM.vb); this.gl.deleteBuffer(this.ropeM.ib); this.gl.deleteVertexArray(this.ropeM.vao); } this.ropeM = this.solid((vert, I) => this.tubeInto((p, n, _c, h) => vert(p, n, (Math.floor(p[0]*9 + p[1]*7) & 1) ? c : c2, h), I, pts, .024, c, 0, 5)); }

@@ -39,7 +39,7 @@ vec3 rind(vec3 d,out float s){ s=stripe(d); float m=n3(d*17.+uSeed);
 const BG_VS = `#version 300 es
 precision highp float; layout(location=0) in vec2 a; out vec2 vU; void main(){ vU=a; gl_Position=vec4(a,.99999,1.); }`;
 const BG_FS = HEAD + LIT + `
-in vec2 vU; out vec4 O; uniform vec3 uFw,uRt,uUp; uniform sampler2D uNoise,uShade,uCloud; uniform vec4 uBall[8]; uniform vec3 uSeaA,uSeaB,uSand; uniform float uHorY; uniform vec3 uFlash;
+in vec2 vU; out vec4 O; uniform vec3 uFw,uRt,uUp; uniform sampler2D uNoise,uShade,uCloud,uDent; uniform vec4 uBall[8]; uniform vec3 uSeaA,uSeaB,uSand; uniform float uHorY,uCl,uRainK,uBow,uRt3; uniform vec3 uFlash; uniform vec4 uWave; // uWave=波先, ぬれた線, 雨のしめり, 波の強さ
 void main(){
   vec3 rd=normalize(uFw+uRt*vU.x+uUp*vU.y); vec3 c;
   float y=vU.y; float t=-uEye.y/min(rd.y,-1e-4); vec3 p=uEye+rd*t;
@@ -51,8 +51,16 @@ void main(){
     c+=uSand*ss(.985,1.,n3_.z*n2.w*1.55)*.55;                       // 砂のきらめき
     vec2 q=(u-vec2(0.,-1.))/vec2(20.,14.)+.5; vec3 sh=vec3(0.);
     sh+=textureLod(uShade,q,1.).rgb*.30; for(int i=0;i<4;i++){ float a=float(i)*1.5708+.6; sh+=textureLod(uShade,q+vec2(cos(a),sin(a))*vec2(.009,.012),2.).rgb*.175; }
-    float ao=1.; for(int i=0;i<8;i++){ float r=uBall[i].w; if(r>0.){ float d=length(u-uBall[i].xz)/r; ao*=1.-.50*ss(1.35,.35,d); } }
+    float ao=1.; for(int i=0;i<8;i++){ float r=uBall[i].w; if(r>0.){ float d=length(u-uBall[i].xz)/r; ao*=1.-.50*ss(1.35,.35,d)*ss(2.1,.9,uBall[i].y/r); } }
+    /* 砂のくぼみ：高さの絵から傾きを出し、太陽の側と影の側をつくる */
+    vec2 e=vec2(.0019,.0027); float h0=texture(uDent,q).r, dx=texture(uDent,q+vec2(e.x,0.)).r-texture(uDent,q-vec2(e.x,0.)).r, dz=texture(uDent,q+vec2(0.,e.y)).r-texture(uDent,q-vec2(0.,e.y)).r;
+    float sl=clamp(dx*1.9+dz*.95,-.40,.20); c*=1.+sl*1.35; c*=mix(vec3(1.),vec3(.76,.71,.80),ss(.49,.05,h0)*.80);
     c*=sh*1.5; c*=mix(vec3(.62,.60,.72),vec3(1.),ao);
+    /* 波：うすい水が砂をすべる。引いたあとは、ぬれた色が残る */
+    float zc=p.z-crest, wob=.22*sin(p.x*1.3+uT*.9)+.16*sin(p.x*2.9-uT*1.3)+(n1.x-.5)*1.1*min(1.,uWave.x*.4), k=uWave.x+wob-zc, wt=max(ss(-.15,.35,uWave.y+wob*.6-zc)*.9,uWave.z*(.75+.25*n1.y));
+    c*=mix(vec3(1.),vec3(.80,.79,.82),wt); c=mix(c,uHor,wt*.07);
+    if(k>0.){ float wv=texture(uNoise,u*.21+vec2(uT*.03,-uT*.05)).y+texture(uNoise,u*.37-vec2(uT*.04,uT*.02)).x; vec3 wc=mix(uSeaB,mix(uSeaB,uSeaA,.72),ss(.6,6.5,k))*mix(1.,.72+.28*sh.g*1.5,.8); c=mix(c,wc,.40+.46*ss(0.,2.6,k)); c+=uHor*ss(1.10,1.42,wv)*.17;
+      float fo=ss(0.,.05,k)*ss(.42,.10,k)*(.55+.45*n2.x)+.45*ss(.62,.78,n2.y)*ss(.3,.6,k)*ss(1.7,.8,k); c=mix(c,vec3(.93,.97,.98)*mix(vec3(1.),uSunC,.5),fo*.85*(1.-.35*uNight)); }
     float ed=ss(crest,crest+1.6,p.z); c=mix(c*mix(vec3(1.),uSunC*.55,.5)*1.06,c,ed);
     c*=mix(1.,.90,ss(3.5,9.,length(u*vec2(.55,.9)-vec2(0.,1.2))));
     c+=uFlash*exp(-dot(u,u)*.03)*.5;
@@ -65,8 +73,10 @@ void main(){
       c=mix(uHor,c,ss(0.,.022,d));
     } else {
       float h=(y-hy); c=mix(uHor,uTop,ss(0.,.55,h));
-      vec2 q=vec2(vU.x*.36+.5+uT*.0012,(h)/.56); vec4 cl=texture(uCloud,q); float ca=cl.a*step(h,.55)*ss(0.,.02,h);
-      vec3 cc=mix(mix(uHor,uTop,.45)*.94,mix(vec3(1.),uSunC,.35)*1.03,cl.r); c=mix(c,cc,ca*mix(.93,.38,uNight));
+      vec2 q=vec2(vU.x*.36+.5+uCl,(h)/.56); vec4 cl=texture(uCloud,q); float ca=cl.a*step(h,.55)*ss(0.,.02,h);
+      vec3 cc=mix(mix(uHor,uTop,.45)*.94,mix(vec3(1.),uSunC,.35)*1.03,cl.r); cc*=mix(vec3(1.),vec3(.80,.82,.88),uRainK); if(uBow>.01){ /* 雨あがりの、うすいにじ（雲のうしろ） */
+      vec2 b=vec2(vU.x*uRt3,(vU.y-.30)); float t=(length(b)-.52)/.085; vec3 rc=clamp(vec3(ss(.45,1.,t)+ss(.30,.0,t)*.55, ss(.10,.42,t)*ss(1.,.62,t), ss(.62,.25,t)),0.,1.); c=mix(c,c*.72+rc*.42,ss(0.,.18,t)*ss(1.,.82,t)*uBow*.55*ss(.56,.66,vU.y)); }
+    c=mix(c,cc,ca*mix(.93,.38,uNight));
       if(uNight>.01){ vec2 g=vec2(vU.x*1.33,h)*26.; vec2 id=floor(g); float r=fract(sin(dot(id,vec2(12.9,78.2)))*43758.5); vec2 o=fract(g)-.5-vec2(fract(r*7.)-.5,fract(r*13.)-.5)*.6;
         c+=uNight*(1.-ca)*step(.62,r)*ss(.10,.0,length(o))*(.55+.45*sin(uT*2.+r*40.))*vec3(1.,.95,.8); }
     }
@@ -189,8 +199,8 @@ in vec3 vP,vN,vC; in float vA; out vec4 O;
 void main(){ vec3 V=normalize(uEye-vP), N=normalize(vN); if(dot(N,V)<0.) N=-N; float w=clamp(dot(N,uSun)*.6+.4,0.,1.); float th=clamp(-dot(N,uSun)*.8+.2,0.,1.);
   vec3 c=vC*(uSunC*w+uAmb*.62)+vC*vec3(1.1,1.2,.4)*th*.5*uSunC; c*=mix(.55,1.,vA); vec3 R=reflect(-V,N); c+=(spot(R,uSun,14.)*.10+win(R)*.05)*uSunC; O=vec4(fin(c),1.); }`;
 const SOLID_VS = HEAD + `
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; uniform mat4 uM; uniform vec3 uSp; out vec3 vP,vN,vC; out float vA;
-void main(){ vec3 p=aP,n=aN; if(aC.w>.5){ float s=sin(uSp.x),c=cos(uSp.x); vec2 q=p.xy-vec2(0.,1.); p.xy=mat2(c,s,-s,c)*q*uSp.y+vec2(0.,1.); n.xy=mat2(c,s,-s,c)*n.xy; } vec4 w=uM*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(uM)*n); vC=aC.rgb; vA=1.; gl_Position=uVP*w; }`;
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; uniform mat4 uM; uniform vec3 uSp,uPet; out vec3 vP,vN,vC; out float vA;
+void main(){ vec3 p=aP,n=aN; if(aC.w>.5){ float s=sin(uSp.x),c=cos(uSp.x); vec2 q=p.xy-vec2(0.,1.); p.xy=mat2(c,s,-s,c)*q*uSp.y+vec2(0.,1.); n.xy=mat2(c,s,-s,c)*n.xy; } vec4 w=uM*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(uM)*n); vC=aC.w>1.5?uPet*aC.r:aC.rgb; vA=1.; gl_Position=uVP*w; }`;
 /* ---- 光・しずく・きらきら ---- */
 const PART_VS = HEAD + `
 layout(location=0) in vec2 a; layout(location=1) in vec4 iP; layout(location=3) in vec4 iC; layout(location=4) in vec4 iK; // iK=種類,回転,加算度,縦横
@@ -203,7 +213,15 @@ void main(){ float r=length(vU), a; vec3 c=vC.rgb; int k=int(vK.x+.5);
   else if(k==1){ a=ss(1.,.86,r); c=mix(c,vec3(1.),ss(.42,.0,length(vU-vec2(-.32,.38)))*.9+pow(r,5.)*.25); }  // しずく
   else if(k==2){ vec2 q=abs(vU); a=ss(.0,1.,max(0.,1.-r)*.16/(q.x*q.y*6.+.05)); }  // きらきら
   else if(k==3) a=ss(.16,.0,abs(r-.80))*(1.-ss(.9,1.,r));                  // 輪
+  else if(k==5) a=ss(1.,.2,abs(vU.x))*ss(1.,.3,abs(vU.y));                 // 雨
   else { a=ss(1.,.9,r); c*=.85+.3*vU.y; }                                          // 花びら
   a*=vC.a; O=vec4(c*a,a*(1.-vK.y)); }`;
-root.SHD = { BG_VS, BG_FS, CLOUD_FS, SHADE_VS, SHADE_FS, BLOB_VS, BLOB_FS, FRUIT_VS, FRUIT_FS, HALF_VS, HALF_FS, GUM_VS, GUM_FS, LEAF_VS, LEAF_FS, SOLID_VS, PART_VS, PART_FS };
+/* ---- 砂の高さの絵に、くぼみを押す（.5=平ら、0=深い、1=ふち） ---- */
+const STAMP_VS = `#version 300 es
+precision highp float; layout(location=0) in vec2 a; out vec2 vU; uniform vec4 uAt; void main(){ vU=a; gl_Position=vec4(((uAt.xy+a*uAt.zw)-vec2(0.,-1.))/vec2(10.,7.),0.,1.); }`;
+const STAMP_FS = `#version 300 es
+precision highp float; float ss(float a,float b,float x){ x=clamp((x-a)/(b-a),0.,1.); return x*x*(3.-2.*x); } in vec2 vU; out vec4 O; uniform vec2 uD; uniform sampler2D uNoise; uniform vec4 uAt;
+void main(){ if(uD.y>1.5){ float r=length(vU), n=texture(uNoise,(uAt.xy+vU*uAt.zw)*1.3).y-.5; O=vec4(vec3(.5-uD.x*.5*ss(1.,.25,r+n*.12)),1.); return; } if(uD.y>.5){ float w=(texture(uNoise,vec2(uAt.x+vU.x*.4,.3)).x-.5)*.10; float a=uD.x*ss(1.,.9,vU.y+w); O=vec4(vec3(.5*a),a); return; }
+  float n=texture(uNoise,(uAt.xy+vU*uAt.zw)*.6).y-.5, r=length(vU)*(1.+n*.16), a=uD.x*ss(.78,.18,r), b=uD.x*.42*ss(.62,.80,r)*ss(1.,.84,r); O=vec4(vec3(b),a+b); }`;
+root.SHD = { STAMP_VS, STAMP_FS, BG_VS, BG_FS, CLOUD_FS, SHADE_VS, SHADE_FS, BLOB_VS, BLOB_FS, FRUIT_VS, FRUIT_FS, HALF_VS, HALF_FS, GUM_VS, GUM_FS, LEAF_VS, LEAF_FS, SOLID_VS, PART_VS, PART_FS };
 })(window);

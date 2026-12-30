@@ -21,7 +21,16 @@ const FEEL = {
   holdSoft: 0.18,   // F2 ひっぱっている間、全身がどれだけ付いて来やすいか（小さいほど付いて来る）
   fade: 0.038,      // F4b 離した直後の粘りが抜ける時間（最初の一振りだけ抑え、余韻は残す）
   grab: 0.62,       // F1 指への吸いつき（1サブステップで詰める割合）
-  skin: 0.30        // 隣の頂点に引きずられる強さ（つのの丸さ）
+  skin: 0.30,       // 隣の頂点に引きずられる強さ（つのの丸さ）
+  /* ---- 重さ感。[軽い W=0, 重い W=1]。目標との対応は METHOD2.md の W1〜W7 ---- */
+  fallG: [11, 30.5], fallV: [6, 40],     // W1 落ちる速さ：引かれる強さと、空気で頭打ちになる速さ
+  landSink: [0.145, 0.44],               // W2 着地で縮む割合（1.5R から落とした時）
+  landHz: [1.06, 0.46],                  // W3 沈んで返る速さ（bodyHz の何倍か。戻り速度は第1弾の量と連動する）
+  landZeta: [0.12, 0.50],                // W3 沈みが消えるまでの粘り
+  bounce: 1.0,                           // W4 はね返る速さの割合（軽い時。重いほど減って0）
+  sag: [0, 0.09],                        // W5 置いた時の平たさ
+  lift: [0.98, 1.16], hang: [0.34, 0.62], carry: [15, 8], // 持ち上がるまでの伸び、ぶら下がりの長さ、指への付いて来かた
+  inert: 0.55                            // 運んでいる時、身が遅れてゆれる強さ
 };
 const DT = 1 / 240;
 
@@ -85,6 +94,7 @@ function nearest(x, y, z) {
 })();
 
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const mixW = (p, w) => p[0] + (p[1] - p[0]) * w, expW = (p, w) => p[0] * Math.pow(p[1] / p[0], w);
 const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
 function volume(p) {
@@ -105,9 +115,38 @@ class Soft {
     this.S = 1; this.vS = 0; this.St = 1;  // 大きさ・その速度・目標
     this.contacts = []; this.m = [0, 0, 0]; this.vol = 1; this.awake = 1; this.energy = 0;
     this.minY = -1; this.puff = 0; this.held = 0; this.shapeDirty = true; this.feel = FEEL;
+    this.W = 0; this.fy = 0; this.fv = [0, 0, 0]; this.air = false; this.z = 0; this.zv = 0; this.reb = 0; this.hit = 0; this.canLift = true; this.buoy = 0; this.lifted = false; this.lim = [5.7, -4.3, 3.6]; // 重さ・浮いた高さ・動く速さ・着地のつぶれ
     this.rest(); this.place();
   }
-  reset(S) { this.q.set(DIR); this.S = this.St = S; this.vS = 0; this.contacts.length = 0; this.v.fill(0); this.puff = 0; this.held = 0; this.rest(); this.place(); this.awake = 1; }
+  reset(S) { this.q.set(DIR); this.S = this.St = S; this.vS = 0; this.contacts.length = 0; this.v.fill(0); this.puff = 0; this.held = 0; this.fy = 0; this.fv = [0, 0, 0]; this.air = this.lifted = false; this.buoy = 0; this.z = this.sag(); this.zv = this.reb = this.hit = 0; this.rest(); this.place(); this.awake = 1; }
+  sag() { return this.feel.sag[0] + (this.feel.sag[1] - this.feel.sag[0]) * Math.pow(this.W, 1.6); }
+  /* 体ごと動かす（形は変えない） */
+  shift(dx, dy, dz) {
+    const { x, lim } = this; if (this.fy + dy < 0) dy = -this.fy; if (this.fy + dy > 3.4) dy = 3.4 - this.fy;
+    dx = clamp(this.hx + dx, -lim[0], lim[0]) - this.hx; dz = clamp(this.hz + dz, lim[1], lim[2]) - this.hz;
+    this.hx += dx; this.hz += dz; this.fy += dy; for (let i = 0; i < N*3; i += 3) { x[i] += dx; x[i+1] += dy; x[i+2] += dz; }
+    for (const c of this.contacts) { c.p0[0] += dx; c.p0[1] += dy; c.p0[2] += dz; c.d[0] -= dx; c.d[1] -= dy; c.d[2] -= dz; c.off[0] += dx; c.off[1] += dy; c.off[2] += dz; }
+    this.m[0] += dx; this.m[1] += dy; this.m[2] += dz;
+  }
+  /* 持ち上げる・落ちる・着地する。体の枠（hx, fy, hz）の動きと、着地のつぶれ z だけを扱う */
+  weight(dt) {
+    const F = this.feel, W = this.W, S = this.S, fv = this.fv, { x, v } = this; let n = 0, ex = 0, ey = 0, ez = 0;
+    if (this.canLift) for (const c of this.contacts) { const D = Math.hypot(...c.d); if (!c.carry && D > mixW(F.lift, W) * S) { c.carry = true; if (!this.lifted) this.lifted = true; }
+      if (c.carry) { const k = Math.max(0, 1 - mixW(F.hang, W) * S / (D + 1e-6)); n++; ex += c.d[0]*k; ey += c.d[1]*k; ez += c.d[2]*k; } }
+    if (n) { const k = mixW(F.carry, W) / n, a = Math.min(1, dt * 26), g = [ex*k, ey*k, ez*k]; this.air = false; this.reb = 0; for (let j = 0; j < 3; j++) { const d = (g[j] - fv[j]) * a, q = d * F.inert; fv[j] += d; if (q) for (let i = j; i < N*3; i += 3) v[i] -= q; } }
+    else if (this.buoy > 0) { this.air = false; this.reb = 0; fv[1] += ((this.buoy - this.fy) * 70 - fv[1] * 7) * dt; const q = Math.exp(-dt * 1.2); fv[0] *= q; fv[2] *= q; }
+    else if (this.fy > 0 || this.air) { const G = mixW(F.fallG, W), q = Math.exp(-dt * (1.6 - 1.2*W)); this.air = true; fv[1] += (-G - fv[1] * G / expW(F.fallV, W)) * dt; fv[0] *= q; fv[2] *= q; }
+    else { const q = Math.exp(-dt * (3 + 13*W)); fv[0] *= q; fv[2] *= q; fv[1] = 0; if (Math.abs(fv[0]) + Math.abs(fv[2]) < .02) fv[0] = fv[2] = 0; }
+    if (fv[0] || fv[1] || fv[2]) { this.shift(fv[0]*dt, fv[1]*dt, fv[2]*dt); if (Math.abs(this.hx) >= this.lim[0]) fv[0] *= -.4; if (this.hz <= this.lim[1] || this.hz >= this.lim[2]) fv[2] *= -.4; }
+    const w = 6.2832 * F.bodyHz * expW(F.landHz, W) / Math.sqrt(Math.max(.5, S)), ze = mixW(F.landZeta, W), z0 = this.air || this.fy > .02 ? -.03 * Math.min(1, Math.abs(fv[1]) / 6) : this.sag(), zo = this.z;
+    if (this.air && this.fy <= 0 && fv[1] < 0) { // 着地：落ちてきた勢いを、つぶれに変える
+      const vi = -fv[1], ref = 4.1 + 4.56*W, pk = Math.min(.5, mixW(F.landSink, W) * Math.pow(vi / ref, .8)); this.air = false; this.hit = Math.max(this.hit, vi);
+      this.zv = pk * w * Math.exp(ze * (1.5 - .58*ze)); this.reb = vi > 1.1 ? vi * F.bounce * Math.pow(1 - W, 1.08) : 0; fv[1] = 0; const kick = Math.min(1.1, vi * .10); for (let i = 1; i < N*3; i += 3) v[i] -= kick * Math.min(1, (x[i] - this.fy) / S); }
+    this.zv += (-w*w * (this.z - z0) - 2*ze*w * this.zv) * dt; this.z = clamp(this.z + this.zv*dt, -.22, .55);
+    if (this.reb > .5 && this.zv < 0 && this.z <= z0 + .02) { fv[1] = this.reb; this.reb = 0; this.air = true; this.fy = 1e-4; }
+    if (this.z !== zo) { const ky = (1 - this.z) / (1 - zo), kx = Math.pow(ky, -.42), { hx, hz, fy } = this; for (let i = 0; i < N*3; i += 3) { x[i] = hx + (x[i] - hx)*kx; x[i+1] = fy + (x[i+1] - fy)*ky; x[i+2] = hz + (x[i+2] - hz)*kx; } }
+    return this.air || n > 0 || this.buoy > 0 || Math.abs(this.z - z0) + Math.abs(this.zv) * .02 > .0006 || fv[0] !== 0 || fv[2] !== 0;
+  }
   /* もとの形が変わったときに、当てはめ用の量を作り直す */
   rest() {
     const q = this.q; let mx = 0, my = 0, mz = 0, lo = 9;
@@ -124,7 +163,7 @@ class Soft {
     this.Qi = [A*D, B*D, C*D, (a*f - c*c)*D, (b*c - a*e)*D, (a*d - b*b)*D];
     this.shapeDirty = true;
   }
-  place() { const { q, x, S } = this; this.hy = -this.minY * S * .95; for (let i = 0; i < N*3; i += 3) { x[i] = this.hx + q[i]*S; x[i+1] = Math.max(0, this.hy + q[i+1]*S); x[i+2] = this.hz + q[i+2]*S; } this.normals(); this.m = [this.hx, this.hy, this.hz]; }
+  place() { const { q, x, S } = this; this.hy = -this.minY * S * .95; const ky = 1 - this.z, b = Math.pow(ky, -.42) * S; for (let i = 0; i < N*3; i += 3) { x[i] = this.hx + q[i]*b; x[i+1] = this.fy + Math.max(0, this.hy + q[i+1]*S)*ky; x[i+2] = this.hz + q[i+2]*b; } this.normals(); this.m = [this.hx, this.fy + this.hy*ky, this.hz]; }
   normals() {
     const { x, nor } = this; nor.fill(0);
     for (let i = 0; i < TRI.length; i += 3) {
@@ -146,10 +185,10 @@ class Soft {
     let k = [ray[0]*.70 - n[0]*.45, ray[1]*.70 - n[1]*.45 - .45, ray[2]*.70 - n[2]*.45]; const l = Math.hypot(...k); k = k.map(q => q / l);
     /* つぶれる軸：奥行き方向のへこみは画面では見えないので、画面に沿う向きへ寄せる */
     const e = (k[0]*ray[0] + k[1]*ray[1] + k[2]*ray[2]) * .8; let ax = [k[0]-ray[0]*e, k[1]-ray[1]*e, k[2]-ray[2]*e]; const la = Math.hypot(...ax); ax = ax.map(q => q / la);
-    const c = { i, idx, w, o, p0: p, push: k, ax, n, t: 0, d: [0,0,0], T: p.slice(), prev: p.slice(), depth: 0, pull: 0, far: 0, alive: true };
+    const c = { i, idx, w, o, p0: p, push: k, ax, n, t: 0, d: [0,0,0], off: [0,0,0], T: p.slice(), prev: p.slice(), carry: false, depth: 0, pull: 0, far: 0, alive: true };
     this.contacts.push(c); this.awake = 1; return c;
   }
-  release(c) { c.alive = false; this.held = Math.max(this.held, this.feel.brake); const i = this.contacts.indexOf(c); if (i >= 0) this.contacts.splice(i, 1); this.awake = 1; }
+  release(c) { c.alive = false; this.held = Math.max(this.held, this.feel.brake); const i = this.contacts.indexOf(c); if (i >= 0) this.contacts.splice(i, 1); for (let j = 0; j < 3; j++) this.fv[j] = clamp(this.fv[j], -7, j === 1 ? 5 : 7); this.awake = 1; }
   /* 爆風・はねたグミなどの衝撃 */
   impulse(px, py, pz, power, reach) {
     const { x, v } = this; this.awake = 1;
@@ -172,7 +211,7 @@ class Soft {
   step(dt, others) {
     const { q, x, v, nor, S, Qi, contacts } = this, F = this.feel;
     /* 大きさは少し行き過ぎてから止まる（ぷくっ） */
-    this.vS += ((this.St - this.S) * 420 - this.vS * 17) * dt; this.S += this.vS * dt;
+    this.vS += ((this.St - this.S) * 420 - this.vS * 17) * dt; this.S += this.vS * dt; const moving = this.weight(dt);
     const slow = 1 / Math.sqrt(Math.max(.5, S));                    // 大きい実ほどゆっくりゆれる
     const wb = 6.2832 * F.bodyHz * slow, wl = 6.2832 * F.localHz * slow;
     let pl = 0, sq = 0, X0 = 0, X1 = 0, X2 = 0;
@@ -192,7 +231,7 @@ class Soft {
     const A0 = a0*q0+a1*q1+a2*q2, A1 = a0*q1+a1*q3+a2*q4, A2 = a0*q2+a1*q4+a2*q5, A3 = a3*q0+a4*q1+a5*q2, A4 = a3*q1+a4*q3+a5*q4, A5 = a3*q2+a4*q4+a5*q5, A6 = a6*q0+a7*q1+a8*q2, A7 = a6*q1+a7*q3+a8*q4, A8 = a6*q2+a7*q4+a8*q5;
     const B0 = b0*q0+b1*q1+b2*q2, B1 = b0*q1+b1*q3+b2*q4, B2 = b0*q2+b1*q4+b2*q5, B3 = b3*q0+b4*q1+b5*q2, B4 = b3*q1+b4*q3+b5*q4, B5 = b3*q2+b4*q4+b5*q5, B6 = b6*q0+b7*q1+b8*q2, B7 = b6*q1+b7*q3+b8*q4, B8 = b6*q2+b7*q4+b8*q5;
     /* 圧力：へこんだぶんを、面の外向きに返す */
-    const V0 = VOL1 * S*S*S, vol = this.vol = volumeRel(x, mx, my, mz) / V0;
+    const ky = 1 - this.z, bx = Math.pow(ky, -.42), fy = this.fy, Sx = S * bx; const V0 = VOL1 * S*S*S * ky*bx*bx, vol = this.vol = volumeRel(x, mx, my, mz) / V0;
     const pr = wb*wb * S * (F.volume * clamp(1 - vol, -.4, .4) + this.puff);
     const SA = -S * sq;   // 押された軸でつぶれる。横へのふくらみは体積の圧力がつくる
     this.hy = -this.minY * S * .95 * (1 - sq * X1 * X1);
@@ -207,9 +246,9 @@ class Soft {
       const ly = (x[n0+1]+x[n1+1]+x[n2+1]+x[n3+1]+x[n4+1]+x[n5+1])/6 - Y - S*((q[n0+1]+q[n1+1]+q[n2+1]+q[n3+1]+q[n4+1]+q[n5+1])/6 - qy);
       const lz = (x[n0+2]+x[n1+2]+x[n2+2]+x[n3+2]+x[n4+2]+x[n5+2])/6 - Z - S*((q[n0+2]+q[n1+2]+q[n2+2]+q[n3+2]+q[n4+2]+q[n5+2])/6 - qz);
       const pq = (qx*X0 + qy*X1 + qz*X2) * SA;
-      const ax = kl*rx + kb*(hx + S*qx + X0*pq - X) + sk*20*lx + pr*nor[i]   - dl*(U - ux - B0*qx - B1*qy - B2*qz) - db*U;
-      const ay = kl*ry + kb*(hy + S*qy + X1*pq - Y) + sk*20*ly + pr*nor[i+1] - dl*(V - uy - B3*qx - B4*qy - B5*qz) - db*V;
-      const az = kl*rz + kb*(hz + S*qz + X2*pq - Z) + sk*20*lz + pr*nor[i+2] - dl*(W - uz - B6*qx - B7*qy - B8*qz) - db*W;
+      const ax = kl*rx + kb*(hx + Sx*qx + X0*pq - X) + sk*20*lx + pr*nor[i]   - dl*(U - ux - B0*qx - B1*qy - B2*qz) - db*U;
+      const ay = kl*ry + kb*(fy + (hy + S*qy)*ky + X1*pq - Y) + sk*20*ly + pr*nor[i+1] - dl*(V - uy - B3*qx - B4*qy - B5*qz) - db*V;
+      const az = kl*rz + kb*(hz + Sx*qz + X2*pq - Z) + sk*20*lz + pr*nor[i+2] - dl*(W - uz - B6*qx - B7*qy - B8*qz) - db*W;
       const nu = U + ax*dt, nv = V + ay*dt, nw = W + az*dt; v[i] = nu; v[i+1] = nv; v[i+2] = nw;
     }
     for (let i = 0; i < M; i += 3) {
@@ -229,7 +268,7 @@ class Soft {
     }
     this.energy = en / N;
     if (!(this.energy < 3e3)) { this.v.fill(0); if (!isFinite(this.S)) this.S = this.St; this.place(); this.energy = 0; } // 保険：発散したら、もとの形で立て直す
-    if (contacts.length || Math.abs(this.vS) > .002 || en / N > 2e-5) this.awake = 1; else this.awake = Math.max(0, this.awake - dt * 3);
+    if (contacts.length || Math.abs(this.vS) > .002 || moving || en / N > 2e-5) this.awake = 1; else this.awake = Math.max(0, this.awake - dt * 3);
   }
   /* 方向ごとの半径（ワールド長） */
   radius(dx, dy, dz) { const i = nearest(dx, dy, dz) * 3, a = this.x[i]-this.m[0], b = this.x[i+1]-this.m[1], c = this.x[i+2]-this.m[2]; return Math.sqrt(a*a + b*b + c*c); }
@@ -244,11 +283,11 @@ class Soft {
   }
   /* 塑性：今の形が、もとの形に染みこむ。rate[1/s] */
   creep(rate, dt, c) {
-    const { q, x, m, S } = this, A = 1 - Math.exp(-rate * dt), W = Soft.W; W.fill(.22); // つまんだ場所ほど強く、全体にも少し
+    const { q, x, m, S } = this, Sy = S*(1 - this.z), Sx = S*Math.pow(1 - this.z, -.42), A = 1 - Math.exp(-rate * dt), W = Soft.W; W.fill(.22); // つまんだ場所ほど強く、全体にも少し
     if (c) for (let k = 0; k < c.idx.length; k++) W[c.idx[k]] = .22 + .78 * Math.min(1, c.w[k] * 2.2);
     for (let i = 0; i < N*3; i += 3) {
       if (x[i+1] < .03) continue; const a = A * W[i/3];
-      let X = q[i] + ((x[i]-m[0])/S - q[i])*a, Y = q[i+1] + ((x[i+1]-m[1])/S - q[i+1])*a, Z = q[i+2] + ((x[i+2]-m[2])/S - q[i+2])*a;
+      let X = q[i] + ((x[i]-m[0])/Sx - q[i])*a, Y = q[i+1] + ((x[i+1]-m[1])/Sy - q[i+1])*a, Z = q[i+2] + ((x[i+2]-m[2])/Sx - q[i+2])*a;
       const l = Math.sqrt(X*X + Y*Y + Z*Z), k = l > 1.9 ? 1.9/l : l < .5 ? .5/l : 1; q[i] = X*k; q[i+1] = Y*k; q[i+2] = Z*k;
     }
     /* とがりすぎないように、球からのずれだけを少しならす */
@@ -258,6 +297,8 @@ class Soft {
     }
     this.rest();
   }
+  /* 着地のつぶれが、もとの形に少し残る（落とすほど、おまんじゅう形になる） */
+  flatten(a) { const q = this.q; for (let i = 0; i < N*3; i += 3) { q[i] *= 1 + a*.45; q[i+1] *= 1 - a; q[i+2] *= 1 + a*.45; } this.rest(); }
   /* もとの形を少し丸へ戻す（つつき育て） */
   rounder(a) { const q = this.q; for (let i = 0; i < N*3; i++) q[i] += (DIR[i] - q[i]) * a; this.rest(); }
 }
@@ -272,6 +313,6 @@ function volumeRel(x, mx, my, mz) {
   return v / 6;
 }
 
-const api = { Soft, FEEL, DT, N, DIR, TRI, NB, nearest, icosphere, clamp, smooth };
+const api = { Soft, FEEL, DT, N, DIR, TRI, NB, nearest, icosphere, clamp, smooth, mixW };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SOFT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

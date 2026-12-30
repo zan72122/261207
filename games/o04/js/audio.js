@@ -25,7 +25,7 @@ function tone(o) { // t0,f0,f1,dur,vol,type,atk,pan,wet
   if (!ac || ac.state !== 'running') return; const t = ac.currentTime + (o.at || 0), s = ac.createOscillator(), g = ac.createGain(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(o.f0, t); if (o.f1) s.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t + (o.bend || o.dur));
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(o.vol, t + (o.atk || .004)); g.gain.exponentialRampToValueAtTime(.0001, t + o.dur); s.connect(g); let n = g; if (o.pan !== undefined && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(p); n = p; } n.connect(o.bus || out); if (o.wet) n.connect(wet); s.start(t); s.stop(t + o.dur + .03);
 }
-function noise(o) { if (!ac || ac.state !== 'running') return; const t = ac.currentTime + (o.at || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseB; f.type = o.type || 'bandpass'; f.Q.value = o.q || 1; f.frequency.setValueAtTime(o.f0, t); if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + o.dur); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(o.vol, t + (o.atk || .003)); g.gain.exponentialRampToValueAtTime(.0001, t + o.dur); s.connect(f); f.connect(g); g.connect(o.bus || out); if (o.wet) g.connect(wet); s.start(t, Math.random()*.5, o.dur + .05); }
+function noise(o) { if (!ac || ac.state !== 'running') return; const t = ac.currentTime + (o.at || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseB; f.type = o.type || 'bandpass'; f.Q.value = o.q || 1; f.frequency.setValueAtTime(o.f0, t); if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + o.dur); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(o.vol, t + (o.atk || .003)); g.gain.exponentialRampToValueAtTime(.0001, t + o.dur); s.connect(f); f.connect(g); g.connect(o.bus || out); if (o.wet) g.connect(wet); s.loop = o.dur > .45; s.start(t, Math.random()*.5); s.stop(t + o.dur + .05); }
 const mar = (f, vol, at, o) => { tone({ f0:f, dur:.55, vol, at, wet:1, ...o }); tone({ f0:f*3.98, dur:.09, vol:vol*.32, at, ...o }); };
 const sz = S => Math.pow(1 / Math.max(.4, S), .85);
 const A = {
@@ -45,7 +45,18 @@ const A = {
   sprout(i) { tone({ f0:260 + i*24, f1:720 + i*40, dur:.13, bend:.09, vol:.16, wet:1 }); },
   hang(i) { mar(hz(i, 330), .20, 0, { dur:1.0 }); mar(hz(i+2, 330), .08, .07); },
   land(S) { tone({ f0:210*sz(S), f1:80, dur:.13, vol:.24 }); noise({ f0:500, dur:.05, vol:.07 }); },
-  bite() { for (let i = 0; i < 3; i++) noise({ f0:2300-i*300, q:1.4, dur:.05, vol:.22, at:i*.035 }); tone({ f0:300, f1:520, dur:.09, vol:.10, at:.10 }); },
+  /* 重さの音：軽い実は高く短い「ぽて」、重い実は低く長い「どすん」 */
+  pluck(S, W) { const k = sz(S); tone({ f0:(300-90*W)*k, f1:(780-240*W)*k, dur:.12, bend:.06, vol:.34 }); noise({ f0:2600, f1:900, q:2, dur:.07, vol:.14 }); },
+  thud(S, W, e, pan) { const v = Math.min(1, e); tone({ f0:(330 - 210*W)*sz(S), f1:(150 - 104*W)*sz(S), dur:.12 + .26*W, bend:.07 + .09*W, vol:(.26 + .44*W)*v, pan }); noise({ f0:900 - 560*W, f1:240 - 120*W, q:.7, dur:.10 + .16*W, vol:(.10 + .26*W)*v }); if (W > .55) noise({ type:'lowpass', f0:200, f1:70, q:.5, dur:.40, vol:.30*v*W }); },
+  sand(d) { if (gate('sand', 60)) noise({ f0:2400 + Math.random()*900, q:.9, dur:.09, vol:.035 + .05*Math.min(1, d*3) }); },
+  wave(k) { noise({ type:'lowpass', f0:320, f1:1500 + 900*k, q:.4, dur:2.0, atk:1.0, vol:.16 + .16*k }); noise({ f0:3800, f1:1600, q:.5, dur:2.4, atk:.5, at:1.1, vol:.045 + .05*k }); },
+  rain(d) { noise({ f0:5200, f1:4200, q:.35, dur:Math.min(d, 4.6), atk:.8, vol:.075 }); noise({ type:'lowpass', f0:900, f1:700, q:.3, dur:d, atk:.9, vol:.07 }); },
+  drip(n) { if (gate('drip', 70)) mar(hz(n + 6), .035, 0, { dur:.22 }); },
+  wind() { noise({ f0:380, f1:950, q:1.1, dur:1.5, atk:.6, vol:.17 }); noise({ f0:2600, f1:4200, q:.8, dur:1.0, atk:.5, at:.15, vol:.045 }); },
+  leaf(n) { for (let i = 0; i < 3; i++) noise({ f0:3200 + 900*Math.random(), q:1.5, dur:.07, vol:.11, at:i*.045 }); mar(hz(n % 5 + 5), .06, .05, { dur:.3 }); },
+  sun(n, b) { mar(hz(n + (b ? 5 : 0)), .15, 0, { dur:.8 }); if (b) mar(hz(n + 7), .09, .08); },
+  bud(n) { mar(hz(n % 10, 523), .055, 0, { dur:.5 }); }, flower(n) { mar(hz(n % 10, 392), .15, 0, { dur:.7 }); },
+  rope() { tone({ f0:170, f1:250, dur:.22, bend:.12, vol:.13, type:'triangle' }); noise({ f0:1300, q:2, dur:.09, vol:.07 }); },
   night() { [0,2,4,7,9,12].forEach((n, i) => mar(hz(n+2), .14, i*.13, { dur:1.2 })); },
   firework(p) { noise({ f0:900, f1:140, q:.4, dur:.6, vol:.20, wet:1 }); tone({ f0:110, f1:44, dur:.35, vol:.28 }); for (let i = 0; i < 5; i++) noise({ f0:5200+Math.random()*2500, q:4, dur:.05, vol:.05, at:.16 + Math.random()*.4 }); mar(hz(p, 523), .07, .05); },
   set(l, n) { layer = l; night = n; },
