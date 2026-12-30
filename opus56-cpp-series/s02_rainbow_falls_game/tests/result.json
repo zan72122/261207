@@ -1,0 +1,80 @@
+{
+ "ok": false,
+ "story": [
+  {
+   "t": 22,
+   "found": 1,
+   "taps": 11
+  },
+  {
+   "t": 29,
+   "found": 2,
+   "taps": 15
+  },
+  {
+   "t": 43,
+   "found": 3,
+   "taps": 23
+  },
+  {
+   "t": 74,
+   "found": 4,
+   "taps": 32
+  },
+  {
+   "t": 101,
+   "found": 5,
+   "taps": 41
+  },
+  {
+   "t": 118,
+   "found": 6,
+   "taps": 50
+  },
+  {
+   "t": 133,
+   "found": 7,
+   "taps": 58
+  },
+  {
+   "t": 136,
+   "won": true
+  },
+  {
+   "t": 171,
+   "ended": true,
+   "taps": 59
+  }
+ ],
+ "best": 30,
+ "showers": 3,
+ "blooms": 177,
+ "roses": 154,
+ "missing": [
+  "ground",
+  "falls",
+  "cliff",
+  "sky"
+ ],
+ "errors": [],
+ "externalRequests": [],
+ "fired": {
+  "lily": 8,
+  "butterfly": 10,
+  "fish": 12,
+  "hands": 7,
+  "goblet": 5,
+  "princess": 4,
+  "rainCloud": 10,
+  "bigLily": 3,
+  "water": 2,
+  "column": 5,
+  "bow": 21,
+  "friend": 2,
+  "vine": 7,
+  "tiara": 1,
+  "dawnLily": 1,
+  "bud": 1,
+  "puff": 1
+ }
+}

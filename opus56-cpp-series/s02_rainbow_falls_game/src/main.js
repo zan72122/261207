@@ -15,6 +15,7 @@ import {Hud} from './hud.js';
 import {Audio} from './audio.js';
 import {Game} from './game.js';
 import {MEANING,FIRED} from './meaning.js';
+import {makeBot} from '../tests/bot.js';
 const Q=new URLSearchParams(location.search),TEST=Q.has('test')||!!window.__TEST;const cv=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:TEST});renderer.toneMapping=THREE.NoToneMapping;renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.info.autoReset=false;
 initCore();const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(41,1.4,.12,400),pipe=new Pipeline(renderer,scene,cam);
@@ -32,5 +33,5 @@ const draw=()=>{renderer.info.reset();pipe.render(r=>hud.render(r));};
 let last=0,acc=0,cnt=0,bad=0;function loop(now){requestAnimationFrame(loop);const ms=Math.min(100,now-last||16);last=now;G.update(Math.min(.05,ms/1000));draw();
   // keep it smooth: trade pixels for time, slowly
   acc+=ms;if(++cnt>=45){const m=acc/cnt;acc=cnt=0;let d=dpr;if(m>21)d=Math.max(lo,dpr*(m>30?.84:.92));else if(m<17.4&&dpr<hi&&bad<3)d=Math.min(hi,dpr*1.05);if(Math.abs(d-dpr)>.01){if(d<dpr)bad++;dpr=d;pipe.size(innerWidth,innerHeight,dpr);}}}
-window.__game={G,U,cam,pipe,renderer,MEANING,FIRED,W,V,THREE,okc,step(n=1,dt=1/30){for(let i=0;i<n;i++)G.update(dt);return G.state();},draw(w,h,d){if(w){pipe.size(w,h,d||1);G.resize(w,h);cv.style.width=w+'px';cv.style.height=h+'px';}G.update(.0001);draw();return renderer.info.render.triangles+'/'+renderer.info.render.calls;},free(p,t,f){cam.position.set(...p);cam.lookAt(...t);cam.fov=f||41;cam.updateProjectionMatrix();draw();},state:()=>G.state(),tap:(x,y)=>G.tap(x,y),where:(a,b)=>G.where(a,b)};
+window.__game={makeBot,G,U,cam,pipe,renderer,MEANING,FIRED,W,V,THREE,okc,step(n=1,dt=1/30){for(let i=0;i<n;i++)G.update(dt);return G.state();},draw(w,h,d){if(w){pipe.size(w,h,d||1);G.resize(w,h);cv.style.width=w+'px';cv.style.height=h+'px';}G.update(.0001);draw();return renderer.info.render.triangles+'/'+renderer.info.render.calls;},free(p,t,f){cam.position.set(...p);cam.lookAt(...t);cam.fov=f||41;cam.updateProjectionMatrix();draw();},state:()=>G.state(),tap:(x,y)=>G.tap(x,y),where:(a,b)=>G.where(a,b)};
 P.ready.then(()=>{G.update(.016);draw();const v=document.getElementById('v');if(v){v.style.opacity=0;setTimeout(()=>v.remove(),1200);}window.__ready=1;if(!TEST)requestAnimationFrame(t=>{last=t;loop(t);});});

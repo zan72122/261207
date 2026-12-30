@@ -1,0 +1,16 @@
+// playtest.mjs — plays the finished index.html from dawn to the last picture with pointer events only, then touches everything in the meaning map.
+import {createRequire} from 'module';import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';
+const R=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');const {chromium}=createRequire(process.cwd()+'/')('playwright');const shots=process.argv[2];
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1366,height:1024}});const err=[];p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|GL Driver|swiftshader/i.test(m.text()))err.push(m.text().slice(0,300));});p.on('pageerror',e=>err.push(e.message));const req=[];p.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))req.push(r.url());});
+await p.goto('file://'+R+'/index.html?test=1&dpr=1');await p.waitForFunction('window.__ready',null,{timeout:120000,polling:200});
+const story=await p.evaluate(()=>{const g=window.__game,b=window.bot=g.makeBot(g),T=[];let n=0,last=0;while(!g.G.ended&&n++<420){const a=b.act();const s=g.G.found.length;if(s!==last){T.push({t:+g.G.t.toFixed(0),found:s,taps:b.log.length});last=s;}if(g.G.won&&!T.won){T.won=1;T.push({t:+g.G.t.toFixed(0),won:true});}}b.step(400);T.push({t:+g.G.t.toFixed(0),ended:g.G.ended,taps:b.log.length});return {T,tail:b.log.slice(-6),s:g.state()};});
+console.log(JSON.stringify(story));if(shots){await p.evaluate(()=>window.__game.draw());await p.screenshot({path:shots});}
+const cover=await p.evaluate(()=>{const g=window.__game,b=window.bot,G=g.G,o={};const F=()=>({...g.FIRED});b.calm(900);
+  const home=()=>{for(let i=0;i<6&&(G.P.pos.y>-.2||Math.hypot(G.P.pos.x,G.P.pos.z-3)>5);i++){G.walk(0,3);b.calm(1500);}};
+  const ids=[['water'],['ground'],['lily',-1],['bigLily',0],['falls',1],['cliff',0],['vine',4],['butterfly'],['princess'],['tiara'],['goblet'],['friend'],['sky'],['dawnLily'],['rainCloud',0],['bud'],['puff']];
+  for(const [id,k] of ids){for(let t=0;t<7&&!(g.FIRED[id]>0&&o[id]);t++){const n=g.FIRED[id]||0;home();b.step(30);let w;if(['water','ground','sky','falls','cliff'].includes(id)){b.see('point',{water:[1.2,0,4.6],ground:[7.3,.85,6.3],sky:[-9,13,-30],falls:[-3,5,-18.6],cliff:[-9,6,-19]}[id]);const L=[];for(let y=.14;y<.92;y+=.045)for(let x=.06;x<.95;x+=.045)if(G.pick(x*G.w,y*G.h).id===id)L.push({x:x*G.w,y:y*G.h});w=L[L.length>>1];}else w=b.see(id,k);if(w)b.tap(w.x,w.y);b.step(60);b.calm(1500);if((g.FIRED[id]||0)>n)o[id]=1;else o[id]=0;}}
+  return {o,missing:g.MEANING.filter(m=>!g.FIRED[m.id]).map(m=>m.id),fired:F(),s:g.state()};});
+console.log(JSON.stringify(cover));
+// the frame must also survive a real render after everything
+await p.evaluate(()=>window.__game.draw());const ok=story.s.ended&&story.s.found.length===7&&!cover.missing.length&&!err.length&&!req.length;fs.writeFileSync(R+'/tests/result.json',JSON.stringify({ok,story:story.T,best:cover.s.best,showers:cover.s.showers,blooms:cover.s.blooms,roses:cover.s.roses,missing:cover.missing,errors:err,externalRequests:req,fired:cover.fired},null,1));
+console.log(ok?'PASS':'FAIL','errors',err.length,err.slice(0,3),'requests',req.length,'missing',cover.missing);await b.close();process.exit(ok?0:1);

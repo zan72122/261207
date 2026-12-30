@@ -31,10 +31,10 @@ export class Fish{constructor(scene,i,len=.42){BG=BG||bodyGeo();FG=FG||finGeo();
     this.fin=new THREE.Mesh(FG,stdMat(f));this.fin.frustumCulled=false;this.fin.renderOrder=7;this.fin.layers.set(2);this.b.add(this.fin);
     // eyes ride on the bending body
     const mk=(r,z,c,ro,em)=>{const g=new THREE.SphereGeometry(r,16,12);return [g,stdMat({key:'fe'+em,u,vd:SWIM+'attribute vec3 aC;',vb:'{vec3 e=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;}',p:{roughness:ro,color:okc(...c)},fc:em?`xEmit=diffuseColor.rgb*${em.toFixed(2)};`:''})];};
-    this.eyes=[];for(const s of [1,-1]){const e=new THREE.Group(),p=surf(.125,.30);e.position.set(p[0]*s*.93,p[1],p[2]);e.rotation.set(0,s*1.32,0);e.rotation.x=-.12;const a=mk(.0285,0,[.86,.115,86],.2,.25),b=mk(.0205,0,[.15,.035,285],.08,0),c=mk(.0062,0,[.97,.012,80],.2,3.);const A=new THREE.Mesh(...a);A.scale.z=.62;const B=new THREE.Mesh(...b);B.position.z=.0075;B.scale.z=.62;const C=new THREE.Mesh(...c);C.position.set(-.006*s,.0085,.0185);e.add(A,B,C);e.traverse(m=>{if(m.isMesh)layer(m,false,false);});this.b.add(e);this.eyes.push(e);}
+    this.eyes=[];for(const s of [1,-1]){const e=new THREE.Group(),p=surf(.125,.30);e.position.set(p[0]*s*.93,p[1],p[2]);e.userData={x:e.position.x,y:e.position.y,z:e.position.z};e.rotation.set(0,s*1.32,0);const a=mk(.0285,0,[.86,.115,86],.2,.25),b=mk(.0205,0,[.15,.035,285],.08,0),c=mk(.0062,0,[.97,.012,80],.2,3.);const A=new THREE.Mesh(...a);A.scale.z=.62;const B=new THREE.Mesh(...b);B.position.z=.0075;B.scale.z=.62;const C=new THREE.Mesh(...c);C.position.set(-.006*s,.0085,.0185);e.add(A,B,C);e.traverse(m=>{if(m.isMesh)layer(m,false,false);});this.b.add(e);this.eyes.push(e);}
     this.p=this.g.position;this.yaw=0;this.pitch=0;this.roll=0;this.ph=i*2;this.sp=1;this.turn=0;this.state='hide';this.vis(false);}
   vis(v){this.g.visible=v;}
   set(yaw,pitch,roll){const k=.18;this.g.rotation.set(-pitch,yaw,roll||0,'YXZ');}
   // tail beat follows speed; heading follows the direction of travel
-  update(dt,beat=1,amp=1){this.ph+=dt*(3.5+beat*7);this.uSw.value.set(this.ph,amp,this.turn,0);const e=-amp*(.018+.0017)*sin(-.65*-1+this.ph)*.6;for(const q of this.eyes)q.position.x+=0*e;this.uGlow.value*=exp(-dt*1.6);}
+  update(dt,beat=1,amp=1){this.ph+=dt*(3.5+beat*7);this.uSw.value.set(this.ph,amp,this.turn,0);const T=.125,ax=amp*(.018+.11*T*T)*sin(T*5.2-this.ph)+this.turn*(T-.35)**2*.55,ay=this.uCurl.value*(T-.45)**2*.9;for(const q of this.eyes){q.position.x=q.userData.x+ax;q.position.y=q.userData.y+ay;q.position.z=q.userData.z-this.uCurl.value*.03;}this.uGlow.value*=exp(-dt*1.6);}
 }

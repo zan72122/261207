@@ -1,0 +1,1 @@
+{"name":"rainbow-falls-game","private":true,"type":"module","scripts":{"build":"node tools/build.mjs","map":"node tools/meaning_map.mjs","test":"node tests/playtest.mjs"},"devDependencies":{"esbuild":"^0.25.0","fflate":"^0.8.2","meshoptimizer":"^0.22.0","three":"0.188.0"}}
