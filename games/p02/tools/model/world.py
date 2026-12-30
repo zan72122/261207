@@ -73,6 +73,8 @@ def settle(sc, off, pt):
         if o < 0 or len(p.pos) < 40: continue
         n = len(p.pos); L = pt[o:o + n].astype(float); N = norm(p.nrm); _, k = np.unique(np.round(p.pos * 2000).astype(np.int64), axis=0, return_inverse=True); k = k.ravel(); c = np.bincount(k); M = np.stack([np.bincount(k, N[:, i]) for i in range(3)], 1)[k]; same = (np.einsum('ij,ij->i', N, norm(M)) > .80); w = same.astype(float); W = np.bincount(k, w); G = np.stack([np.bincount(k, L[:, i] * w) for i in range(3)], 1) / np.maximum(W, 1)[:, None]; L = np.where((same & (c[k] > 1))[:, None], G[k], L)
         T = p.tri; E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); a, b = np.concatenate([E[:, 0], E[:, 1]]), np.concatenate([E[:, 1], E[:, 0]]); w = np.clip(np.einsum('ij,ij->i', N[a], N[b]), 0, 1) ** 6
+        if p.mat == 'cliff':   # 岩の中へ少し入った点が真っ黒になり、ひし形の穴に見える。まわりの明るさまで持ち上げる
+            for _ in range(3): c1 = np.maximum(np.bincount(a, minlength=n), 1); A = np.stack([np.bincount(a, L[b, i], n) for i in range(3)], 1) / c1[:, None]; dark = L.sum(1) < .35 * A.sum(1); L[dark] = A[dark]
         for _ in range(2):
             s = np.bincount(a, w, n); A = np.stack([np.bincount(a, w * L[b, i], n) for i in range(3)], 1); L = np.where(s[:, None] > 1e-6, L * .45 + .55 * A / np.maximum(s, 1e-6)[:, None], L); G = np.stack([np.bincount(k, L[:, i] * same) for i in range(3)], 1) / np.maximum(W, 1)[:, None]; L = np.where((same & (c[k] > 1))[:, None], G[k], L)
         pt[o:o + n] = L

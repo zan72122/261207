@@ -133,6 +133,14 @@ def forest(I):
     for i, (x, z, H, r0) in enumerate([(-6.7, -2.6, 5.2, .30), (6.9, -1.0, 5.8, .34), (-6.9, 3.4, 4.6, .26), (6.3, 4.2, 4.3, .25), (4.6, -6.6, 5.0, .28), (-4.4, -7.0, 4.8, .27)]):
         y0 = float(h(np.array(x), np.array(z))); y = np.linspace(-.15, H, 16); q = np.stack([x + .25 * np.sin(y * .7 + i), y0 + y, z + .22 * np.cos(y * .6 + i * 2) - .22 * np.cos(i * 2)], 1); pp, l2, _ = grow_tree(40 + i, q, r0, gens=3, n0=7, length=2.1, spread=.75, up=.45, leaf_every=.12, leaf_from=2, flare=1.7, ratio=.45, ns=16)
         I.add(pp, 'bark', 2, anchor=(x, y0, z)); l2[:, 6] *= .95; I.leaves(l2, 'leaves_forest'); I.block(x, z, r0 + .25); I.touch(f'tree{i}', 'treeShake', (x, y0 + 1.6, z), cyl=(.55, 3.0), base=I.W((x, y0, z)), stand=(x * .80, 0, z * .80), k=i)
+    # 本がひっかかっている低い枝（tree2）。もとの木の形は変えずに 1 本足す
+    b2 = next(t for t in I.sc.touches if t['id'] == 'tree2')['base']; g = np.random.default_rng(77); C = np.array([(.17, 1.60, -.06), (.25, 1.83, -.34), (.39, 2.00, -.66), (.55, 2.09, -.94), (.72, 2.20, -1.22), (.92, 2.40, -1.48), (1.06, 2.66, -1.66)]) + b2
+    def loc(p): x, z = I.local(p[..., 0], p[..., 2]); return np.stack([x, p[..., 1] - I.c[1], z], -1)
+    tw = [(C, np.linspace(.105, .030, 7)), (np.array([C[4], C[4] + (.20, .16, .06), C[4] + (.44, .40, .02)]), [.036, .024, .012]), (np.array([C[5], C[5] + (-.14, .16, -.14), C[5] + (-.22, .40, -.30)]), [.030, .020, .010])]
+    I.add([tube(loc(q), np.array(w, float), n=10, uv=(.6, .5)) for q, w in tw], 'bark', 2, anchor=tuple(loc(np.array(b2)[None])[0])); q = []
+    for c, r0 in ((C[6], .30), (tw[1][0][2], .26), (tw[2][0][2], .24), (C[5], .16)):
+        for _ in range(26): d = norm(g.normal(size=3)); q.append((*(c + d * r0 * g.random() ** .5 + (0, .06, 0)), *norm(d + (0, .5, 0)), g.uniform(.76, 1.15)))
+    I.sc.inst['leaves_forest'] = np.concatenate([I.sc.inst['leaves_forest'], np.array(q)])
     # きのこ：大きいものは跳ねる
     for i, (x, z, H, Rr) in enumerate([(-3.7, -.9, 1.15, .78), (-4.7, .5, .80, .56), (-3.1, .9, .56, .42), (-4.5, -2.1, .62, .46)]):
         y0 = float(h(np.array(x), np.array(z))); I.node(f'mush{i}', (x, y0 - .02, z), i * 1.3, mushroom(H, Rr, seed=i)); I.block(x, z, Rr * .55); I.touch(f'mush{i}', 'mushroom', (x, y0 + H * .72, z), r=Rr * 1.05, stand=(x + .95 + Rr * .3, 0, z + .55), node=f'mush{i}')
@@ -257,11 +265,13 @@ def sea(I):
     for i, (x, z, Rr, H, c) in enumerate([(-6.3, -.9, .75, .62, (.86, .50, .56)), (6.7, .2, .80, .70, (.56, .66, .52)), (4.9, -5.4, .70, .5, (.90, .66, .40)), (-4.9, -5.9, .85, .55, (.55, .52, .78))]): y0 = float(h(np.array(x), np.array(z))) - .03; g = table_coral(Rr, H, i, c); I.add(g.move(x, y0, z), 'coral', 2, anchor=(x, y0, z)); I.block(x, z, Rr * .8)
     # 珊瑚の本棚
     cx, cz = -4.3, 1.9; y0 = float(h(np.array(cx), np.array(cz))) - .03
-    for j, (dx, dz, Rr, H) in enumerate([(0, 0, .72, .52), (-.35, -.25, .62, .98), (.12, -.42, .55, 1.42)]): g = table_coral(Rr, H, 7 + j, [(1.0, .55, .42), (1.05, .70, .46), (.92, .46, .52)][j]); I.add(g.move(cx + dx, y0, cz + dz), 'coral', 2, anchor=(cx, y0, cz))
+    tops = []   # 皿の上の面の点（本をその高さに置く）
+    def on(j, x, z): p = tops[j]; d = np.hypot(p[:, 0] - x, p[:, 2] - z); i = np.argsort(d)[:6]; return float(p[i, 1].mean())
+    for j, (dx, dz, Rr, H) in enumerate([(0, 0, .72, .52), (-.35, -.25, .62, .98), (.12, -.42, .55, 1.42)]): g = table_coral(Rr, H, 7 + j, [(1.0, .55, .42), (1.05, .70, .46), (.92, .46, .52)][j]); g.move(cx + dx, y0, cz + dz); tops.append(g[0].pos[g[0].nrm[:, 1] > .5] if isinstance(g, list) else g.pos[g.nrm[:, 1] > .5]); I.add(g, 'coral', 2, anchor=(cx, y0, cz))
     for j, (dx, dz, H, n) in enumerate([(-.42, -.30, 1.05, 5), (.05, -.45, 1.49, 6)]):
         bx = cx + dx - .20
-        for i in range(n): th = r.uniform(.032, .055); bh = r.uniform(.20, .27); I.put('books_sea', [(bx + th / 2, y0 + H + bh / 2, cz + dz + .05, I.yaw + .1, 0, th, bh, .19, r.integers(0, 16), 0, -2)]); bx += th + .002
-    I.sc.data['coralbook'] = [(*I.W((cx + .12, y0 + .57 + .16, cz + .22)), I.yaw + .35)]; I.block(cx, cz, .95); I.touch('coralshelf', 'coralshelf', (cx, y0 + .85, cz), r=.95, stand=(cx + 1.65, 0, cz + .75))
+        for i in range(n): th = r.uniform(.032, .055); bh = r.uniform(.20, .27); I.put('books_sea', [(bx + th / 2, on(j + 1, bx + th / 2, cz + dz + .05) - .006 + bh / 2, cz + dz + .05, I.yaw + .1, 0, th, bh, .19, r.integers(0, 16), 0, -2)]); bx += th + .002
+    I.sc.data['coralbook'] = [(*I.W((cx + .12, on(0, cx + .12, cz + .22) + .150, cz + .22)), I.yaw + .35)]; I.block(cx, cz, .95); I.touch('coralshelf', 'coralshelf', (cx, y0 + .85, cz), r=.95, stand=(cx + 1.65, 0, cz + .75))
     # 大きな二枚貝：砂の上、潟のほとり
     kx, kz = 4.0, 1.6; y0 = float(h(np.array(kx), np.array(kz))) + .10; ky = -.95; I.node('clamLow', (kx, y0 + .13, kz), ky, [(clam_half(.82, False), 'shell'), (ball(.50, 28, 12, .26).move(0, -.13, .46).tint((1.05, .80, .78)), 'shell')]); I.node('clamUp', (kx, y0 + .13, kz), ky, [(clam_half(.82, True), 'shell')]); I.sc.data['clam'] = [(*I.W((kx, y0 + .10, kz)), I.yaw + ky)]; I.block(kx + .1, kz + .25, .95); d = rot_y(np.array([0, 0, .5]), ky); I.touch('clam', 'clam', (kx + d[0], y0 + .28, kz + d[2]), r=.95, stand=(kx + d[0] * 3.3, 0, kz + d[2] * 3.3))
     # 貝・ひとで

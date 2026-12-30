@@ -42,7 +42,11 @@ export function wallT(o, d, top = 15, m = .12, ri = 9.0) { // 視線が壁に当
   let best = Infinity; const test = (t) => { if (t > .02 && t < best) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (y < top && y > -3 && !inDoor(x, y, z, m)) best = t; } }; const a = cyl(o, d, ri), b = cyl(o, d, 10.2), r = Math.hypot(o.x, o.z); if (a) { if (r < ri) test(a[1]); else { const t = a[0]; if (t > 0) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (inDoor(x, y, z, m)) test(a[1]); } } } if (b && r > 10.2) test(b[0]); return best;
 }
 
+// カメラ用：壁の厚みの中を少しずつたどり、戸口のわきも含めて、壁に当たるまでの距離
+export function thickT(o, d, max, m = .30, ri = 8.5) { const r = Math.hypot(o.x, o.z); if (r + max < ri || r - max > 10.25) return Infinity; if (r > ri && r < 10.25) m = Math.min(m, Math.max(.02, DOORW - Math.min(Math.abs(o.x), Math.abs(o.z)) - .04)); /* わき柱のすぐそばに立っているとき */ if (r > ri && r < 9.2 && !inDoor(o.x, o.y, o.z, 0)) ri = r + .12; for (let t = .1; t < max; t += .08) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, q = Math.hypot(x, z); if (q > ri && q < 10.25 && y < 15 && !inDoor(x, y, z, m)) return t; } return Infinity; }
+
 // 太い柱（木の幹・天球儀）に視線が当たるまでの距離
+const PERG = 4.28; // 星の島の柱の輪の半径（tools/model/islands.py の F - .42）
 export const POSTS = [[0, 0, 1.15, 0, 9], [-34.1, 0, 1.5, .4, 7], [0, -31.5, 1.2, 1.8, 4.9], [-32.6, 6.7, .45, 1, 4], [-31, -6.9, .45, .7, 4], [-26.6, 6.9, .45, .6, 4], [-25.8, -6.3, .45, .6, 4],
-  [-26.3, -3.1, .95, .2, 2.0], ...[[-27.3, 6.2], [-26.4, -5.7], [-30.6, -6.1], [-32, 6], [24.1, -3], [28, 6.3], [31.9, -6.6], [-5.9, -26.9], [6, -27.3], [6, -34.1], [-6.2, -33.5]].map(([x, z]) => [x, z, .34, .2, z < -20 ? 4.1 : x > 0 ? 1.9 : 3.1]) /* つぼみと灯りの柱 */];
+  [-26.3, -3.1, .95, .2, 2.0], ...[[-27.3, 6.2], [-26.4, -5.7], [-30.6, -6.1], [-32, 6], [24.1, -3], [28, 6.3], [31.9, -6.6], [-5.9, -26.9], [6, -27.3], [6, -34.1], [-6.2, -33.5]].map(([x, z]) => [x, z, .34, .2, z < -20 ? 4.1 : x > 0 ? 1.9 : 3.1]) /* つぼみと灯りの柱 */, ...[1, 2, 3, 4, 5, 6, 7].map((i) => [Math.sin(i * Math.PI / 4) * PERG, -30.5 + Math.cos(i * Math.PI / 4) * PERG, .32, 1.8, 5.1]) /* 星の島の柱 */, [-2.33, 2.55, .30, 0, 1.55] /* ふくろう */];
 export function postT(o, d) { let m = 1e9; for (const [x, z, r, y0, y1] of POSTS) { const X = o.x - x, Z = o.z - z, a = d.x * d.x + d.z * d.z, b = X * d.x + Z * d.z, c = X * X + Z * Z - r * r; if (c < 0 || b > 0) continue; const h = b * b - a * c; if (h < 0) continue; const t = (-b - Math.sqrt(h)) / a, y = o.y + d.y * t; if (t > 0 && t < m && y > y0 && y < y1) m = t; } return m; }

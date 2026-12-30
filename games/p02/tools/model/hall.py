@@ -463,9 +463,9 @@ def garden_props(sc, nav):
     sc.add(join(ps).move(c), 'plainseed'); nav.block_disk(c[0], c[2], .62)
     sc.touch('seedbowl', 'seeds', c + v(0, .6, 0), r=.62, stand=c + v(0, 0, 1.15))
     # 鐘
-    c = polar(.40, 16.6); posts = [tube(np.stack([np.full(6, x), np.linspace(0, 1.95, 6), np.full(6, 0)], 1), np.linspace(.055, .042, 6), n=9, uv=(.3, .6)) for x in (-.55, .55)]
+    c = polar(.40, 16.6); posts = [tube(np.stack([np.full(6, x), np.linspace(0, 2.03, 6), np.full(6, 0)], 1), np.linspace(.055, .042, 6), n=9, uv=(.3, .6)) for x in (-.55, .55)]
     q = np.linspace(-1, 1, 11); posts.append(tube(np.stack([q * .72, 1.98 + .12 * np.cos(q * np.pi / 2), 0 * q], 1), np.full(11, .048), n=9, uv=(.3, .6))); 
-    for x in (-1, 1): posts.append(tube(np.stack([x * np.linspace(.54, .22, 5), np.linspace(1.55, 2.02, 5), np.zeros(5)], 1), np.full(5, .025), n=7, uv=(.2, .6)))
+    for x in (-1, 1): posts.append(tube(np.stack([x * np.linspace(.54, .22, 5), np.linspace(1.55, 2.085, 5), np.zeros(5)], 1), np.full(5, .025), n=7, uv=(.2, .6))); posts.append(ball(.0482, 14, 9).move(x * .72, 1.98, 0))   # 梁の中まで伸ばし、梁の端は丸く閉じる
     sc.add(join(posts).turn(.40).move(c), 'oak'); nav.block_rect(c[0], c[2], .72, .30, .40)
     bell = lathe([(.235, -.46), (.225, -.44), (.185, -.36), (.155, -.24), (.140, -.12), (.10, -.045), (.03, -.02), (.02, 0)], n=36, uv=(1.4, 1)); bi = lathe([(.215, -.455), (.17, -.35), (.135, -.12), (.02, -.05)], n=36, uv=(1.4, 1), flip=True); lip = lathe([(.215, -.455), (.235, -.46)], n=36, uv=(1, 1)); cl = join([ball(.045, 14, 10).move(0, -.42, 0), tube(v([0, -.40, 0], [0, -.2, 0], [0, -.05, 0]), np.full(3, .010), n=6, uv=(.05, 1))])
     lp = tube(np.stack([np.zeros(9), .03 + .04 * np.sin(np.linspace(0, TAU, 9)), .04 * np.cos(np.linspace(0, TAU, 9))], 1), np.full(9, .010), n=6, uv=(.05, 1), up=(1, 0, 0))
@@ -500,7 +500,7 @@ def birds_place(sc, nav):
     arc(8.14, 5.42 + .785, 0, TAU * 59 / 60, 60, 0, .8); gap = 1.25 / RT; S = .56
     for a0, a1 in ((S, np.pi / 2 - gap), (np.pi / 2 + gap, np.pi - gap), (np.pi + gap, np.pi * 1.5 - gap), (np.pi * 1.5 + gap, TAU - S)): arc(RT, .745, a0 + .05, a1 - .05, 13, 1, .5)
     arc(10.45, 10.14 + .705, 0, TAU * 71 / 72, 72, 2, .3)
-    c = polar(.40, 16.6); [P.append((*(c + rot_y(v(q * .7, 2.075 + .11 * np.cos(q * 1.57), 0), .40)), .40 + (np.pi if i % 2 else 0), 1)) for i, q in enumerate(np.linspace(-1, 1, 6))]; b = v(0, 0, 18.7); [P.append((*(b + polar(t, .505, .735)), t + np.pi, 6)) for t in np.arange(8) / 8 * TAU]
+    c = polar(.40, 16.6); [P.append((*(c + rot_y(v(q * .7, 2.026 + .12 * np.cos(q * 1.57), 0), .40)), .40 + (np.pi if i % 2 else 0), 1)) for i, q in enumerate(np.linspace(-1, 1, 6))]; b = v(0, 0, 18.7); [P.append((*(b + polar(t, .505, .735)), t + np.pi, 6)) for t in np.arange(8) / 8 * TAU]
     for q in sc.inst['urns']: P.append((q[0] + .33, .84, q[2], r.uniform(0, TAU), 1))
     sc.data['perch'] = P
 
