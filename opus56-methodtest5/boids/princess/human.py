@@ -29,7 +29,7 @@ def add(V,L):
         for s in('lr' if '#' in k else 'x'):i,d=tgt(k.replace('#',s));V[i]+=d*w
 BODY={'macrodetails/caucasian-female-young':.66,'macrodetails/asian-female-young':.34,'macrodetails/universal-female-young-averagemuscle-averageweight':.40,'macrodetails/universal-female-young-averagemuscle-minweight':.60,
  'macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions':.75,'macrodetails/height/female-young-averagemuscle-averageweight-maxheight':.14,'breast/female-young-averagemuscle-averageweight-averagecup-maxfirmness':.8,'breast/nipple-point-decr':1,'breast/nipple-size-decr':1,
- 'neck/neck-scale-horiz-decr':.75,'neck/neck-scale-vert-incr':.16,'neck/neck-scale-depth-decr':.50,'torso/measure-waist-circ-decr':.40,'torso/measure-shoulder-dist-decr':.15,
+ 'neck/neck-scale-horiz-decr':.75,'neck/neck-scale-vert-incr':.16,'neck/neck-scale-depth-decr':.50,'torso/measure-waist-circ-decr':.12,'torso/measure-shoulder-dist-decr':.15,
  'hands/#-hand-fingers-diameter-decr':.30,'hands/#-hand-fingers-length-incr':.22,'arms/#-upperarm-fat-decr':.2}
 FACE={'head/head-age-decr':.10,'head/head-oval':.42,'head/head-invertedtriangular':.22,'head/head-scale-horiz-decr':.10,'head/head-back-scale-depth-incr':.12,'head/head-fat-decr':.06,
  'forehead/forehead-scale-vert-decr':.24,'forehead/forehead-nubian-incr':.15,'forehead/forehead-temple-incr':.25,
@@ -113,7 +113,7 @@ def pose(R):
         for b in('upperarm02.','lowerarm02.'):R.q[b+s]=np.array([0,0,0,1.])
         R.aim('upperarm01.'+s,E-S,tw0);R.rot('upperarm02.'+s,R.dir('upperarm02.'+s),tw1);R.aim('lowerarm01.'+s,Wc-R.pt('lowerarm01.'+s));R.orient('wrist.'+s,hd,hn,rd,rn);q=R.q['wrist.'+s];ax=R.dir('lowerarm02.'+s);t=2*np.arctan2(q[:3]@ax,q[3]);t=(t+np.pi)%(2*np.pi)-np.pi;R.q['lowerarm02.'+s]=qax(ax,t*share);R.orient('wrist.'+s,hd,hn,rd,rn);return t/D2,np.linalg.norm(v)/(l1+l2)
     # 左手：人差し指をまっすぐ、ほかはやわらかく折る
-    for f,(a,b,c) in{2:(4,10,8),3:(24,26,16),4:(34,34,20),5:(36,34,20)}.items():flex('L',f,1,a,[0,0,3,1,-2,-6][f]);flex('L',f,2,b);flex('L',f,3,c)
+    for f,(a,b,c) in{2:(4,10,8),3:(17,20,12),4:(33,40,24),5:(20,34,18)}.items():flex('L',f,1,a,[0,0,3,3,-2,-10][f]);flex('L',f,2,b);flex('L',f,3,c)
     flex('L',1,1,8);flex('L',1,2,14);flex('L',1,3,12)
     print('左腕',arm('L',np.array([.335,1.440,.372]),[.6,-1.,-.1],[.06,.16,1.],[-.10,1.,-.16],-6,-12))
     # 右腕：低く後ろへひらき、指先に風を通す

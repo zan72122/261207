@@ -43,7 +43,7 @@ def smoothP(P,F,k,m=None):
     return P
 Pt=smoothP(TS2['P'],TS2['F'],10);Rt=TS2['R'];Nt=normals(Pt,TS2['F']);a_=ang(Rt);AT=np.c_[Rt,TS2['W'],Nt];
 P1,A1,F1=clip(Pt,AT,TS2['F'],CTOP(a_)-Rt[:,1]);P1,A1,F1=clip(P1,A1,F1,A1[:,1]-CBOT(ang(A1[:,:3])));_u,_i=np.unique(F1,return_inverse=True);P1,A1,F1=P1[_u],A1[_u],_i.reshape(-1,3);rr,wr,nr=A1[:,:3],A1[:,3:3+len(GROUP)],nrm(A1[:,-3:]);a1=ang(rr);hv=(rr[:,1]-CBOT(a1))/(CTOP(a1)-CBOT(a1))
-thk=.0075+.0016*np.sin(np.pi*np.clip(hv,0,1));bone_=np.zeros(len(P1))
+thk=.0075+.0016*np.sin(np.pi*np.clip(hv,0,1))+.0034*ss(.70,1.,hv);bone_=np.zeros(len(P1))
 for c in(.20,.55,.95,1.45,2.0,2.55):bone_=np.maximum(bone_,np.exp(-((np.abs(a1)-c*(.80+.20*hv))/.022)**2))
 gap=np.exp(-(a1/.05)**2);PC=P1+nr*(thk+.0011*bone_-.0022*gap)[:,None];SW.add(PC,F1,N=normals(PC,F1),U=np.stack([a1,hv,bone_,np.full(len(P1),COR)],1),W=wr);log('胴着',len(PC),len(F1))
 def ringon(y,n,off,k=3):p,N,W=ringat(y,n,0.);p=smoothring(p,k);N=smoothring(N,k);return p+nrm(N)*off,nrm(N),W
@@ -51,16 +51,16 @@ def cord(L,r,W,kind,k=8,wrap=False,tw=0.):
     L=np.asarray(L);n=len(L);L2=np.concatenate([L,L[:1]]) if wrap else L;P,F,N=tube(L2,np.full(len(L2),r),k,cap=not wrap);W2=np.concatenate([W,W[:1]]) if wrap else W;l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(L2,axis=0),axis=1))];m=len(P)-len(L2)*k;U=np.stack([np.repeat(l,k),np.tile(np.arange(k)/k,len(L2)),0*np.repeat(l,k),np.full(len(L2)*k,kind)],1);WW=np.repeat(W2,k,0)
     if m:U=np.concatenate([U,U[[0,-1]]]);WW=np.concatenate([WW,WW[[0,-1]]])
     SW.add(P,F,N=N,U=U,W=WW)
-for y,o in((CTOP,.0088),(CBOT,.0088)):p,N,W=ringon(y,220,o);cord(p,.0021,W,CORD,8,True)
+for y,o in((CTOP,.0120),(CBOT,.0088)):p,N,W=ringon(y,220,o);cord(p,.0021,W,CORD,8,True)
 # 前の編み上げ
 def onfront(a,h):y=CBOT(a)+(CTOP(a)-CBOT(a))*h;yy=np.asarray(y);d=np.stack([np.sin(a),0*a,np.cos(a)],1);o=np.stack([0*a,yy,0*a+.045],1);t,loc,bc=cast(TR,o+d*.6,-d);f=TS['F'][np.maximum(t,0)];return np.einsum('ijk,ij->ik',TS['P'][f],bc),nrm(np.einsum('ijk,ij->ik',TNP[f],bc)),np.einsum('ijk,ij->ik',TS['W'][f],bc)
 hs=np.linspace(.07,.93,8);ea=.135
 for sg in(-1,1):
     p,N,W=onfront(np.full(8,sg*ea),hs)
     for q,n_,w in zip(p,N,W):
-        a=np.arange(10)/10*2*np.pi;x=nrm(np.cross(n_,[0,1,0]));y=np.cross(n_,x);cord(q+n_*.0092+(x*np.cos(a)[:,None]+y*np.sin(a)[:,None])*.0034,.0010,np.tile(w,(10,1)),CORD,6,True)
+        a=np.arange(10)/10*2*np.pi;x=nrm(np.cross(n_,[0,1,0]));y=np.cross(n_,x);cord(q+n_*(.0092+.0034*ss(.70,1.,(q[1]-1.045)/.17))+(x*np.cos(a)[:,None]+y*np.sin(a)[:,None])*.0034,.0010,np.tile(w,(10,1)),CORD,6,True)
     for i in range(7):# たすき
-        t=np.linspace(0,1,9);p,N,W=onfront(sg*ea*(1-2*t),hs[i]+(hs[i+1]-hs[i])*t);cord(p+N*(.0098+.0016*np.sin(np.pi*t)*(1.3 if sg>0 else .6))[:,None],.0014,W,LACE,6)
+        t=np.linspace(0,1,9);p,N,W=onfront(sg*ea*(1-2*t),hs[i]+(hs[i+1]-hs[i])*t);cord(p+N*(.0098+.0034*ss(.70,1.,hs[i]+(hs[i+1]-hs[i])*t)+.0016*np.sin(np.pi*t)*(1.3 if sg>0 else .6))[:,None],.0014,W,LACE,6)
 # ---- 帯（腰に巻くリボン）と、後ろの結び ----
 nu=360;yb=1.050;rows=25;PB=[];UB=[];WB=[]
 for j in range(rows):

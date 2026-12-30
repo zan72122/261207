@@ -29,23 +29,23 @@ def armring(s,b,t,rad,n,zup):
     p0,p1=R.pt(b+s),R.pt(b+s,True);ax=nrm(p1-p0);c=p0+(p1-p0)*t;x=nrm(zup-ax*(zup@ax));y=np.cross(ax,x);a=np.arange(n)/n*2*np.pi;return c+(x*np.cos(a)[:,None]+y*np.sin(a)[:,None])*rad,c,ax
 def mk_sleeve(s):
     """袖：肩先の輪から前腕のカフスまで。長さも幅も余らせ、風と重さでたるませる"""
-    nu,nv=132,58;S0=R.pt('upperarm01.'+s);E=R.pt('lowerarm01.'+s);Wr=R.pt('wrist.'+s);sg=1 if s=='L' else -1;up=np.array([0,1.,0]);key=[S0+nrm(E-S0)*.035,S0+(E-S0)*.5,E,E+(Wr-E)*.45,E+(Wr-E)*.885];from scipy.interpolate import CubicSpline;kk=np.r_[0,np.cumsum(np.linalg.norm(np.diff(key,axis=0),axis=1))];cs=CubicSpline(kk/kk[-1],key);v=np.linspace(0,1,nv);ax=nrm(cs(v,1));cen=cs(v);x=np.zeros_like(cen);x[0]=nrm(up-ax[0]*(up@ax[0]))
+    nu,nv=132,58;S0=R.pt('upperarm01.'+s);E=R.pt('lowerarm01.'+s);Wr=R.pt('wrist.'+s);sg=1 if s=='L' else -1;up=np.array([0,1.,0]);key=[S0+nrm(E-S0)*.018,S0+(E-S0)*.5,E,E+(Wr-E)*.45,E+(Wr-E)*.885];from scipy.interpolate import CubicSpline;kk=np.r_[0,np.cumsum(np.linalg.norm(np.diff(key,axis=0),axis=1))];cs=CubicSpline(kk/kk[-1],key);v=np.linspace(0,1,nv);ax=nrm(cs(v,1));cen=cs(v);x=np.zeros_like(cen);x[0]=nrm(up-ax[0]*(up@ax[0]))
     for j in range(1,nv):q=x[j-1]-ax[j]*(x[j-1]@ax[j]);x[j]=nrm(q)
-    y=np.cross(ax,x);a=np.arange(nu)/nu*2*np.pi;r=.056*(1-v)+.030*v+.018*np.sin(np.pi*v)**.8+.030*np.exp(-((v-.80)/.15)**2);r[0]=.060;r[-1]=.029
+    y=np.cross(ax,x);a=np.arange(nu)/nu*2*np.pi;r=.056*(1-v)+.030*v+.018*np.sin(np.pi*v)**.8+.014*np.exp(-((v-.11)/.07)**2)+.030*np.exp(-((v-.80)/.15)**2);r[0]=.060;r[-1]=.029
     # 襟ぐり側は肩先から脇へ斜めに切る
     X=[];
     for j in range(nv):
         fo=(.010*np.sin(np.pi*v[j])+.002)*np.cos(a*17+.6*j*.1);X.append(cen[j]+(x[j]*np.cos(a)[:,None]+y[j]*np.sin(a)[:,None])*(r[j]+fo*(0<j<nv-1))[:,None])
     X=np.array(X);
     # 上端・下端を腕の面へ
-    for j,o in((0,.0055),(nv-1,.0045)):
+    for j,o in((0,.0030),(nv-1,.0045)):
         for it in range(24):
             for i in range(nu):
                 p=X[j,i];d=sd(SD['D'],SD['lo'],SD['h'],*p)-o;e=.004;g=np.array([sd(SD['D'],SD['lo'],SD['h'],p[0]+e,p[1],p[2])-sd(SD['D'],SD['lo'],SD['h'],p[0]-e,p[1],p[2]),sd(SD['D'],SD['lo'],SD['h'],p[0],p[1]+e,p[2])-sd(SD['D'],SD['lo'],SD['h'],p[0],p[1]-e,p[2]),sd(SD['D'],SD['lo'],SD['h'],p[0],p[1],p[2]+e)-sd(SD['D'],SD['lo'],SD['h'],p[0],p[1],p[2]-e)]);g=g-ax[j]*(g@ax[j]);l=np.linalg.norm(g);X[j,i]=p-(g/l*np.clip(d,-.006,.006) if l>1e-9 else 0)
         X[j]=smoothring(X[j],3)
     w=np.interp(v,[0,.06,.25,.50,.70,.84,.93,1],[.34,.38,.40,.41,.47,.50,.42,.24]);lu=w*1.0/nu;Ls=kk[-1]*1.13;lv=np.full(nv-1,Ls/(nv-1));C,L,A_,T_=gridcloth(nu,nv,lu,lv,True,(0.,3e-6,2.2e-4));ar=np.repeat(lu*np.r_[lv[0]/2,lv[1:]*.5+lv[:-1]*.5,lv[-1]/2],nu);pin=np.r_[np.arange(nu),np.arange(nu*(nv-1),nu*nv)];return X.reshape(-1,3),pin,C,L,A_,T_,ar,(nu,nv)
 NECK=lambda a:1.318+.020*np.abs(np.sin(a))**2-.030*np.cos(a)-.010*np.cos(2*a)
-CTOP=lambda a:1.205+.012*np.cos(a)+.006*np.cos(2*a)-.012*np.exp(-(np.angle(np.exp(1j*a))/.30)**2)
+CTOP=lambda a:1.226+.010*(1-np.cos(a))-.030*np.exp(-((np.abs(np.angle(np.exp(1j*a)))-1.50)/.42)**2)-.012*np.exp(-(np.angle(np.exp(1j*a))/.30)**2)
 def fitring(P,ax,off,it=24,sm=2):
     """輪の各点を、軸に垂直な面の中で、体の面から off の所へ寄せる"""
     P=P.copy();o=np.broadcast_to(off,len(P));f=lambda p:sd(SD['D'],SD['lo'],SD['h'],*p);E=np.eye(3)*.004
@@ -56,10 +56,10 @@ def fitring(P,ax,off,it=24,sm=2):
     return smoothring(P,sm)
 def mk_chemise():
     """胸元のブラウス（動かない）：襟ぐりの絞りから放射するひだが、胸の上を渡って胴着の内側へ入る。
-    胸の谷に落ちないよう、輪切りごとに凸包で布を張る。ひだは一本ずつ、襟から下へ・胴着から上へ伸びて途中で消える"""
+    胴着の縁より上で、もう胴着の厚みの内側に収める（食い込み防止）。胸の谷に落ちないよう、輪切りごとに凸包で布を張る。ひだは一本ずつ、襟から下へ・胴着から上へ伸びて途中で消える"""
     from scipy.ndimage import gaussian_filter1d as gf;nu,nv=480,56;rng=np.random.default_rng(21);a=np.arange(nu)/nu*2*np.pi;v=np.linspace(0,1,nv);yb=lambda a:CTOP(a)-.024;Q=[];NN=[]
     for t in v:
-        p,N,_=ringat(NECK(a)*(1-t)+yb(a)*t,nu,0.);p=smoothring(p,6);c=p.mean(0);q=p[:,[0,2]]-c[[0,2]];th=np.linspace(0,2*np.pi,720,endpoint=False);D=np.stack([np.cos(th),np.sin(th)],1);h=(q@D.T).max(0);r=np.linalg.norm(q,axis=1);u=q/r[:,None];cs=u@D.T;R_=np.where(cs>.15,h[None]/np.maximum(cs,.15),9.).min(1);k=.80*ss(.05,.30,t)*(1-ss(.86,1.,t));rr=r+(R_-r)*k;p=p.copy();p[:,[0,2]]=c[[0,2]]+u*rr[:,None];Q.append(p);NN.append(N)
+        p,N,_=ringat(NECK(a)*(1-t)+yb(a)*t,nu,0.);p=smoothring(p,6);c=p.mean(0);q=p[:,[0,2]]-c[[0,2]];th=np.linspace(0,2*np.pi,720,endpoint=False);D=np.stack([np.cos(th),np.sin(th)],1);h=(q@D.T).max(0);r=np.linalg.norm(q,axis=1);u=q/r[:,None];cs=u@D.T;R_=np.where(cs>.15,h[None]/np.maximum(cs,.15),9.).min(1);k=.62*ss(.05,.30,t)*(1-ss(.40,.80,t));rr=r+(R_-r)*k;p=p.copy();p[:,[0,2]]=c[[0,2]]+u*rr[:,None];Q.append(p);NN.append(N)
     Q=np.array(Q);Q=gf(Q,1.2,axis=0,mode='nearest');Q=gf(Q,2.,axis=1,mode='wrap');T1=np.roll(Q,-1,1)-np.roll(Q,1,1);T2=np.gradient(Q,axis=0);N=nrm(np.cross(T1,T2));N*=np.sign((N*np.array(NN)).sum((0,1)).sum());s_=np.linalg.norm(T1,axis=2)/2;L=np.cumsum(s_,1)-s_[:,:1];per=s_.sum(1);x=L/per[:,None] # x=輪に沿う割合
     h=np.zeros((nv,nu));V=v[:,None];wr=lambda d:(d+.5)%1-.5
     for n,A,w0,up in((104,.0030,.0040,0),(92,.0024,.0042,1)):
@@ -71,7 +71,7 @@ def mk_chemise():
     for sg in(1,-1):
         for i in range(7):
             x0=sg*(.222-.004*i);sl=-sg*(.020+.036*i);d=wr(x-x0-sl*(V-.16))*per[:,None]/(.0055+.0030*rng.random());h+=.0046*(.7+.6*rng.random())*np.exp(-d*d)*ss(.08,.24,V)*(1-ss(.50+.06*i,.86,V))
-    h-=gf(h,26,axis=1,mode='wrap')*.75;bl=.0045+.0105*np.sin(np.pi*np.clip((V-.02)/.90,0,1))**.9*ss(0,.5,V)+.0025*np.exp(-((V-.66)/.13)**2);bl=bl*(1-ss(.84,.97,V))+.0030*ss(.84,.97,V);h*=1-ss(.90,1.,V)*.8;X=Q+N*(bl+h)[...,None];top,N0,_=ringat(NECK,nu,.0045);X[0]=smoothring(top,10);return X
+    h-=gf(h,26,axis=1,mode='wrap')*.75;bl=.0045+.0105*np.sin(np.pi*np.clip((V-.02)/.90,0,1))**.9*ss(0,.5,V)+.0025*np.exp(-((V-.66)/.13)**2);bl=bl*(1-ss(.46,.95,V))+.0030*ss(.46,.95,V);w=ss(.60,.80,V);to=(bl+h)*(1-w)+(.0032+np.clip(h,-.002,.0035)*.45)*w;X=Q+N*to[...,None];top,N0,_=ringat(NECK,nu,.0045);X[0]=smoothring(top,10);return X
 def mk_tail(k):
     """帯の端：腰の後ろから風下へ"""
     nu,nv=7,64;w=.050;Ls=[.98,.80][k];p,N,_=ringat(1.058,64,.020);c=p[[36,40][k]];n=N[[36,40][k]];sd_=nrm(np.cross([0,1.,0],n));v=np.linspace(0,1,nv);X=[]

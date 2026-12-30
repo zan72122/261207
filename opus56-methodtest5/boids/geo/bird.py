@@ -41,11 +41,11 @@ def remiges():
     """風切羽の根と先（右の翼を広げた形）。P1..P9 初列、S1..S9 次列、T1..T3 三列"""
     L=[]
     for i in range(9):# 初列：i=0 が内側。外ほど翼の先へ向く
-        q=i/8;r=W+(H-W)*q**.9+np.array([0,-.0004*i,-.002]);ang=np.radians(np.interp(q,[0,.25,.5,.75,1],[82,72.5,62.5,53,45]));ln=np.interp(q,[0,.3,.6,.85,1],[.0655,.0745,.0880,.0985,.0990]);tip=r+np.array([np.cos(ang),0.,-np.sin(ang)])*ln;L.append((r,tip,.0165-.0035*q,(0,0,1,0),i))
+        q=i/8;r=W+(H-W)*q**.9+np.array([0,-.0004*i,-.002]);ang=np.radians(np.interp(q,[0,.25,.5,.75,1],[86,75,62,49,38.5]));ln=np.interp(q,[0,.3,.6,.85,1],[.0545,.0640,.0810,.0980,.1035]);tip=r+np.array([np.cos(ang),0.,-np.sin(ang)])*ln;L.append((r,tip,.0165-.0035*q,(0,0,1,0),i))
     for i in range(9):# 次列：手首→肘
-        q=i/8;r=W+(E-W)*q*.93+np.array([0,.0002*i,-.003]);ang=np.radians(np.interp(q,[0,1],[84,97]));ln=np.interp(q,[0,1],[.0640,.0560]);tip=r+np.array([np.cos(ang),0.,-np.sin(ang)])*ln;L.append((r,tip,.0168,(0,1,0,0),9+i))
+        q=i/8;r=W+(E-W)*q*.93+np.array([0,.0002*i,-.003]);ang=np.radians(np.interp(q,[0,1],[84,97]));ln=np.interp(q,[0,1],[.0530,.0475]);tip=r+np.array([np.cos(ang),0.,-np.sin(ang)])*ln;L.append((r,tip,.0168,(0,1,0,0),9+i))
     for i in range(3):
-        q=i/2;r=E+(S-E)*(.15+.6*q)+np.array([0,.0015+.0004*i,-.004]);ang=np.radians(99+4*i);ln=.052-.006*i;tip=r+np.array([np.cos(ang),0.,-np.sin(ang)])*ln;L.append((r,tip,.0165,(.8,.2,0,0),18+i))
+        q=i/2;r=E+(S-E)*(.15+.6*q)+np.array([0,.0015+.0004*i,-.004]);ang=np.radians(99+4*i);ln=.047-.005*i;tip=r+np.array([np.cos(ang),0.,-np.sin(ang)])*ln;L.append((r,tip,.0165,(.8,.2,0,0),18+i))
     return L
 RG=remiges();UPN=np.array([0,1.,0])
 def flipx(m,build):
@@ -54,8 +54,8 @@ def flipx(m,build):
         if s<0:V['P'][:,0]*=-1;V['N'][:,0]*=-1;F=F[:,::-1]
         P=V.pop('P');m.add(P,F,**V)
 def arm(m,n,k):
-    """腕の前縁：肩→肘→手首→手 を覆う、前が厚く後ろが薄い翼型の殻"""
-    pts=np.array([S+[-.006,-.002,-.002],S+[.004,0,.004],[.040,.0125,.0330],W+[-.012,0,.0025],W+[.004,0,.0045],H+[-.006,0,.0035],H+[.022,-.0004,-.0052],H+[.050,-.0012,-.0190]]);t0=np.linspace(0,1,len(pts));t=np.linspace(0,1,n);le=np.stack([PI(t0,pts[:,q])(t) for q in range(3)],1)
+    """腕の前縁：肩→肘→手首→手 を覆う、前が厚く後ろが薄い翼型の殻。先は一番外の初列に沿わせる（離すと小羽が親指のように突き出す）"""
+    pts=np.array([S+[-.006,-.002,-.002],S+[.004,0,.004],[.040,.0125,.0330],W+[-.012,0,.0025],W+[.004,0,.0045],H+[-.006,0,.0035],H+[.012,-.0003,-.0058],H+[.030,-.0010,-.0205]]);t0=np.linspace(0,1,len(pts));t=np.linspace(0,1,n);le=np.stack([PI(t0,pts[:,q])(t) for q in range(3)],1)
     ch=np.interp(t,[0,.2,.45,.6,.75,1],[.040,.034,.024,.019,.013,.003]);th=np.interp(t,[0,.3,.6,1],[.0085,.0060,.0042,.0009])
     prof=[(0,0),(.06,.55),(.22,1.),(.5,.75),(1.,.10),(1.,-.02),(.5,-.22),(.2,-.45),(.05,-.35)];prof=np.array(prof) if k==9 else np.array([(0,0),(.25,1.),(1.,.05),(.3,-.45)]);k=len(prof)
     P=(le[:,None]+np.array([0,0,-1.])*(prof[:,0]*ch[:,None])[...,None]+UPN*(prof[:,1]*th[:,None])[...,None]).reshape(-1,3);F=grid(k,n,True);N=normals(P,F);c=np.repeat(le-np.array([0,0,1])*ch[:,None]*.4,k,0)

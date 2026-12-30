@@ -27,16 +27,16 @@ if '--hair' in sys.argv or not os.path.exists(cf):
     np.savez(cf,G=G_.astype(np.float32));log('髪の計算 済')
 G_=np.load(cf)['G'].astype(float);log('導き毛',G_.shape,G_.min((0,1,2)).round(2),G_.max((0,1,2)).round(2),'動き(cm)',round(float(np.linalg.norm(G_-G_.mean(0),axis=-1).mean()*100),2))
 # 大きな房：根の近い導き毛を 13 の房に分け、先へ行くほど房の芯へ寄せ、房ごとにゆるい S 字を付ける。長さの差は毛ごと・房ごとに付ける
-NT=13;_t=[int(np.argmax(gr[:,1]))];_d=np.linalg.norm(gr-gr[_t[0]],axis=1)
+NT=9;_t=[int(np.argmax(gr[:,1]))];_d=np.linalg.norm(gr-gr[_t[0]],axis=1)
 for _ in range(NT-1):i=int(np.argmax(_d));_t.append(i);_d=np.minimum(_d,np.linalg.norm(gr-gr[i],axis=1))
 tress=np.argmin(np.linalg.norm(gr[:,None]-gr[_t][None],axis=2)+(side[:,None]!=side[_t][None])*.05,1);tress=np.where(LOCK,-1,tress);_s=np.linspace(0,1,K);_w=np.cross(WD,[0,1.,0])
 for q in range(NT):
     m=tress==q
     if m.sum()<3:continue
-    c=G_[:,m].mean(1,keepdims=True);ph=hr.random()*6.283;wl=hr.uniform(.85,1.35);am=hr.uniform(.012,.024)*ss(.25,.75,_s);sw=(np.sin(ph+_s/wl*6.283*1.25)-np.sin(ph))*am;su=np.cos(ph*1.7+_s/wl*6.283)*am*.7;off_=sw[:,None]*_w+su[:,None]*np.array([0,1.,0]);k=(.62*ss(.28,.98,_s)**1.2)[None,None,:,None];dr=hr.uniform(-1,1,2)*[.060,.075]+np.array([0,.02]);off_=off_+(_s**2)[:,None]*(dr[0]*_w+dr[1]*np.array([0,1.,0])) # 房ごとに別の向きへ流れ、先で離れる
+    c=G_[:,m].mean(1,keepdims=True);ph=hr.random()*6.283;wl=hr.uniform(.85,1.35);am=hr.uniform(.012,.024)*ss(.25,.75,_s);sw=(np.sin(ph+_s/wl*6.283*1.25)-np.sin(ph))*am;su=np.cos(ph*1.7+_s/wl*6.283)*am*.7;off_=sw[:,None]*_w+su[:,None]*np.array([0,1.,0]);k=(.78*ss(.25,.95,_s)**1.1)[None,None,:,None];dr=hr.uniform(-1,1,2)*[.075,.095]+np.array([0,.02]);off_=off_+(_s**2)[:,None]*(dr[0]*_w+dr[1]*np.array([0,1.,0])) # 房ごとに別の向きへ流れ、先で離れる
     G_[:,m]=G_[:,m]*(1-k)+c*k+off_[None,None]
 # 後れ毛が風のゆるんだ時に風上へ跳ね返るのを、風下側へなめらかに止める
-_r=G_-G_[:,:,:1];_u=_r@WD;_lo=(.30*GL)[None,:,None]*_s[None,None];_e=.02;_n=.5*(_u+_lo+np.sqrt((_u-_lo)**2+_e**2*_s**2));_x=_r@_w;G_=np.where(LOCK[None,:,None,None],G_+(_n-_u)[...,None]*WD-(.68*_x*(gr[:,0]<0)[None,:,None])[...,None]*_w,G_)
+_r=G_-G_[:,:,:1];_u=_r@WD;_lo=(.30*GL)[None,:,None]*_s[None,None];_e=.02;_n=.5*(_u+_lo+np.sqrt((_u-_lo)**2+_e**2*_s**2));_x=_r@_w;G_=np.where(LOCK[None,:,None,None],G_+(_n-_u)[...,None]*WD-(.68*_x)[...,None]*_w,G_);_lf=LOCK&(gr[:,0]>0);_r=G_-G_[:,:,:1];G_=np.where(_lf[None,:,None,None],G_-(.52*(_r@WD))[...,None]*WD,G_) # 左の後れ毛は耳の前に垂らす
 g0=G_[0];put('hr_g',g0.reshape(-1,3),'f4');put('hr_a',i16(G_-g0[None],DS).reshape(-1,3),'i2')
 # ---- 房と毛：房ごとに三本の導き毛と重みを共有し、根もとのずれが先へ行くほど寄る ----
 NC=1900;c_r,c_p,c_n=roots(int(NC*1.7),hr);c_r,c_p,c_n=c_r[:NC],c_p[:NC],c_n[:NC];NC=len(c_r);sd_=np.where(gr[:,0]>PART,1,-1);cs_=np.where(c_r[:,0]>PART,1,-1);tr=cKDTree(gr*[1,1,1]);dd_,ii=tr.query(c_r,k=9);same=sd_[ii]==cs_[:,None];top_=c_r[:,1]>1.665;dd_=dd_+np.where(~same&top_[:,None],1.,0);o_=np.argsort(dd_,1)[:,:3];ii=np.take_along_axis(ii,o_,1);dq=np.take_along_axis(dd_,o_,1);ww=1/(dq+.002)**2;ww*=hr.uniform(.3,1.7,ww.shape);ww/=ww.sum(1,keepdims=True)
