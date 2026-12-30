@@ -2,7 +2,7 @@
 import fs from 'fs'; import { MeshoptEncoder as E } from 'meshoptimizer';
 await E.ready; const [,, raw, outBin, outJson, ...lists] = process.argv; const chunks = []; let off = 0; const out = [];
 const put = (u8, meta) => { chunks.push(u8); const o = off; off += u8.length; const pad = (4 - off % 4) % 4; if (pad) { chunks.push(new Uint8Array(pad)); off += pad; } return { o, l: u8.length, ...meta }; };
-const FMT = { position: ['i16', 4], normal: ['i16n', 4], uv: ['f32', 2], uv1: ['u16n', 2], color: ['u8n', 4], aux: ['f32', 4], skinIndex: ['u8', 4], skinWeight: ['u8n', 4] };
+const FMT = { position: ['i16', 4], normal: ['i16n', 4], uv: ['f32', 2], uv1: ['u16n', 2], color: ['u8n', 4], aux: ['f32', 4], m0: ['f32', 3], m1: ['f32', 3], m2: ['f32', 3], skinIndex: ['u8', 4], skinWeight: ['u8n', 4] };
 for (const L of lists) for (const m of JSON.parse(fs.readFileSync(`${raw}/${L}`))) {
   const b = fs.readFileSync(`${raw}/${m.name}.raw`); const ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); let p = 0; let idx = new Uint32Array(ab, 0, m.nt * 3); p += m.nt * 12;
   const A = {}; for (const k in m.attrs) { const n = m.attrs[k]; A[k] = new Float32Array(ab.slice(p, p + m.nv * n * 4)); p += m.nv * n * 4; }

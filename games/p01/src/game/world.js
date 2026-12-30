@@ -8,7 +8,7 @@ export async function loadAll(on) {
   let n = 0; const tot = 40, tick = () => on?.(Math.min(1, ++n / tot)); const T = {}, LM = {}, J = [];
   for (const m of MATS) { T[m] = {}; J.push(loadTex(`tex/${m}_a.webp`, { srgb: true, aniso: 6 }).then(t => { T[m].a = t; tick(); }), loadTex(`tex/${m}_n.jpg`, { aniso: 6 }).then(t => { T[m].n = t; tick(); })); }
   for (let i = 0; i < 6; i++) { LM[i] = {}; for (const k of 'ab') J.push(loadTex(`tex/lm${i}${k}.webp`, { repeat: false, flip: false, aniso: 2, mip: i < 5 }).then(t => { LM[i][k] = t; tick(); })); }
-  let M, C, L, nav, nh, nk; J.push(loadMeshes('world').then(m => { M = m; tick(); }), loadMeshes('chars').then(m => { C = m; tick(); }), json('layout.json').then(j => { L = j; tick(); }), json('chars_meta.json').then(j => { C ??= {}; J.meta = j; tick(); }), json('nav.json').then(j => nav = j), bin('nav_h.bin').then(b => nh = new Int16Array(b)), bin('nav_k.bin').then(b => nk = new Uint8Array(b)));
+  let M, C, L, nav, nh, nk; J.push(loadMeshes('world').then(m => { M = m; tick(); }), loadMeshes('chars').then(m => { C = m; tick(); }).catch(() => { C = null; }), json('layout.json').then(j => { L = j; tick(); }), json('chars_meta.json').then(j => { J.meta = j; tick(); }).catch(() => {}), json('nav.json').then(j => nav = j), bin('nav_h.bin').then(b => nh = new Int16Array(b)), bin('nav_k.bin').then(b => nk = new Uint8Array(b)));
   await Promise.all(J); return { T, LM, M, C, CM: J.meta, L, nav: { ...nav, h: nh, k: nk } };
 }
 const areaOf = z => z > -17.4 ? 0 : z > -42 ? 1 : z > -69.5 ? 2 : 3;

@@ -1,0 +1,17 @@
+"""画面用の宝物の絵（実物の部品を Cycles で描く）。python icons.py <出力フォルダ>"""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np, bpy, props; from mathutils import Vector
+from PIL import Image
+OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); D = props.all_props()
+def rend(items, name, size, eye, tgt, lens=70):
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.use_denoising = True; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'
+    for k, (d, rot, off, s, rough, met) in enumerate(items):
+        V = d['V']@rot.T*s+np.array(off); T = d['F']; T = np.concatenate([T[:, [0, 1, 2]], T[:, [0, 2, 3]]]); a = np.linalg.norm(np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]]), axis=1); T = T[a > 1e-10]; me = bpy.data.meshes.new('m'); me.from_pydata(np.stack([V[:, 0], -V[:, 2], V[:, 1]], -1).tolist(), [], T.tolist()); c = d['C'].copy().astype(np.float32); c[:, 3] = 1; me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', c.ravel()); me.polygons.foreach_set('use_smooth', [True]*len(T)); N = d['N']@rot.T; me.normals_split_custom_set_from_vertices(np.stack([N[:, 0], -N[:, 2], N[:, 1]], -1).tolist())
+        m = bpy.data.materials.new('m'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'; nt.links.new(vc.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = met; b.inputs['Coat Weight'].default_value = .6; b.inputs['Coat Roughness'].default_value = .12; me.materials.append(m); sc.collection.objects.link(bpy.data.objects.new('o', me))
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .84, .88, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .85
+    for dd, e, c in (((-.5, .8, .8), 3.0, (1, .95, .86)), ((.9, .2, -.5), 2.0, (.7, .95, 1))): l = bpy.data.lights.new('s', 'SUN'); l.energy = e; l.color = c; l.angle = .3; o = bpy.data.objects.new('s', l); o.rotation_euler = Vector((dd[0], -dd[2], dd[1])).to_track_quat('Z', 'Y').to_euler(); sc.collection.objects.link(o)
+    cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; g = lambda q: Vector((q[0], -q[2], q[1])); co.location = g(eye); co.rotation_euler = (g(tgt)-g(eye)).to_track_quat('-Z', 'Y').to_euler(); cam.lens = lens; sc.render.resolution_x = sc.render.resolution_y = size; sc.render.filepath = f'/tmp/_ic.png'; bpy.ops.render.render(write_still=True); im = Image.open('/tmp/_ic.png'); im.save(f'{OUT}/{name}.webp', quality=90); print(name, im.getbbox(), {k: (d['V'].min(0).round(2).tolist(), d['V'].max(0).round(2).tolist()) for k, d in [(name, items[0][0])]}, flush=True)
+from props import rotX, rotY, rotZ
+def fit(d, rot): V = d['V']@rot.T; lo, hi = V.min(0), V.max(0); s = 2/max(hi[0]-lo[0], hi[1]-lo[1]); return s, list(-(lo+hi)/2*s)
+for n, k, R, ro, me in (('conch', 'conchblue', rotY(-.6)@rotZ(.25), .25, 0), ('coral', 'coraltreasure', rotY(.4), .5, 0), ('star', 'star', rotX(1.25)@rotY(.0), .3, .35)): s, o = fit(D[k], R); rend([(D[k], R, o, s, ro, me)], n, 192, (0, .5, 7.2), (0, 0, 0), 112)
+R = rotX(1.42); s, o = fit(D['shell'], R); rend([(D['shell'], R, o, s, .25, 0)], 'play', 512, (0, .2, 7.2), (0, 0, 0), 112)

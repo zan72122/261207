@@ -61,14 +61,16 @@ float heroShadow(vec3 wp,vec3 n){vec4 p=uShadowM*vec4(wp+n*.02,1.);vec3 q=p.xyz/
   for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*e*.9;s+=step(q.z-.0022,texture2D(tShadow,q.xy+o).r);}return mix(1.,s*.25,uShadowOn);}
 float heroAO(vec3 wp,vec3 n){vec3 d=wp-uHero.xyz;float r2=dot(d.xz,d.xz);return 1.-.55*exp(-r2*9.)*smoothstep(.35,0.,abs(d.y))*sat(n.y)*uHero.w;}
 #endif
+float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float a=r*r;a*=a;float nh=sat(dot(n,h));float d=nh*nh*(a-1.)+1.;float k=(r+1.);k=k*k*.125;float nv=sat(dot(n,v)),nl=sat(dot(n,l));return min(a/(3.14159*d*d)*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k)),24.)*nl;}
+vec3 probeA(vec2 xz){return sq(texture2D(tProbeA,(xz-uProbeBox.xy)/uProbeBox.zw).rgb)*2.4;} vec3 probeB(vec2 xz){return sq(texture2D(tProbeB,(xz-uProbeBox.xy)/uProbeBox.zw).rgb)*vec3(2.4,2.4,1.2);}
+int areaOf(vec3 p){return p.z>-17.4?0:p.z>-42.?1:p.z>-69.5?2:3;}
+`;
+export const SEE = /* glsl */`
 // 姫の手前に来た柱や壁は、網目状に透かす
 void seeThrough(vec3 wp,vec4 frag,vec3 cam){
   if(uFocus.w<.5)return; vec3 a=uFocus.xyz-cam;float L=length(a);a/=L;vec3 d=wp-cam;float t=dot(d,a);if(t>L-.9||t<0.)return;float r=length(d-a*t);float R=.95*t/L+.25;float k=smoothstep(R*1.25,R*.55,r)*smoothstep(L-.9,L-1.8,t);
   if(k>.02){vec2 p=mod(frag.xy,4.);float b=mod(p.x*2.+floor(p.y)*3.+floor(p.x)*floor(p.y),8.)/8.;float m[16];m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;int q=int(p.x)+int(p.y)*4;for(int i=0;i<16;i++)if(i==q)b=(m[i]+.5)/16.;if(b<k*.93)discard;}
 }
-float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float a=r*r;a*=a;float nh=sat(dot(n,h));float d=nh*nh*(a-1.)+1.;float k=(r+1.);k=k*k*.125;float nv=sat(dot(n,v)),nl=sat(dot(n,l));return min(a/(3.14159*d*d)*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k)),24.)*nl;}
-vec3 probeA(vec2 xz){return sq(texture2D(tProbeA,(xz-uProbeBox.xy)/uProbeBox.zw).rgb)*2.4;} vec3 probeB(vec2 xz){return sq(texture2D(tProbeB,(xz-uProbeBox.xy)/uProbeBox.zw).rgb)*vec3(2.4,2.4,1.2);}
-int areaOf(vec3 p){return p.z>-17.4?0:p.z>-42.?1:p.z>-69.5?2:3;}
 `;
 // 物理寄りの簡略 PBR（動く物・部品）。光の地図から受けとる
 export const PROBE_LIGHT = /* glsl */`

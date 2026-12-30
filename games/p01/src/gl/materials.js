@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { G, COMMON, PROBE_LIGHT, shared, defs } from './shared.js';
+import { G, COMMON, SEE, PROBE_LIGHT, shared, defs } from './shared.js';
 // ---------- 神殿：素材テクスチャ × 焼き込みの光 ----------
 const TV = /* glsl */`
 attribute vec2 uv1; varying vec2 vUv,vUv1; varying vec3 vW,vN;
@@ -31,7 +31,7 @@ void main(){
 }`;
 export function templeMat(tex, lm, area, o = {}) {
   return new THREE.ShaderMaterial({ uniforms: shared({ tA: { value: tex.a }, tN: { value: tex.n }, tLA: { value: lm.a }, tLB: { value: lm.b }, uLamp: G.uLamps.value[area] ? { value: G.uLamps.value[area] } : { value: new THREE.Vector2() }, uMetal: { value: 0 }, uGloss: { value: 0 }, uNs: { value: o.ns ?? 1 }, uMacro: { value: o.macro ?? .55 } }),
-    vertexShader: COMMON + TV, fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true }) + COMMON + TF, side: THREE.DoubleSide });
+    vertexShader: COMMON + TV, fragmentShader: defs({ USE_WATERLIGHT: area < 4, USE_HEROSHADOW: true }) + COMMON + SEE + TF, side: THREE.DoubleSide });
 }
 // ---------- 部品：頂点色 × 光の地図 ----------
 const PV = /* glsl */`
@@ -45,6 +45,7 @@ attribute vec4 aux; attribute float walk;
 #ifdef SWAY
 uniform float uSway;
 #endif
+/*ATTR*/
 void main(){
   vec3 p=position,n=normal; vC=color.rgb*color.rgb; vA=color.a; vUv=uv; vL=p;
   mat4 M=modelMatrix;
@@ -60,6 +61,7 @@ void main(){
 #ifdef CRAB
   if(abs(aux.x)>.5){float ph=uTime*11.+aux.x*2.1;p.y+=max(sin(ph),0.)*.035*walk*step(.16,abs(p.x));p.z+=cos(ph)*.03*walk*step(.16,abs(p.x));} if(abs(aux.y)>.5){p.y+=(.5+.5*sin(uTime*3.+o.x))*.03+walk*.02;}
 #endif
+  /*HOOK*/
   vec4 w=M*vec4(p,1.);
 #ifdef SWAY
   float k=color.a*uSway*length(M[1].xyz); w.x+=k*(sin(uTime*.8+o.x*.7+o.z*.35+w.y*.35)+.4*sin(uTime*1.7+o.z)); w.z+=k*.7*cos(uTime*.67+o.z*.6+w.y*.3);
@@ -92,7 +94,7 @@ void main(){
 export function propMat(o = {}) {
   const u = { uRough: { value: o.rough ?? .6 }, uSpec: { value: o.spec ?? 1 }, uIri: { value: o.iri ?? 0 }, uTrans: { value: o.trans ?? 0 }, uGlow: { value: o.glow ?? 0 }, uMetal: { value: o.metal ?? 0 }, uRipple: { value: 0 }, uTint: { value: o.tint ?? new THREE.Vector3(1, 1, 1) }, uSway: { value: o.sway ?? 0 } };
   if (o.detail) { u.tN = { value: o.detail }; u.uDs = { value: o.ds ?? 1 }; }
-  return new THREE.ShaderMaterial({ uniforms: shared(u), vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV, fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, NOSEE: o.nosee }) + COMMON + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide });
+  return new THREE.ShaderMaterial({ uniforms: shared({ ...u, ...(o.u ?? {}) }), vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, NOSEE: o.nosee }) + COMMON + SEE + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide });
 }
 // ---------- 真珠と灯り ----------
 export function pearlMat(o = {}) {
