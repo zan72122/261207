@@ -56,3 +56,15 @@ for i in 0 1; do node tests/touch.mjs $i & done; wait
 ```bash
 for i in 0 1 2; do node tests/semantics.mjs $i 3 & done; wait
 ```
+
+```bash
+node tests/sound.mjs & node tests/lost.mjs & wait; node tests/live.mjs
+```
+
+`sound` は全部の音が鳴るか、`lost` は画面の記憶が失われても続きから戻れるか、`live` は本番と同じ開き方で動くかを見る。
+
+納品用の静止画は、ゲームをそのまま進めた一瞬を撮る。
+
+```bash
+for i in 0 1 2; do node tools/stills.mjs $i & done; wait
+```
