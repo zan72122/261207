@@ -264,7 +264,7 @@ def assemble(P,X,G,nclump=230,per=22):
     k=np.argmin(np.abs(ang-(-np.pi*.5+1.0))); bp=np.array([cw[0]+(rad[k]+.018)*np.cos(ang[k]),cw[1]+(rad[k]+.018)*np.sin(ang[k]),cw[2]+.002]); bn_=np.array([np.cos(ang[k]),np.sin(ang[k]),0]); Rb=np.stack([np.cross(-bn_,[0,0,1]),-bn_,[0,0,1]],1)
     for v,f in bow(bp,Rb,1.05): add('bow','silk',A(v,np.repeat(P.near(bp[None]),len(v),0)),f,C(*BLUE),rough=.42,thin=1)
     # skirt: cloth result, refined once
-    nl,na=X.shape[:2]; vq,Q=ringgrid(X); tt=np.repeat(np.linspace(0,1,nl),na); uu=np.tile(np.arange(na)/na,nl); csu=np.stack([np.cos(uu*2*np.pi),np.sin(uu*2*np.pi),tt],1); V,T,(cs,)=subdiv(vq,Q,1,[csu]); tt=cs[:,2]; uu=np.mod(np.arctan2(cs[:,1],cs[:,0])/(2*np.pi),1); sk=C(.72,.105,8)*(1-ss(.05,.95,tt)[:,None])+C(.86,.060,14)*ss(.05,.95,tt)[:,None]; add('skirt','silk',V,T,sk,rough=.5,uv=np.stack([uu,tt],1),emb=1,thin=1)
+    nl,na=X.shape[:2]; vq,Q=ringgrid(X); tt=np.repeat(np.linspace(0,1,nl),na); uu=np.tile(np.arange(na)/na,nl); csu=np.stack([np.cos(uu*2*np.pi),np.sin(uu*2*np.pi),tt],1); V,T,(cs,)=subdiv(vq,Q,1,[csu]); tt=cs[:,2]; uu=np.mod(np.arctan2(cs[:,1],cs[:,0])/(2*np.pi),1); sk=C(.69,.110,8)*(1-ss(.05,.95,tt)[:,None])+C(.79,.076,13)*ss(.05,.95,tt)[:,None]; add('skirt','silk',V,T,sk,rough=.5,uv=np.stack([uu,tt],1),emb=1,thin=1)
     hem=closed_tube(X[-1],.0032,6,460); add('hem','gold',hem['v'],hem['f'],C(*GOLD),rough=.3)
     # hair on the posed body incl. dress; it runs under the wreath
     TI=tiara(P,G)
@@ -280,11 +280,11 @@ def assemble(P,X,G,nclump=230,per=22):
     for m,cc in fl: add('flower','petal',m['v'],m['f'],cc,rough=.6,thin=1)
     m=merge(cn); add('fcenter','petal',m['v'],m['f'],C(.80,.14,85),rough=.8); m=merge(lf); add('hleaf','petal',m['v'],m['f'],C(.52,.11,135),rough=.6,thin=1)
     # necklace + earrings
-    nk=[]; jn=J['neck01'][0]; a=np.linspace(-1.9,1.9,61); vb=v0[P.body]; tk=cKDTree(vb); nb=normals(M(v0,tri(F)))[P.body]
+    nk=[]; jn=J['neck01'][0]; a=np.linspace(-1.75,1.75,61); vb=v0[P.body]; tk=cKDTree(vb); nb=normals(M(v0,tri(F)))[P.body]
     for t in a:
         q=np.array([np.sin(t)*.062,jn[1]-np.cos(t)*.075,jn[2]+.012-.050*(np.cos(t)*.5+.5)**1.6]); _,i=tk.query(q,4); nk.append(vb[i].mean(0)+nb[i].mean(0)*.0022)
     nk=np.array(nk); 
-    nk[:,1]-=.0010
+    nk[:,1]-=.0017
     for _ in range(26): nk[1:-1]=(nk[:-2]+2*nk[1:-1]+nk[2:])/4
     d_=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(nk,axis=0),axis=1))]); q_=np.linspace(0,d_[-1],118); bd=np.stack([np.interp(q_,d_,nk[:,k]) for k in range(3)],1); b_=ico(1); m=merge([tube(nk,.0004,4)]+[M(b_[0]*(.00098 if i%6 else .0016)+p_,b_[1]) for i,p_ in enumerate(bd)]); add('chain','gold',A(m['v'],P.near(m['v'])),m['f'],C(*GOLD),rough=.25); b=ico(2); pd=nk[30]; m=M(b[0]*np.array([.0042,.0030,.0060])+pd+[0,-.002,-.0075],b[1]); add('pendant','gem',A(m['v'],P.near(m['v'])),m['f'],C(.62,.15,235),rough=.06)
     e=v0[np.array(h.T['ears/'+sorted(k[5:] for k in h.T if k.startswith('ears/l-'))[0]])[:,0].astype(int)]

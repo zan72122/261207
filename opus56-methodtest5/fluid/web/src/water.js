@@ -29,7 +29,7 @@ centroid in vec3 vP,vN,vV; centroid in float vA; uniform sampler2D uCol,uDep; un
 float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
 float viewZ(vec3 p){return (uVP*vec4(p,1.)).w;}
 vec3 ssr(vec3 p,vec3 r,vec3 fb,float jit){float L=.05,pr=0.,s=L;for(int i=0;i<18;i++){s=L*(1.+float(i)*.42);pr+=s;vec4 c=uVP*vec4(p+r*(pr-s*jit*.5),1.);if(c.w<.05)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float dz=c.w-lin(textureLod(uDep,u,0.).r);
- if(dz>0.&&dz<s*1.6+.08){float hi=pr-s*jit*.5,lo=max(hi-s,0.);for(int k=0;k<5;k++){float m=(lo+hi)*.5;vec4 e=uVP*vec4(p+r*m,1.);vec2 w=e.xy/e.w*.5+.5;if(e.w-lin(textureLod(uDep,w,0.).r)>0.){hi=m;u=w;}else lo=m;}vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(0.),vec2(.08),1.-u);vec4 g=uVP*vec4(p+r*hi,1.);float gap=abs(g.w-lin(textureLod(uDep,u,0.).r));float cf=(1.-smoothstep(.015,.07,gap))*(1.-smoothstep(.7,2.4,hi));vec2 px=1.6/uRes;vec3 cl=(textureLod(uCol,u,0.).rgb*2.+textureLod(uCol,u+vec2(px.x,0.),0.).rgb+textureLod(uCol,u-vec2(px.x,0.),0.).rgb+textureLod(uCol,u+vec2(0.,px.y),0.).rgb+textureLod(uCol,u-vec2(0.,px.y),0.).rgb)/6.;return mix(fb,cl,e.x*e.y*cf);}}return fb;}
+ if(dz>0.&&dz<s*1.6+.08){float hi=pr-s*jit*.5,lo=max(hi-s,0.);for(int k=0;k<5;k++){float m=(lo+hi)*.5;vec4 e=uVP*vec4(p+r*m,1.);vec2 w=e.xy/e.w*.5+.5;if(e.w-lin(textureLod(uDep,w,0.).r)>0.){hi=m;u=w;}else lo=m;}vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(0.),vec2(.08),1.-u);vec4 g=uVP*vec4(p+r*hi,1.);float gap=abs(g.w-lin(textureLod(uDep,u,0.).r));float cf=(1.-smoothstep(.015,.07,gap))*(1.-smoothstep(.7,2.4,hi));vec2 px=(1.6+5.*smoothstep(.1,1.,hi))/uRes;{float dc=lin(textureLod(uDep,u,0.).r),k=0.;for(int j=0;j<8;j++){float a=float(j)*.7854+jit*.78;vec2 w=u+vec2(cos(a),sin(a))*(j%2==0?5.:10.)/uRes;k+=step(lin(textureLod(uDep,w,0.).r),dc+.30);}cf*=smoothstep(.45,1.,k/8.);}/* soft at the outline of the reflected thing */vec3 cl=(textureLod(uCol,u,0.).rgb*2.+textureLod(uCol,u+vec2(px.x,0.),0.).rgb+textureLod(uCol,u-vec2(px.x,0.),0.).rgb+textureLod(uCol,u+vec2(0.,px.y),0.).rgb+textureLod(uCol,u-vec2(0.,px.y),0.).rgb)/6.;return mix(fb,cl,e.x*e.y*cf);}}return fb;}
 void main(){vec3 v=normalize(uCam-vP);vec3 n=normalize(vN);float sp=length(vV);vec3 S=vec3(4.6,4.6,.20);vec4 f3,f4;if(vP.z>.34){f3=thread(vP,vV.z,4.6,.20);f4=thread(vP,vV.z,12.4,.54);float sl=1.-smoothstep(1.,2.4,-vV.z);/* threads belong to free fall; on the ledge the water tumbles */if(sl>.01){f3=mix(f3,flow(vP,vV,n,2.1),sl);f4=mix(f4,flow(vP+7.,vV,n,5.2),sl);}}else{f3=flow(vP*S,vV*S,n,1.);f4=flow(vP*S*2.7+3.1,vV*S*2.7,n,1.);}float sr=f3.a*.45+f4.a*.35+f3.b*.20,st=clamp((sr-.49)/.28,0.,1.); // st: streaks along the flow, spread evenly over 0..1
  // falling water: the next solver frame takes over thread by thread (blended, never punched out)
  float fa=uFade.x<1.?smoothstep(0.,.5,uFade.x*1.5-st):1.;if(fa<.01)discard;
@@ -41,7 +41,7 @@ float flat_=smoothstep(.35,.9,n.z);float dist=length(uCam-vP);
  vec2 uv=gl_FragCoord.xy/uRes;float zw=viewZ(vP);float dop=lin(texture(uDep,uv).r);float th=max(dop-zw,0.)*dist/zw;
  vec3 Nr=normalize(mix(n,N,.55));vec3 T=refract(-v,Nr,1./1.333);float dn=max(-T.z,.18);
  float near=1.-smoothstep(.45,.95,length((vP.xy-uFeet.xy)*vec2(1.,.8)));/* the princess: her feet and hem stay in one piece */
- float lim=mix(min(th,.07),min(th*abs(v.z)/dn,1.6),flat_)*mix(1.,.22,near)*smoothstep(0.,.10,th+(1.-flat_)*.1);vec3 q=vP+T*lim*.92;vec4 c=uVP*vec4(q,1.);vec2 u2=c.xy/c.w*.5+.5;vec2 ed=smoothstep(vec2(0.),vec2(.035),u2)*smoothstep(vec2(0.),vec2(.035),1.-u2);u2=mix(uv,u2,ed.x*ed.y);
+ float lim=mix(min(th,.07),min(th*abs(v.z)/dn,1.6),flat_)*mix(1.,.22,near)*smoothstep(0.,.10,th+(1.-flat_)*.1);vec3 q=vP+T*lim*.92;vec4 c=uVP*vec4(q,1.);vec2 u2=c.xy/c.w*.5+.5;{vec2 of=u2-uv,rm=mix(uv,1.-uv,step(vec2(0.),of));u2=uv+of*min(vec2(1.),rm/max(abs(of)*2.4,1e-4));}/* the offset shrinks towards the border of the picture and never folds over */
  // a refracted ray cannot see what stands in front of or above the surface (the skirt, dry rock). the offset is shortened until the sample lies in the water
  float zd=0.,d2=0.;vec3 bp=vP;float kk=1.;for(int i=0;i<4;i++){vec2 u3=mix(uv,u2,kk);zd=texture(uDep,u3).r;d2=lin(zd);vec4 w4=uIVP*vec4(vec3(u3,zd)*2.-1.,1.);bp=w4.xyz/w4.w;if(i==3||(d2>zw&&(bp.z<vP.z+.010||flat_<.2))){u2=u3;break;}kk=i==2?0.:kk*.5;}
 float hv=max(vP.z-bp.z,0.);float thv=max(max(d2-zw,0.)*dist/zw,min(th,.12)*.6);float path=mix(min(thv,.5),min(hv/dn,3.),flat_); // the refracted ray may land right beside the surface: the straight thickness is the floor
@@ -51,7 +51,7 @@ float hv=max(vP.z-bp.z,0.);float thv=max(max(d2-zw,0.)*dist/zw,min(th,.12)*.6);f
  float body=flat_;vec3 refr=bg*tr+scat*(1.-exp(-1.05*path))*mix(.45,1.,body);
  vec3 r=reflect(-v,N);if(r.z<-.05&&flat_>.5)r.z=abs(r.z);vec3 env=textureLod(uEnv,r,.6).rgb*uEnvK;float jit=h12(gl_FragCoord.xy);if(flat_>.25)env=ssr(vP+n*.01,r,env,jit);
  float nv=clamp(dot(N,v),0.,1.);float F=.02+.98*pow(1.-nv,5.);vec3 h=normalize(uSun+v);float nh=clamp(dot(N,h),0.,1.);float vh=clamp(dot(v,h),0.,1.);float spc=ggx(nh,.075)*.25*(.02+.98*pow(1.-vh,5.));
- vec3 colr=mix(refr,env,F)+uSunCol*sh*min(spc*3.1416,24.);
+ float film=mix(mix(1.,smoothstep(.002,.030,th),smoothstep(.62,.50,vP.z)),smoothstep(.004,.045,th),flat_);/* a film on a stone does not mirror the sky */vec3 colr=mix(refr,env,F*film)+uSunCol*sh*min(spc*3.1416,24.)*film;
  // whitewater: amount comes from the air content that the particles carry (plus thinning of fast free sheets), the pattern rides on their velocity
  float steep=1.-smoothstep(.25,.75,n.z);float fl=steep*smoothstep(.25,1.3,-vV.z)*smoothstep(.10,.34,vP.z); // falling water only, not the backs of waves in the pool
 float a=vA;float fallw=steep*smoothstep(.55,3.3,sp);
@@ -68,7 +68,7 @@ float a=vA;float fallw=steep*smoothstep(.55,3.3,sp);
  colr=mix(colr,fo,m*mix(.95,.90,steep));
  // a falling sheet moves while the shutter is open: its rim is only partly covered and frays into threads
  {float g=abs(dot(normalize(vN),v));float fr=fl;float cv=smoothstep(.0,.95,g*1.05+(st-.5)*1.1);fa*=mix(1.,cv,fr*.92);float lg=steep*smoothstep(.5,.7,vP.z)*(1.-fr)*smoothstep(2.9,2.6,vP.z);fa*=mix(1.,smoothstep(.02,.70,g*.9+(st-.5)*.7),lg*.85);}
- float edge=smoothstep(0.,.018,th);fa*=max(edge,m*.6);fa*=mix(1.,.10+.45*smoothstep(.30,.85,m),aer);/* below the first metre the threads (drops.js) carry the picture, the surface is only their body */if(fa<.02)discard;
+ float edge=smoothstep(0.,.018,th);fa*=max(edge,m*.6);fa*=mix(1.,.10+.45*smoothstep(.30,.85,m),aer);/* below the first metre the threads (drops.js) carry the picture, the surface is only their body */{float rg=smoothstep(.42,.60,vP.z)*smoothstep(1.85,1.55,vP.z)*step(vP.x,.72)*smoothstep(1.2,1.5,vP.y);fa*=mix(1.,.22+.46*smoothstep(.25,.80,pat),rg);}/* the ledge: broken water, carried by the threads as well */if(fa<.02)discard;
  if(!(colr.r+colr.g+colr.b<1e4))colr=fo;/* guards against a single bad pixel */if(!(colr.r+colr.g+colr.b<1e4))discard;o=vec4(max(colr,0.),fa);}
 `;
 export class WaterStream{

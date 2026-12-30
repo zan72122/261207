@@ -137,7 +137,7 @@ def plant_world(P,W,ex_meshes,ck,wd):
             if not rm[i]: rm[j]=True
         return I[~rm]
     clear=lambda I:I[(np.abs(V[I][:,0]-1.6)>.0)&~((V[I][:,0]>.55)&(V[I][:,2]>1.2)&(V[I][:,1]<2.75))]
-    J=clear(thinp(I,.24)); J=J[r.random(len(J))<.75]; k2=len(J)//2; inst('fernc',fern(5,5,.24,.6,-.15),V[J[:k2]],N[J[:k2]],.55,1.15,.4,.1,.012,.8); J2=clear(thinp(I,.085)); J2=J2[r.random(len(J2))<.7]; inst('grassc',tuft(9,11,.10,.028,.0055,3),V[J2],N[J2],.6,1.5,.3,.12,.004,1.2,shadow=False,drop=.6); J3=clear(thinp(I[::-1],.32)); inst('bellc',bell(4),V[J3],N[J3],.5,.85,.2,.05,.004,1.)
+    J=clear(thinp(I,.24)); J=J[r.random(len(J))<.75]; J=J[wet3.query(V[J])[0]>.36]; k2=len(J)//2; inst('fernc',fern(5,5,.24,.6,-.15),V[J[:k2]],N[J[:k2]],.55,1.15,.4,.1,.012,.8); J2=clear(thinp(I,.085)); J2=J2[r.random(len(J2))<.7]; inst('grassc',tuft(9,11,.10,.028,.0055,3),V[J2],N[J2],.6,1.5,.3,.12,.004,1.2,shadow=False,drop=.6); J3=clear(thinp(I[::-1],.32)); J3=J3[wet3.query(V[J3])[0]>.26]; inst('bellc',bell(4),V[J3],N[J3],.5,.85,.2,.05,.004,1.)
     e=(N[:,1]<-.55)&(np.abs(N[:,2])<.5)&(V[:,2]>1.3)&(V[:,1]<3.3); I=np.where(e)[0]; dd=wet3.query(V[I])[0]; I=I[dd>.22]; I=thinp(I[r.permutation(len(I))[:6000]],.17); I=I[nz(V[I][:,0],V[I][:,2],1.1,77)>.44]; I=clear(I)
     if len(I): az=np.arctan2(N[I][:,1],N[I][:,0]); up=np.tile([0,0,1.],(len(I),1)); inst('ivyc',ivy(3,17,.44),V[I]+N[I]*.01,up,.7,1.3,0.,.12,0.,.5,az=az,probe=(V[I]+N[I]*.09,N[I]))
     # window box of the mill

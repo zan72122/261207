@@ -19,7 +19,7 @@ nm=lambda h:(h-h.min())/(h.max()-h.min()); ss=lambda a,b,x:(lambda t:t*t*(3-2*t)
 def layer(h,s):
     h=nm(h); gx=(np.roll(h,-1,1)-np.roll(h,1,1))*N/2*s; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*N/2*s; l=np.sqrt(gx*gx+gy*gy+1); return np.stack([.5-.5*gx/l,.5-.5*gy/l,h],-1)
 w=lambda f,s,a:(fb(f,3,s)*a,fb(f,3,s+50)*a)
-a,b=wor(7,1,w(4,1,.55)); a2,b2=wor(19,2,w(7,5,.6)); rock=fb(3,7,10,.55)*1.0+(1-np.abs(fb(5,5,20)))*.55-.55*(1-ss(0,.05,b-a))*ss(-.1,.3,per(3,3,8))-.22*(1-ss(0,.07,b2-a2))*ss(0,.3,per(5,5,9))+.05*per(200,200,4)
+a,b=wor(7,1,w(4,1,.55)); a2,b2=wor(19,2,w(7,5,.6)); rock=fb(3,7,10,.55)*1.0+(1-np.abs(fb(5,5,20)))*.45-.30*(1-ss(0,.035,b-a))*ss(.05,.4,per(3,3,8))-.07*(1-ss(0,.07,b2-a2))*ss(.1,.4,per(5,5,9))+.10*per(64,64,4)+.09*per(128,128,5)+.08*per(256,256,6)
 a,b=wor(46,3,w(9,30,.5)); a2,b2=wor(110,4,w(20,33,.4)); moss=.9*np.clip(1-a,0,1)**1.2+.55*(1-a2)+fb(5,4,40)*.55
 g=fb(9,5,50,.6,1)+.35*per(70,2,51)+.25*per(160,3,52); kn=0
 for k in range(3): c=np.random.default_rng(60+k).random(2); X,Y=np.meshgrid(np.arange(N)/N,np.arange(N)/N); dx=(X-c[0]+.5)%1-.5; dy=((Y-c[1]+.5)%1-.5)*.35; d=np.hypot(dx,dy)/.05; kn=kn+np.sin(d*9)*np.exp(-d*d*.6)*.5

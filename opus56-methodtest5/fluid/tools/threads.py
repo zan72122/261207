@@ -1,12 +1,13 @@
 """falling water -> ballistic threads. threads.py simdir N M fps out.raw out.json cap
-every particle that falls (vz < -1 m/s, above the pool) is followed from frame to frame; each stretch that agrees with a free flight becomes one record,
+every particle that falls (vz < -1 m/s, above the pool) or tumbles over the ledge is followed from frame to frame; each stretch that agrees with a free flight becomes one record,
 same 16-byte layout as tools/drops.py: launch place, birth time, launch velocity, seed, life"""
 import numpy as np, sys, json, os
 sys.path.insert(0,os.path.join(os.path.dirname(__file__),'../sim')); from peek import load
 d,N,M,fps,ob,oj,cap=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),float(sys.argv[4]),sys.argv[5],sys.argv[6],int(sys.argv[7])
 LO=np.array([-3.5,-5.7,-1.2]); EX=10.1; I=[];K=[];P=[];V=[]; k0=M//2; ns=0
 for k in range(k0,N+k0):
-    hd,p,v,a,nr,id=load(f'{d}/f{k:04d}.bin'); m=(v[:,2]<-1.)&(p[:,2]>.22); ns+=m.sum(); I.append(id[m]);K.append(np.full(m.sum(),k));P.append(p[m]);V.append(v[m])
+    hd,p,v,a,nr,id=load(f'{d}/f{k:04d}.bin'); m=((v[:,2]<-1.)&(p[:,2]>.22))|((p[:,2]>.45)&(p[:,2]<2.)&(p[:,1]>1.3)&(p[:,0]<.72)&((v*v).sum(1)>.36)); # falling water, and the broken water on the ledge
+    ns+=m.sum(); I.append(id[m]);K.append(np.full(m.sum(),k));P.append(p[m]);V.append(v[m])
 I,K,P,V=map(np.concatenate,(I,K,P,V)); o=np.lexsort((K,I)); I,K,P,V=I[o],K[o],P[o],V[o]; dt=1/fps; g=np.array([0,0,-9.81])
 c=(I[1:]==I[:-1])&(K[1:]==K[:-1]+1)&(np.linalg.norm(P[1:]-P[:-1]-V[:-1]*dt-g*dt*dt/2,axis=1)<.09); s=np.flatnonzero(np.concatenate([[True],~c])); L=np.diff(np.concatenate([s,[len(I)]]))
 # least squares launch state of each stretch (fixed gravity): x - g t^2/2 = x0 + v0 t

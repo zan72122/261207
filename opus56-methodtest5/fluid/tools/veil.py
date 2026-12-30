@@ -1,5 +1,5 @@
 """spray that is too loose for a surface -> volume in 8 time steps over the loop (linear blend in between). veil.py simdir N M out.bin out.json
-same particle rule as sim/surf.cpp and tools/drops.py (nr<5, or nr<10 and faster than 1.2 m/s). value = water volume per volume, averaged over the loop"""
+same particle rule as sim/surf.cpp and tools/drops.py (nr<5, or nr<10 and faster than 1.2 m/s). value = water volume per volume, averaged over about six frames per phase"""
 import numpy as np, sys, json, os, zlib
 sys.path.insert(0,os.path.join(os.path.dirname(__file__),'../sim')); from peek import load
 d,N,M,ob,oj=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4],sys.argv[5]; h=.07
