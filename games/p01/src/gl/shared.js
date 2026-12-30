@@ -41,7 +41,7 @@ vec2 poolUV(int i,vec2 xz){vec4 r=uPoolRect[i],t=uPoolTile[i];return t.xy+(clamp
 // 池の近く：ぬれ・水中の光の網・水面からの照り返し
 vec3 waterLight(vec3 wp,vec3 n,inout vec3 alb,inout float rough,float sunV,out float under){
   vec3 add=vec3(0.);under=0.;
-  for(int i=0;i<4;i++){vec4 r=uPoolRect[i];vec2 q=abs(wp.xz-r.xy)-r.zw;float d=length(max(q,0.));float lv=uPoolLv[i].x,act=uPoolLv[i].y,mx=uPoolLv[i].z;
+  for(int i=0;i<4;i++){vec4 r=uPoolRect[i];vec2 q=abs(wp.xz-r.xy)-r.zw;float d=uPoolLv[i].w>.5?max(length(wp.xz-r.xy)-r.z,0.):length(max(q,0.)); /* 丸い池は円で判定。四角で見ると、外の床まで水中になる */ float lv=uPoolLv[i].x,act=uPoolLv[i].y,mx=uPoolLv[i].z;
     if(d>5.)continue;
     if(d<.10&&wp.y<mx+.12){
       float wl=texture2D(tWave,poolUV(i,wp.xz)).r; float edge=lv+wl*.8+.035*noise(wp.xz*7.+wp.y*3.);

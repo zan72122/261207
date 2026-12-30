@@ -6,7 +6,7 @@ const S = 512; export const TILES = [[2, 2, 252, 70], [264, 2, 200, 200], [2, 80
 export class Waves {
   constructor(L) {
     this.a = rt(S, S); this.b = rt(S, S); const P = L.pools; this.pools = [P.moat, P.spring, P.deep, P.altar]; this.flow = [0, 1, 2, 3].map(() => [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]);
-    this.pools.forEach((p, i) => { const c = p.c ?? [(p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2], hx = p.shape === 'rect' ? (p.x1 - p.x0) / 2 : p.r, hz = p.shape === 'rect' ? (p.z1 - p.z0) / 2 : p.r; p.cx = c[0]; p.cz = c[1]; p.hx = hx; p.hz = hz; p.tile = TILES[i]; const t = TILES[i]; G.uPoolRect.value[i].set(c[0], c[1], hx, hz); G.uPoolTile.value[i].set(t[0] / S, t[1] / S, t[2] / S, t[3] / S); G.uPoolLv.value[i].set(p.start, 0, p.start, 0); });
+    this.pools.forEach((p, i) => { const c = p.c ?? [(p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2], hx = p.shape === 'rect' ? (p.x1 - p.x0) / 2 : p.r, hz = p.shape === 'rect' ? (p.z1 - p.z0) / 2 : p.r; p.cx = c[0]; p.cz = c[1]; p.hx = hx; p.hz = hz; p.tile = TILES[i]; const t = TILES[i]; G.uPoolRect.value[i].set(c[0], c[1], hx, hz); G.uPoolTile.value[i].set(t[0] / S, t[1] / S, t[2] / S, t[3] / S); G.uPoolLv.value[i].set(p.start, 0, p.start, p.shape === 'rect' ? 0 : 1); });
     this.step = new Pass(`uniform sampler2D t;uniform vec4 uTile;uniform vec2 uHalf;uniform vec3 uShape;uniform float dt,c2,uDamp;uniform vec4 uF[3];
       vec2 toW(vec2 px){return ((px-uTile.xy)/uTile.zw*2.-1.)*uHalf;}
       float in_(vec2 w){if(uShape.x<.5)return 1.;float r=length(w);return step(r,uShape.y)*step(uShape.z,r);}
