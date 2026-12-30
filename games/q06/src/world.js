@@ -177,15 +177,15 @@ class Tracks {
 export function makeWater(T, theme) {
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uNoise: { value: noiseTexture() }, uH: { value: T.htex }, uRect: { value: new THREE.Vector4(T.x0, T.z0, T.w, T.d) }, uT: clock, uSh: { value: theme.shallow }, uMid: { value: theme.mid }, uDeep: { value: theme.deep }, uFoam: { value: theme.foam }, uSky: { value: theme.skyH }, uTop: { value: theme.skyT }, uSun: { value: theme.sun }, uL: { value: new THREE.Vector3(...theme.sunDir).normalize() }, uNight: { value: theme.stars }, uShip: { value: new THREE.Vector4(0, 0, 0, 0) } },
+    uniforms: { uNoise: { value: noiseTexture() }, uH: { value: T.htex }, uRect: { value: new THREE.Vector4(T.x0, T.z0, T.w, T.d) }, uT: clock, uSh: { value: theme.shallow }, uMid: { value: theme.mid }, uDeep: { value: theme.deep }, uFoam: { value: theme.foam }, uSky: { value: theme.skyH }, uTop: { value: theme.skyT }, uSun: { value: theme.sun }, uL: { value: new THREE.Vector3(...theme.sunDir).normalize() }, uNight: { value: theme.stars }, uShip: { value: new THREE.Vector4(0, 0, 0, 0) }, uCalm: { value: 1 } },
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `
-varying vec3 vW; uniform sampler2D uNoise, uH; uniform vec4 uRect, uShip; uniform float uT, uNight; uniform vec3 uSh, uMid, uDeep, uFoam, uSky, uTop, uSun, uL;
+varying vec3 vW; uniform sampler2D uNoise, uH; uniform vec4 uRect, uShip; uniform float uT, uNight, uCalm; uniform vec3 uSh, uMid, uDeep, uFoam, uSky, uTop, uSun, uL;
 void main(){
   vec2 p = vW.xz, uv = (p - uRect.xy) / uRect.zw; vec2 q = max(abs(uv - .5) - .5, 0.) * uRect.zw; float out_ = length(q);
   float h = texture2D(uH, clamp(uv, .004, .996)).r; float depth = max(0., -h + out_ * .5);
   vec4 a = texture2D(uNoise, p * .06 + vec2(uT * .006, uT * .004)), b = texture2D(uNoise, p * .17 - vec2(uT * .013, -uT * .009)), c = texture2D(uNoise, p * .45 + vec2(-uT * .02, uT * .017));
-  vec2 nn = (b.ba - .5) * 1.5 + (c.ba - .5) * .9; float dist = length(cameraPosition - vW); nn *= mix(1., .1, smoothstep(14., 70., dist)) * mix(1., .62, uNight);
+  vec2 nn = (b.ba - .5) * 1.5 + (c.ba - .5) * .9; float dist = length(cameraPosition - vW); nn *= mix(1., .1, smoothstep(14., 70., dist)) * mix(1., .62, uNight) * uCalm;
   vec3 N = normalize(vec3(nn.x, 1., nn.y)), V = normalize(cameraPosition - vW);
   float k = 1. - exp(-depth * 2.1), k2 = 1. - exp(-max(depth - .55, 0.) * 1.05);
   vec3 col = mix(mix(uSh, uMid, k), uDeep, k2); col *= .92 + (a.r - .5) * .4;

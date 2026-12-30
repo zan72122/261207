@@ -90,7 +90,8 @@ export function makeClue(landmarks, cell, kind) {
 //  - 絵: 描かれた目印が全部、向きの違い45度以内でそろっていれば当てはまる。
 //        描かれていない目印が余分にあっても区別の根拠にしない。
 //  - 音: 聞こえた種類の目印が全部となりにあれば当てはまる。向きと個数は分からない。
-export function fits(clue, landmarks, cell, cost) {
+// slack は許す向きのずれ(45度を1とする)。4 なら向きを見ない読み方になる。
+export const fitsWith = (slack) => (clue, landmarks, cell, cost) => {
   if (cost) cost.matchTests++;
   const near = around(landmarks, cell);
   if (clue.kind === 's') return clue.heard.every((t) => near.some((o) => o.type === t));
@@ -101,7 +102,7 @@ export function fits(clue, landmarks, cell, cost) {
     for (let j = 0; j < near.length; j++) {
       if (used[j] || near[j].type !== want.type) continue;
       const d = Math.abs(octant(near[j]) - octant(want));
-      if (Math.min(d, 8 - d) > 1) continue;
+      if (Math.min(d, 8 - d) > slack) continue;
       used[j] = true;
       if (place(i + 1)) return true;
       used[j] = false;
@@ -109,7 +110,8 @@ export function fits(clue, landmarks, cell, cost) {
     return false;
   };
   return place(0);
-}
+};
+export const fits = fitsWith(1);
 
 const clueIsEmpty = (clue) => (clue.kind === 's' ? clue.heard.length : clue.seen.length) === 0;
 
@@ -261,6 +263,20 @@ export const allVisible = (board, cost) => !board.spots.some((q) => isHidden(boa
 
 // 本編に出してよい盤面。三つとも満たすものだけを使う。
 export const shippable = (board, cost) => allVisible(board, cost) && solve(board, cost).ok && wellFormed(board);
+
+// ---- 本編だけの追加条件: 5歳児向けのやさしさ ------------------------------------
+// shippable を通った盤面から、さらに次の三つを満たす物だけを遊びに使う。比較実験の合否には使わない。
+//  - もっとおおざっぱな読み方でも解ける。はじめの2島は向きを見なくてよく、あとの2島は90度の見間違いまで許す
+//  - 音の手がかりは、いちどに2種類まで
+//  - 宝箱のすぐ手前に、背のある目印がない(山場がよく見える)
+export const EASY_SLACK = [4, 4, 2, 2];
+const LOW = new Set(['boat', 'frog', 'geyser']);
+export function friendly(board) {
+  const t = board.spots[board.chain[board.chain.length - 1]];
+  return !board.landmarks.some((m) => m.c === t.c && m.r === t.r + 1 && !LOW.has(m.type))
+    && board.clues.every((c) => c.kind !== 's' || c.heard.length <= 2)
+    && solve(board, undefined, fitsWith(EASY_SLACK[board.stage])).ok;
+}
 
 // 規則どおりの形をしているか(重なり・島の外・手がかりの改ざん)。検証器とは別に見る。
 export function wellFormed(board) {

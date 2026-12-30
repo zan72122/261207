@@ -1,4 +1,4 @@
 // 造形の拡大確認: node tools/dev/look.mjs <html> <出力先フォルダ> … 島に置いた実物を、寄りで撮る
 import { open } from '../play.mjs';
-const [, , html, dir, only] = process.argv, V = [['boat', 0], ['geyser', 2], ['statue', 2], ['lighthouse', 3], ['frog', 1], ['crystal', 3]];
+const [, , html, dir, only] = process.argv, V = [['boat', 0], ['drum', 0], ['geyser', 2], ['statue', 2], ['lighthouse', 3], ['frog', 1], ['crystal', 3]];
 for (const [type, s] of V) { if (only && !only.split(',').includes(type)) continue; const g = await open(html, { hash: `#test&s=${s}&b=11`, w: 700, h: 500 }); await g.until('bottle'); await g.p.evaluate((ty) => { const G = __q06.G, m = G.landmarks.find((q) => q.type === ty); G.hud.scene.visible = false; Object.assign(G.view, { x: m.x, y: 0.5, z: m.z, d: 5, el: 0.6, az: 0.2, sh: 0 }); Object.assign(G.goal, G.view); }, type); await g.step(1); await g.shot(`${dir}/look-${type}.png`); if (g.errors.length) console.log(type, g.errors[0]); await g.b.close(); }

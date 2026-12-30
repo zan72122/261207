@@ -1,6 +1,6 @@
 // 地図まわり。目印の絵は、島に置いた立体そのものを撮って淡彩の挿絵に直す。だから絵と実物が必ず同じ形になる。
 import * as THREE from 'three';
-import { ok, clamp, lerp, smooth, noise2, fbm, rand, Geo, sph, cap, ell, TAU, mixc } from './kit.js';
+import { ok, clamp, lerp, smooth, ease, noise2, fbm, rand, Geo, sph, cap, ell, TAU, mixc } from './kit.js';
 import { makeLandmark } from './landmarks.js';
 import { SHELLS, castMesh, Chest } from './cast.js';
 import { layout, CW, CH } from './world.js';
@@ -32,7 +32,7 @@ export class Icons {
         d[q] = 255 * clamp(lerp(R, 0.3, o)); d[q + 1] = 255 * clamp(lerp(G, 0.19, o)); d[q + 2] = 255 * clamp(lerp(B, 0.12, o)); d[q + 3] = 255 * a;
       } else if (ink) { let e = 0; for (const [i, j] of near8) e = Math.max(e, A(x + i, y + j)); d[q] = 76; d[q + 1] = 48; d[q + 2] = 31; d[q + 3] = e * 0.85; }
     }
-    g.putImageData(im, 0, 0); return (this.cache[key] = c);
+    g.putImageData(im, 0, 0); return r.getContext().isContextLost() ? c : (this.cache[key] = c); // 描画が取り上げられている間の空の絵は覚えない
   }
   landmark(type) { if (this.cache[type]) return this.cache[type]; const l = makeLandmark(type), hi = l.h; const b = this.shoot(type, l.group, 2.45, { cy: Math.min(0.85, 0.12 + hi * 0.36) }); return b; }
   conch() { const o = castMesh(SHELLS[2]()); o.rotation.set(0.25, 0.3, -0.5); return this.shoot('conch', o, 0.62, { cy: 0, elev: 0.25 }); }
@@ -46,11 +46,11 @@ export class Icons {
 // ---- 地図を描く。中心(cx, cz)から s ピクセル/ユニット ------------------------------------------
 function paintMap(g, w, h, cx, cz, s, B, only) {
   const { T, theme, landmarks, icons } = B, lo = Math.max(2, Math.round(w / 170)), W = Math.ceil(w / lo), H = Math.ceil(h / lo), c = canvas(W, H), q = c.getContext('2d'), im = q.createImageData(W, H), d = im.data;
-  const day = theme.stars > 0.5, night = day, sea = day ? ok(0.62, 0.1, 238) : theme.name === 'sunset' ? ok(0.78, 0.07, 215) : ok(0.83, 0.07, 205), sand = night ? ok(0.8, 0.055, 286) : theme.name === 'sunset' ? ok(0.88, 0.07, 58) : mixc(mixc(theme.sandA, PAPER, 0.42), ok(0.94, 0.06, 84), 0.25), gr = night ? ok(0.66, 0.095, 178) : theme.name === 'sunset' ? ok(0.79, 0.12, 82) : mixc(theme.grassA, PAPER, 0.3);
+  const night = theme.stars > 0.5, sea = mixc(theme.mid, theme.shallow, night ? 0.3 : 0.55), foam = mixc(sea, theme.foam, 0.7), sand = night ? ok(0.8, 0.055, 286) : theme.name === 'sunset' ? ok(0.88, 0.07, 58) : mixc(mixc(theme.sandA, PAPER, 0.42), ok(0.94, 0.06, 84), 0.25), gr = night ? ok(0.66, 0.095, 178) : theme.name === 'sunset' ? ok(0.79, 0.12, 82) : mixc(theme.grassA, PAPER, 0.3);
   const lin = (x) => (x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const x = cx + (i * lo - w / 2) / s, z = cz + (j * lo - h / 2) / s, e = T.edge(x, z), n = fbm(x * 1.3 + 5, z * 1.3, 3), f = noise2(i * 0.9, j * 0.9); let col;
-    if (e < 0) col = mixc(sea, PAPER, 0.18 + n * 0.5 + (Math.sin(-e * 11) > 0.72 && e > -0.9 ? 0.35 : 0)); else { const g0 = smooth(0.38, 0.56, B.grass(x, z) + (n - 0.5) * 0.45); col = mixc(sand, gr, g0 * (0.8 + n * 0.3)); }
+    if (e < 0) col = mixc(mixc(sea, PAPER, 0.05 + n * 0.22), foam, e > -0.9 ? smooth(0.55, 0.85, Math.sin(-e * 11 + n * 1.4)) * 0.8 : 0); else { const g0 = smooth(0.38, 0.56, B.grass(x, z) + (n - 0.5) * 0.45); col = mixc(sand, gr, g0 * (0.8 + n * 0.3)); }
     if (Math.abs(e) < 0.055) col = mixc(col, INK, 0.75 * (1 - Math.abs(e) / 0.055)); col.multiplyScalar(0.94 + f * 0.1); const k = (j * W + i) * 4; d[k] = 255 * lin(col.r); d[k + 1] = 255 * lin(col.g); d[k + 2] = 255 * lin(col.b); d[k + 3] = 255;
   }
   q.putImageData(im, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, W, H, 0, 0, W * lo, H * lo);
@@ -68,9 +68,10 @@ export class Hud {
   constructor(icons) { this.icons = icons; this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(0, 1, 0, -1, -100, 100); this.tex = []; this.resize(1194, 834); }
   resize(w, h) { this.w = w; this.h = h; this.u = Math.min(w / 1194, h / 834); Object.assign(this.cam, { left: 0, right: w, top: 0, bottom: -h }); this.cam.updateProjectionMatrix(); if (this.map) this.place(); }
   plane(cv, w, h, order) { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; this.tex.push(t); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.scale.set(w, h, 1); m.renderOrder = order; m.userData.t = t; m.userData.c = cv; this.scene.add(m); return m; }
-  clear() { this.tex.forEach((t) => t.dispose()); this.tex = []; this.scene.traverse((o) => { if (o.isMesh && !o.userData.keep) { o.geometry.dispose(); o.material.dispose(); } }); this.scene.clear(); this.loose = this.away = null; }
+  clear() { this.tex.forEach((t) => t.dispose()); this.tex = []; this.scene.traverse((o) => { if (o.isMesh && !o.userData.keep) { o.geometry.dispose(); o.material.dispose(); } }); this.scene.clear(); this.loose = this.away = null; this.cards = []; }
   // 段階の地図を用意する。切れ端は「掘る場所」を中心に分け、合わせると1枚になる。
-  begin(B) { const G0 = B.T.splat.filter((_, i) => i % 4 === 0), T0 = B.T; B.grass = (x, z) => { const [u, v] = T0.idx(x, z), i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * T0.nx + i; return lerp(lerp(G0[q], G0[q + 1], a), lerp(G0[q + T0.nx], G0[q + T0.nx + 1], a), b); };
+  slide(k) { this.hide = k; this.map.position.y = -(this.h - 8 * this.u - this.mapH / 2) - k * 440 * this.u; } // 地図を下へしまう(0=出ている 1=画面の外)
+  begin(B) { this.hide = 0; const G0 = B.T.splat.filter((_, i) => i % 4 === 0), T0 = B.T; B.grass = (x, z) => { const [u, v] = T0.idx(x, z), i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * T0.nx + i; return lerp(lerp(G0[q], G0[q + 1], a), lerp(G0[q + T0.nx], G0[q + T0.nx + 1], a), b); };
     this.clear(); this.resetMask(); this.B = B; const L = layout(B.st), W = 840, ew = L.a * 2 + 1.7, eh = L.b * 2 + 1.7, H = Math.round(W * eh / ew), s = W / ew; this.mw = W; this.mh = H; this.ms = s; this.n = B.chain.length; this.got = [];
     this.full = canvas(W, H); paintMap(this.full.getContext('2d'), W, H, 0, 0, s, B); { const g = this.full.getContext('2d'); this.compass(g, W - 78, 78, 46); }
     const pad = 46; this.pad = pad; this.sheet = canvas(W + pad * 2, H + pad * 2); this.draw();
@@ -102,35 +103,44 @@ export class Hud {
     const e = g.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.6); e.addColorStop(0, 'rgba(120,70,30,0)'); e.addColorStop(1, 'rgba(120,70,30,.33)'); g.fillStyle = e; g.fillRect(0, 0, W, H); g.restore();
     if (this.map) this.map.userData.t.needsUpdate = true;
   }
-  place() { const u = this.u, w = 316 * u, h = w * this.sheet.height / this.sheet.width; this.mapW = w; this.mapH = h; this.map.scale.set(w, h, 1); this.map.position.set(6 * u + w / 2, -(this.h - 8 * u - h / 2), 0); this.slot = { x: 8 * u + 143 * u, y: Math.min(8 * u + 143 * u, this.h - h - 140 * u), s: 290 * u }; if (this.loose && !this.loose.busy) { this.loose.x = this.slot.x; this.loose.y = this.slot.y; } }
+  place() { const u = this.u, w = 316 * u, h = w * this.sheet.height / this.sheet.width; this.mapW = w; this.mapH = h; this.map.scale.set(w, h, 1); this.map.position.set(6 * u + w / 2, -(this.h - 8 * u - h / 2) - this.hide * 440 * u, 0); this.slot = { x: 8 * u + 143 * u, y: Math.min(8 * u + 143 * u, this.h - h - 140 * u), s: 290 * u }; if (this.loose && !this.loose.busy) { this.loose.x = this.slot.x; this.loose.y = this.slot.y; } }
   spotOnMap(i) { const [x, y] = this.px(this.B.spots[this.B.chain[i]]), k = this.mapW / this.sheet.width; return { x: this.map.position.x + (x + this.pad - this.sheet.width / 2) * k, y: -this.map.position.y + (y + this.pad - this.sheet.height / 2) * k }; }
   // 手がかり i の切れ端を作る。絵なら周囲の地図と×、音なら巻き貝と、聞こえる数だけの丸。
-  makeLoose(i, voices) {
-    if (this.loose) this.dropLoose(); const B = this.B, N = 560, c = canvas(N, N), g = c.getContext('2d'), clue = B.clues[i], sp = B.spots[B.chain[i]], last = i === this.n - 1, seed = 11 + i * 7;
+  prepare() { for (let i = 0; i < this.n; i++) this.card(i); this.icons.chest(); this.icons.conch(); }
+  card(i) {
+    if (this.cards[i]) return this.cards[i]; const B = this.B, N = 560, c = canvas(N, N), g = c.getContext('2d'), clue = B.clues[i], sp = B.spots[B.chain[i]], last = i === this.n - 1, seed = 11 + i * 7;
     g.save(); g.shadowColor = 'rgba(40,30,70,.55)'; g.shadowBlur = 24; g.shadowOffsetY = 11; torn(g, N / 2, N / 2, N / 2 - 34, N / 2 - 34, seed, 150, 0.035); g.fillStyle = css(PAPER); g.fill(); g.restore();
     g.save(); torn(g, N / 2, N / 2, N / 2 - 34, N / 2 - 34, seed, 150, 0.035); g.clip(); const dots = [];
     if (clue.kind === 'p') {
-      const seenH = (d) => Math.max(0.9, ...B.landmarks.filter((m) => Math.max(Math.abs(m.c - sp.c), Math.abs(m.r - sp.r)) === 1 && d(m)).map((m) => sp.z - m.z + m.h * 0.78 + 0.28)), up = seenH(() => true), dn = Math.max(0.9, ...B.landmarks.filter((m) => Math.max(Math.abs(m.c - sp.c), Math.abs(m.r - sp.r)) === 1).map((m) => m.z - sp.z + 0.5)), s = N * 0.84 / clamp(up + dn, 4.3, 5.6), off = clamp((up - dn) / 2, 0, 0.9), near = new Set(clue.seen.map((o) => `${B.spots[B.chain[i]].c + o.dc},${B.spots[B.chain[i]].r + o.dr}`)); paintMap(g, N, N, sp.x, sp.z - off, s, B, (m) => near.has(m.c + ',' + m.r)); const y = N / 2 + off * s;
-      if (last) { const ic = this.icons.chest(); g.globalAlpha = 1; cross(g, N / 2, y, 42, css(ok(0.86, 0.17, 88)), css(ok(0.45, 0.12, 48))); g.drawImage(ic, N / 2 - 40, y - 108, 80, 80); } else cross(g, N / 2, y, 36, css(ok(0.6, 0.22, 27)), css(PAPER, 0.92));
+      const seenH = (d) => Math.max(0.9, ...B.landmarks.filter((m) => Math.max(Math.abs(m.c - sp.c), Math.abs(m.r - sp.r)) === 1 && d(m)).map((m) => sp.z - m.z + m.h * 0.78 + 0.28)), up = seenH(() => true), dn = Math.max(0.9, ...B.landmarks.filter((m) => Math.max(Math.abs(m.c - sp.c), Math.abs(m.r - sp.r)) === 1).map((m) => m.z - sp.z + 0.5)), s = N * 0.84 / clamp(up + dn, 4.3, 5.6), off = clamp((up - dn) / 2, 0, 0.9), near = new Set(clue.seen.map((o) => `${B.spots[B.chain[i]].c + o.dc},${B.spots[B.chain[i]].r + o.dr}`)); paintMap(g, N, N, sp.x, sp.z - off, s, B, (m) => near.has(m.c + ',' + m.r) || (Math.abs(m.x - sp.x) * s < N * 0.4 && m.z - sp.z + off - m.h * 0.45 > -N * 0.42 / s && m.z - sp.z + off - m.h * 0.72 < N * 0.38 / s)); const y = N / 2 + off * s;
+      if (last) { const ic = this.icons.chest(); g.globalAlpha = 1; cross(g, N / 2, y, 36, css(ok(0.6, 0.22, 27)), css(PAPER, 0.92)); g.drawImage(ic, N / 2 - 48, y - 118, 96, 96); } else cross(g, N / 2, y, 36, css(ok(0.6, 0.22, 27)), css(PAPER, 0.92));
     } else {
       const l = g.createRadialGradient(N / 2, N / 2, 20, N / 2, N / 2, N * 0.6); l.addColorStop(0, css(ok(0.95, 0.04, 88))); l.addColorStop(1, css(ok(0.82, 0.07, 285))); g.fillStyle = l; g.fillRect(0, 0, N, N); paperGrain(g, N, N, 0.3); g.lineCap = 'round';
       for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { g.strokeStyle = css(ok(0.55, 0.13, 300), 0.85 - k * 0.2); g.lineWidth = 14 - k * 2; g.beginPath(); g.arc(N / 2 - s * 4, N * 0.29, 92 + k * 34, s > 0 ? -0.55 : Math.PI - 0.55, s > 0 ? 0.55 : Math.PI + 0.55); g.stroke(); }
-      const ic = this.icons.conch(); g.drawImage(ic, N / 2 - 112, N * 0.29 - 112, 224, 224); const cy = N * 0.685; g.setLineDash([3, 19]); g.lineWidth = 8; g.strokeStyle = css(INK, 0.45); g.beginPath(); g.arc(N / 2, cy, 92, 0, TAU); g.stroke(); g.setLineDash([]); if (last) { cross(g, N / 2, cy, 32, css(ok(0.86, 0.17, 88)), css(ok(0.45, 0.12, 48))); g.drawImage(this.icons.chest(), N / 2 - 34, cy - 76, 68, 68); } else cross(g, N / 2, cy, 31, css(ok(0.6, 0.22, 27)), css(PAPER, 0.95));
-      clue.heard.forEach((type, k) => dots.push({ type, a: -Math.PI / 2 + (k / clue.heard.length) * TAU, cy: cy / N - 0.5, pop: 0 }));
+      const ic = this.icons.conch(); g.drawImage(ic, N / 2 - 112, N * 0.29 - 112, 224, 224); const cy = N * 0.79, by = N * 0.655, H = clue.heard.length, bx = (k) => (H > 1 ? (k - (H - 1) / 2) * 238 : 150); g.setLineDash([3, 17]); g.lineWidth = 8; g.strokeStyle = css(INK, 0.45); for (let k = 0; k < H; k++) { const s = Math.sign(bx(k)); g.beginPath(); g.moveTo(N / 2 + bx(k) - s * 58, by + 34); g.lineTo(N / 2 + s * 46, cy - 12); g.stroke(); } g.setLineDash([]); cross(g, N / 2, cy, 33, css(ok(0.6, 0.22, 27)), css(PAPER, 0.95)); if (last) g.drawImage(this.icons.chest(), N / 2 - 42, cy - 104, 84, 84);
+      clue.heard.forEach((type, k) => dots.push({ type, x: bx(k) / N, y: by / N - 0.5, pop: 0 }));
     }
     const e = g.createRadialGradient(N / 2, N / 2, N * 0.3, N / 2, N / 2, N * 0.56); e.addColorStop(0, 'rgba(120,70,30,0)'); e.addColorStop(1, 'rgba(110,60,25,.42)'); g.fillStyle = e; g.fillRect(0, 0, N, N); torn(g, N / 2, N / 2, N / 2 - 36, N / 2 - 36, seed, 150, 0.035); g.strokeStyle = css(ok(0.55, 0.1, 55), 0.8); g.lineWidth = 5; g.stroke(); g.restore();
-    const m = this.plane(c, 1, 1, 20); for (const q of dots) { q.m = this.plane(canvas(128, 128), 0.145, 0.145, 21); m.add(q.m); this.bubble(q, null); } this.loose = { m, i, x: this.slot.x, y: this.slot.y, s: 1, rot: -0.03, wob: 0, busy: false, dots, N, clue }; return this.loose;
+    return (this.cards[i] = { c, dots, N, clue });
   }
-  // 音の玉。鳴らす前は紙の色、鳴ると声の色に灯る
-  bubble(q, color) { const g = q.m.userData.c.getContext('2d'); g.clearRect(0, 0, 128, 128); g.beginPath(); g.arc(64, 64, 52, 0, TAU); const f = g.createRadialGradient(48, 42, 4, 64, 64, 56), b = color || ok(0.86, 0.05, 80); f.addColorStop(0, css(mixc(b, ok(1, 0, 0), 0.65))); f.addColorStop(0.55, css(b)); f.addColorStop(1, css(mixc(b, INK, 0.22))); g.fillStyle = f; g.fill(); g.strokeStyle = css(INK, 0.85); g.lineWidth = 7; g.stroke(); g.fillStyle = css(INK, color ? 0.95 : 0.5); g.strokeStyle = g.fillStyle; g.save(); g.translate(56, 82); g.rotate(-0.35); g.beginPath(); g.ellipse(0, 0, 15, 11, 0, 0, TAU); g.fill(); g.restore(); g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(68, 79); g.lineTo(68, 36); g.quadraticCurveTo(74, 50, 87, 55); g.stroke(); q.m.userData.t.needsUpdate = true; }
-  lightDot(k, color) { const q = this.loose?.dots[k]; if (q) { this.bubble(q, color); q.pop = 1; } }
+  makeLoose(i) {
+    if (this.loose) this.dropLoose(); const { c, N, clue, dots: D } = this.card(i), dots = D.map((q) => ({ ...q }));
+    const m = this.plane(c, 1, 1, 20); for (const q of dots) { q.m = this.plane(canvas(192, 192), 0.23, 0.23, 21); m.add(q.m); this.bubble(q, null); } this.loose = { m, i, x: this.slot.x, y: this.slot.y, s: 1, rot: -0.03, wob: 0, busy: false, dots, N, clue }; return this.loose;
+  }
+  // 音の玉。鳴らす前は紙の色、鳴ると声の色に灯り、聞き終わると声の主の絵になって残る
+  bubble(q, color, pic) { const g = q.m.userData.c.getContext('2d'); g.setTransform(1.5, 0, 0, 1.5, 0, 0); g.clearRect(0, 0, 128, 128); g.beginPath(); g.arc(64, 64, 52, 0, TAU); const f = g.createRadialGradient(48, 42, 4, 64, 64, 56), b = color || ok(0.86, 0.05, 80); f.addColorStop(0, css(mixc(b, ok(1, 0, 0), 0.65))); f.addColorStop(0.55, css(b)); f.addColorStop(1, css(mixc(b, INK, 0.22))); g.fillStyle = f; g.fill(); g.strokeStyle = css(INK, 0.85); g.lineWidth = 7; g.stroke(); if (pic) { g.fillStyle = css(mixc(b, ok(0.98, 0.02, 90), 0.8)); g.fill(); g.save(); g.clip(); g.drawImage(this.icons.landmark(q.type), 4, 2, 120, 120); g.restore(); g.strokeStyle = css(INK, 0.9); g.lineWidth = 11; g.stroke(); g.strokeStyle = css(b); g.lineWidth = 6; g.stroke(); q.m.userData.t.needsUpdate = true; return; } g.fillStyle = css(INK, color ? 0.95 : 0.5); g.strokeStyle = g.fillStyle; g.save(); g.translate(56, 82); g.rotate(-0.35); g.beginPath(); g.ellipse(0, 0, 15, 11, 0, 0, TAU); g.fill(); g.restore(); g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(68, 79); g.lineTo(68, 36); g.quadraticCurveTo(74, 50, 87, 55); g.stroke(); q.m.userData.t.needsUpdate = true; }
+  lightDot(k, color, pic) { const q = this.loose?.dots[k]; if (q) { this.bubble(q, color, pic); q.pop = 1; } }
   dropLoose(L = this.loose) { const m = L?.m; if (m) { for (const q of L.dots) { q.m.userData.t.dispose(); q.m.geometry.dispose(); q.m.material.dispose(); } this.scene.remove(m); m.userData.t.dispose(); m.geometry.dispose(); m.material.dispose(); } if (L === this.loose) this.loose = null; if (L === this.away) this.away = null; }
+  // 順番より先に見つけた切れ端。穴から地図へ飛んでいく
+  *flyCard(i, x, y, tween) { const m = this.plane(this.card(i).c, 1, 1, 23), u = this.u, a = this.spotOnMap(i), cx = clamp(x, 420 * u, this.w - 160 * u), cy = Math.max(150 * u, y - 130 * u), put = (X, Y, s, r) => { const z = this.slot.s * s; m.scale.set(z, z, 1); m.position.set(X, -Y, 0); m.rotation.z = r; }; put(x, y, 0.05, 0); yield* tween(0.45, (k) => { const e = ease.back(k); put(lerp(x, cx, e), lerp(y, cy, e), lerp(0.05, 0.8, e), (1 - k) * 3); }); yield 0.35; yield* tween(0.5, (k) => { const e = ease.io(k); put(lerp(cx, a.x, e), lerp(cy, a.y, e) - Math.sin(k * Math.PI) * 60 * u, lerp(0.8, 0.2, e), Math.sin(k * Math.PI) * 0.3); }); this.scene.remove(m); m.userData.t.dispose(); m.geometry.dispose(); m.material.dispose(); }
+  // 描画が戻った時に、絵を撮り直す
+  repaint() { if (!this.B) return; this.icons.cache = {}; this.cards = []; paintMap(this.full.getContext('2d'), this.mw, this.mh, 0, 0, this.ms, this.B); this.compass(this.full.getContext('2d'), this.mw - 78, 78, 46); this.resetMask(); this.draw(); this.prepare(); }
   settle(i) { if (!this.got.includes(i)) this.got.push(i); this.draw(); const p = this.spotOnMap(i); this.flash.position.set(p.x, -p.y, 0); this.flash.userData.k = 1; }
   hitLoose(x, y) { const L = this.loose; return L && !L.busy && Math.max(Math.abs(x - L.x), Math.abs(y - L.y)) < this.slot.s * 0.47; }
   hitMap(x, y) { return Math.abs(x - this.map.position.x) < this.mapW / 2 && Math.abs(y + this.map.position.y) < this.mapH / 2; }
   update(dt, t) {
     if (this.away) { const A = this.away, z = this.slot.s * A.s; A.m.scale.set(z, z, 1); A.m.position.set(A.x, -A.y, 0); A.m.rotation.z = A.rot; }
-    const L = this.loose; if (L) { for (const q of L.dots) { q.a += dt * 0.45; q.pop = Math.max(0, q.pop - dt * 1.6); q.m.position.set(Math.cos(q.a) * 92 / L.N, -(q.cy + Math.sin(q.a) * 92 / L.N), 0); q.m.scale.setScalar(0.145 * (1 + Math.sin(q.pop * Math.PI) * 0.55)); } L.wob = Math.max(0, L.wob - dt * 1.3); const z = this.slot.s * L.s * (1 + Math.sin(L.wob * 18) * L.wob * 0.09); L.m.scale.set(z, z, 1); L.m.position.set(L.x, -(L.y + (L.busy ? 0 : Math.sin(t * 1.6) * 3 * this.u)), 0); L.m.rotation.z = L.rot + (L.busy ? 0 : Math.sin(t * 1.1) * 0.012); this.halo.position.set(L.x, -L.y, 0); this.halo.scale.setScalar(z * 1.45); this.halo.material.opacity = L.busy ? 0 : 0.42 + Math.sin(t * 2.4) * 0.12; } else if (this.halo) this.halo.material.opacity = 0;
+    const L = this.loose; if (L) { for (const q of L.dots) { q.pop = Math.max(0, q.pop - dt * 1.6); q.m.position.set(q.x, -q.y, 0); q.m.scale.setScalar(0.23 * (1 + Math.sin(q.pop * Math.PI) * 0.35)); } L.wob = Math.max(0, L.wob - dt * 1.3); const z = this.slot.s * L.s * (1 + Math.sin(L.wob * 18) * L.wob * 0.09); L.m.scale.set(z, z, 1); L.m.position.set(L.x, -(L.y + (L.busy ? 0 : Math.sin(t * 1.6) * 3 * this.u)), 0); L.m.rotation.z = L.rot + (L.busy ? 0 : Math.sin(t * 1.1) * 0.012); this.halo.position.set(L.x, -L.y, 0); this.halo.scale.setScalar(z * 1.45); this.halo.material.opacity = L.busy ? 0 : 0.42 + Math.sin(t * 2.4) * 0.12; } else if (this.halo) this.halo.material.opacity = 0;
     if (this.flash) { const k = (this.flash.userData.k = Math.max(0, (this.flash.userData.k || 0) - dt * 1.2)); this.flash.material.opacity = k; this.flash.scale.setScalar((0.6 + (1 - k)) * 230 * this.u); }
     if (this.map) this.map.rotation.z = 0.018 + Math.sin(t * 0.9) * 0.004 + (this.shake || 0) * Math.sin(t * 40) * 0.03; this.shake = Math.max(0, (this.shake || 0) - dt);
   }
