@@ -31,8 +31,8 @@ const setup = () => {
   // 表と実装の突き合わせ
   window.SETS = () => ({ map: G.meaning.map(m => m.id), act: Object.keys(G.ACT), things: [...new Set(w.things.map(t => t.id))] });
 };
-(async () => {
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1366, height: 1024 }, hasTouch: true }), errs = []; p.on('pageerror', e => { errs.push(String(e.stack).slice(0, 500)); console.log('ERR', String(e.stack).slice(0, 400)); }); await p.goto('file://' + path.resolve('dist/index.html') + '?test=1&q=4&dpr=.25'); await p.waitForFunction('window.READY', null, { timeout: 110000 }); await p.evaluate(setup);
+(async () => { const BASE = await require('./serve.cjs').serve('dist');
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1366, height: 1024 }, hasTouch: true }), errs = []; p.on('pageerror', e => { errs.push(String(e.stack).slice(0, 500)); console.log('ERR', String(e.stack).slice(0, 400)); }); await p.goto(BASE + '?test=1&q=4&dpr=.25'); await p.waitForFunction('window.READY', null, { timeout: 110000 }); await p.evaluate(setup);
   const X = await p.evaluate('SETS()'), M = await p.evaluate('G.meaning'), only = process.argv[2]?.split(','), miss = [...X.act.filter(i => !X.map.includes(i)).map(i => '反応にあって表にない: ' + i), ...X.map.filter(i => !X.act.includes(i)).map(i => '表にあって反応にない: ' + i), ...X.things.filter(i => !X.map.includes(i)).map(i => '森にあって表にない: ' + i)], out = {}; let bad = miss.length; miss.forEach(m => console.log(m));
   for (const m of M) { if (only && !only.includes(m.id)) continue; let r; try { r = await p.evaluate(`CHECK(G.meaning.find(m=>m.id==='${m.id}'))`); } catch (e) { r = { ok: false, why: String(e).slice(0, 300) }; } out[m.id] = r; if (!r.ok) bad++; console.log(r.ok ? 'ok ' : 'NG ', m.id, JSON.stringify(r)); }
   await b.close(); console.log('項目', Object.keys(out).length, '不合格', bad, '例外', errs.length); if (!only) {

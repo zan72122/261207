@@ -3,6 +3,11 @@
   "private": true,
   "type": "module",
   "version": "1.0.0",
-  "dependencies": { "three": "0.188.0" },
-  "devDependencies": { "esbuild": "0.28.2" }
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "sharp": "^0.35.6"
+  }
 }
