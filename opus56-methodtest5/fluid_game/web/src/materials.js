@@ -113,6 +113,10 @@ vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=normalize(uCam-
 {vec4 q=texture(uAmbT,gridUV(vP.xy));amb*=mix(vec3(1.),q.rgb*q.rgb*4.,PROBE);}
 #endif
 float ao=clamp(vA.a,0.,1.);vec3 c;float cov=1.;
+vec3 gw_=S(vC.rgb);
+#ifdef TINTED
+ alb*=mix(vec3(1.),uTint,vM.w);gw_*=mix(vec3(1.),uTint,vM.w);
+#endif
 #if defined(ROCK)
  float h1=triN(0.,vP,n,gn,.62,.95),h2=triN(0.,vP+3.1,n,gn,2.1,.65);float lf=vn(vP*1.3),lg=vn(vP*3.7+9.);float h=h1*.55+h2*.45;alb*=mix(.56,1.36,smoothstep(.12,.88,h));{float sp=vn(vP*150.),nd=1.-smoothstep(1.5,5.,length(uCam-vP));alb*=1.+nd*(.34*smoothstep(.66,.86,sp)-.30*smoothstep(.34,.16,sp));}alb=mix(alb,alb*vec3(1.12,.98,.82),lf*.8);alb=mix(alb,alb*vec3(.86,.97,1.08),smoothstep(.55,.8,lg)*.7);
  float li=smoothstep(.62,.80,vn(vP*11.)*.6+vn(vP*27.)*.4)*smoothstep(.45,.75,lf)*(1.-vM.x);alb=mix(alb,${v3('lichen')},li*.45);
@@ -163,13 +167,10 @@ float ao=clamp(vA.a,0.,1.);vec3 c;float cov=1.;
 #elif defined(GLOSS)
  float sh=shadowAt(vP,gn);vec3 H=normalize(uSun+v);float nv=clamp(dot(n,v),.02,1.);float F=.05+.95*pow(1.-nv,5.);c=alb*(uSunCol*sh*clamp(dot(n,uSun)*.6+.4,0.,1.)*.8+amb)+textureLod(uEnv,reflect(-v,n),rough*6.).rgb*uEnvK*F+uSunCol*sh*min(ggx(clamp(dot(n,H),0.,1.),rough*rough+.004)*F*.25,12.);
 #else
- #ifdef TINTED
- alb*=mix(vec3(1.),uTint,vM.w);
- #endif
  c=shade(alb,n,v,rough,F0,amb,ao,vP,.15);
 #endif
  #ifdef GLOW
- c+=S(vC.rgb)*(uGlow.x*vM.z+uGlow.y);
+ c+=gw_*(uGlow.x*vM.z+uGlow.y);
  #endif
  o=vec4(aerial(max(c,0.),vP),cov);}`;
 const DEF={rock:'ROCK',plaster:'PLASTER',bark:'WOOD',ground:'GROUND',wood:'WOOD',leaf:'LEAF',far:'FAR',petal:'LEAF',skin:'SKIN',eye:'EYE',hair:'HAIR',hairfine:'',silk:'SILK',gold:'METAL',pearl:'GLOSS',gem:'GLOSS',fur:'FUR',gloss:'GLOSS'};
