@@ -4,7 +4,7 @@ export class Audio {
   constructor() { this.on = false; this.step = 0; this.mode = 0; }
   start(ctx) {
     if (this.c) { if (this.c.state !== 'running') this.c.resume?.(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!ctx && !AC) return;
-    const c = this.c = ctx || new AC(); this.on = true; const m = this.m = c.createGain(); m.gain.value = .85; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 4; m.connect(cp).connect(c.destination);
+    const c = this.c = ctx || new AC(); this.on = true; const m = this.m = c.createGain(); m.gain.value = 1.35; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 4; m.connect(cp).connect(c.destination);
     const L = c.sampleRate * 2, b = this.nb = c.createBuffer(1, L, c.sampleRate), d = b.getChannelData(0); let s = 9, br = 0; for (let i = 0; i < L; i++) { s = (s * 16807) % 2147483647; const w = s / 1073741823.5 - 1; br = br * .97 + w * .03; d[i] = w * .5 + br * 2.2; }
     const ir = c.createBuffer(2, c.sampleRate * 1.7, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) { s = (s * 16807) % 2147483647; q[i] = (s / 1073741823.5 - 1) * (1 - i / q.length) ** 2.8 * .5; } } const rv = c.createConvolver(); rv.buffer = ir; const rg = c.createGain(); rg.gain.value = .32; this.rv = rv; rv.connect(rg).connect(m);
     const src = () => { const n = c.createBufferSource(); n.buffer = b; n.loop = true; n.start(0, rn(1.5)); return n; }; let q = 3; const rn = a => ((q = (q * 16807) % 2147483647) / 2147483647) * a;

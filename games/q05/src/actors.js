@@ -11,7 +11,7 @@ export class Actor {
     this.t += dt; this.blink -= dt; if (this.blink < 0) this.blink = rnd(1.8, 4.6); this.joy = Math.max(0, this.joy - dt * .55);
     if (this.hopV || this.hop > 0) { this.hopV -= 9.5 * dt; this.hop += this.hopV * dt; if (this.hop <= 0) { this.hop = 0; this.sqV -= Math.min(5, Math.abs(this.hopV) * 1.6); this.hopV = 0; } }
     this.sqV += (-this.sq * 190 - this.sqV * 11) * dt; this.sq += this.sqV * dt; const s = clamp(this.sq, -.3, .3); this.g.scale.set(this.scale * (1 - s * .45), this.scale * (1 + s), this.scale * (1 - s * .45));
-    const bl = this.blink < .12 ? .08 : 1, sm = this.joy > .15 ? .42 : 1 - this.droop * .10; for (const e of this.eyes) e.scale.y = damp(e.scale.y, Math.min(bl, sm), 40, dt);
+    const bl = this.blink < .12 ? .08 : 1, sm = 1 - this.droop * .10, hp = this.joy > .15; for (const e of this.eyes) { e.scale.y = damp(e.scale.y, hp ? 1 : Math.min(bl, sm), 40, dt); const u = e.userData; if (u.arc.visible !== hp) { u.arc.visible = hp; u.ball.visible = u.hl.visible = u.h2.visible = !hp; e.scale.y = .5; } }
   }
   axis(bone, x, y, z, a) { AX.set(x, y, z).normalize(); this.b[bone].quaternion.setFromAxisAngle(AX, a); }
 }

@@ -109,7 +109,7 @@ export class Shallow {
     // --- 砂へのしみこみ、泡の発生と消滅
     let sand = 0; const inf = dt * .010, dk = Math.exp(-dt * .62), dk2 = Math.exp(-dt * .46);
     for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) {
-      const c = j * NX + i, H = h[c]; if (H < 1e-4) continue;
+      const c = j * NX + i, H = h[c]; if (H < 1e-4) { F[c] *= .97; continue; }
       if (b[c] > .015 && H < .07) { const d = Math.min(H, inf * (H < .012 ? 1.7 : 1)); h[c] -= d; sand += d; }
       const q = j * N1 + i, a = (u[q] + u[q + 1]) * .5, v = (w[c] + w[c + NX]) * .5, sp = Math.sqrt(a * a + v * v);
       const ex = b[c + 1] + h[c + 1] - b[c - 1] - h[c - 1], ez = b[c + NX] + h[c + NX] - b[c - NX] - h[c - NX]; let add = 0;
@@ -127,7 +127,7 @@ export class Shallow {
     for (let c = 0, k = 0; c < n; c++, k += 4) { A[k] = h[c]; A[k + 1] = h[c] + b[c]; A[k + 2] = f[c]; A[k + 3] = w[c]; B[k] = d0[c]; B[k + 1] = d1[c]; B[k + 2] = d2[c]; B[k + 3] = d3[c]; }
     for (let c = 0; this.hole && c < n; c++) if (this.hole[c]) { A[c * 4] = 0; A[c * 4 + 1] = .3; }
     for (const c of this.solid) { A[c * 4] = 0; A[c * 4 + 1] = .02; }
-    for (const c of this.solid) { let n = 0, e = 0, hh = 0; for (const q of [c - 1, c + 1, c - NX, c + NX, c - NX - 1, c - NX + 1, c + NX - 1, c + NX + 1]) if (h[q] > .004 && b[q] < .5) { n++; e += h[q] + b[q]; hh += h[q]; } if (n) { A[c * 4] = hh / n; A[c * 4 + 1] = e / n; } }
+    for (const c of this.solid) { let n = 0, e = 0, hh = 0, ff = 0; for (const q of [c - 1, c + 1, c - NX, c + NX, c - NX - 1, c - NX + 1, c + NX - 1, c + NX + 1]) if (h[q] > .004 && b[q] < .5) { n++; e += h[q] + b[q]; hh += h[q]; ff += f[q]; } A[c * 4 + 2] = n ? ff / n * .6 : 0; if (n) { A[c * 4] = hh / n; A[c * 4 + 1] = e / n; } }
   }
   /** 物を置いて水をよけさせる */
   block(x, z, r, y, hole) { this.hole = this.hole || new Uint8Array(NX * NZ); for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const X = X0 + (i + .5) * DX - x, Z = Z0 + (j + .5) * DX - z, c = j * NX + i; if (X * X + Z * Z < r * r && this.b[c] < y) { this.b[c] = this.b0[c] = y; this.h[c] = 0; if (hole) this.hole[c] = 1; } } this.findSolid(); }

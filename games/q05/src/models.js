@@ -24,6 +24,8 @@ export function geom(name) {
 }
 const eyeG = new THREE.SphereGeometry(1, 28, 20), eyeM = new THREE.MeshStandardMaterial({ color: '#1c1420', roughness: .12, metalness: 0, envMapIntensity: 1.2 });
 const glM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.22, 1.15) });
+// うれしいときの目：上に弓なりの線
+const arcG = new THREE.TorusGeometry(.80, .20, 10, 24, Math.PI * .92); arcG.rotateZ(Math.PI * .04); arcG.translate(0, -.32, 0); const arcM = new THREE.MeshStandardMaterial({ color: '#1c1420', roughness: .4 });
 export function creature(name, mat) {
   const g = geom(name), e = g.userData, root = new THREE.Group(), bones = {}, arr = []; let mesh;
   if (e.bones) {
@@ -38,7 +40,9 @@ export function creature(name, mat) {
     const dir = new THREE.Vector3(name === 'dolphin' || name === 'gull' || name === 'fish' ? s * .82 : (name === 'whale' ? s * .55 : -.22 + s * .10), .46, name === 'dolphin' || name === 'gull' || name === 'fish' ? .30 : .80).normalize();
     hl.position.copy(dir).multiplyScalar(r * .93); hl.lookAt(dir.clone().multiplyScalar(9)); eye.add(hl);
     const h2 = new THREE.Mesh(eyeG, glM); h2.scale.set(r * .13, r * .13, r * .07); const d2 = dir.clone().add(new THREE.Vector3(.35, -.75, 0)).normalize(); h2.position.copy(d2).multiplyScalar(r * .95); eye.add(h2);
-    eye.userData = { r, hl, h2 }; bones[bn].add(eye); root.userData.eyes.push(eye);
+    const fd = (name === 'dolphin' || name === 'gull' || name === 'fish' ? new THREE.Vector3(s, .12, .25) : name === 'whale' ? new THREE.Vector3(s * .62, .06, .78) : name === 'turtle' ? new THREE.Vector3(s * .55, .25, .8) : new THREE.Vector3(s * .10, .08, 1)).normalize();
+    const arc = new THREE.Mesh(arcG, arcM); arc.scale.setScalar(r); arc.position.copy(fd).multiplyScalar(r * .74); arc.lookAt(fd.clone().multiplyScalar(r * 9)); arc.visible = false; eye.add(arc);
+    eye.userData = { r, ball, hl, h2, arc }; bones[bn].add(eye); root.userData.eyes.push(eye);
   }
   return root;
 }
