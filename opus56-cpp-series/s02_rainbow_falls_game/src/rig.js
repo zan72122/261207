@@ -1,0 +1,31 @@
+// rig.js — skeleton from the exported MakeHuman (CC0) rig, two-bone arm IK and finger curls (ported from the still's princess.cpp), pose library
+import * as THREE from 'three';
+import {V,clamp,PI} from './core.js';
+const D=PI/180,Q=()=>new THREE.Quaternion();
+const basis=(x,y)=>{const X=x.clone().normalize(),Y=y.clone().addScaledVector(X,-y.dot(X)).normalize(),Z=X.clone().cross(Y);return new THREE.Matrix4().makeBasis(X,Y,Z);};
+const frameMap=(x0,y0,x1,y1)=>Q().setFromRotationMatrix(basis(x1,y1).multiply(basis(x0,y0).transpose()));
+export class Rig{constructor(J){this.B=J.bones.map(b=>({n:b.n,p:b.p,h:V(...b.h),t:V(...b.t)}));this.ix={};this.B.forEach((b,i)=>this.ix[b.n]=i);this.bones=this.B.map(b=>{const o=new THREE.Bone();o.name=b.n;return o;});this.root=null;this.B.forEach((b,i)=>{const o=this.bones[i];if(b.p>=0){o.position.copy(b.h).sub(this.B[b.p].h);this.bones[b.p].add(o);}else{o.position.copy(b.h);this.root=o;}});this.root.updateMatrixWorld(true);this.skel=new THREE.Skeleton(this.bones);
+    const g=J.cup.map(m=>Q().setFromRotationMatrix(new THREE.Matrix4().set(m[0],m[3],m[6],0,m[1],m[4],m[7],0,m[2],m[5],m[8],0,0,0,0,1)));this.lib={cup:this.B.map((b,i)=>b.p>=0?g[b.p].clone().invert().multiply(g[i]):g[i])};this.cur=this.lib.cup.map(q=>q.clone());}
+  begin(){this.loc={};this.glob={};}
+  rot(n,ax,deg){const i=this.ix[n],q=Q().setFromAxisAngle(ax.clone().normalize(),deg*D);this.loc[i]=this.loc[i]?q.multiply(this.loc[i]):q;}
+  rotG(n,q){this.glob[this.ix[n]]=q;}
+  solve(){const G=[],T=[];this.B.forEach((b,i)=>{const pg=b.p>=0?G[b.p]:Q();let r=pg.clone();if(this.glob[i])r=this.glob[i].clone();else if(this.loc[i])r.multiply(this.loc[i]);G[i]=r;T[i]=b.p>=0?T[b.p].clone().add(b.h.clone().sub(this.B[b.p].h).applyQuaternion(G[b.p])):b.h.clone();});this.G=G;this.T=T;return this;}
+  locals(){this.solve();return this.B.map((b,i)=>b.p>=0?this.G[b.p].clone().invert().multiply(this.G[i]):this.G[i].clone());}
+  handRest(s){const h=n=>this.B[this.ix[n+s]].h,w=h('wrist');const fd=h('finger3-1').clone().add(h('finger4-1')).multiplyScalar(.5).sub(w).normalize();let n=h('finger2-1').clone().sub(w).cross(h('finger5-1').clone().sub(w)).normalize();const d1=h('finger3-2').clone().sub(h('finger3-1')).normalize(),d2=this.B[this.ix['finger3-3'+s]].t.clone().sub(h('finger3-3')).normalize();if(d2.sub(d1).dot(n)<0)n.negate();return {fd,pn:n.addScaledVector(fd,-n.dot(fd)).normalize()};}
+  curl(s,f,a1,a2,a3,sp=0){const h=this.handRest(s);for(let k=1;k<=3;k++){const n=`finger${f}-${k}${s}`,b=this.B[this.ix[n]],d=b.t.clone().sub(b.h).normalize(),ax=d.cross(h.pn).normalize();this.rot(n,ax,[a1,a2,a3][k-1]);if(k===1&&sp)this.rot(n,h.pn,sp);}}
+  arm(s,wrist,pole,fd,pn){this.solve();const ui=this.ix['upperarm01'+s],S=this.T[ui],S0=this.B[ui].h,E0=this.B[this.ix['lowerarm01'+s]].h,W0=this.B[this.ix['wrist'+s]].h,l1=E0.distanceTo(S0),l2=W0.distanceTo(E0);const d=wrist.clone().sub(S),L=Math.min(d.length(),(l1+l2)*.993);d.normalize();const ca=clamp((l1*l1+L*L-l2*l2)/(2*l1*L),-1,1),pp=pole.clone().addScaledVector(d,-pole.dot(d)).normalize();const E=S.clone().addScaledVector(d,l1*ca).addScaledVector(pp,l1*Math.sqrt(1-ca*ca)),W=S.clone().addScaledVector(d,L),bk=V(0,0,-1);
+    const R1=frameMap(E0.clone().sub(S0),bk,E.clone().sub(S),pp),R2=frameMap(W0.clone().sub(E0),bk,W.clone().sub(E),pp);this.rotG('upperarm01'+s,R1);this.rotG('upperarm02'+s,R1);
+    const h=this.handRest(s),RH=frameMap(h.fd,h.pn,fd,pn),ax=W.clone().sub(E).normalize();const a=h.pn.clone().applyQuaternion(R2),b=h.pn.clone().applyQuaternion(RH);a.addScaledVector(ax,-a.dot(ax)).normalize();b.addScaledVector(ax,-b.dot(ax)).normalize();const an=Math.atan2(a.clone().cross(b).dot(ax),a.dot(b));this.rotG('lowerarm01'+s,Q().setFromAxisAngle(ax,an*.25).multiply(R2));this.rotG('lowerarm02'+s,Q().setFromAxisAngle(ax,an*.65).multiply(R2));this.rotG('wrist'+s,RH);}
+  // both(): mirrored arm parameters. w wrist, p elbow pole, f finger direction, n palm normal (her left side, x > 0)
+  pose(name,o){this.begin();const X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1);for(const n of ['spine04','spine03','spine02','spine01'])this.rot(n,X,(o.bow||0)/4);if(o.twist)for(const n of ['spine03','spine02'])this.rot(n,Y,o.twist/2);if(o.lean)for(const n of ['spine03','spine02'])this.rot(n,Z,o.lean/2);this.rot('neck02',X,-(o.bow||0)*.35+(o.nod||0)*.5);this.rot('head',X,-(o.bow||0)*.25+(o.nod||0)*.5);if(o.tilt)this.rot('head',Z,o.tilt);
+    for(const s of ['.L','.R']){const sg=s==='.L'?1:-1,a=(s==='.L'?o.L:o.R)||o.both;const m=v=>V(v[0]*sg,v[1],v[2]);const lift=a.sh||0;this.rot('clavicle'+s,Y,-sg*(a.fw||0));this.rot('clavicle'+s,Z,sg*lift);const fd=m(a.f).normalize(),pn=m(a.n);pn.addScaledVector(fd,-pn.dot(fd)).normalize();this.arm(s,m(a.w),m(a.p||[.6,-.7,-.5]),fd,pn);const c=a.c||[6,10,8],q=-sg;this.curl(s,2,c[0]*.7,c[1]*.8,c[2],q*(a.s||3));this.curl(s,3,c[0],c[1],c[2],0);this.curl(s,4,c[0]*1.2,c[1]*1.15,c[2],-q*(a.s||3)*.6);this.curl(s,5,c[0]*1.5,c[1]*1.3,c[2],-q*(a.s||3)*1.8);this.curl(s,1,a.th??-6,6,8,q*6);}
+    return this.lib[name]=this.locals();}
+}
+export function poses(R){R.pose('idle',{bow:1,both:{w:[.300,.095,.155],p:[.8,-.35,-.55],f:[.30,-.62,.55],n:[-.55,-.62,-.35],c:[14,22,14],s:3,sh:-2}});
+  R.pose('dip',{bow:34,nod:12,both:{w:[.075,-.10,.46],p:[.8,-.2,-.3],f:[-.10,-.35,.90],n:[-.36,.86,.25],c:[4,8,6],s:3,fw:10}});
+  R.pose('toss',{bow:-6,nod:-16,both:{w:[.150,.70,.330],p:[.9,-.4,.1],f:[.12,.86,.40],n:[-.25,-.25,.95],c:[2,4,4],s:7,sh:9,fw:6}});
+  R.pose('joy',{bow:-4,nod:-8,both:{w:[.385,.700,.150],p:[.7,-.7,-.1],f:[.35,.92,.12],n:[-.45,.05,.88],c:[4,8,6],s:9,sh:9}});
+  R.pose('wave',{bow:0,tilt:4,R:{w:[.330,.640,.200],p:[.7,-.75,-.1],f:[.12,.98,.12],n:[-.2,-.1,.97],c:[3,6,5],s:7,sh:7},L:{w:[.300,.095,.155],p:[.8,-.35,-.55],f:[.30,-.62,.55],n:[-.55,-.62,-.35],c:[14,22,14],sh:-2}});
+  R.pose('twirl',{bow:-2,both:{w:[.460,.330,.170],p:[.5,-.75,-.45],f:[.86,.10,.35],n:[-.10,-.92,.25],c:[8,12,10],s:5,sh:3}});
+  R.pose('slide',{bow:-10,nod:4,both:{w:[.430,.520,.160],p:[.5,-.8,-.2],f:[.70,.62,.25],n:[-.25,-.10,.94],c:[4,8,6],s:9,sh:6}});
+  R.pose('reach',{bow:7,twist:8,R:{w:[.120,.400,.430],p:[.8,-.6,-.2],f:[.05,.12,.98],n:[-.10,-.95,.10],c:[4,10,8],s:3,sh:4,fw:10},L:{w:[.300,.120,.120],p:[.8,-.35,-.55],f:[.30,-.62,.55],n:[-.55,-.62,-.35],c:[14,22,14]}});}

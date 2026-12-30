@@ -14,7 +14,7 @@ export function buildWater(scene,pipe){const m=new THREE.ShaderMaterial({transpa
     float th=min(length(w1-vW),14.);vec3 bed=texture2D(tCol,u1).rgb;vec3 T=exp(-th*vec3(.62,.115,.150));vec3 sc=mix(${g3(ok(.60,.085,188))},${g3(ok(.50,.075,205))},smoothstep(1.,8.,th));vec3 light=vec3(3.1,3.0,3.05)*(.72+.28*uDay);vec3 body=bed*T+sc*light*(1.-exp(-th*.33))*.62;
     vec2 mu=vM.xy/vM.w+N.xz*vec2(.10,.16);vec3 rf=texture2D(tMir,clamp(mu,.003,.997)).rgb;float ct=clamp(dot(N,V),0.,1.);float F=.022+.978*pow(1.-ct,5.);F=min(F,.82);
     vec3 col=mix(body,rf,F);
-    vec3 Hh=normalize(V+uSun);float sp=pow(max(dot(N,Hh),0.),420.)*26.+pow(max(dot(N,Hh),0.),70.)*.5;col+=uSunE*sp*.055;
+    vec3 Hh=normalize(V+uSun);float sp=pow(max(dot(N,Hh),0.),420.)*26.+pow(max(dot(N,Hh),0.),90.)*.22;col+=min(uSunE*sp*.055,vec3(5.))*(.35+.65*smoothstep(14.,3.,dist));
     col+=cr*vec3(.35,.40,.42)*.55*near;
     // froth where the falls land, tinted by the colours that came back
     float fz=smoothstep(-15.6,-18.2,q.y)*(1.-smoothstep(4.2,6.4,abs(q.x+3.)));float fo=n3(vec3(q*1.5,uT*.55))+.6*n3(vec3(q*3.7,uT*.8));col=mix(col,mix(fallsCol((q.x+7.5)/9.),${gok(.95,.02,210)},.55)*2.7,clamp(fz*(.55+.8*fo),0.,.9));

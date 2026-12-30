@@ -6,7 +6,7 @@ const {MeshoptSimplifier:S}=await imp('meshoptimizer/meshopt_simplifier.js');con
 const buf=fs.readFileSync(process.argv[2]);const n=buf.readUInt32LE(0);const J=JSON.parse(buf.subarray(4,4+n).toString());const B=buf.subarray(4+n);
 const get=(b,T)=>{const a=new Uint8Array(b[1]);a.set(B.subarray(b[0],b[0]+b[1]));return new T(a.buffer);};
 const chunks=[];let off=0;const put=t=>{const u=new Uint8Array(t.buffer,t.byteOffset,t.byteLength);while(off&3){chunks.push(new Uint8Array(1));off++;}const r=[off,u.length];chunks.push(u);off+=u.length;return r;};
-const target={skin:62000,gown:24000,hair:90000,orn:52000,lash:12000},err={skin:.004,gown:.01,hair:.0004,orn:.02,lash:.01};
+const target={skin:54000,gown:18000,hair:150000,orn:40000,lash:12000},err={skin:.004,gown:.01,hair:.0004,orn:.02,lash:.01};
 for(const k of ['skin','gown','hair','orn','lash']){const m=J[k],q=get(m.pos,Uint16Array),N=m.n;const P=new Float32Array(N*3);for(let i=0;i<N;i++)for(let c=0;c<3;c++)P[i*3+c]=m.lo[c]+q[i*4+c]/65535*m.ext[c];
   let I=m.i16?Uint32Array.from(get(m.idx,Uint16Array)):get(m.idx,Uint32Array);const t0=I.length/3;
   if(I.length>target[k]*3){const nor=get(m.nor,Int8Array),col=m.col?get(m.col,Uint8Array):null;const A=new Float32Array(N*(col?6:3));const st=col?6:3;for(let i=0;i<N;i++){for(let c=0;c<3;c++)A[i*st+c]=nor[i*4+c]/127;if(col)for(let c=0;c<3;c++)A[i*st+3+c]=col[i*4+c]/255;}

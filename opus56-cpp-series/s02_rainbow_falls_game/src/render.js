@@ -33,7 +33,7 @@ export class Pipeline{constructor(renderer,scene,cam){this.r=renderer;this.scene
     const pl=new THREE.Plane(new THREE.Vector3(0,1,0),.03).applyMatrix4(m.matrixWorldInverse),cp=new THREE.Vector4(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant),P=m.projectionMatrix,q=new THREE.Vector4((Math.sign(cp.x)+P.elements[8])/P.elements[0],(Math.sign(cp.y)+P.elements[9])/P.elements[5],-1,(1+P.elements[10])/P.elements[14]);cp.multiplyScalar(2/cp.dot(q));P.elements[2]=cp.x;P.elements[6]=cp.y;P.elements[10]=cp.z+1;P.elements[14]=cp.w;m.projectionMatrixInverse.copy(P).invert();
     m.layers.set(L_REFL);this.r.setRenderTarget(this.M);this.r.clear();this.r.render(this.scene,m);}
   render(hud){const r=this.r,c=this.cam,s=this.shared;r.autoClear=false;c.updateMatrixWorld();s.uIP.value.copy(c.projectionMatrixInverse);s.uCW.value.copy(c.matrixWorld);s.uNF.value.set(c.near,c.far);r.shadowMap.needsUpdate=true;
-    if(this.mirror)this.mirrorPass();c.layers.set(L_MAIN);r.setRenderTarget(this.A);r.clear();r.render(this.scene,c);
+    this.mirrorPass();c.layers.set(L_MAIN);r.setRenderTarget(this.A);r.clear();r.render(this.scene,c);
     r.setRenderTarget(this.B);r.clear();this.quad(this.comp,this.B);c.layers.set(L_TRANS);const bg=this.scene.background;this.scene.background=null;r.render(this.scene,c);this.scene.background=bg;c.layers.set(L_MAIN);
     let src=this.B;for(let i=0;i<5;i++){const d=this.dn.uniforms;d.t.value=src.texture;d.px.value.set(.5/src.width,.5/src.height);d.first.value=i?0:1;this.quad(this.dn,this.bl[i]);src=this.bl[i];}
     src=this.bl[4];for(let i=3;i>=0;i--){const u=this.ups.uniforms;u.t.value=src.texture;u.h.value=this.bl[i].texture;u.px.value.set(1/src.width,1/src.height);this.quad(this.ups,this.up[i]);src=this.up[i];}

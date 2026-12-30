@@ -83,14 +83,14 @@ static void lock(RMesh&o,const std::vector<const Strand*>&st,int seg,int sides,f
   for(int i=0;i<seg;i++)T[i]=normalize(C[std::min(seg-1,i+1)]-C[std::max(0,i-1)]);Frame f(T[0]);A[0]=f.t;for(int i=1;i<seg;i++)A[i]=normalize(A[i-1]-T[i]*dot(A[i-1],T[i]));for(int i=0;i<seg;i++)B[i]=cross(T[i],A[i]);
   std::vector<vec3> cov(seg);for(int i=0;i<seg;i++){float xx=0,xy=0,yy=0;for(auto*p:st){vec3 d=(*p)[i]-C[i];float x=dot(d,A[i]),y=dot(d,B[i]);xx+=x*x;xy+=x*y;yy+=y*y;}float n=st.size();cov[i]={xx/n,xy/n,yy/n};}
   for(int it=0;it<2;it++){auto q=cov;for(int i=1;i+1<seg;i++)cov[i]=(q[i-1]+q[i]*2+q[i+1])*.25f;}
-  uint32_t b=o.P.size();vec3 c0=mix(oklch(.47f,.100f,43),oklch(.77f,.112f,59),sat(tone));
+  uint32_t b=o.P.size();vec3 c0=mix(oklch(.47f,.078f,55),oklch(.80f,.098f,78),sat(tone));
   for(int i=0;i<seg;i++){float t=i/float(seg-1);float tp=t>1-tipTaper?std::sqrt(std::max(0.f,(1-t)/tipTaper)):1;vec3 q=cov[i]+vec3(rmin*rmin*.3f,0,rmin*rmin*.3f);float det=q.x*q.z-q.y*q.y;
-    for(int j=0;j<=sides;j++){float a=2*PI*j/sides;vec2 d(std::cos(a),std::sin(a));float iv=(q.z*d.x*d.x-2*q.y*d.x*d.y+q.x*d.y*d.y)/std::max(det,1e-16f);float r=clampf(sigma/std::sqrt(iv),rmin,rmax)*tp+.0002f;vec3 p=C[i]+(A[i]*d.x+B[i]*d.y)*r;o.P.push_back(p);vec3 c=mix(oklch(.43f,.085f,48),c0,smooth(0.f,.12f,t));c=mix(c,oklch(.80f,.095f,62),.35f*smooth(.55f,1.f,t));o.C.push_back(c);o.UV.push_back({j/float(sides),t});o.T.push_back(vec4(T[i],seed*2-1));o.N.push_back(A[i]*d.x+B[i]*d.y);}}
+    for(int j=0;j<=sides;j++){float a=2*PI*j/sides;vec2 d(std::cos(a),std::sin(a));float iv=(q.z*d.x*d.x-2*q.y*d.x*d.y+q.x*d.y*d.y)/std::max(det,1e-16f);float r=clampf(sigma/std::sqrt(iv),rmin,rmax)*tp+.0002f;vec3 p=C[i]+(A[i]*d.x+B[i]*d.y)*r;o.P.push_back(p);vec3 c=mix(oklch(.44f,.070f,55),c0,smooth(0.f,.14f,t));c=mix(c,oklch(.83f,.088f,82),.35f*smooth(.55f,1.f,t));o.C.push_back(c);o.UV.push_back({j/float(sides),t});o.T.push_back(vec4(T[i],seed*2-1));o.N.push_back(A[i]*d.x+B[i]*d.y);}}
   int U=sides+1;for(int i=0;i+1<seg;i++)for(int j=0;j<sides;j++){uint32_t v=b+i*U+j;o.F.push_back({v,v+1,v+1+U});o.F.push_back({v,v+1+U,v+U});}
   // true normals
   for(int i=0;i<seg;i++)for(int j=0;j<=sides;j++){auto P=[&](int a,int c){return o.P[b+std::clamp(a,0,seg-1)*U+((c%sides)+sides)%sides];};vec3 du=P(i,j+1)-P(i,j-1),dv=P(i+1,j)-P(i-1,j);vec3 n=cross(du,dv);float l=length(n);if(l>1e-12f){n=n/l;if(dot(n,o.N[b+i*U+j])<0)n=-n;o.N[b+i*U+j]=n;}}}
 static void clusterHair(RMesh&o,const std::vector<std::pair<Strand,float>>&src,int K,int seg,int sides,float sigma,float rmin,float rmax,float tip,uint32_t seed){
-  std::vector<Strand> S;std::vector<float> tone;for(auto&s:src){S.push_back(resampleS(s.first,seg));tone.push_back(s.second);}int n=S.size();if(!n)return;K=std::min(K,n);Rng r(seed);std::vector<Strand> C;std::vector<float> dd(n,1e9f);int cur=r.i(n);
+  std::vector<Strand> S;std::vector<float> tone;for(auto&s:src){Strand q=resampleS(s.first,seg);bool ok=true;for(int i=0;i<seg;i++){if(!(std::fabs(q[i].x)<4.f&&std::fabs(q[i].y)<20.f&&std::fabs(q[i].z)<20.f)||(i&&length(q[i]-q[i-1])>.9f))ok=false;}if(!ok){printf("  skipped a stray strand\n");continue;}S.push_back(q);tone.push_back(s.second);}int n=S.size();if(!n)return;K=std::min(K,n);Rng r(seed);std::vector<Strand> C;std::vector<float> dd(n,1e9f);int cur=r.i(n);
   auto D=[&](const Strand&a,const Strand&b){float d=0;for(int i=0;i<seg;i+=2)d+=length2(a[i]-b[i]);return d;};
   for(int k=0;k<K;k++){C.push_back(S[cur]);pfor(n,[&](size_t i){dd[i]=std::min(dd[i],D(S[i],C[k]));},256);float tot=0;for(auto d:dd)tot+=d;float x=r.f()*tot;cur=n-1;for(int i=0;i<n;i++){x-=dd[i];if(x<=0){cur=i;break;}}}
   std::vector<int> as(n);for(int it=0;it<14;it++){pfor(n,[&](size_t i){float b=1e9f;for(int k=0;k<K;k++){float d=D(S[i],C[k]);if(d<b){b=d;as[i]=k;}}},64);std::vector<int> cn(K,0);std::vector<Strand> N(K,Strand(seg,vec3(0)));for(int i=0;i<n;i++){cn[as[i]]++;for(int j=0;j<seg;j++)N[as[i]][j]+=S[i][j];}for(int k=0;k<K;k++)if(cn[k])for(int j=0;j<seg;j++)C[k][j]=N[k][j]/float(cn[k]);}
@@ -114,10 +114,10 @@ int main(int argc,char**argv){std::string dst=argc>1?argv[1]:"princess.bin",png=
   buildDress(w);size_t gD=w.s.geos.size();size_t iD=w.s.insts.size();buildOrnaments(w);size_t gO=w.s.geos.size();buildHair(w);size_t gH=w.s.geos.size();buildLashes(w);
   // --- hair
   RMesh hair;{std::vector<Curves*> C;for(size_t i=gO;i<gH;i++)if(w.s.geos[i]->type==1)C.push_back(&w.s.geos[i]->cur);printf("hair sets %zu\n",C.size());// main, braids, front locks, wisps, crown layer
-    clusterHair(hair,strands(*C[0],5),210,17,8,1.95f,.0016f,.0155f,.16f,3);
-    {auto b=strands(*C[1],6);int per=b.size()/6;for(int k=0;k<6;k++){std::vector<Strand> s;for(int i=0;i<per;i++)s.push_back(resampleS(b[k*per+i].first,84));std::vector<const Strand*> p;for(auto&q:s)p.push_back(&q);lock(hair,p,84,6,.5f,1.9f,.0012f,.012f,.03f,.2f+.1f*k);}}
-    clusterHair(hair,strands(*C[2],2),64,24,8,1.95f,.0014f,.0120f,.16f,4);
-    clusterHair(hair,strands(*C[4],3),46,10,7,2.0f,.0016f,.0140f,.10f,6);
+    clusterHair(hair,strands(*C[0],5),560,36,5,1.55f,.0011f,.0105f,.30f,3);
+    {auto b=strands(*C[1],6);int per=b.size()/6;for(int k=0;k<6;k++){std::vector<Strand> s;for(int i=0;i<per;i++)s.push_back(resampleS(b[k*per+i].first,84));std::vector<const Strand*> p;for(auto&q:s)p.push_back(&q);lock(hair,p,90,7,.5f,1.9f,.0012f,.012f,.03f,.2f+.1f*k);}}
+    clusterHair(hair,strands(*C[2],2),150,38,5,1.60f,.0010f,.0080f,.30f,4);
+    clusterHair(hair,strands(*C[4],3),110,12,5,1.8f,.0014f,.0110f,.12f,6);
     {auto f=strands(*C[0],97);std::vector<std::pair<Strand,float>> g;for(auto&s:f)if(lenS(s.first)>.2f&&g.size()<170)g.push_back(s);for(auto&s:g){Strand q=resampleS(s.first,10);std::vector<const Strand*> p={&q};lock(hair,p,10,3,sat(s.second+.15f),1.f,.00045f,.0005f,.5f,.5f);}}
     restAll(hair,hairW);}
   // --- body surface
@@ -160,7 +160,7 @@ int main(int argc,char**argv){std::string dst=argc>1?argv[1]:"princess.bin",png=
     pfor(n,[&](size_t i){Xf I=xfInv(blend(sk.W[i]));skin.P[i]=I.pt(sk.m.P[i]);skin.N[i]=normalize(I.vec(sk.m.N[i]));Hit h;h.prim=fa[i]/3;int k=fa[i]%3;h.bary=vec3(k==0,k==1,k==2);h.ns=h.ng=sk.m.N[i];h.p=sk.m.P[i];h.pix=.002f;Surf s;ev(h,s);skin.C[i]=s.base;},64);
     skin.F=sk.m.F;for(auto&q:sk.sd->Q)skin.UV.push_back(faceUV(q));for(size_t m=0;m<mn.size();m++)skin.morph.push_back({mn[m],sk.D[m]});fillAO(skin,96,3.2f,.9f);}
   fillAO(gown,48,3.f,.8f);fillAO(hair,40,1.6f,.8f);
-  for(auto*m:{&skin,&gown,&hair,&orn,&lash})for(auto&p:m->P)if(!(std::fabs(p.x)<1e4f)){printf("bad vertex\n");p=vec3(0,60,0);}
+  for(auto*m:{&skin,&gown,&hair,&orn,&lash}){size_t w0=0,n0=m->F.size();auto bad=[&](vec3 p){return !(std::fabs(p.x)<1e4f&&std::fabs(p.y)<1e4f&&std::fabs(p.z)<1e4f);};for(auto&f:m->F){if(bad(m->P[f[0]])||bad(m->P[f[1]])||bad(m->P[f[2]]))continue;if(m==&orn&&(length(m->P[f[0]]-m->P[f[1]])>.45f||length(m->P[f[1]]-m->P[f[2]])>.45f||length(m->P[f[2]]-m->P[f[0]])>.45f))continue;m->F[w0++]=f;}m->F.resize(w0);if(w0<n0)printf("  dropped %zu faces\n",n0-w0);for(auto&p:m->P)if(bad(p))p=vec3(0,6,0);}
   emitMesh("skin",skin);emitMesh("gown",gown);emitMesh("hair",hair);emitMesh("orn",orn);emitMesh("lash",lash);out.write(dst.c_str());
   // --- face texture: cylindrical unwrap of the finely subdivided head, painted by the still's skin material, brows drawn hair by hair
   {const int TW=2048,TH=1024;SkinOut hi2=skinAt(3,0,{});int m2;buildSkinMat(w,hi2.sd,m2);auto&ev=w.s.mats[m2].eval;std::vector<vec3> img((size_t)TW*TH,oklch(.60f,.09f,50));std::vector<float> zb((size_t)TW*TH,-1);auto&Q=hi2.sd->Q;
