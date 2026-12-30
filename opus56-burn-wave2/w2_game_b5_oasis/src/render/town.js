@@ -51,7 +51,7 @@ void main(){
 #endif
 #endif
 }`;
-const FADEF = 'float fadeOf(vec3 wp,vec3 ey,vec4 tf){vec3 tg=tf.xyz;vec3 e=wp-ey,ax=tg-ey;float l=length(ax),t=dot(e,ax)/l,rr=0.30+0.75*clamp(t/l,0.0,1.0),pd=length(e-ax*(t/l)),f=max(smoothstep(rr*0.85,rr*1.25,pd),smoothstep(l-0.75,l-0.32,t));f=max(f,1.0-smoothstep(tf.w+0.05,tf.w+0.20,wp.y));return min(f,smoothstep(1.2,2.5,length(e)));}\n';
+const FADEF = 'float fadeOf(vec3 wp,vec3 ey,vec4 tf){vec3 tg=tf.xyz;vec3 e=wp-ey,ax=tg-ey;float l=length(ax),t=dot(e,ax)/l,rr=0.28+0.46*clamp(t/l,0.0,1.0),pd=length(e-ax*(t/l)),f=max(smoothstep(rr*0.85,rr*1.25,pd),smoothstep(l-0.75,l-0.32,t));f=max(f,1.0-smoothstep(tf.w+0.05,tf.w+0.20,wp.y));return min(f,smoothstep(1.2,2.5,length(e)));}\n';
 const FSRC = COMMON + LIGHTING + `
 in vec3 vP,vN,vL;in vec4 vC;flat in uint vM;flat in vec4 vT,vS,vI;uniform highp sampler2D mT;out vec4 o;
 const vec3 DUST=${col(0.76, 0.085, 70)},STAIN=${col(0.52, 0.060, 52)},OPEN=${col(0.84, 0.125, 66)};
