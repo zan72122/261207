@@ -39,15 +39,15 @@ STATUS: RUNNING
 | 09 | 作曲の質（にごり・単調さ・歌いやすさの検査と調整） | `game/js/compose.js`、`measure/theory.mjs`、`results/theory.json` | 合格（300曲×12周で壊れた音0、強さ0は毎周まったく同じ・強さ1〜4は毎周ちがう、同じ種なら同じ譜面、gzip 8.6KB。旋律の幅と音のぶつかりの直しを採用） |
 | 10 | 音色の質（高さ・継ぎ目・雑音・音量の検査と調整） | `game/js/tone.js`、`measure/tone.mjs`、`results/tone.json` | 合格（63個の波形を計算し直し、壊れた値0・12.3MB。音程のずれ・余韻の切れ・継ぎ目の直しを採用） |
 | 11 | 演奏の丈夫さ（iPad の音の始まり・中断・裏に回る） | `game/js/music.js`、`measure/unlock.mjs`、`results/unlock.json` | 合格（コードを読み、実時間40タップでエラー0・遅れ0・消された音0を確認。検査16/16。gzip 8.5KB） |
-| 12 | 問い1：変奏の強さ5段階と「同じ曲の続き」の実測 | `measure/variation.mjs`、`results/variation.json` | |
+| 12 | 問い1：変奏の強さ5段階と「同じ曲の続き」の実測 | `measure/variation.mjs`、`results/variation.json` | 合格（物差しの目盛り合わせ・別の24曲・相手95曲での確かめまであり、値が報告と一致） |
 | 13 | 問い2：容量と生成時間の実測 | `measure/size.mjs`、`measure/time.mjs`、`results/size.json`、`results/time.json` | |
 | 14 | 問い3：動物の数と、同時発音数・処理時間の実測 | `measure/voices.mjs`、`results/voices.json` | |
-| 15 | 人が耳で答えるための聴き比べページ | `listen.html` | |
+| 15 | 人が耳で答えるための聴き比べページ | `listen.html` | 合格（画面とコードを確認。強さ0〜4・周・曲・動物を切り替えて聴け、15問の耳のテストと結果の書き出しがある） |
 
 ## 分担（第2陣：空いた枠に次の工程を入れ、15個を保つ）
 | # | 担当 | 成果物 | 検収 |
 |---|---|---|---|
-| 16 | 遊び方8種の自動操作で、進み方と行き止まりを実測 | `measure/play.mjs`、`results/play.json` | |
+| 16 | 遊び方8種の自動操作で、進み方と行き止まりを実測 | `measure/play.mjs`、`results/play.json` | 合格（行き止まり2件と動物の重なり1件を見つけた。本体で直し、直した版で測り直す） |
 | 17 | 本物の指の入力で、当たり・複数の指・画面サイズを試験 | `measure/touch.mjs`、`results/touch.json` | |
 | 18 | Ditty の設計の読み取りと、自作との対応表・写しでないことの点検 | `DESIGN.md` | |
 | 19 | 描画の仕事量・引っかかり・メモリ・30分の安定を実測 | `measure/perf.mjs`、`results/perf.json` | |
@@ -58,6 +58,9 @@ STATUS: RUNNING
 | 24 | iPad の Safari で使えない書き方・落とし穴の洗い出し、canvas の合計 | `measure/compat.mjs`、`results/compat.json` | |
 | 25 | iPad の Safari と同じ系統の WebKit で実際に動かす | `measure/webkit.mjs`、`results/webkit.json` | |
 | 26 | 案内（README）、測り直しの道具、TRIAL.md の数字と結果の突き合わせ | `README.md`、`measure/all.mjs`、`measure/check.mjs` | |
+| 27 | くり返しに聞こえないか（毎周どれだけ新しいか） | `measure/novelty.mjs`、`results/novelty.json` | |
+| 28 | TRIAL.md に載せる図 | `measure/figs.mjs`、`results/fig/` | |
+| 29 | 音つきの遊びの動画 | `measure/movie.mjs`、`shots/play.mp4` | |
 
 ## 記録（続き）
 - 16:08 進行と描画の本体 `game.js`・`main.js` を結合し、代役の部品でも場面2まで通しで動作（エラー0）
@@ -65,3 +68,4 @@ STATUS: RUNNING
 - 16:11 動物8匹を検収して取り込み。木の輪郭・夜桜の色・手前の草を本体で修正
 - 16:14 担当09を検収して取り込み、担当20を開始。1回の音楽会が約110秒と短く変奏を味わえないため、灯りの実を2段階（半分→満灯）にし、1場面に最短34秒とどまるよう変更（約170秒に）。席の並べかえ、楽器の前に花を咲かせない、朝に花の光を消す
 - 16:20 音楽の3ファイルを確定（compose c1c0d6ea8583 ／ tone e2d91ca76c07 ／ music ab1df08ab82e）。問い1〜3の本番はこの版で測る。変えたら測り直す
+- 16:26 担当16の指摘を直した：指を置いたままだと手引きと自動の合流が止まる／木・草・空だけをさわる子が進めない／動物が重なって着く

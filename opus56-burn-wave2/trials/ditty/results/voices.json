@@ -1,32 +1,804 @@
 {
+ "summary": {
+  "at": "2026-12-30 16:26:53 JST",
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "musicOnly": {
+   "1": {
+    "mean": 3.074,
+    "p95": 5,
+    "max": 7,
+    "notesPerSec": 2.646
+   },
+   "2": {
+    "mean": 3.859,
+    "p95": 6,
+    "max": 8,
+    "notesPerSec": 2.957
+   },
+   "3": {
+    "mean": 4.852,
+    "p95": 7,
+    "max": 10,
+    "notesPerSec": 5.211
+   },
+   "4": {
+    "mean": 10.355,
+    "p95": 13.667,
+    "max": 17,
+    "notesPerSec": 8.692
+   },
+   "5": {
+    "mean": 13.383,
+    "p95": 17,
+    "max": 23,
+    "notesPerSec": 10.489
+   },
+   "6": {
+    "mean": 14.115,
+    "p95": 18,
+    "max": 24,
+    "notesPerSec": 14.495
+   },
+   "7": {
+    "mean": 14.616,
+    "p95": 18.333,
+    "max": 25,
+    "notesPerSec": 14.963
+   },
+   "8": {
+    "mean": 15.505,
+    "p95": 19.667,
+    "max": 26,
+    "notesPerSec": 15.591
+   },
+   "9": {
+    "mean": 16.304,
+    "p95": 21.333,
+    "max": 28,
+    "notesPerSec": 16.015
+   }
+  },
+  "withTaps": {
+   "tap3": {
+    "1": {
+     "mean": 6.26,
+     "p95": 8.333,
+     "max": 10,
+     "tapMax": 4,
+     "tapNotes": 102.333,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "3": {
+     "mean": 7.498,
+     "p95": 10,
+     "max": 14,
+     "tapMax": 6,
+     "tapNotes": 111.667,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "5": {
+     "mean": 19.336,
+     "p95": 24.333,
+     "max": 31,
+     "tapMax": 15,
+     "tapNotes": 191.667,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "7": {
+     "mean": 18.941,
+     "p95": 23.667,
+     "max": 31,
+     "tapMax": 12,
+     "tapNotes": 178.333,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "9": {
+     "mean": 20.512,
+     "p95": 26,
+     "max": 31,
+     "tapMax": 11,
+     "tapNotes": 156.333,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    }
+   },
+   "tap8": {
+    "1": {
+     "mean": 11.178,
+     "p95": 13.333,
+     "max": 16,
+     "tapMax": 11,
+     "tapNotes": 275.333,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "3": {
+     "mean": 12.338,
+     "p95": 15.667,
+     "max": 18,
+     "tapMax": 13,
+     "tapNotes": 298.333,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "5": {
+     "mean": 27.909,
+     "p95": 34.333,
+     "max": 42,
+     "tapMax": 26,
+     "tapNotes": 511.333,
+     "stolen": 57.667,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "7": {
+     "mean": 25.763,
+     "p95": 32.333,
+     "max": 42,
+     "tapMax": 25,
+     "tapNotes": 464,
+     "stolen": 14.667,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "9": {
+     "mean": 28.095,
+     "p95": 34.333,
+     "max": 43,
+     "tapMax": 23,
+     "tapNotes": 427.667,
+     "stolen": 4.667,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    }
+   },
+   "tap15": {
+    "1": {
+     "mean": 18.003,
+     "p95": 20.333,
+     "max": 25,
+     "tapMax": 19,
+     "tapNotes": 515.667,
+     "stolen": 0.333,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "2": {
+     "mean": 21.783,
+     "p95": 25,
+     "max": 30,
+     "tapMax": 24,
+     "tapNotes": 515.667,
+     "stolen": 136.333,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "3": {
+     "mean": 19.11,
+     "p95": 23,
+     "max": 29,
+     "tapMax": 22,
+     "tapNotes": 560.667,
+     "stolen": 25.333,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "4": {
+     "mean": 33.838,
+     "p95": 40.333,
+     "max": 46,
+     "tapMax": 34,
+     "tapNotes": 825,
+     "stolen": 763.333,
+     "shortened": 68,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "5": {
+     "mean": 40.032,
+     "p95": 46.333,
+     "max": 53,
+     "tapMax": 35,
+     "tapNotes": 976,
+     "stolen": 948.667,
+     "shortened": 256,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "6": {
+     "mean": 36.779,
+     "p95": 44.333,
+     "max": 56,
+     "tapMax": 36,
+     "tapNotes": 965.667,
+     "stolen": 901.333,
+     "shortened": 17,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "7": {
+     "mean": 35.279,
+     "p95": 43,
+     "max": 53,
+     "tapMax": 34,
+     "tapNotes": 883,
+     "stolen": 756.333,
+     "shortened": 15,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "8": {
+     "mean": 35.05,
+     "p95": 43.667,
+     "max": 50,
+     "tapMax": 33,
+     "tapNotes": 832.333,
+     "stolen": 633.333,
+     "shortened": 9,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "9": {
+     "mean": 37.367,
+     "p95": 45.333,
+     "max": 53,
+     "tapMax": 33,
+     "tapNotes": 803.333,
+     "stolen": 657.333,
+     "shortened": 6,
+     "refused": 0,
+     "stolenMusic": 0
+    }
+   },
+   "chain": {
+    "1": {
+     "mean": 6.585,
+     "p95": 9.333,
+     "max": 11,
+     "tapMax": 5,
+     "tapNotes": 112.667,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "2": {
+     "mean": 8.039,
+     "p95": 11,
+     "max": 14,
+     "tapMax": 8,
+     "tapNotes": 121.667,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "3": {
+     "mean": 8.419,
+     "p95": 11.333,
+     "max": 16,
+     "tapMax": 8,
+     "tapNotes": 138.667,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "4": {
+     "mean": 17.225,
+     "p95": 22,
+     "max": 27,
+     "tapMax": 16,
+     "tapNotes": 215.667,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "5": {
+     "mean": 21.408,
+     "p95": 28.333,
+     "max": 39,
+     "tapMax": 17,
+     "tapNotes": 267,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "6": {
+     "mean": 21.513,
+     "p95": 28.667,
+     "max": 36,
+     "tapMax": 20,
+     "tapNotes": 288,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "7": {
+     "mean": 22.165,
+     "p95": 29,
+     "max": 37,
+     "tapMax": 17,
+     "tapNotes": 287.333,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "8": {
+     "mean": 23.078,
+     "p95": 29.333,
+     "max": 35,
+     "tapMax": 18,
+     "tapNotes": 289.667,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    },
+    "9": {
+     "mean": 24.283,
+     "p95": 30.333,
+     "max": 38,
+     "tapMax": 17,
+     "tapNotes": 286.333,
+     "stolen": 0,
+     "shortened": 0,
+     "refused": 0,
+     "stolenMusic": 0
+    }
+   }
+  },
+  "realPath9": {
+   "none": {
+    "mean": 16.38,
+    "p95": 21,
+    "max": 27,
+    "tapMax": 0,
+    "tapNotes": 0,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null,
+    "peak": 0.772
+   },
+   "tap3": {
+    "mean": 20.413,
+    "p95": 26,
+    "max": 31,
+    "tapMax": 10,
+    "tapNotes": 126,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null,
+    "peak": 0.797
+   },
+   "tap3_game": {
+    "mean": 32.542,
+    "p95": 39,
+    "max": 43,
+    "tapMax": 25,
+    "tapNotes": 363,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null,
+    "peak": 0.933
+   },
+   "tap8": {
+    "mean": 27.956,
+    "p95": 34,
+    "max": 40,
+    "tapMax": 20,
+    "tapNotes": 347,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null,
+    "peak": 0.822
+   },
+   "tap8_game": {
+    "mean": 44.192,
+    "p95": 50,
+    "max": 56,
+    "tapMax": 33,
+    "tapNotes": 680,
+    "stolen": 595,
+    "stolenMusic": 0,
+    "playedAtCut": 0.919,
+    "secAtCut": 1.168,
+    "peak": 0.84
+   },
+   "tap15": {
+    "mean": 37.172,
+    "p95": 45,
+    "max": 52,
+    "tapMax": 33,
+    "tapNotes": 673,
+    "stolen": 82,
+    "stolenMusic": 0,
+    "playedAtCut": 0.98,
+    "secAtCut": 0.968,
+    "peak": 0.888
+   },
+   "tap15_game": {
+    "mean": 47.181,
+    "p95": 53,
+    "max": 62,
+    "tapMax": 38,
+    "tapNotes": 1061,
+    "stolen": 1026,
+    "stolenMusic": 0,
+    "playedAtCut": 0.691,
+    "secAtCut": 0.832,
+    "peak": 0.909
+   },
+   "chain": {
+    "mean": 24.22,
+    "p95": 31,
+    "max": 35,
+    "tapMax": 16,
+    "tapNotes": 227,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null,
+    "peak": 0.882
+   }
+  },
+  "cost": {
+   "silentCpuPct": 0.475,
+   "reverbCpuPct": 2.271,
+   "byN": {
+    "1": {
+     "cpuPct": 2.181,
+     "wallPct": 6.556,
+     "wallWorst": 7.117,
+     "jsPct": 0.02272,
+     "voices": 3.434
+    },
+    "2": {
+     "cpuPct": 2.326,
+     "wallPct": 6.507,
+     "wallWorst": 7.224,
+     "jsPct": 0.02484,
+     "voices": 3.457
+    },
+    "3": {
+     "cpuPct": 2.282,
+     "wallPct": 6.999,
+     "wallWorst": 7.041,
+     "jsPct": 0.05791,
+     "voices": 4.539
+    },
+    "4": {
+     "cpuPct": 2.538,
+     "wallPct": 7.395,
+     "wallWorst": 8.989,
+     "jsPct": 0.04362,
+     "voices": 10.079
+    },
+    "5": {
+     "cpuPct": 2.803,
+     "wallPct": 8.818,
+     "wallWorst": 9.183,
+     "jsPct": 0.05219,
+     "voices": 13.408
+    },
+    "6": {
+     "cpuPct": 2.952,
+     "wallPct": 9.501,
+     "wallWorst": 10.073,
+     "jsPct": 0.05734,
+     "voices": 13.74
+    },
+    "7": {
+     "cpuPct": 3.048,
+     "wallPct": 7.816,
+     "wallWorst": 10.893,
+     "jsPct": 0.05459,
+     "voices": 14.155
+    },
+    "8": {
+     "cpuPct": 3.275,
+     "wallPct": 8.751,
+     "wallWorst": 9.656,
+     "jsPct": 0.07569,
+     "voices": 14.994
+    },
+    "9": {
+     "cpuPct": 3.013,
+     "wallPct": 8.159,
+     "wallWorst": 9.937,
+     "jsPct": 0.05812,
+     "voices": 15.338
+    },
+    "9_tap15": {
+     "cpuPct": 4.595,
+     "wallPct": 13.827,
+     "wallWorst": 16.18,
+     "jsPct": 0.158,
+     "voices": 35.275
+    }
+   },
+   "fit": {
+    "fixed": 1.941,
+    "perVoice": 0.07477,
+    "r2": 0.974
+   },
+   "perVoice9": 0.04838
+  },
+  "osc": {
+   "fixedPct": 2.352,
+   "byN": {
+    "1": {
+     "baked": {
+      "cpuPct": 2.466,
+      "schedulePct": 0.06175,
+      "voices": 3.245,
+      "nodesPerSec": 6.25
+     },
+     "oscFixed": {
+      "cpuPct": 3.497,
+      "schedulePct": 0.09881,
+      "voices": 3.245,
+      "nodesPerSec": 15.625
+     },
+     "osc": {
+      "cpuPct": 3.674,
+      "schedulePct": 0.06438,
+      "voices": 3.245,
+      "nodesPerSec": 15.625
+     }
+    },
+    "5": {
+     "baked": {
+      "cpuPct": 2.822,
+      "schedulePct": 0.05344,
+      "voices": 12.978,
+      "nodesPerSec": 21
+     },
+     "oscFixed": {
+      "cpuPct": 6.23,
+      "schedulePct": 0.177,
+      "voices": 12.978,
+      "nodesPerSec": 52.5
+     },
+     "osc": {
+      "cpuPct": 7.456,
+      "schedulePct": 0.261,
+      "voices": 12.978,
+      "nodesPerSec": 52.5
+     }
+    },
+    "9": {
+     "baked": {
+      "cpuPct": 3.48,
+      "schedulePct": 0.06344,
+      "voices": 14.351,
+      "nodesPerSec": 26.75
+     },
+     "oscFixed": {
+      "cpuPct": 8.782,
+      "schedulePct": 0.297,
+      "voices": 14.351,
+      "nodesPerSec": 66.875
+     },
+     "osc": {
+      "cpuPct": 9.306,
+      "schedulePct": 0.362,
+      "voices": 14.351,
+      "nodesPerSec": 66.875
+     }
+    }
+   },
+   "bake": {
+    "ms": 1614.975,
+    "MB": 11.746,
+    "waves": 63
+   },
+   "perVoice": {
+    "baked": 0.0786,
+    "oscFixed": 0.448,
+    "osc": 0.485
+   },
+   "paybackSec": 27.72
+  },
+  "loud": {
+   "music": {
+    "1": {
+     "lufs": -20.6,
+     "lra": 2.8,
+     "truePeakDb": -7.9,
+     "samplePeakDb": -7.892,
+     "beforeRoundingDb": -7.892,
+     "roundedShare": 0
+    },
+    "2": {
+     "lufs": -19.5,
+     "lra": 2.4,
+     "truePeakDb": -4.4,
+     "samplePeakDb": -4.44,
+     "beforeRoundingDb": -4.44,
+     "roundedShare": 0
+    },
+    "3": {
+     "lufs": -18.7,
+     "lra": 1.9,
+     "truePeakDb": -3.3,
+     "samplePeakDb": -3.311,
+     "beforeRoundingDb": -3.292,
+     "roundedShare": 0.00005
+    },
+    "4": {
+     "lufs": -18.3,
+     "lra": 1.5,
+     "truePeakDb": -3.4,
+     "samplePeakDb": -3.401,
+     "beforeRoundingDb": -3.386,
+     "roundedShare": 0.00004
+    },
+    "5": {
+     "lufs": -18.2,
+     "lra": 1.4,
+     "truePeakDb": -3.7,
+     "samplePeakDb": -3.716,
+     "beforeRoundingDb": -3.711,
+     "roundedShare": 0.00001
+    },
+    "6": {
+     "lufs": -18.3,
+     "lra": 1.3,
+     "truePeakDb": -2.7,
+     "samplePeakDb": -2.679,
+     "beforeRoundingDb": -2.598,
+     "roundedShare": 0.00001
+    },
+    "7": {
+     "lufs": -18.4,
+     "lra": 1.5,
+     "truePeakDb": -2.9,
+     "samplePeakDb": -2.949,
+     "beforeRoundingDb": -2.903,
+     "roundedShare": 0.00004
+    },
+    "8": {
+     "lufs": -18.2,
+     "lra": 1.4,
+     "truePeakDb": -3.6,
+     "samplePeakDb": -3.619,
+     "beforeRoundingDb": -3.611,
+     "roundedShare": 0.00002
+    },
+    "9": {
+     "lufs": -18.3,
+     "lra": 1.5,
+     "truePeakDb": -3.7,
+     "samplePeakDb": -3.739,
+     "beforeRoundingDb": -3.734,
+     "roundedShare": 0.00001
+    }
+   },
+   "taps": {
+    "tap3": {
+     "9": {
+      "lufs": -16.7,
+      "lra": 1.9,
+      "truePeakDb": -2,
+      "samplePeakDb": -2.002,
+      "beforeRoundingDb": -1.754,
+      "roundedShare": 0.00007
+     }
+    },
+    "tap8": {
+     "9": {
+      "lufs": -14.9,
+      "lra": 2,
+      "truePeakDb": -1.3,
+      "samplePeakDb": -1.275,
+      "beforeRoundingDb": -0.577,
+      "roundedShare": 0.00027
+     }
+    },
+    "tap15": {
+     "1": {
+      "lufs": -12.4,
+      "lra": 2.2,
+      "truePeakDb": -1.4,
+      "samplePeakDb": -1.372,
+      "beforeRoundingDb": -0.762,
+      "roundedShare": 0.00063
+     },
+     "5": {
+      "lufs": -12,
+      "lra": 1.6,
+      "truePeakDb": -0.7,
+      "samplePeakDb": -0.703,
+      "beforeRoundingDb": 0.994,
+      "roundedShare": 0.00347
+     },
+     "9": {
+      "lufs": -13.3,
+      "lra": 1.9,
+      "truePeakDb": -1,
+      "samplePeakDb": -1.006,
+      "beforeRoundingDb": 0.02499,
+      "roundedShare": 0.0007
+     }
+    },
+    "chain": {
+     "9": {
+      "lufs": -15.6,
+      "lra": 1.3,
+      "truePeakDb": -1.4,
+      "samplePeakDb": -1.38,
+      "beforeRoundingDb": -0.777,
+      "roundedShare": 0.0002
+     }
+    }
+   }
+  }
+ },
  "count": {
-  "at": "2026-12-30 16:11:11 JST",
-  "tookSec": 15.908,
+  "at": "2026-12-30 16:22:31 JST",
+  "tookSec": 30.654,
   "loadavg": [
-   "6.25 2.23 0.86 12/405 1879",
-   "7.15 2.63 1.01 15/440 2355"
+   "26.59 19.09 10.30 29/1098 32153",
+   "25.79 19.65 10.77 49/1177 1123"
   ],
   "sha256": {
-   "compose.js": "9515a5e805e5c09caa1c987f2092e02634430ca0aeb00104614ddec602fb7736",
-   "tone.js": "c1c0899b47abc3432532ebf6bcddd11293c61c97d4646b367cf95b7b188aff6f",
-   "music.js": "a1ddfa8411e42688e71bc4b1b2482b44c8fe1c9f243a1d3a5556cb9f39c92610"
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
   },
   "note": "音楽だけ。種3つ×3周。mark＝offline の印から、all＝実際に鳴り始めて止まった時刻から",
   "byN": {
    "1": {
     "mark": {
-     "mean": 3.167,
-     "p95": 4.667,
+     "mean": 3.074,
+     "p95": 5,
      "max": 7
     },
     "all": {
-     "mean": 3.167,
-     "p95": 4.667,
+     "mean": 3.074,
+     "p95": 5,
      "max": 7
     },
     "music": {
-     "mean": 3.167,
-     "p95": 4.667,
+     "mean": 3.074,
+     "p95": 5,
      "max": 7
     },
     "tap": {
@@ -35,10 +807,10 @@
      "max": 0
     },
     "by": {
-     "mari": 3.167
+     "mari": 3.074
     },
-    "notes": 293.667,
-    "perSec": 2.748,
+    "notes": 282.667,
+    "perSec": 2.646,
     "tapNotes": 0,
     "stolen": 0,
     "stolenMusic": 0,
@@ -47,19 +819,19 @@
    },
    "2": {
     "mark": {
-     "mean": 3.949,
+     "mean": 3.859,
      "p95": 6,
-     "max": 9
+     "max": 8
     },
     "all": {
-     "mean": 3.949,
+     "mean": 3.859,
      "p95": 6,
-     "max": 9
+     "max": 8
     },
     "music": {
-     "mean": 3.949,
+     "mean": 3.859,
      "p95": 6,
-     "max": 9
+     "max": 8
     },
     "tap": {
      "mean": 0,
@@ -67,11 +839,11 @@
      "max": 0
     },
     "by": {
-     "mari": 2.067,
-     "bass": 1.882
+     "mari": 1.974,
+     "bass": 1.885
     },
-    "notes": 327,
-    "perSec": 3.059,
+    "notes": 316,
+    "perSec": 2.957,
     "tapNotes": 0,
     "stolen": 0,
     "stolenMusic": 0,
@@ -80,17 +852,17 @@
    },
    "3": {
     "mark": {
-     "mean": 4.944,
+     "mean": 4.852,
      "p95": 7,
      "max": 10
     },
     "all": {
-     "mean": 4.944,
+     "mean": 4.852,
      "p95": 7,
      "max": 10
     },
     "music": {
-     "mean": 4.944,
+     "mean": 4.852,
      "p95": 7,
      "max": 10
     },
@@ -100,12 +872,12 @@
      "max": 0
     },
     "by": {
-     "mari": 2.067,
-     "bass": 1.882,
-     "drum": 0.995
+     "mari": 1.974,
+     "bass": 1.885,
+     "drum": 0.994
     },
-    "notes": 567.667,
-    "perSec": 5.313,
+    "notes": 556.667,
+    "perSec": 5.211,
     "tapNotes": 0,
     "stolen": 0,
     "stolenMusic": 0,
@@ -114,18 +886,18 @@
    },
    "4": {
     "mark": {
-     "mean": 10.446,
-     "p95": 13,
+     "mean": 10.355,
+     "p95": 13.667,
      "max": 17
     },
     "all": {
-     "mean": 10.446,
-     "p95": 13,
+     "mean": 10.355,
+     "p95": 13.667,
      "max": 17
     },
     "music": {
-     "mean": 10.446,
-     "p95": 13,
+     "mean": 10.355,
+     "p95": 13.667,
      "max": 17
     },
     "tap": {
@@ -134,13 +906,13 @@
      "max": 0
     },
     "by": {
-     "mari": 2.067,
-     "bass": 1.882,
+     "mari": 1.974,
+     "bass": 1.885,
      "drum": 0.994,
      "harp": 5.503
     },
-    "notes": 939.667,
-    "perSec": 8.794,
+    "notes": 928.667,
+    "perSec": 8.692,
     "tapNotes": 0,
     "stolen": 0,
     "stolenMusic": 0,
@@ -149,19 +921,19 @@
    },
    "5": {
     "mark": {
-     "mean": 13.472,
+     "mean": 13.383,
      "p95": 17,
-     "max": 22
+     "max": 23
     },
     "all": {
-     "mean": 13.472,
+     "mean": 13.383,
      "p95": 17,
-     "max": 22
+     "max": 23
     },
     "music": {
-     "mean": 13.472,
+     "mean": 13.383,
      "p95": 17,
-     "max": 22
+     "max": 23
     },
     "tap": {
      "mean": 0,
@@ -169,14 +941,14 @@
      "max": 0
     },
     "by": {
-     "mari": 2.067,
-     "bass": 1.882,
+     "mari": 1.974,
+     "bass": 1.885,
      "drum": 0.995,
      "harp": 5.503,
      "acc": 3.026
     },
-    "notes": 1131.667,
-    "perSec": 10.591,
+    "notes": 1120.667,
+    "perSec": 10.489,
     "tapNotes": 0,
     "stolen": 0,
     "stolenMusic": 0,
@@ -185,19 +957,19 @@
    },
    "6": {
     "mark": {
-     "mean": 14.205,
+     "mean": 14.115,
      "p95": 18,
-     "max": 23
+     "max": 24
     },
     "all": {
-     "mean": 14.205,
+     "mean": 14.115,
      "p95": 18,
-     "max": 23
+     "max": 24
     },
     "music": {
-     "mean": 14.205,
+     "mean": 14.115,
      "p95": 18,
-     "max": 23
+     "max": 24
     },
     "tap": {
      "mean": 0,
@@ -205,15 +977,15 @@
      "max": 0
     },
     "by": {
-     "mari": 2.067,
-     "bass": 1.882,
-     "drum": 0.995,
+     "mari": 1.974,
+     "bass": 1.885,
+     "drum": 0.994,
      "harp": 5.503,
      "acc": 3.026,
      "shake": 0.733
     },
-    "notes": 1558.333,
-    "perSec": 14.597,
+    "notes": 1547.333,
+    "perSec": 14.495,
     "tapNotes": 0,
     "stolen": 0,
     "stolenMusic": 0,
@@ -222,19 +994,19 @@
    },
    "7": {
     "mark": {
-     "mean": 14.784,
-     "p95": 18.667,
-     "max": 24
+     "mean": 14.616,
+     "p95": 18.333,
+     "max": 25
     },
     "all": {
-     "mean": 14.784,
-     "p95": 18.667,
-     "max": 24
+     "mean": 14.616,
+     "p95": 18.333,
+     "max": 25
     },
     "music": {
-     "mean": 14.784,
-     "p95": 18.667,
-     "max": 24
+     "mean": 14.616,
+     "p95": 18.333,
+     "max": 25
     },
     "tap": {
      "mean": 0,
@@ -242,16 +1014,16 @@
      "max": 0
     },
     "by": {
-     "mari": 1.948,
-     "bass": 1.882,
-     "drum": 0.995,
+     "mari": 1.878,
+     "bass": 1.885,
+     "drum": 0.994,
      "harp": 5.503,
      "acc": 3.026,
      "shake": 0.733,
-     "oca": 0.696
+     "oca": 0.597
     },
-    "notes": 1618.333,
-    "perSec": 15.157,
+    "notes": 1597.333,
+    "perSec": 14.963,
     "tapNotes": 0,
     "stolen": 0,
     "stolenMusic": 0,
@@ -260,18 +1032,18 @@
    },
    "8": {
     "mark": {
-     "mean": 15.674,
-     "p95": 20,
+     "mean": 15.505,
+     "p95": 19.667,
      "max": 26
     },
     "all": {
-     "mean": 15.674,
-     "p95": 20,
+     "mean": 15.505,
+     "p95": 19.667,
      "max": 26
     },
     "music": {
-     "mean": 15.674,
-     "p95": 20,
+     "mean": 15.505,
+     "p95": 19.667,
      "max": 26
     },
     "tap": {
@@ -280,17 +1052,17 @@
      "max": 0
     },
     "by": {
-     "mari": 1.878,
-     "bass": 1.882,
+     "mari": 1.827,
+     "bass": 1.885,
      "drum": 0.994,
      "harp": 5.503,
      "acc": 3.026,
      "shake": 0.733,
-     "oca": 0.696,
-     "vln": 0.961
+     "oca": 0.597,
+     "vln": 0.942
     },
-    "notes": 1686.667,
-    "perSec": 15.797,
+    "notes": 1664.333,
+    "perSec": 15.591,
     "tapNotes": 0,
     "stolen": 0,
     "stolenMusic": 0,
@@ -299,19 +1071,19 @@
    },
    "9": {
     "mark": {
-     "mean": 16.473,
+     "mean": 16.304,
      "p95": 21.333,
-     "max": 27
+     "max": 28
     },
     "all": {
-     "mean": 16.473,
+     "mean": 16.304,
      "p95": 21.333,
-     "max": 27
+     "max": 28
     },
     "music": {
-     "mean": 16.473,
+     "mean": 16.304,
      "p95": 21.333,
-     "max": 27
+     "max": 28
     },
     "tap": {
      "mean": 0,
@@ -319,18 +1091,18 @@
      "max": 0
     },
     "by": {
-     "mari": 1.878,
-     "bass": 1.882,
+     "mari": 1.827,
+     "bass": 1.885,
      "drum": 0.994,
      "harp": 5.503,
      "acc": 3.026,
      "shake": 0.733,
-     "oca": 0.696,
-     "vln": 0.961,
-     "glock": 0.799
+     "oca": 0.597,
+     "vln": 0.942,
+     "glock": 0.8
     },
-    "notes": 1732,
-    "perSec": 16.221,
+    "notes": 1709.667,
+    "perSec": 16.015,
     "tapNotes": 0,
     "stolen": 0,
     "stolenMusic": 0,
@@ -340,46 +1112,1132 @@
   }
  },
  "taps0": {
-  "at": "2026-12-30 16:11:20 JST",
-  "tookSec": 9.446,
+  "at": "2026-12-30 16:26:53 JST",
+  "tookSec": 23.178,
   "loadavg": [
-   "7.15 2.63 1.01 14/440 2355",
-   "7.89 2.94 1.13 10/451 2939"
+   "49.18 32.81 17.99 40/1342 10163",
+   "43.84 32.93 18.43 26/1041 12065"
   ],
   "sha256": {
-   "compose.js": "9515a5e805e5c09caa1c987f2092e02634430ca0aeb00104614ddec602fb7736",
-   "tone.js": "c1c0899b47abc3432532ebf6bcddd11293c61c97d4646b367cf95b7b188aff6f",
-   "music.js": "a1ddfa8411e42688e71bc4b1b2482b44c8fe1c9f243a1d3a5556cb9f39c92610"
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
   },
   "seed": 1,
   "tap3": {
    "1": {
     "mark": {
-     "mean": 6.492,
+     "mean": 6.286,
      "p95": 8,
      "max": 10
     },
     "all": {
-     "mean": 6.492,
+     "mean": 6.286,
      "p95": 8,
      "max": 10
     },
     "music": {
-     "mean": 3.367,
+     "mean": 3.241,
      "p95": 5,
-     "max": 7
+     "max": 6
     },
     "tap": {
-     "mean": 3.125,
+     "mean": 3.045,
      "p95": 4,
      "max": 4
     },
     "by": {
-     "mari": 6.492
+     "mari": 6.286
     },
-    "notes": 209,
-    "perSec": 5.74,
+    "notes": 205,
+    "perSec": 5.63,
     "tapNotes": 102,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "3": {
+    "mark": {
+     "mean": 7.057,
+     "p95": 9,
+     "max": 12
+    },
+    "all": {
+     "mean": 7.057,
+     "p95": 9,
+     "max": 12
+    },
+    "music": {
+     "mean": 4.267,
+     "p95": 6,
+     "max": 8
+    },
+    "tap": {
+     "mean": 2.79,
+     "p95": 4,
+     "max": 5
+    },
+    "by": {
+     "mari": 3.274,
+     "bass": 2.058,
+     "drum": 1.725
+    },
+    "notes": 288,
+    "perSec": 7.91,
+    "tapNotes": 109,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "5": {
+    "mark": {
+     "mean": 19.635,
+     "p95": 24,
+     "max": 31
+    },
+    "all": {
+     "mean": 19.635,
+     "p95": 24,
+     "max": 31
+    },
+    "music": {
+     "mean": 13.282,
+     "p95": 16,
+     "max": 18
+    },
+    "tap": {
+     "mean": 6.352,
+     "p95": 9,
+     "max": 15
+    },
+    "by": {
+     "mari": 2.748,
+     "bass": 1.85,
+     "drum": 1.371,
+     "harp": 8.872,
+     "acc": 4.795
+    },
+    "notes": 550,
+    "perSec": 15.106,
+    "tapNotes": 199,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "7": {
+    "mark": {
+     "mean": 18.498,
+     "p95": 23,
+     "max": 28
+    },
+    "all": {
+     "mean": 18.498,
+     "p95": 23,
+     "max": 28
+    },
+    "music": {
+     "mean": 14.081,
+     "p95": 17,
+     "max": 20
+    },
+    "tap": {
+     "mean": 4.417,
+     "p95": 8,
+     "max": 10
+    },
+    "by": {
+     "mari": 2.526,
+     "bass": 1.834,
+     "drum": 1.26,
+     "harp": 7.165,
+     "acc": 4.363,
+     "shake": 0.52,
+     "oca": 0.831
+    },
+    "notes": 607,
+    "perSec": 16.672,
+    "tapNotes": 176,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "9": {
+    "mark": {
+     "mean": 19.73,
+     "p95": 25,
+     "max": 29
+    },
+    "all": {
+     "mean": 19.73,
+     "p95": 25,
+     "max": 29
+    },
+    "music": {
+     "mean": 15.6,
+     "p95": 19,
+     "max": 25
+    },
+    "tap": {
+     "mean": 4.13,
+     "p95": 8,
+     "max": 10
+    },
+    "by": {
+     "mari": 2.442,
+     "bass": 1.484,
+     "drum": 1.393,
+     "harp": 6.506,
+     "acc": 4.151,
+     "shake": 0.42,
+     "oca": 0.803,
+     "vln": 1.193,
+     "glock": 1.337
+    },
+    "notes": 618,
+    "perSec": 16.974,
+    "tapNotes": 152,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   }
+  },
+  "tap8": {
+   "1": {
+    "mark": {
+     "mean": 10.882,
+     "p95": 13,
+     "max": 14
+    },
+    "all": {
+     "mean": 10.882,
+     "p95": 13,
+     "max": 14
+    },
+    "music": {
+     "mean": 3.241,
+     "p95": 5,
+     "max": 6
+    },
+    "tap": {
+     "mean": 7.64,
+     "p95": 9,
+     "max": 10
+    },
+    "by": {
+     "mari": 10.882
+    },
+    "notes": 375,
+    "perSec": 10.3,
+    "tapNotes": 272,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "3": {
+    "mark": {
+     "mean": 11.833,
+     "p95": 15,
+     "max": 18
+    },
+    "all": {
+     "mean": 11.833,
+     "p95": 15,
+     "max": 18
+    },
+    "music": {
+     "mean": 4.267,
+     "p95": 6,
+     "max": 8
+    },
+    "tap": {
+     "mean": 7.566,
+     "p95": 10,
+     "max": 12
+    },
+    "by": {
+     "mari": 4.951,
+     "bass": 4.311,
+     "drum": 2.571
+    },
+    "notes": 471,
+    "perSec": 12.936,
+    "tapNotes": 292,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "5": {
+    "mark": {
+     "mean": 26.882,
+     "p95": 33,
+     "max": 39
+    },
+    "all": {
+     "mean": 26.882,
+     "p95": 33,
+     "max": 39
+    },
+    "music": {
+     "mean": 13.282,
+     "p95": 16,
+     "max": 18
+    },
+    "tap": {
+     "mean": 13.6,
+     "p95": 19,
+     "max": 22
+    },
+    "by": {
+     "mari": 3.919,
+     "bass": 3.293,
+     "drum": 1.852,
+     "harp": 9.2,
+     "acc": 8.619
+    },
+    "notes": 842,
+    "perSec": 23.126,
+    "tapNotes": 491,
+    "stolen": 27,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "7": {
+    "mark": {
+     "mean": 24.513,
+     "p95": 31,
+     "max": 36
+    },
+    "all": {
+     "mean": 24.513,
+     "p95": 31,
+     "max": 36
+    },
+    "music": {
+     "mean": 14.081,
+     "p95": 17,
+     "max": 20
+    },
+    "tap": {
+     "mean": 10.432,
+     "p95": 16,
+     "max": 22
+    },
+    "by": {
+     "mari": 3.343,
+     "bass": 2.699,
+     "drum": 1.878,
+     "harp": 8.189,
+     "acc": 6.135,
+     "shake": 0.596,
+     "oca": 1.671
+    },
+    "notes": 861,
+    "perSec": 23.648,
+    "tapNotes": 430,
+    "stolen": 5,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "9": {
+    "mark": {
+     "mean": 27.048,
+     "p95": 32,
+     "max": 38
+    },
+    "all": {
+     "mean": 27.048,
+     "p95": 32,
+     "max": 38
+    },
+    "music": {
+     "mean": 15.574,
+     "p95": 19,
+     "max": 25
+    },
+    "tap": {
+     "mean": 11.474,
+     "p95": 16,
+     "max": 20
+    },
+    "by": {
+     "mari": 3.107,
+     "bass": 2.481,
+     "drum": 1.552,
+     "harp": 9.65,
+     "acc": 4.393,
+     "shake": 0.639,
+     "oca": 0.898,
+     "vln": 1.799,
+     "glock": 2.531
+    },
+    "notes": 885,
+    "perSec": 24.307,
+    "tapNotes": 419,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   }
+  },
+  "tap15": {
+   "1": {
+    "mark": {
+     "mean": 17.358,
+     "p95": 20,
+     "max": 22
+    },
+    "all": {
+     "mean": 17.358,
+     "p95": 20,
+     "max": 22
+    },
+    "music": {
+     "mean": 3.241,
+     "p95": 5,
+     "max": 6
+    },
+    "tap": {
+     "mean": 14.117,
+     "p95": 16,
+     "max": 18
+    },
+    "by": {
+     "mari": 17.358
+    },
+    "notes": 617,
+    "perSec": 16.946,
+    "tapNotes": 514,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "2": {
+    "mark": {
+     "mean": 20.282,
+     "p95": 23,
+     "max": 26
+    },
+    "all": {
+     "mean": 20.282,
+     "p95": 23,
+     "max": 26
+    },
+    "music": {
+     "mean": 3.123,
+     "p95": 5,
+     "max": 6
+    },
+    "tap": {
+     "mean": 17.159,
+     "p95": 20,
+     "max": 22
+    },
+    "by": {
+     "mari": 9.338,
+     "bass": 10.944
+    },
+    "notes": 605,
+    "perSec": 16.617,
+    "tapNotes": 514,
+    "stolen": 44,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "3": {
+    "mark": {
+     "mean": 18.313,
+     "p95": 22,
+     "max": 27
+    },
+    "all": {
+     "mean": 18.313,
+     "p95": 22,
+     "max": 27
+    },
+    "music": {
+     "mean": 4.267,
+     "p95": 6,
+     "max": 8
+    },
+    "tap": {
+     "mean": 14.046,
+     "p95": 18,
+     "max": 20
+    },
+    "by": {
+     "mari": 6.975,
+     "bass": 7.48,
+     "drum": 3.858
+    },
+    "notes": 732,
+    "perSec": 20.105,
+    "tapNotes": 553,
+    "stolen": 8,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "4": {
+    "mark": {
+     "mean": 32.38,
+     "p95": 40,
+     "max": 45
+    },
+    "all": {
+     "mean": 32.38,
+     "p95": 40,
+     "max": 45
+    },
+    "music": {
+     "mean": 9.922,
+     "p95": 12,
+     "max": 15
+    },
+    "tap": {
+     "mean": 22.457,
+     "p95": 30,
+     "max": 34
+    },
+    "by": {
+     "mari": 5.768,
+     "bass": 5.958,
+     "drum": 3.185,
+     "harp": 17.468
+    },
+    "notes": 1106,
+    "perSec": 30.377,
+    "tapNotes": 803,
+    "stolen": 701,
+    "refused": 0,
+    "shortened": 68,
+    "stolenMusic": 0,
+    "playedAtCut": 0.809,
+    "secAtCut": 0.947
+   },
+   "5": {
+    "mark": {
+     "mean": 39.576,
+     "p95": 46,
+     "max": 50
+    },
+    "all": {
+     "mean": 39.576,
+     "p95": 46,
+     "max": 50
+    },
+    "music": {
+     "mean": 13.282,
+     "p95": 16,
+     "max": 18
+    },
+    "tap": {
+     "mean": 26.293,
+     "p95": 31,
+     "max": 35
+    },
+    "by": {
+     "mari": 4.897,
+     "bass": 5.355,
+     "drum": 2.399,
+     "harp": 16.499,
+     "acc": 10.426
+    },
+    "notes": 1312,
+    "perSec": 36.035,
+    "tapNotes": 961,
+    "stolen": 933,
+    "refused": 0,
+    "shortened": 256,
+    "stolenMusic": 0,
+    "playedAtCut": 0.893,
+    "secAtCut": 0.895
+   },
+   "6": {
+    "mark": {
+     "mean": 35.539,
+     "p95": 42,
+     "max": 47
+    },
+    "all": {
+     "mean": 35.539,
+     "p95": 42,
+     "max": 47
+    },
+    "music": {
+     "mean": 13.617,
+     "p95": 17,
+     "max": 18
+    },
+    "tap": {
+     "mean": 21.922,
+     "p95": 28,
+     "max": 32
+    },
+    "by": {
+     "mari": 4.569,
+     "bass": 4.37,
+     "drum": 2.502,
+     "harp": 13.09,
+     "acc": 9.742,
+     "shake": 1.266
+    },
+    "notes": 1363,
+    "perSec": 37.436,
+    "tapNotes": 948,
+    "stolen": 883,
+    "refused": 0,
+    "shortened": 17,
+    "stolenMusic": 0,
+    "playedAtCut": 0.901,
+    "secAtCut": 0.791
+   },
+   "7": {
+    "mark": {
+     "mean": 34.031,
+     "p95": 42,
+     "max": 47
+    },
+    "all": {
+     "mean": 34.031,
+     "p95": 42,
+     "max": 47
+    },
+    "music": {
+     "mean": 14.081,
+     "p95": 17,
+     "max": 20
+    },
+    "tap": {
+     "mean": 19.95,
+     "p95": 27,
+     "max": 34
+    },
+    "by": {
+     "mari": 4.209,
+     "bass": 4.102,
+     "drum": 2.48,
+     "harp": 10.399,
+     "acc": 9.593,
+     "shake": 1.088,
+     "oca": 2.161
+    },
+    "notes": 1301,
+    "perSec": 35.733,
+    "tapNotes": 870,
+    "stolen": 711,
+    "refused": 0,
+    "shortened": 15,
+    "stolenMusic": 0,
+    "playedAtCut": 0.908,
+    "secAtCut": 0.833
+   },
+   "8": {
+    "mark": {
+     "mean": 34.256,
+     "p95": 42,
+     "max": 50
+    },
+    "all": {
+     "mean": 34.256,
+     "p95": 42,
+     "max": 50
+    },
+    "music": {
+     "mean": 15.02,
+     "p95": 18,
+     "max": 22
+    },
+    "tap": {
+     "mean": 19.236,
+     "p95": 27,
+     "max": 32
+    },
+    "by": {
+     "mari": 3.953,
+     "bass": 3.587,
+     "drum": 2.272,
+     "harp": 11.301,
+     "acc": 7.408,
+     "shake": 1.12,
+     "oca": 1.911,
+     "vln": 2.703
+    },
+    "notes": 1289,
+    "perSec": 35.403,
+    "tapNotes": 835,
+    "stolen": 617,
+    "refused": 0,
+    "shortened": 9,
+    "stolenMusic": 0,
+    "playedAtCut": 0.908,
+    "secAtCut": 0.891
+   },
+   "9": {
+    "mark": {
+     "mean": 36.042,
+     "p95": 44,
+     "max": 49
+    },
+    "all": {
+     "mean": 36.042,
+     "p95": 44,
+     "max": 49
+    },
+    "music": {
+     "mean": 15.6,
+     "p95": 19,
+     "max": 25
+    },
+    "tap": {
+     "mean": 20.442,
+     "p95": 28,
+     "max": 32
+    },
+    "by": {
+     "mari": 3.777,
+     "bass": 3.273,
+     "drum": 2.066,
+     "harp": 12.256,
+     "acc": 6.223,
+     "shake": 0.945,
+     "oca": 2.031,
+     "vln": 2.593,
+     "glock": 2.879
+    },
+    "notes": 1269,
+    "perSec": 34.854,
+    "tapNotes": 803,
+    "stolen": 605,
+    "refused": 0,
+    "shortened": 6,
+    "stolenMusic": 0,
+    "playedAtCut": 0.967,
+    "secAtCut": 1.264
+   }
+  },
+  "chain": {
+   "1": {
+    "mark": {
+     "mean": 6.601,
+     "p95": 9,
+     "max": 11
+    },
+    "all": {
+     "mean": 6.601,
+     "p95": 9,
+     "max": 11
+    },
+    "music": {
+     "mean": 3.241,
+     "p95": 5,
+     "max": 6
+    },
+    "tap": {
+     "mean": 3.359,
+     "p95": 5,
+     "max": 5
+    },
+    "by": {
+     "mari": 6.601
+    },
+    "notes": 215,
+    "perSec": 5.905,
+    "tapNotes": 112,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "2": {
+    "mark": {
+     "mean": 7.367,
+     "p95": 10,
+     "max": 12
+    },
+    "all": {
+     "mean": 7.367,
+     "p95": 10,
+     "max": 12
+    },
+    "music": {
+     "mean": 3.123,
+     "p95": 5,
+     "max": 6
+    },
+    "tap": {
+     "mean": 4.245,
+     "p95": 6,
+     "max": 7
+    },
+    "by": {
+     "mari": 4.105,
+     "bass": 3.262
+    },
+    "notes": 212,
+    "perSec": 5.823,
+    "tapNotes": 121,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "3": {
+    "mark": {
+     "mean": 7.988,
+     "p95": 11,
+     "max": 13
+    },
+    "all": {
+     "mean": 7.988,
+     "p95": 11,
+     "max": 13
+    },
+    "music": {
+     "mean": 4.267,
+     "p95": 6,
+     "max": 8
+    },
+    "tap": {
+     "mean": 3.72,
+     "p95": 6,
+     "max": 7
+    },
+    "by": {
+     "mari": 3.625,
+     "bass": 2.499,
+     "drum": 1.863
+    },
+    "notes": 319,
+    "perSec": 8.762,
+    "tapNotes": 140,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "4": {
+    "mark": {
+     "mean": 17.109,
+     "p95": 22,
+     "max": 27
+    },
+    "all": {
+     "mean": 17.109,
+     "p95": 22,
+     "max": 27
+    },
+    "music": {
+     "mean": 9.922,
+     "p95": 12,
+     "max": 15
+    },
+    "tap": {
+     "mean": 7.187,
+     "p95": 11,
+     "max": 16
+    },
+    "by": {
+     "mari": 3.38,
+     "bass": 2.292,
+     "drum": 1.626,
+     "harp": 9.811
+    },
+    "notes": 521,
+    "perSec": 14.31,
+    "tapNotes": 218,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "5": {
+    "mark": {
+     "mean": 20.993,
+     "p95": 27,
+     "max": 33
+    },
+    "all": {
+     "mean": 20.993,
+     "p95": 27,
+     "max": 33
+    },
+    "music": {
+     "mean": 13.282,
+     "p95": 16,
+     "max": 18
+    },
+    "tap": {
+     "mean": 7.711,
+     "p95": 12,
+     "max": 16
+    },
+    "by": {
+     "mari": 3.283,
+     "bass": 1.873,
+     "drum": 1.645,
+     "harp": 8.412,
+     "acc": 5.78
+    },
+    "notes": 616,
+    "perSec": 16.919,
+    "tapNotes": 265,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "6": {
+    "mark": {
+     "mean": 20.461,
+     "p95": 27,
+     "max": 33
+    },
+    "all": {
+     "mean": 20.461,
+     "p95": 27,
+     "max": 33
+    },
+    "music": {
+     "mean": 13.617,
+     "p95": 17,
+     "max": 18
+    },
+    "tap": {
+     "mean": 6.844,
+     "p95": 13,
+     "max": 17
+    },
+    "by": {
+     "mari": 3.087,
+     "bass": 1.998,
+     "drum": 1.536,
+     "harp": 8.238,
+     "acc": 4.949,
+     "shake": 0.654
+    },
+    "notes": 694,
+    "perSec": 19.061,
+    "tapNotes": 279,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "7": {
+    "mark": {
+     "mean": 21.622,
+     "p95": 29,
+     "max": 33
+    },
+    "all": {
+     "mean": 21.622,
+     "p95": 29,
+     "max": 33
+    },
+    "music": {
+     "mean": 14.081,
+     "p95": 17,
+     "max": 20
+    },
+    "tap": {
+     "mean": 7.541,
+     "p95": 14,
+     "max": 17
+    },
+    "by": {
+     "mari": 2.995,
+     "bass": 1.825,
+     "drum": 1.461,
+     "harp": 9.066,
+     "acc": 4.631,
+     "shake": 0.563,
+     "oca": 1.08
+    },
+    "notes": 716,
+    "perSec": 19.665,
+    "tapNotes": 285,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "8": {
+    "mark": {
+     "mean": 22.704,
+     "p95": 29,
+     "max": 33
+    },
+    "all": {
+     "mean": 22.704,
+     "p95": 29,
+     "max": 33
+    },
+    "music": {
+     "mean": 15.02,
+     "p95": 18,
+     "max": 22
+    },
+    "tap": {
+     "mean": 7.684,
+     "p95": 13,
+     "max": 17
+    },
+    "by": {
+     "mari": 2.908,
+     "bass": 1.906,
+     "drum": 1.444,
+     "harp": 8.443,
+     "acc": 4.95,
+     "shake": 0.508,
+     "oca": 0.918,
+     "vln": 1.627
+    },
+    "notes": 740,
+    "perSec": 20.325,
+    "tapNotes": 286,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "9": {
+    "mark": {
+     "mean": 23.511,
+     "p95": 29,
+     "max": 34
+    },
+    "all": {
+     "mean": 23.511,
+     "p95": 29,
+     "max": 34
+    },
+    "music": {
+     "mean": 15.6,
+     "p95": 19,
+     "max": 25
+    },
+    "tap": {
+     "mean": 7.911,
+     "p95": 13,
+     "max": 16
+    },
+    "by": {
+     "mari": 2.876,
+     "bass": 1.906,
+     "drum": 1.444,
+     "harp": 7.538,
+     "acc": 5.188,
+     "shake": 0.497,
+     "oca": 0.899,
+     "vln": 1.479,
+     "glock": 1.683
+    },
+    "notes": 749,
+    "perSec": 20.572,
+    "tapNotes": 283,
+    "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   }
+  }
+ },
+ "taps1": {
+  "at": "2026-12-30 16:23:18 JST",
+  "tookSec": 23.711,
+  "loadavg": [
+   "28.03 20.65 11.34 39/1215 1840",
+   "31.94 22.17 12.09 44/1283 2747"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "seed": 2,
+  "tap3": {
+   "1": {
+    "mark": {
+     "mean": 5.818,
+     "p95": 8,
+     "max": 9
+    },
+    "all": {
+     "mean": 5.818,
+     "p95": 8,
+     "max": 9
+    },
+    "music": {
+     "mean": 2.876,
+     "p95": 5,
+     "max": 6
+    },
+    "tap": {
+     "mean": 2.942,
+     "p95": 4,
+     "max": 4
+    },
+    "by": {
+     "mari": 5.818
+    },
+    "notes": 195,
+    "perSec": 5.216,
+    "tapNotes": 104,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -387,33 +2245,33 @@
    },
    "3": {
     "mark": {
-     "mean": 7.25,
-     "p95": 10,
-     "max": 13
+     "mean": 8.286,
+     "p95": 11,
+     "max": 14
     },
     "all": {
-     "mean": 7.25,
-     "p95": 10,
-     "max": 13
+     "mean": 8.286,
+     "p95": 11,
+     "max": 14
     },
     "music": {
-     "mean": 4.392,
-     "p95": 7,
-     "max": 8
+     "mean": 5.354,
+     "p95": 8,
+     "max": 10
     },
     "tap": {
-     "mean": 2.858,
+     "mean": 2.931,
      "p95": 4,
-     "max": 5
+     "max": 6
     },
     "by": {
-     "mari": 3.444,
-     "bass": 2.082,
-     "drum": 1.724
+     "mari": 2.89,
+     "bass": 4.161,
+     "drum": 1.235
     },
-    "notes": 292,
-    "perSec": 8.02,
-    "tapNotes": 109,
+    "notes": 299,
+    "perSec": 7.997,
+    "tapNotes": 116,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -421,35 +2279,35 @@
    },
    "5": {
     "mark": {
-     "mean": 19.936,
-     "p95": 24,
-     "max": 30
+     "mean": 19.547,
+     "p95": 25,
+     "max": 31
     },
     "all": {
-     "mean": 19.936,
-     "p95": 24,
-     "max": 30
+     "mean": 19.547,
+     "p95": 25,
+     "max": 31
     },
     "music": {
-     "mean": 13.408,
-     "p95": 16,
-     "max": 19
+     "mean": 13.932,
+     "p95": 19,
+     "max": 23
     },
     "tap": {
-     "mean": 6.527,
-     "p95": 10,
-     "max": 14
+     "mean": 5.614,
+     "p95": 9,
+     "max": 12
     },
     "by": {
-     "mari": 2.907,
-     "bass": 1.834,
-     "drum": 1.371,
-     "harp": 9.028,
-     "acc": 4.795
+     "mari": 2.435,
+     "bass": 3.785,
+     "drum": 0.956,
+     "harp": 7.7,
+     "acc": 4.67
     },
-    "notes": 554,
-    "perSec": 15.216,
-    "tapNotes": 199,
+    "notes": 546,
+    "perSec": 14.604,
+    "tapNotes": 191,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -457,37 +2315,37 @@
    },
    "7": {
     "mark": {
-     "mean": 18.806,
-     "p95": 24,
-     "max": 28
+     "mean": 19.273,
+     "p95": 25,
+     "max": 31
     },
     "all": {
-     "mean": 18.806,
-     "p95": 24,
-     "max": 28
+     "mean": 19.273,
+     "p95": 25,
+     "max": 31
     },
     "music": {
-     "mean": 14.31,
-     "p95": 17,
-     "max": 20
+     "mean": 14.964,
+     "p95": 20,
+     "max": 25
     },
     "tap": {
-     "mean": 4.496,
-     "p95": 8,
-     "max": 11
+     "mean": 4.309,
+     "p95": 7,
+     "max": 10
     },
     "by": {
-     "mari": 2.68,
-     "bass": 1.825,
-     "drum": 1.26,
-     "harp": 7.226,
-     "acc": 4.362,
-     "shake": 0.519,
-     "oca": 0.934
+     "mari": 2.256,
+     "bass": 3.546,
+     "drum": 0.925,
+     "harp": 6.29,
+     "acc": 4.826,
+     "shake": 0.781,
+     "oca": 0.649
     },
-    "notes": 615,
-    "perSec": 16.891,
-    "tapNotes": 176,
+    "notes": 678,
+    "perSec": 18.134,
+    "tapNotes": 183,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -495,39 +2353,39 @@
    },
    "9": {
     "mark": {
-     "mean": 19.76,
-     "p95": 25,
-     "max": 30
+     "mean": 21.033,
+     "p95": 27,
+     "max": 31
     },
     "all": {
-     "mean": 19.76,
-     "p95": 25,
-     "max": 30
+     "mean": 21.033,
+     "p95": 27,
+     "max": 31
     },
     "music": {
-     "mean": 15.6,
-     "p95": 19,
-     "max": 24
+     "mean": 16.85,
+     "p95": 23,
+     "max": 28
     },
     "tap": {
-     "mean": 4.159,
-     "p95": 8,
-     "max": 10
+     "mean": 4.183,
+     "p95": 7,
+     "max": 11
     },
     "by": {
-     "mari": 2.592,
-     "bass": 1.484,
-     "drum": 1.393,
-     "harp": 6.486,
-     "acc": 4.151,
-     "shake": 0.422,
-     "oca": 0.907,
-     "vln": 0.962,
-     "glock": 1.362
+     "mari": 2.186,
+     "bass": 3.34,
+     "drum": 0.881,
+     "harp": 6.349,
+     "acc": 4.2,
+     "shake": 0.759,
+     "oca": 0.751,
+     "vln": 0.913,
+     "glock": 1.655
     },
-    "notes": 620,
-    "perSec": 17.029,
-    "tapNotes": 152,
+    "notes": 699,
+    "perSec": 18.696,
+    "tapNotes": 162,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -537,31 +2395,31 @@
   "tap8": {
    "1": {
     "mark": {
-     "mean": 11.09,
+     "mean": 10.442,
      "p95": 13,
-     "max": 17
+     "max": 14
     },
     "all": {
-     "mean": 11.09,
+     "mean": 10.442,
      "p95": 13,
-     "max": 17
+     "max": 14
     },
     "music": {
-     "mean": 3.367,
+     "mean": 2.876,
      "p95": 5,
-     "max": 7
+     "max": 6
     },
     "tap": {
-     "mean": 7.723,
+     "mean": 7.566,
      "p95": 9,
-     "max": 10
+     "max": 11
     },
     "by": {
-     "mari": 11.09
+     "mari": 10.442
     },
-    "notes": 379,
-    "perSec": 10.409,
-    "tapNotes": 272,
+    "notes": 373,
+    "perSec": 9.977,
+    "tapNotes": 282,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -569,33 +2427,33 @@
    },
    "3": {
     "mark": {
-     "mean": 12.01,
-     "p95": 15,
+     "mean": 12.733,
+     "p95": 16,
      "max": 18
     },
     "all": {
-     "mean": 12.01,
-     "p95": 15,
+     "mean": 12.733,
+     "p95": 16,
      "max": 18
     },
     "music": {
-     "mean": 4.392,
-     "p95": 7,
-     "max": 8
+     "mean": 5.354,
+     "p95": 8,
+     "max": 10
     },
     "tap": {
-     "mean": 7.618,
+     "mean": 7.379,
      "p95": 10,
-     "max": 12
+     "max": 13
     },
     "by": {
-     "mari": 5.092,
-     "bass": 4.347,
-     "drum": 2.57
+     "mari": 4.369,
+     "bass": 6.119,
+     "drum": 2.245
     },
-    "notes": 475,
-    "perSec": 13.046,
-    "tapNotes": 292,
+    "notes": 490,
+    "perSec": 13.106,
+    "tapNotes": 307,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -603,113 +2461,113 @@
    },
    "5": {
     "mark": {
-     "mean": 27.113,
-     "p95": 33,
-     "max": 38
+     "mean": 28.424,
+     "p95": 36,
+     "max": 42
     },
     "all": {
-     "mean": 27.113,
-     "p95": 33,
-     "max": 38
+     "mean": 28.424,
+     "p95": 36,
+     "max": 42
     },
     "music": {
-     "mean": 13.408,
-     "p95": 16,
-     "max": 19
-    },
-    "tap": {
-     "mean": 13.705,
+     "mean": 13.932,
      "p95": 19,
      "max": 23
     },
-    "by": {
-     "mari": 4.055,
-     "bass": 3.293,
-     "drum": 1.852,
-     "harp": 9.294,
-     "acc": 8.619
+    "tap": {
+     "mean": 14.491,
+     "p95": 21,
+     "max": 26
     },
-    "notes": 846,
-    "perSec": 23.236,
-    "tapNotes": 491,
-    "stolen": 30,
+    "by": {
+     "mari": 3.503,
+     "bass": 4.524,
+     "drum": 1.49,
+     "harp": 10.788,
+     "acc": 8.118
+    },
+    "notes": 897,
+    "perSec": 23.992,
+    "tapNotes": 542,
+    "stolen": 97,
     "stolenMusic": 0,
     "playedAtCut": 1,
-    "secAtCut": 1.103
+    "secAtCut": 1.024
    },
    "7": {
     "mark": {
-     "mean": 24.767,
-     "p95": 31,
-     "max": 37
+     "mean": 25.587,
+     "p95": 32,
+     "max": 40
     },
     "all": {
-     "mean": 24.767,
-     "p95": 31,
-     "max": 37
+     "mean": 25.587,
+     "p95": 32,
+     "max": 40
     },
     "music": {
-     "mean": 14.31,
-     "p95": 17,
-     "max": 20
+     "mean": 14.964,
+     "p95": 20,
+     "max": 25
     },
     "tap": {
-     "mean": 10.456,
+     "mean": 10.623,
      "p95": 16,
-     "max": 22
+     "max": 24
     },
     "by": {
-     "mari": 3.478,
-     "bass": 2.694,
-     "drum": 1.878,
-     "harp": 8.212,
-     "acc": 6.135,
-     "shake": 0.596,
-     "oca": 1.775
+     "mari": 3.114,
+     "bass": 4.08,
+     "drum": 1.288,
+     "harp": 8.117,
+     "acc": 6.469,
+     "shake": 1.063,
+     "oca": 1.457
     },
-    "notes": 869,
-    "perSec": 23.868,
-    "tapNotes": 430,
-    "stolen": 5,
+    "notes": 974,
+    "perSec": 26.051,
+    "tapNotes": 479,
+    "stolen": 15,
     "stolenMusic": 0,
     "playedAtCut": 1,
-    "secAtCut": 0.887
+    "secAtCut": 1.087
    },
    "9": {
     "mark": {
-     "mean": 27.267,
-     "p95": 33,
-     "max": 39
+     "mean": 27.511,
+     "p95": 34,
+     "max": 41
     },
     "all": {
-     "mean": 27.267,
-     "p95": 33,
-     "max": 39
+     "mean": 27.511,
+     "p95": 34,
+     "max": 41
     },
     "music": {
-     "mean": 15.6,
-     "p95": 19,
-     "max": 24
+     "mean": 16.85,
+     "p95": 23,
+     "max": 28
     },
     "tap": {
-     "mean": 11.667,
-     "p95": 17,
-     "max": 20
+     "mean": 10.661,
+     "p95": 16,
+     "max": 19
     },
     "by": {
-     "mari": 3.248,
-     "bass": 2.486,
-     "drum": 1.552,
-     "harp": 9.837,
-     "acc": 4.392,
-     "shake": 0.641,
-     "oca": 1.001,
-     "vln": 1.568,
-     "glock": 2.543
+     "mari": 2.646,
+     "bass": 4.208,
+     "drum": 1.143,
+     "harp": 7.925,
+     "acc": 4.983,
+     "shake": 0.992,
+     "oca": 1.133,
+     "vln": 1.49,
+     "glock": 2.991
     },
-    "notes": 887,
-    "perSec": 24.362,
-    "tapNotes": 419,
+    "notes": 962,
+    "perSec": 25.73,
+    "tapNotes": 425,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -719,357 +2577,357 @@
   "tap15": {
    "1": {
     "mark": {
-     "mean": 17.568,
-     "p95": 20,
+     "mean": 16.834,
+     "p95": 19,
      "max": 23
     },
     "all": {
-     "mean": 17.568,
-     "p95": 20,
+     "mean": 16.834,
+     "p95": 19,
      "max": 23
     },
     "music": {
-     "mean": 3.367,
+     "mean": 2.876,
      "p95": 5,
-     "max": 7
+     "max": 6
     },
     "tap": {
-     "mean": 14.201,
-     "p95": 17,
+     "mean": 13.958,
+     "p95": 15,
      "max": 19
     },
     "by": {
-     "mari": 17.568
+     "mari": 16.834
     },
-    "notes": 621,
-    "perSec": 17.056,
-    "tapNotes": 514,
-    "stolen": 1,
+    "notes": 617,
+    "perSec": 16.503,
+    "tapNotes": 526,
+    "stolen": 0,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 1.038
+    "playedAtCut": null,
+    "secAtCut": null
    },
    "2": {
     "mark": {
-     "mean": 20.488,
-     "p95": 24,
-     "max": 26
+     "mean": 21.805,
+     "p95": 25,
+     "max": 29
     },
     "all": {
-     "mean": 20.488,
-     "p95": 24,
-     "max": 26
+     "mean": 21.805,
+     "p95": 25,
+     "max": 29
     },
     "music": {
-     "mean": 3.248,
-     "p95": 5,
-     "max": 7
-    },
-    "tap": {
-     "mean": 17.239,
-     "p95": 20,
-     "max": 22
-    },
-    "by": {
-     "mari": 9.508,
-     "bass": 10.98
-    },
-    "notes": 609,
-    "perSec": 16.727,
-    "tapNotes": 514,
-    "stolen": 52,
-    "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 1.203
-   },
-   "3": {
-    "mark": {
-     "mean": 18.471,
-     "p95": 23,
-     "max": 26
-    },
-    "all": {
-     "mean": 18.471,
-     "p95": 23,
-     "max": 26
-    },
-    "music": {
-     "mean": 4.392,
+     "mean": 4.656,
      "p95": 7,
      "max": 8
     },
     "tap": {
-     "mean": 14.079,
-     "p95": 18,
-     "max": 20
+     "mean": 17.148,
+     "p95": 20,
+     "max": 22
     },
     "by": {
-     "mari": 7.121,
-     "bass": 7.493,
-     "drum": 3.857
+     "mari": 8.513,
+     "bass": 13.292
     },
-    "notes": 736,
-    "perSec": 20.215,
-    "tapNotes": 553,
-    "stolen": 14,
+    "notes": 649,
+    "perSec": 17.359,
+    "tapNotes": 526,
+    "stolen": 59,
     "stolenMusic": 0,
     "playedAtCut": 1,
-    "secAtCut": 0.994
+    "secAtCut": 1.186
+   },
+   "3": {
+    "mark": {
+     "mean": 19.093,
+     "p95": 23,
+     "max": 29
+    },
+    "all": {
+     "mean": 19.093,
+     "p95": 23,
+     "max": 29
+    },
+    "music": {
+     "mean": 5.354,
+     "p95": 8,
+     "max": 10
+    },
+    "tap": {
+     "mean": 13.739,
+     "p95": 17,
+     "max": 21
+    },
+    "by": {
+     "mari": 6.343,
+     "bass": 8.999,
+     "drum": 3.751
+    },
+    "notes": 761,
+    "perSec": 20.354,
+    "tapNotes": 578,
+    "stolen": 13,
+    "stolenMusic": 0,
+    "playedAtCut": 1,
+    "secAtCut": 0.914
    },
    "4": {
     "mark": {
-     "mean": 32.689,
-     "p95": 41,
-     "max": 46
+     "mean": 33.852,
+     "p95": 40,
+     "max": 45
     },
     "all": {
-     "mean": 32.689,
-     "p95": 41,
-     "max": 46
+     "mean": 33.852,
+     "p95": 40,
+     "max": 45
     },
     "music": {
-     "mean": 10.048,
-     "p95": 13,
-     "max": 15
+     "mean": 10.592,
+     "p95": 14,
+     "max": 17
     },
     "tap": {
-     "mean": 22.641,
-     "p95": 30,
-     "max": 34
+     "mean": 23.26,
+     "p95": 29,
+     "max": 32
     },
     "by": {
-     "mari": 5.9,
-     "bass": 5.973,
-     "drum": 3.174,
-     "harp": 17.642
+     "mari": 5.161,
+     "bass": 7.606,
+     "drum": 2.673,
+     "harp": 18.412
     },
-    "notes": 1110,
-    "perSec": 30.487,
-    "tapNotes": 803,
-    "stolen": 701,
+    "notes": 1156,
+    "perSec": 30.919,
+    "tapNotes": 849,
+    "stolen": 797,
     "stolenMusic": 0,
-    "playedAtCut": 0.98,
-    "secAtCut": 0.97
+    "playedAtCut": 0.995,
+    "secAtCut": 0.96
    },
    "5": {
     "mark": {
-     "mean": 39.843,
-     "p95": 46,
-     "max": 51
+     "mean": 40.169,
+     "p95": 47,
+     "max": 53
     },
     "all": {
-     "mean": 39.843,
-     "p95": 46,
-     "max": 51
+     "mean": 40.169,
+     "p95": 47,
+     "max": 53
     },
     "music": {
-     "mean": 13.408,
-     "p95": 16,
-     "max": 19
+     "mean": 13.932,
+     "p95": 19,
+     "max": 23
     },
     "tap": {
-     "mean": 26.435,
+     "mean": 26.237,
      "p95": 31,
-     "max": 35
-    },
-    "by": {
-     "mari": 5.045,
-     "bass": 5.386,
-     "drum": 2.39,
-     "harp": 16.614,
-     "acc": 10.409
-    },
-    "notes": 1316,
-    "perSec": 36.145,
-    "tapNotes": 961,
-    "stolen": 933,
-    "stolenMusic": 0,
-    "playedAtCut": 0.968,
-    "secAtCut": 0.939
-   },
-   "6": {
-    "mark": {
-     "mean": 35.825,
-     "p95": 43,
-     "max": 48
-    },
-    "all": {
-     "mean": 35.825,
-     "p95": 43,
-     "max": 48
-    },
-    "music": {
-     "mean": 13.741,
-     "p95": 17,
-     "max": 19
-    },
-    "tap": {
-     "mean": 22.085,
-     "p95": 28,
-     "max": 33
-    },
-    "by": {
-     "mari": 4.713,
-     "bass": 4.392,
-     "drum": 2.498,
-     "harp": 13.221,
-     "acc": 9.742,
-     "shake": 1.26
-    },
-    "notes": 1367,
-    "perSec": 37.546,
-    "tapNotes": 948,
-    "stolen": 883,
-    "stolenMusic": 0,
-    "playedAtCut": 0.996,
-    "secAtCut": 0.8
-   },
-   "7": {
-    "mark": {
-     "mean": 34.394,
-     "p95": 42,
-     "max": 48
-    },
-    "all": {
-     "mean": 34.394,
-     "p95": 42,
-     "max": 48
-    },
-    "music": {
-     "mean": 14.31,
-     "p95": 17,
-     "max": 20
-    },
-    "tap": {
-     "mean": 20.084,
-     "p95": 28,
      "max": 34
     },
     "by": {
-     "mari": 4.352,
-     "bass": 4.117,
-     "drum": 2.48,
-     "harp": 10.495,
-     "acc": 9.598,
-     "shake": 1.088,
-     "oca": 2.264
+     "mari": 4.386,
+     "bass": 6.883,
+     "drum": 2.09,
+     "harp": 14.733,
+     "acc": 12.077
     },
-    "notes": 1309,
-    "perSec": 35.953,
-    "tapNotes": 870,
-    "stolen": 709,
+    "notes": 1353,
+    "perSec": 36.188,
+    "tapNotes": 998,
+    "stolen": 972,
     "stolenMusic": 0,
-    "playedAtCut": 0.998,
+    "playedAtCut": 0.977,
+    "secAtCut": 0.923
+   },
+   "6": {
+    "mark": {
+     "mean": 36.537,
+     "p95": 45,
+     "max": 53
+    },
+    "all": {
+     "mean": 36.537,
+     "p95": 45,
+     "max": 53
+    },
+    "music": {
+     "mean": 14.576,
+     "p95": 20,
+     "max": 24
+    },
+    "tap": {
+     "mean": 21.961,
+     "p95": 29,
+     "max": 34
+    },
+    "by": {
+     "mari": 4.052,
+     "bass": 6.144,
+     "drum": 1.882,
+     "harp": 12.45,
+     "acc": 10.32,
+     "shake": 1.69
+    },
+    "notes": 1470,
+    "perSec": 39.318,
+    "tapNotes": 987,
+    "stolen": 908,
+    "stolenMusic": 0,
+    "playedAtCut": 0.997,
+    "secAtCut": 0.789
+   },
+   "7": {
+    "mark": {
+     "mean": 35.155,
+     "p95": 44,
+     "max": 53
+    },
+    "all": {
+     "mean": 35.155,
+     "p95": 44,
+     "max": 53
+    },
+    "music": {
+     "mean": 14.964,
+     "p95": 20,
+     "max": 25
+    },
+    "tap": {
+     "mean": 20.19,
+     "p95": 27,
+     "max": 31
+    },
+    "by": {
+     "mari": 3.559,
+     "bass": 5.655,
+     "drum": 1.87,
+     "harp": 11.635,
+     "acc": 8.488,
+     "shake": 1.407,
+     "oca": 2.54
+    },
+    "notes": 1395,
+    "perSec": 37.312,
+    "tapNotes": 900,
+    "stolen": 752,
+    "stolenMusic": 0,
+    "playedAtCut": 1,
     "secAtCut": 0.801
    },
    "8": {
     "mark": {
-     "mean": 34.46,
-     "p95": 42,
-     "max": 48
+     "mean": 34.668,
+     "p95": 44,
+     "max": 49
     },
     "all": {
-     "mean": 34.46,
-     "p95": 42,
-     "max": 48
+     "mean": 34.668,
+     "p95": 44,
+     "max": 49
     },
     "music": {
-     "mean": 15.02,
-     "p95": 18,
-     "max": 21
+     "mean": 15.647,
+     "p95": 21,
+     "max": 26
     },
     "tap": {
-     "mean": 19.439,
+     "mean": 19.021,
      "p95": 27,
      "max": 33
     },
     "by": {
-     "mari": 4.099,
-     "bass": 3.602,
-     "drum": 2.273,
-     "harp": 11.463,
-     "acc": 7.415,
-     "shake": 1.122,
-     "oca": 2.014,
-     "vln": 2.473
+     "mari": 3.416,
+     "bass": 5.348,
+     "drum": 1.734,
+     "harp": 10.563,
+     "acc": 7.403,
+     "shake": 1.373,
+     "oca": 1.834,
+     "vln": 2.997
     },
-    "notes": 1291,
-    "perSec": 35.458,
-    "tapNotes": 835,
-    "stolen": 621,
+    "notes": 1359,
+    "perSec": 36.349,
+    "tapNotes": 846,
+    "stolen": 624,
     "stolenMusic": 0,
-    "playedAtCut": 0.999,
-    "secAtCut": 0.826
+    "playedAtCut": 0.998,
+    "secAtCut": 0.814
    },
    "9": {
     "mark": {
-     "mean": 36.184,
-     "p95": 44,
-     "max": 49
+     "mean": 37.464,
+     "p95": 46,
+     "max": 51
     },
     "all": {
-     "mean": 36.184,
-     "p95": 44,
-     "max": 49
+     "mean": 37.464,
+     "p95": 46,
+     "max": 51
     },
     "music": {
-     "mean": 15.6,
-     "p95": 19,
-     "max": 24
+     "mean": 16.85,
+     "p95": 23,
+     "max": 28
     },
     "tap": {
-     "mean": 20.583,
-     "p95": 28,
+     "mean": 20.614,
+     "p95": 27,
      "max": 33
     },
     "by": {
-     "mari": 3.913,
-     "bass": 3.275,
-     "drum": 2.066,
-     "harp": 12.398,
-     "acc": 6.196,
-     "shake": 0.943,
-     "oca": 2.133,
-     "vln": 2.352,
-     "glock": 2.908
+     "mari": 3.305,
+     "bass": 4.791,
+     "drum": 1.685,
+     "harp": 10.447,
+     "acc": 7.372,
+     "shake": 1.137,
+     "oca": 1.817,
+     "vln": 2.163,
+     "glock": 4.746
     },
-    "notes": 1271,
-    "perSec": 34.909,
-    "tapNotes": 803,
-    "stolen": 606,
+    "notes": 1357,
+    "perSec": 36.295,
+    "tapNotes": 820,
+    "stolen": 678,
     "stolenMusic": 0,
-    "playedAtCut": 0.993,
-    "secAtCut": 0.908
+    "playedAtCut": 0.996,
+    "secAtCut": 0.895
    }
   },
   "chain": {
    "1": {
     "mark": {
-     "mean": 6.84,
+     "mean": 6.14,
      "p95": 9,
-     "max": 12
+     "max": 10
     },
     "all": {
-     "mean": 6.84,
+     "mean": 6.14,
      "p95": 9,
-     "max": 12
+     "max": 10
     },
     "music": {
-     "mean": 3.367,
+     "mean": 2.876,
      "p95": 5,
-     "max": 7
+     "max": 6
     },
     "tap": {
-     "mean": 3.473,
-     "p95": 5,
+     "mean": 3.264,
+     "p95": 4,
      "max": 5
     },
     "by": {
-     "mari": 6.84
+     "mari": 6.14
     },
-    "notes": 219,
-    "perSec": 6.015,
-    "tapNotes": 112,
+    "notes": 205,
+    "perSec": 5.483,
+    "tapNotes": 114,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -1077,32 +2935,32 @@
    },
    "2": {
     "mark": {
-     "mean": 7.615,
-     "p95": 10,
-     "max": 12
+     "mean": 8.915,
+     "p95": 12,
+     "max": 14
     },
     "all": {
-     "mean": 7.615,
-     "p95": 10,
-     "max": 12
+     "mean": 8.915,
+     "p95": 12,
+     "max": 14
     },
     "music": {
-     "mean": 3.248,
-     "p95": 5,
-     "max": 7
+     "mean": 4.656,
+     "p95": 7,
+     "max": 8
     },
     "tap": {
-     "mean": 4.366,
+     "mean": 4.259,
      "p95": 6,
      "max": 7
     },
     "by": {
-     "mari": 4.3,
-     "bass": 3.315
+     "mari": 3.756,
+     "bass": 5.159
     },
-    "notes": 216,
-    "perSec": 5.933,
-    "tapNotes": 121,
+    "notes": 246,
+    "perSec": 6.58,
+    "tapNotes": 123,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -1110,32 +2968,32 @@
    },
    "3": {
     "mark": {
-     "mean": 8.263,
+     "mean": 9.188,
      "p95": 12,
-     "max": 15
+     "max": 16
     },
     "all": {
-     "mean": 8.263,
+     "mean": 9.188,
      "p95": 12,
-     "max": 15
+     "max": 16
     },
     "music": {
-     "mean": 4.392,
-     "p95": 7,
-     "max": 8
+     "mean": 5.354,
+     "p95": 8,
+     "max": 10
     },
     "tap": {
-     "mean": 3.871,
+     "mean": 3.834,
      "p95": 6,
-     "max": 8
+     "max": 7
     },
     "by": {
-     "mari": 3.816,
-     "bass": 2.576,
-     "drum": 1.871
+     "mari": 3.224,
+     "bass": 4.62,
+     "drum": 1.344
     },
     "notes": 323,
-    "perSec": 8.871,
+    "perSec": 8.639,
     "tapNotes": 140,
     "stolen": 0,
     "stolenMusic": 0,
@@ -1144,33 +3002,1063 @@
    },
    "4": {
     "mark": {
-     "mean": 17.563,
-     "p95": 24,
-     "max": 29
+     "mean": 17.446,
+     "p95": 22,
+     "max": 27
     },
     "all": {
-     "mean": 17.563,
-     "p95": 24,
-     "max": 29
+     "mean": 17.446,
+     "p95": 22,
+     "max": 27
     },
     "music": {
-     "mean": 10.048,
-     "p95": 13,
-     "max": 15
+     "mean": 10.592,
+     "p95": 14,
+     "max": 17
     },
     "tap": {
-     "mean": 7.515,
+     "mean": 6.854,
+     "p95": 11,
+     "max": 12
+    },
+    "by": {
+     "mari": 2.783,
+     "bass": 4.616,
+     "drum": 1.192,
+     "harp": 8.855
+    },
+    "notes": 518,
+    "perSec": 13.855,
+    "tapNotes": 211,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "5": {
+    "mark": {
+     "mean": 21.606,
+     "p95": 29,
+     "max": 39
+    },
+    "all": {
+     "mean": 21.606,
+     "p95": 29,
+     "max": 39
+    },
+    "music": {
+     "mean": 13.932,
+     "p95": 19,
+     "max": 23
+    },
+    "tap": {
+     "mean": 7.673,
+     "p95": 14,
+     "max": 16
+    },
+    "by": {
+     "mari": 2.72,
+     "bass": 4.151,
+     "drum": 1.183,
+     "harp": 8.043,
+     "acc": 5.509
+    },
+    "notes": 617,
+    "perSec": 16.503,
+    "tapNotes": 262,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "6": {
+    "mark": {
+     "mean": 21.634,
+     "p95": 29,
+     "max": 36
+    },
+    "all": {
+     "mean": 21.634,
+     "p95": 29,
+     "max": 36
+    },
+    "music": {
+     "mean": 14.576,
+     "p95": 20,
+     "max": 24
+    },
+    "tap": {
+     "mean": 7.058,
      "p95": 13,
+     "max": 19
+    },
+    "by": {
+     "mari": 2.675,
+     "bass": 4.005,
+     "drum": 1.104,
+     "harp": 7.814,
+     "acc": 5.118,
+     "shake": 0.919
+    },
+    "notes": 764,
+    "perSec": 20.434,
+    "tapNotes": 281,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "7": {
+    "mark": {
+     "mean": 22.367,
+     "p95": 30,
+     "max": 37
+    },
+    "all": {
+     "mean": 22.367,
+     "p95": 30,
+     "max": 37
+    },
+    "music": {
+     "mean": 14.964,
+     "p95": 20,
+     "max": 25
+    },
+    "tap": {
+     "mean": 7.403,
+     "p95": 13,
+     "max": 16
+    },
+    "by": {
+     "mari": 2.617,
+     "bass": 3.808,
+     "drum": 1.066,
+     "harp": 8.04,
+     "acc": 5.052,
+     "shake": 0.851,
+     "oca": 0.933
+    },
+    "notes": 781,
+    "perSec": 20.889,
+    "tapNotes": 286,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "8": {
+    "mark": {
+     "mean": 23.145,
+     "p95": 30,
+     "max": 35
+    },
+    "all": {
+     "mean": 23.145,
+     "p95": 30,
+     "max": 35
+    },
+    "music": {
+     "mean": 15.647,
+     "p95": 21,
+     "max": 26
+    },
+    "tap": {
+     "mean": 7.498,
+     "p95": 13,
+     "max": 16
+    },
+    "by": {
+     "mari": 2.535,
+     "bass": 3.604,
+     "drum": 1.119,
+     "harp": 7.96,
+     "acc": 4.974,
+     "shake": 0.854,
+     "oca": 0.786,
+     "vln": 1.311
+    },
+    "notes": 807,
+    "perSec": 21.585,
+    "tapNotes": 294,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "9": {
+    "mark": {
+     "mean": 24.646,
+     "p95": 31,
+     "max": 38
+    },
+    "all": {
+     "mean": 24.646,
+     "p95": 31,
+     "max": 38
+    },
+    "music": {
+     "mean": 16.85,
+     "p95": 23,
+     "max": 28
+    },
+    "tap": {
+     "mean": 7.796,
+     "p95": 12,
      "max": 17
     },
     "by": {
-     "mari": 3.56,
-     "bass": 2.363,
-     "drum": 1.634,
-     "harp": 10.006
+     "mari": 2.535,
+     "bass": 3.604,
+     "drum": 1.076,
+     "harp": 7.329,
+     "acc": 5.053,
+     "shake": 0.854,
+     "oca": 0.814,
+     "vln": 1.136,
+     "glock": 2.244
     },
-    "notes": 525,
-    "perSec": 14.419,
+    "notes": 830,
+    "perSec": 22.2,
+    "tapNotes": 293,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   }
+  }
+ },
+ "taps2": {
+  "at": "2026-12-30 16:23:45 JST",
+  "tookSec": 25.715,
+  "loadavg": [
+   "31.94 22.17 12.09 45/1274 2832",
+   "36.18 23.97 12.95 32/1248 3607"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "seed": 3,
+  "tap3": {
+   "1": {
+    "mark": {
+     "mean": 6.675,
+     "p95": 9,
+     "max": 10
+    },
+    "all": {
+     "mean": 6.675,
+     "p95": 9,
+     "max": 10
+    },
+    "music": {
+     "mean": 3.338,
+     "p95": 5,
+     "max": 7
+    },
+    "tap": {
+     "mean": 3.337,
+     "p95": 4,
+     "max": 4
+    },
+    "by": {
+     "mari": 6.675
+    },
+    "notes": 198,
+    "perSec": 5.486,
+    "tapNotes": 101,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "3": {
+    "mark": {
+     "mean": 7.15,
+     "p95": 10,
+     "max": 12
+    },
+    "all": {
+     "mean": 7.15,
+     "p95": 10,
+     "max": 12
+    },
+    "music": {
+     "mean": 4.017,
+     "p95": 6,
+     "max": 8
+    },
+    "tap": {
+     "mean": 3.133,
+     "p95": 5,
+     "max": 6
+    },
+    "by": {
+     "mari": 3.315,
+     "bass": 2.353,
+     "drum": 1.482
+    },
+    "notes": 272,
+    "perSec": 7.536,
+    "tapNotes": 110,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "5": {
+    "mark": {
+     "mean": 18.827,
+     "p95": 24,
+     "max": 27
+    },
+    "all": {
+     "mean": 18.827,
+     "p95": 24,
+     "max": 27
+    },
+    "music": {
+     "mean": 13.007,
+     "p95": 16,
+     "max": 20
+    },
+    "tap": {
+     "mean": 5.82,
+     "p95": 10,
+     "max": 13
+    },
+    "by": {
+     "mari": 2.728,
+     "bass": 1.997,
+     "drum": 1.275,
+     "harp": 8.103,
+     "acc": 4.725
+    },
+    "notes": 519,
+    "perSec": 14.379,
+    "tapNotes": 185,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "7": {
+    "mark": {
+     "mean": 19.053,
+     "p95": 23,
+     "max": 29
+    },
+    "all": {
+     "mean": 19.053,
+     "p95": 23,
+     "max": 29
+    },
+    "music": {
+     "mean": 14.483,
+     "p95": 18,
+     "max": 22
+    },
+    "tap": {
+     "mean": 4.57,
+     "p95": 9,
+     "max": 12
+    },
+    "by": {
+     "mari": 2.623,
+     "bass": 1.474,
+     "drum": 1.208,
+     "harp": 7.305,
+     "acc": 4.484,
+     "shake": 1.146,
+     "oca": 0.813
+    },
+    "notes": 718,
+    "perSec": 19.892,
+    "tapNotes": 176,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "9": {
+    "mark": {
+     "mean": 20.773,
+     "p95": 26,
+     "max": 31
+    },
+    "all": {
+     "mean": 20.773,
+     "p95": 26,
+     "max": 31
+    },
+    "music": {
+     "mean": 16.666,
+     "p95": 22,
+     "max": 25
+    },
+    "tap": {
+     "mean": 4.107,
+     "p95": 7,
+     "max": 11
+    },
+    "by": {
+     "mari": 2.047,
+     "bass": 1.327,
+     "drum": 1.166,
+     "harp": 6.573,
+     "acc": 4.185,
+     "shake": 1.133,
+     "oca": 0.826,
+     "vln": 1.638,
+     "glock": 1.879
+    },
+    "notes": 748,
+    "perSec": 20.723,
+    "tapNotes": 155,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   }
+  },
+  "tap8": {
+   "1": {
+    "mark": {
+     "mean": 12.211,
+     "p95": 14,
+     "max": 16
+    },
+    "all": {
+     "mean": 12.211,
+     "p95": 14,
+     "max": 16
+    },
+    "music": {
+     "mean": 3.338,
+     "p95": 5,
+     "max": 7
+    },
+    "tap": {
+     "mean": 8.872,
+     "p95": 10,
+     "max": 11
+    },
+    "by": {
+     "mari": 12.211
+    },
+    "notes": 369,
+    "perSec": 10.223,
+    "tapNotes": 272,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "3": {
+    "mark": {
+     "mean": 12.449,
+     "p95": 16,
+     "max": 17
+    },
+    "all": {
+     "mean": 12.449,
+     "p95": 16,
+     "max": 17
+    },
+    "music": {
+     "mean": 4.017,
+     "p95": 6,
+     "max": 8
+    },
+    "tap": {
+     "mean": 8.432,
+     "p95": 11,
+     "max": 13
+    },
+    "by": {
+     "mari": 4.726,
+     "bass": 5.192,
+     "drum": 2.531
+    },
+    "notes": 458,
+    "perSec": 12.689,
+    "tapNotes": 296,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "5": {
+    "mark": {
+     "mean": 28.422,
+     "p95": 34,
+     "max": 38
+    },
+    "all": {
+     "mean": 28.422,
+     "p95": 34,
+     "max": 38
+    },
+    "music": {
+     "mean": 13.007,
+     "p95": 16,
+     "max": 20
+    },
+    "tap": {
+     "mean": 15.415,
+     "p95": 20,
+     "max": 23
+    },
+    "by": {
+     "mari": 3.606,
+     "bass": 3.585,
+     "drum": 1.915,
+     "harp": 11.757,
+     "acc": 7.559
+    },
+    "notes": 835,
+    "perSec": 23.134,
+    "tapNotes": 501,
+    "stolen": 49,
+    "stolenMusic": 0,
+    "playedAtCut": 1,
+    "secAtCut": 1.126
+   },
+   "7": {
+    "mark": {
+     "mean": 27.188,
+     "p95": 34,
+     "max": 42
+    },
+    "all": {
+     "mean": 27.188,
+     "p95": 34,
+     "max": 42
+    },
+    "music": {
+     "mean": 14.483,
+     "p95": 18,
+     "max": 22
+    },
+    "tap": {
+     "mean": 12.705,
+     "p95": 19,
+     "max": 25
+    },
+    "by": {
+     "mari": 3.095,
+     "bass": 2.955,
+     "drum": 1.547,
+     "harp": 10.492,
+     "acc": 6.282,
+     "shake": 1.433,
+     "oca": 1.384
+    },
+    "notes": 1025,
+    "perSec": 28.398,
+    "tapNotes": 483,
+    "stolen": 24,
+    "stolenMusic": 0,
+    "playedAtCut": 1,
+    "secAtCut": 0.921
+   },
+   "9": {
+    "mark": {
+     "mean": 29.726,
+     "p95": 37,
+     "max": 43
+    },
+    "all": {
+     "mean": 29.726,
+     "p95": 37,
+     "max": 43
+    },
+    "music": {
+     "mean": 16.666,
+     "p95": 22,
+     "max": 25
+    },
+    "tap": {
+     "mean": 13.061,
+     "p95": 19,
+     "max": 23
+    },
+    "by": {
+     "mari": 2.255,
+     "bass": 2.58,
+     "drum": 1.331,
+     "harp": 9.41,
+     "acc": 6.285,
+     "shake": 1.21,
+     "oca": 1.41,
+     "vln": 2.191,
+     "glock": 3.053
+    },
+    "notes": 1032,
+    "perSec": 28.592,
+    "tapNotes": 439,
+    "stolen": 14,
+    "stolenMusic": 0,
+    "playedAtCut": 1,
+    "secAtCut": 1.121
+   }
+  },
+  "tap15": {
+   "1": {
+    "mark": {
+     "mean": 19.816,
+     "p95": 22,
+     "max": 25
+    },
+    "all": {
+     "mean": 19.816,
+     "p95": 22,
+     "max": 25
+    },
+    "music": {
+     "mean": 3.319,
+     "p95": 5,
+     "max": 7
+    },
+    "tap": {
+     "mean": 16.498,
+     "p95": 18,
+     "max": 19
+    },
+    "by": {
+     "mari": 19.816
+    },
+    "notes": 604,
+    "perSec": 16.734,
+    "tapNotes": 507,
+    "stolen": 1,
+    "stolenMusic": 0,
+    "playedAtCut": 1,
+    "secAtCut": 1.1
+   },
+   "2": {
+    "mark": {
+     "mean": 23.261,
+     "p95": 27,
+     "max": 30
+    },
+    "all": {
+     "mean": 23.261,
+     "p95": 27,
+     "max": 30
+    },
+    "music": {
+     "mean": 3.082,
+     "p95": 5,
+     "max": 6
+    },
+    "tap": {
+     "mean": 20.179,
+     "p95": 23,
+     "max": 24
+    },
+    "by": {
+     "mari": 9.981,
+     "bass": 13.28
+    },
+    "notes": 595,
+    "perSec": 16.484,
+    "tapNotes": 507,
+    "stolen": 306,
+    "stolenMusic": 0,
+    "playedAtCut": 1,
+    "secAtCut": 1.381
+   },
+   "3": {
+    "mark": {
+     "mean": 19.923,
+     "p95": 24,
+     "max": 26
+    },
+    "all": {
+     "mean": 19.923,
+     "p95": 24,
+     "max": 26
+    },
+    "music": {
+     "mean": 4.017,
+     "p95": 6,
+     "max": 8
+    },
+    "tap": {
+     "mean": 15.906,
+     "p95": 20,
+     "max": 22
+    },
+    "by": {
+     "mari": 7.309,
+     "bass": 8.917,
+     "drum": 3.696
+    },
+    "notes": 713,
+    "perSec": 19.754,
+    "tapNotes": 551,
+    "stolen": 55,
+    "stolenMusic": 0,
+    "playedAtCut": 1,
+    "secAtCut": 1.113
+   },
+   "4": {
+    "mark": {
+     "mean": 35.281,
+     "p95": 41,
+     "max": 46
+    },
+    "all": {
+     "mean": 35.281,
+     "p95": 41,
+     "max": 46
+    },
+    "music": {
+     "mean": 9.643,
+     "p95": 12,
+     "max": 14
+    },
+    "tap": {
+     "mean": 25.638,
+     "p95": 30,
+     "max": 33
+    },
+    "by": {
+     "mari": 5.931,
+     "bass": 6.393,
+     "drum": 2.855,
+     "harp": 20.103
+    },
+    "notes": 1109,
+    "perSec": 30.725,
+    "tapNotes": 823,
+    "stolen": 792,
+    "stolenMusic": 0,
+    "playedAtCut": 0.939,
+    "secAtCut": 1.063
+   },
+   "5": {
+    "mark": {
+     "mean": 40.351,
+     "p95": 46,
+     "max": 51
+    },
+    "all": {
+     "mean": 40.351,
+     "p95": 46,
+     "max": 51
+    },
+    "music": {
+     "mean": 13.007,
+     "p95": 16,
+     "max": 20
+    },
+    "tap": {
+     "mean": 27.344,
+     "p95": 31,
+     "max": 35
+    },
+    "by": {
+     "mari": 4.888,
+     "bass": 5.895,
+     "drum": 2.267,
+     "harp": 16.145,
+     "acc": 11.157
+    },
+    "notes": 1303,
+    "perSec": 36.1,
+    "tapNotes": 969,
+    "stolen": 941,
+    "stolenMusic": 0,
+    "playedAtCut": 0.909,
+    "secAtCut": 0.959
+   },
+   "6": {
+    "mark": {
+     "mean": 38.26,
+     "p95": 46,
+     "max": 56
+    },
+    "all": {
+     "mean": 38.26,
+     "p95": 46,
+     "max": 56
+    },
+    "music": {
+     "mean": 14.006,
+     "p95": 17,
+     "max": 22
+    },
+    "tap": {
+     "mean": 24.253,
+     "p95": 31,
+     "max": 36
+    },
+    "by": {
+     "mari": 4.573,
+     "bass": 4.852,
+     "drum": 2.218,
+     "harp": 15.279,
+     "acc": 9.334,
+     "shake": 2.004
+    },
+    "notes": 1488,
+    "perSec": 41.225,
+    "tapNotes": 962,
+    "stolen": 913,
+    "stolenMusic": 0,
+    "playedAtCut": 0.99,
+    "secAtCut": 0.85
+   },
+   "7": {
+    "mark": {
+     "mean": 36.652,
+     "p95": 43,
+     "max": 50
+    },
+    "all": {
+     "mean": 36.652,
+     "p95": 43,
+     "max": 50
+    },
+    "music": {
+     "mean": 14.483,
+     "p95": 18,
+     "max": 22
+    },
+    "tap": {
+     "mean": 22.169,
+     "p95": 28,
+     "max": 34
+    },
+    "by": {
+     "mari": 4.176,
+     "bass": 4.663,
+     "drum": 2.061,
+     "harp": 12.071,
+     "acc": 9.685,
+     "shake": 1.795,
+     "oca": 2.199
+    },
+    "notes": 1421,
+    "perSec": 39.369,
+    "tapNotes": 879,
+    "stolen": 806,
+    "stolenMusic": 0,
+    "playedAtCut": 0.998,
+    "secAtCut": 0.853
+   },
+   "8": {
+    "mark": {
+     "mean": 36.227,
+     "p95": 45,
+     "max": 50
+    },
+    "all": {
+     "mean": 36.227,
+     "p95": 45,
+     "max": 50
+    },
+    "music": {
+     "mean": 15.4,
+     "p95": 19,
+     "max": 22
+    },
+    "tap": {
+     "mean": 20.826,
+     "p95": 29,
+     "max": 33
+    },
+    "by": {
+     "mari": 3.428,
+     "bass": 4.015,
+     "drum": 2.031,
+     "harp": 11.494,
+     "acc": 8.178,
+     "shake": 1.665,
+     "oca": 2.067,
+     "vln": 3.348
+    },
+    "notes": 1385,
+    "perSec": 38.371,
+    "tapNotes": 816,
+    "stolen": 659,
+    "stolenMusic": 0,
+    "playedAtCut": 0.998,
+    "secAtCut": 0.867
+   },
+   "9": {
+    "mark": {
+     "mean": 38.595,
+     "p95": 46,
+     "max": 53
+    },
+    "all": {
+     "mean": 38.595,
+     "p95": 46,
+     "max": 53
+    },
+    "music": {
+     "mean": 16.666,
+     "p95": 22,
+     "max": 25
+    },
+    "tap": {
+     "mean": 21.929,
+     "p95": 28,
+     "max": 33
+    },
+    "by": {
+     "mari": 3.226,
+     "bass": 3.422,
+     "drum": 1.861,
+     "harp": 12.059,
+     "acc": 6.749,
+     "shake": 1.718,
+     "oca": 1.667,
+     "vln": 3.231,
+     "glock": 4.661
+    },
+    "notes": 1380,
+    "perSec": 38.233,
+    "tapNotes": 787,
+    "stolen": 689,
+    "stolenMusic": 0,
+    "playedAtCut": 0.999,
+    "secAtCut": 0.935
+   }
+  },
+  "chain": {
+   "1": {
+    "mark": {
+     "mean": 7.015,
+     "p95": 10,
+     "max": 11
+    },
+    "all": {
+     "mean": 7.015,
+     "p95": 10,
+     "max": 11
+    },
+    "music": {
+     "mean": 3.338,
+     "p95": 5,
+     "max": 7
+    },
+    "tap": {
+     "mean": 3.676,
+     "p95": 5,
+     "max": 5
+    },
+    "by": {
+     "mari": 7.015
+    },
+    "notes": 209,
+    "perSec": 5.79,
+    "tapNotes": 112,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "2": {
+    "mark": {
+     "mean": 7.834,
+     "p95": 11,
+     "max": 13
+    },
+    "all": {
+     "mean": 7.834,
+     "p95": 11,
+     "max": 13
+    },
+    "music": {
+     "mean": 3.082,
+     "p95": 5,
+     "max": 6
+    },
+    "tap": {
+     "mean": 4.752,
+     "p95": 7,
+     "max": 8
+    },
+    "by": {
+     "mari": 3.937,
+     "bass": 3.897
+    },
+    "notes": 209,
+    "perSec": 5.79,
+    "tapNotes": 121,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "3": {
+    "mark": {
+     "mean": 8.081,
+     "p95": 11,
+     "max": 13
+    },
+    "all": {
+     "mean": 8.081,
+     "p95": 11,
+     "max": 13
+    },
+    "music": {
+     "mean": 4.017,
+     "p95": 6,
+     "max": 8
+    },
+    "tap": {
+     "mean": 4.064,
+     "p95": 7,
+     "max": 8
+    },
+    "by": {
+     "mari": 3.483,
+     "bass": 3.016,
+     "drum": 1.582
+    },
+    "notes": 298,
+    "perSec": 8.256,
+    "tapNotes": 136,
+    "stolen": 0,
+    "stolenMusic": 0,
+    "playedAtCut": null,
+    "secAtCut": null
+   },
+   "4": {
+    "mark": {
+     "mean": 17.121,
+     "p95": 22,
+     "max": 27
+    },
+    "all": {
+     "mean": 17.121,
+     "p95": 22,
+     "max": 27
+    },
+    "music": {
+     "mean": 9.643,
+     "p95": 12,
+     "max": 14
+    },
+    "tap": {
+     "mean": 7.478,
+     "p95": 11,
+     "max": 15
+    },
+    "by": {
+     "mari": 3.348,
+     "bass": 2.185,
+     "drum": 1.511,
+     "harp": 10.077
+    },
+    "notes": 504,
+    "perSec": 13.963,
     "tapNotes": 218,
     "stolen": 0,
     "stolenMusic": 0,
@@ -1179,35 +4067,35 @@
    },
    "5": {
     "mark": {
-     "mean": 21.339,
-     "p95": 27,
-     "max": 32
+     "mean": 21.624,
+     "p95": 29,
+     "max": 31
     },
     "all": {
-     "mean": 21.339,
-     "p95": 27,
-     "max": 32
+     "mean": 21.624,
+     "p95": 29,
+     "max": 31
     },
     "music": {
-     "mean": 13.408,
+     "mean": 13.007,
      "p95": 16,
-     "max": 19
+     "max": 20
     },
     "tap": {
-     "mean": 7.931,
-     "p95": 13,
-     "max": 16
+     "mean": 8.617,
+     "p95": 15,
+     "max": 17
     },
     "by": {
-     "mari": 3.461,
-     "bass": 1.945,
-     "drum": 1.654,
-     "harp": 8.5,
-     "acc": 5.78
+     "mari": 3.105,
+     "bass": 2.174,
+     "drum": 1.417,
+     "harp": 9.404,
+     "acc": 5.525
     },
-    "notes": 620,
-    "perSec": 17.029,
-    "tapNotes": 265,
+    "notes": 608,
+    "perSec": 16.845,
+    "tapNotes": 274,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -1215,36 +4103,36 @@
    },
    "6": {
     "mark": {
-     "mean": 20.872,
-     "p95": 27,
-     "max": 33
+     "mean": 22.445,
+     "p95": 30,
+     "max": 36
     },
     "all": {
-     "mean": 20.872,
-     "p95": 27,
-     "max": 33
+     "mean": 22.445,
+     "p95": 30,
+     "max": 36
     },
     "music": {
-     "mean": 13.741,
+     "mean": 14.006,
      "p95": 17,
-     "max": 19
+     "max": 22
     },
     "tap": {
-     "mean": 7.131,
-     "p95": 13,
-     "max": 19
+     "mean": 8.439,
+     "p95": 15,
+     "max": 20
     },
     "by": {
-     "mari": 3.264,
-     "bass": 2.069,
-     "drum": 1.543,
-     "harp": 8.394,
-     "acc": 4.949,
-     "shake": 0.653
+     "mari": 3.038,
+     "bass": 1.974,
+     "drum": 1.325,
+     "harp": 9.513,
+     "acc": 5.34,
+     "shake": 1.256
     },
-    "notes": 698,
-    "perSec": 19.171,
-    "tapNotes": 279,
+    "notes": 830,
+    "perSec": 22.995,
+    "tapNotes": 304,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -1252,37 +4140,37 @@
    },
    "7": {
     "mark": {
-     "mean": 22.206,
-     "p95": 29,
+     "mean": 22.507,
+     "p95": 28,
      "max": 33
     },
     "all": {
-     "mean": 22.206,
-     "p95": 29,
+     "mean": 22.507,
+     "p95": 28,
      "max": 33
     },
     "music": {
-     "mean": 14.31,
-     "p95": 17,
-     "max": 20
+     "mean": 14.483,
+     "p95": 18,
+     "max": 22
     },
     "tap": {
-     "mean": 7.896,
+     "mean": 8.024,
      "p95": 14,
      "max": 17
     },
     "by": {
-     "mari": 3.172,
-     "bass": 1.881,
-     "drum": 1.469,
-     "harp": 9.306,
-     "acc": 4.631,
-     "shake": 0.563,
-     "oca": 1.183
+     "mari": 2.936,
+     "bass": 2.072,
+     "drum": 1.255,
+     "harp": 8.732,
+     "acc": 5.26,
+     "shake": 1.245,
+     "oca": 1.006
     },
-    "notes": 724,
-    "perSec": 19.885,
-    "tapNotes": 285,
+    "notes": 833,
+    "perSec": 23.078,
+    "tapNotes": 291,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -1290,38 +4178,38 @@
    },
    "8": {
     "mark": {
-     "mean": 22.996,
+     "mean": 23.386,
      "p95": 29,
-     "max": 33
+     "max": 35
     },
     "all": {
-     "mean": 22.996,
+     "mean": 23.386,
      "p95": 29,
-     "max": 33
+     "max": 35
     },
     "music": {
-     "mean": 15.02,
-     "p95": 18,
-     "max": 21
+     "mean": 15.4,
+     "p95": 19,
+     "max": 22
     },
     "tap": {
-     "mean": 7.975,
-     "p95": 14,
-     "max": 17
+     "mean": 7.986,
+     "p95": 13,
+     "max": 18
     },
     "by": {
-     "mari": 3.083,
-     "bass": 1.978,
-     "drum": 1.453,
-     "harp": 8.605,
-     "acc": 4.949,
-     "shake": 0.509,
-     "oca": 1.022,
-     "vln": 1.397
+     "mari": 2.393,
+     "bass": 1.974,
+     "drum": 1.206,
+     "harp": 8.139,
+     "acc": 5.444,
+     "shake": 1.179,
+     "oca": 1.006,
+     "vln": 2.045
     },
-    "notes": 741,
-    "perSec": 20.352,
-    "tapNotes": 285,
+    "notes": 858,
+    "perSec": 23.771,
+    "tapNotes": 289,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -1329,39 +4217,39 @@
    },
    "9": {
     "mark": {
-     "mean": 23.733,
-     "p95": 29,
-     "max": 34
+     "mean": 24.691,
+     "p95": 31,
+     "max": 35
     },
     "all": {
-     "mean": 23.733,
-     "p95": 29,
-     "max": 34
+     "mean": 24.691,
+     "p95": 31,
+     "max": 35
     },
     "music": {
-     "mean": 15.6,
-     "p95": 19,
-     "max": 24
+     "mean": 16.666,
+     "p95": 22,
+     "max": 25
     },
     "tap": {
-     "mean": 8.133,
-     "p95": 13,
-     "max": 15
+     "mean": 8.025,
+     "p95": 14,
+     "max": 17
     },
     "by": {
-     "mari": 3.051,
-     "bass": 1.973,
-     "drum": 1.453,
-     "harp": 7.591,
-     "acc": 5.188,
-     "shake": 0.498,
-     "oca": 1.003,
-     "vln": 1.248,
-     "glock": 1.727
+     "mari": 2.393,
+     "bass": 1.843,
+     "drum": 1.178,
+     "harp": 7.971,
+     "acc": 4.804,
+     "shake": 1.266,
+     "oca": 0.877,
+     "vln": 1.986,
+     "glock": 2.372
     },
-    "notes": 750,
-    "perSec": 20.599,
-    "tapNotes": 282,
+    "notes": 876,
+    "perSec": 24.27,
+    "tapNotes": 283,
     "stolen": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
@@ -1369,220 +4257,17 @@
    }
   }
  },
- "real": {
-  "at": "2026-12-30 16:11:37 JST",
-  "tookSec": 17.371,
-  "loadavg": [
-   "7.89 2.94 1.13 10/451 2939",
-   "8.70 3.35 1.29 12/465 4042"
-  ],
-  "sha256": {
-   "compose.js": "9515a5e805e5c09caa1c987f2092e02634430ca0aeb00104614ddec602fb7736",
-   "tone.js": "c1c0899b47abc3432532ebf6bcddd11293c61c97d4646b367cf95b7b188aff6f",
-   "music.js": "a1ddfa8411e42688e71bc4b1b2482b44c8fe1c9f243a1d3a5556cb9f39c92610"
-  },
-  "note": "本番の start・tick・sing・steps を毎秒60回で進めた 30秒。cry＝さわるたびに鳴き声（効果音）も重ねた場合",
-  "none": {
-   "all": {
-    "mean": 16.268,
-    "p95": 21,
-    "max": 25
-   },
-   "music": {
-    "mean": 16.268,
-    "p95": 21,
-    "max": 25
-   },
-   "tap": {
-    "mean": 0,
-    "p95": 0,
-    "max": 0
-   },
-   "notes": 454,
-   "tapNotes": 0,
-   "stolen": 0,
-   "stolenMusic": 0,
-   "secAtCut": null,
-   "late": 0,
-   "load": 3.325,
-   "jsPerFrame": 0.01783,
-   "peak": 0.642,
-   "softShare": 0.00001
-  },
-  "tap3": {
-   "all": {
-    "mean": 20.322,
-    "p95": 27,
-    "max": 30
-   },
-   "music": {
-    "mean": 16.268,
-    "p95": 21,
-    "max": 25
-   },
-   "tap": {
-    "mean": 4.054,
-    "p95": 8,
-    "max": 10
-   },
-   "notes": 580,
-   "tapNotes": 126,
-   "stolen": 0,
-   "stolenMusic": 0,
-   "secAtCut": null,
-   "late": 0,
-   "load": 4.32,
-   "jsPerFrame": 0.02731,
-   "peak": 0.775,
-   "softShare": 0.0001
-  },
-  "tap8": {
-   "all": {
-    "mean": 28.111,
-    "p95": 35,
-    "max": 42
-   },
-   "music": {
-    "mean": 16.268,
-    "p95": 21,
-    "max": 25
-   },
-   "tap": {
-    "mean": 11.843,
-    "p95": 17,
-    "max": 20
-   },
-   "notes": 801,
-   "tapNotes": 347,
-   "stolen": 0,
-   "stolenMusic": 0,
-   "secAtCut": null,
-   "late": 0,
-   "load": 6.383,
-   "jsPerFrame": 0.03583,
-   "peak": 0.845,
-   "softShare": 0.00029
-  },
-  "tap15": {
-   "all": {
-    "mean": 37.203,
-    "p95": 45,
-    "max": 51
-   },
-   "music": {
-    "mean": 16.268,
-    "p95": 21,
-    "max": 25
-   },
-   "tap": {
-    "mean": 20.934,
-    "p95": 27,
-    "max": 33
-   },
-   "notes": 1127,
-   "tapNotes": 673,
-   "stolen": 85,
-   "stolenMusic": 0,
-   "secAtCut": 0.944,
-   "late": 0,
-   "load": 5.88,
-   "jsPerFrame": 0.04287,
-   "peak": 0.882,
-   "softShare": 0.0021
-  },
-  "chain": {
-   "all": {
-    "mean": 24.296,
-    "p95": 30,
-    "max": 36
-   },
-   "music": {
-    "mean": 16.268,
-    "p95": 21,
-    "max": 25
-   },
-   "tap": {
-    "mean": 8.028,
-    "p95": 13,
-    "max": 15
-   },
-   "notes": 681,
-   "tapNotes": 227,
-   "stolen": 0,
-   "stolenMusic": 0,
-   "secAtCut": null,
-   "late": 0,
-   "load": 5.244,
-   "jsPerFrame": 0.03375,
-   "peak": 0.763,
-   "softShare": 0.00029
-  },
-  "tap15_cry": {
-   "all": {
-    "mean": 41.709,
-    "p95": 49,
-    "max": 58
-   },
-   "music": {
-    "mean": 16.268,
-    "p95": 21,
-    "max": 25
-   },
-   "tap": {
-    "mean": 25.44,
-    "p95": 31,
-    "max": 38
-   },
-   "notes": 1555,
-   "tapNotes": 1101,
-   "stolen": 625,
-   "stolenMusic": 0,
-   "secAtCut": 0.678,
-   "late": 0,
-   "load": 7.26,
-   "jsPerFrame": 0.04858,
-   "peak": 0.936,
-   "softShare": 0.00299
-  },
-  "chain_cry": {
-   "all": {
-    "mean": 25.696,
-    "p95": 32,
-    "max": 39
-   },
-   "music": {
-    "mean": 16.268,
-    "p95": 21,
-    "max": 25
-   },
-   "tap": {
-    "mean": 9.427,
-    "p95": 14,
-    "max": 17
-   },
-   "notes": 829,
-   "tapNotes": 375,
-   "stolen": 61,
-   "stolenMusic": 0,
-   "secAtCut": 0.54,
-   "late": 0,
-   "load": 4.664,
-   "jsPerFrame": 0.02638,
-   "peak": 0.808,
-   "softShare": 0.00051
-  }
- },
  "real0": {
-  "at": "2026-12-30 16:16:30 JST",
-  "tookSec": 28.032,
+  "at": "2026-12-30 16:24:44 JST",
+  "tookSec": 57.647,
   "loadavg": [
-   "14.46 10.28 4.79 15/620 14187",
-   "14.50 10.69 5.10 14/524 15672"
+   "36.18 23.97 12.95 37/1297 3778",
+   "32.80 25.37 14.14 42/1231 5612"
   ],
   "sha256": {
    "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
    "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
-   "music.js": "25b64bd816aae7037b2f88620991ee79b18b5c86c5f1209fbf910ce5356d2d9d"
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
   },
   "seed": 1,
   "note": "9匹。本番の start・tick・sing・steps を毎秒60回で進めた30秒。_game＝ゲームの決まり（つながった全員への連鎖、木の実の鈴）も入れた場合",
@@ -1611,9 +4296,9 @@
    "secAtCut": null,
    "late": 0,
    "chains": 0,
-   "jsPerFrame": 0.02851,
-   "peak": 0.767,
-   "softShare": 0.00003
+   "jsPerFrame": 0.02533,
+   "peak": 0.772,
+   "softShare": 0.00004
   },
   "tap3": {
    "all": {
@@ -1640,9 +4325,9 @@
    "secAtCut": null,
    "late": 0,
    "chains": 0,
-   "jsPerFrame": 0.027,
-   "peak": 0.787,
-   "softShare": 0.00008
+   "jsPerFrame": 0.03733,
+   "peak": 0.797,
+   "softShare": 0.0001
   },
   "tap3_game": {
    "all": {
@@ -1669,9 +4354,9 @@
    "secAtCut": null,
    "late": 0,
    "chains": 9,
-   "jsPerFrame": 0.03879,
-   "peak": 0.93,
-   "softShare": 0.00051
+   "jsPerFrame": 0.04989,
+   "peak": 0.933,
+   "softShare": 0.00056
   },
   "tap8": {
    "all": {
@@ -1698,7 +4383,7 @@
    "secAtCut": null,
    "late": 0,
    "chains": 0,
-   "jsPerFrame": 0.03375,
+   "jsPerFrame": 0.04592,
    "peak": 0.822,
    "softShare": 0.00032
   },
@@ -1727,7 +4412,7 @@
    "secAtCut": 1.168,
    "late": 0,
    "chains": 9,
-   "jsPerFrame": 0.05365,
+   "jsPerFrame": 0.07706,
    "peak": 0.84,
    "softShare": 0.00071
   },
@@ -1756,7 +4441,7 @@
    "secAtCut": 0.968,
    "late": 0,
    "chains": 0,
-   "jsPerFrame": 0.04795,
+   "jsPerFrame": 0.07823,
    "peak": 0.888,
    "softShare": 0.00243
   },
@@ -1785,7 +4470,7 @@
    "secAtCut": 0.832,
    "late": 0,
    "chains": 9,
-   "jsPerFrame": 0.06259,
+   "jsPerFrame": 0.07821,
    "peak": 0.909,
    "softShare": 0.0027
   },
@@ -1814,104 +4499,451 @@
    "secAtCut": null,
    "late": 0,
    "chains": 7,
-   "jsPerFrame": 0.03059,
+   "jsPerFrame": 0.03613,
    "peak": 0.882,
    "softShare": 0.00037
   }
  },
- "cost": {
-  "at": "2026-12-30 16:14:19 JST",
-  "tookSec": 145.888,
+ "cost0": {
+  "at": "2026-12-30 16:22:28 JST",
+  "tookSec": 51.246,
   "loadavg": [
-   "8.93 3.75 1.47 21/472 4393",
-   "14.87 9.02 3.82 10/435 9036"
+   "25.23 18.21 9.79 27/1121 31298",
+   "25.95 19.57 10.70 21/1000 732"
   ],
   "sha256": {
-   "compose.js": "11af53cc18babf1a0d917bcc3eda8d575141480675408c79b27488da86a21557",
-   "tone.js": "98931fc82e359b0981451278355dd95db18c81a15dd81df0b004f481c97c4338",
-   "music.js": "a1ddfa8411e42688e71bc4b1b2482b44c8fe1c9f243a1d3a5556cb9f39c92610"
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
   },
-  "note": "loadPct＝音の計算が実時間の何%か（種3つ・各3回の中央値）。silent＝無音（残響も眠る）、reverb＝聞こえない音で残響を起こした固定費、fit＝直線の当てはめ（単位は%）",
-  "silentPct": {
-   "med": 0.715,
-   "min": 0.333,
-   "max": 0.903
+  "seed": 1,
+  "note": "音の計算が実時間の何%か（3回の中央値）。wallPct＝offline の ms÷total（混み具合の影響を受ける）、cpuPct＝その計算に CPU が実際に使われた時間÷total",
+  "silent": {
+   "cpuPct": 0.475,
+   "wallPct": 1.677,
+   "wallMin": 1.242,
+   "wallMax": 1.8
   },
-  "reverbPct": {
-   "med": 2.901,
-   "min": 2.275,
-   "max": 4.999
+  "reverb": {
+   "cpuPct": 2.271,
+   "wallPct": 6.3,
+   "wallMin": 4.98,
+   "wallMax": 7.497
   },
   "byN": {
    "1": {
-    "loadPct": 3.333,
-    "min": 2.469,
-    "max": 5.192,
-    "jsPct": 0.02094,
-    "voices": 3.03
+    "cpuPct": 2.181,
+    "wallPct": 6.556,
+    "wallMin": 4.97,
+    "wallMax": 7.117,
+    "jsPct": 0.02272,
+    "voices": 3.434
    },
    "2": {
-    "loadPct": 3.036,
-    "min": 2.356,
-    "max": 5.557,
-    "jsPct": 0.01704,
-    "voices": 3.485
+    "cpuPct": 2.326,
+    "wallPct": 6.507,
+    "wallMin": 4.878,
+    "wallMax": 7.224,
+    "jsPct": 0.02484,
+    "voices": 3.457
    },
    "3": {
-    "loadPct": 4.102,
-    "min": 2.388,
-    "max": 5.071,
-    "jsPct": 0.02712,
-    "voices": 4.381
+    "cpuPct": 2.282,
+    "wallPct": 6.999,
+    "wallMin": 4.432,
+    "wallMax": 7.041,
+    "jsPct": 0.05791,
+    "voices": 4.539
    },
    "4": {
-    "loadPct": 3.723,
-    "min": 2.866,
-    "max": 6.179,
-    "jsPct": 0.0381,
-    "voices": 9.607
+    "cpuPct": 2.538,
+    "wallPct": 7.395,
+    "wallMin": 5.574,
+    "wallMax": 8.989,
+    "jsPct": 0.04362,
+    "voices": 10.079
    },
    "5": {
-    "loadPct": 4.604,
-    "min": 2.774,
-    "max": 7.132,
-    "jsPct": 0.03919,
-    "voices": 12.827
+    "cpuPct": 2.803,
+    "wallPct": 8.818,
+    "wallMin": 7.266,
+    "wallMax": 9.183,
+    "jsPct": 0.05219,
+    "voices": 13.408
    },
    "6": {
-    "loadPct": 3.636,
-    "min": 2.996,
-    "max": 9.047,
-    "jsPct": 0.05246,
-    "voices": 13.457
+    "cpuPct": 2.952,
+    "wallPct": 9.501,
+    "wallMin": 6.693,
+    "wallMax": 10.073,
+    "jsPct": 0.05734,
+    "voices": 13.74
    },
    "7": {
-    "loadPct": 4.748,
-    "min": 3.01,
-    "max": 7.601,
-    "jsPct": 0.0565,
-    "voices": 13.925
+    "cpuPct": 3.048,
+    "wallPct": 7.816,
+    "wallMin": 7.192,
+    "wallMax": 10.893,
+    "jsPct": 0.05459,
+    "voices": 14.155
    },
    "8": {
-    "loadPct": 4.796,
-    "min": 2.959,
-    "max": 6.546,
-    "jsPct": 0.05915,
-    "voices": 14.733
+    "cpuPct": 3.275,
+    "wallPct": 8.751,
+    "wallMin": 7.543,
+    "wallMax": 9.656,
+    "jsPct": 0.07569,
+    "voices": 14.994
    },
    "9": {
-    "loadPct": 4.448,
-    "min": 3.414,
-    "max": 5.284,
-    "jsPct": 0.05682,
-    "voices": 15.745
+    "cpuPct": 3.013,
+    "wallPct": 8.159,
+    "wallMin": 7.573,
+    "wallMax": 9.937,
+    "jsPct": 0.05812,
+    "voices": 15.338
+   },
+   "9_tap15": {
+    "cpuPct": 4.595,
+    "wallPct": 13.827,
+    "wallMin": 12.648,
+    "wallMax": 16.18,
+    "jsPct": 0.158,
+    "voices": 35.275
+   }
+  }
+ },
+ "limit": {
+  "at": "2026-12-30 16:24:26 JST",
+  "tookSec": 77.269,
+  "loadavg": [
+   "30.93 21.65 11.81 40/1255 2446",
+   "34.56 25.18 13.84 25/1115 4869"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "note": "上限を外し、同じ譜面を重ねた。measured＝測った点の間を直線でつないだ値、fit＝全部の点への直線の当てはめ、atMax＝上限いっぱいまで鳴った時の見積もり",
+  "rows": [
+   {
+    "animals": 9,
+    "voices": 14.351,
+    "max": 20,
+    "cpuPct": 2.974,
+    "wallPct": 11.274,
+    "schedulePct": 0.05894
+   },
+   {
+    "animals": 18,
+    "voices": 28.701,
+    "max": 40,
+    "cpuPct": 3.688,
+    "wallPct": 12.18,
+    "schedulePct": 0.15
+   },
+   {
+    "animals": 36,
+    "voices": 57.402,
+    "max": 80,
+    "cpuPct": 5.418,
+    "wallPct": 20.546,
+    "schedulePct": 0.129
+   },
+   {
+    "animals": 72,
+    "voices": 114.805,
+    "max": 160,
+    "cpuPct": 8.895,
+    "wallPct": 34.289,
+    "schedulePct": 0.199
+   },
+   {
+    "animals": 144,
+    "voices": 218.733,
+    "max": 288,
+    "cpuPct": 16.297,
+    "wallPct": 72.512,
+    "schedulePct": 0.717
+   },
+   {
+    "animals": 288,
+    "voices": 437.465,
+    "max": 576,
+    "cpuPct": 33.043,
+    "wallPct": 137.296,
+    "schedulePct": 1.704
+   },
+   {
+    "animals": 576,
+    "voices": 874.93,
+    "max": 1152,
+    "cpuPct": 67.254,
+    "wallPct": 251.367,
+    "schedulePct": 4.635
+   },
+   {
+    "animals": 1152,
+    "voices": 1749.861,
+    "max": 2304,
+    "cpuPct": 212.905,
+    "wallPct": 651.125,
+    "schedulePct": 7.342
+   }
+  ],
+  "fit": {
+   "fixed": -7.092,
+   "perVoice": 0.116,
+   "r2": 0.964
+  },
+  "atMax": 0.362,
+  "voices25": {
+   "measured": 332.409,
+   "fit": 275.538
+  },
+  "voices100": {
+   "measured": 1071.638,
+   "fit": 919.48
+  }
+ },
+ "osc0": {
+  "at": "2026-12-30 16:26:24 JST",
+  "tookSec": 61.659,
+  "loadavg": [
+   "39.57 27.87 15.39 44/1349 6690",
+   "48.24 32.35 17.76 46/1581 9665"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "seed": 1,
+  "note": "同じ譜面・同じ通り道の8秒。osc＝のこぎり波・三角波・正弦波＋低い音だけ通すフィルター（明るさが動く）＋音量、oscFixed＝フィルターを動かさない場合",
+  "fixedPct": 2.352,
+  "byN": {
+   "1": {
+    "baked": {
+     "cpuPct": 2.466,
+     "wallPct": 9.347,
+     "schedulePct": 0.06175,
+     "voices": 3.245,
+     "nodesPerSec": 6.25
+    },
+    "oscFixed": {
+     "cpuPct": 3.497,
+     "wallPct": 12.657,
+     "schedulePct": 0.09881,
+     "voices": 3.245,
+     "nodesPerSec": 15.625
+    },
+    "osc": {
+     "cpuPct": 3.674,
+     "wallPct": 15.019,
+     "schedulePct": 0.06438,
+     "voices": 3.245,
+     "nodesPerSec": 15.625
+    }
+   },
+   "5": {
+    "baked": {
+     "cpuPct": 2.822,
+     "wallPct": 11.038,
+     "schedulePct": 0.05344,
+     "voices": 12.978,
+     "nodesPerSec": 21
+    },
+    "oscFixed": {
+     "cpuPct": 6.23,
+     "wallPct": 23.02,
+     "schedulePct": 0.177,
+     "voices": 12.978,
+     "nodesPerSec": 52.5
+    },
+    "osc": {
+     "cpuPct": 7.456,
+     "wallPct": 35.086,
+     "schedulePct": 0.261,
+     "voices": 12.978,
+     "nodesPerSec": 52.5
+    }
+   },
+   "9": {
+    "baked": {
+     "cpuPct": 3.48,
+     "wallPct": 16.584,
+     "schedulePct": 0.06344,
+     "voices": 14.351,
+     "nodesPerSec": 26.75
+    },
+    "oscFixed": {
+     "cpuPct": 8.782,
+     "wallPct": 39.015,
+     "schedulePct": 0.297,
+     "voices": 14.351,
+     "nodesPerSec": 66.875
+    },
+    "osc": {
+     "cpuPct": 9.306,
+     "wallPct": 39.093,
+     "schedulePct": 0.362,
+     "voices": 14.351,
+     "nodesPerSec": 66.875
+    }
    }
   },
-  "fit": {
-   "fixed": 3.249,
-   "perVoice": 0.0723,
-   "r2": 0.163
+  "bake": {
+   "ms": 1614.975,
+   "waves": 63,
+   "seconds": 96.22,
+   "MB": 11.746
+  }
+ },
+ "loud0": {
+  "at": "2026-12-30 16:21:58 JST",
+  "tookSec": 89.778,
+  "loadavg": [
+   "19.57 15.55 8.33 28/939 28122",
+   "26.55 18.96 10.21 26/1125 32065"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
   },
-  "perVoicePct_at9": 0.09828
+  "seed": 1,
+  "music": {
+   "1": {
+    "lufs": -20.6,
+    "lra": 2.8,
+    "truePeakDb": -7.9,
+    "samplePeakDb": -7.892,
+    "beforeRoundingDb": -7.892,
+    "roundedShare": 0
+   },
+   "2": {
+    "lufs": -19.5,
+    "lra": 2.4,
+    "truePeakDb": -4.4,
+    "samplePeakDb": -4.44,
+    "beforeRoundingDb": -4.44,
+    "roundedShare": 0
+   },
+   "3": {
+    "lufs": -18.7,
+    "lra": 1.9,
+    "truePeakDb": -3.3,
+    "samplePeakDb": -3.311,
+    "beforeRoundingDb": -3.292,
+    "roundedShare": 0.00005
+   },
+   "4": {
+    "lufs": -18.3,
+    "lra": 1.5,
+    "truePeakDb": -3.4,
+    "samplePeakDb": -3.401,
+    "beforeRoundingDb": -3.386,
+    "roundedShare": 0.00004
+   },
+   "5": {
+    "lufs": -18.2,
+    "lra": 1.4,
+    "truePeakDb": -3.7,
+    "samplePeakDb": -3.716,
+    "beforeRoundingDb": -3.711,
+    "roundedShare": 0.00001
+   },
+   "6": {
+    "lufs": -18.3,
+    "lra": 1.3,
+    "truePeakDb": -2.7,
+    "samplePeakDb": -2.679,
+    "beforeRoundingDb": -2.598,
+    "roundedShare": 0.00001
+   },
+   "7": {
+    "lufs": -18.4,
+    "lra": 1.5,
+    "truePeakDb": -2.9,
+    "samplePeakDb": -2.949,
+    "beforeRoundingDb": -2.903,
+    "roundedShare": 0.00004
+   },
+   "8": {
+    "lufs": -18.2,
+    "lra": 1.4,
+    "truePeakDb": -3.6,
+    "samplePeakDb": -3.619,
+    "beforeRoundingDb": -3.611,
+    "roundedShare": 0.00002
+   },
+   "9": {
+    "lufs": -18.3,
+    "lra": 1.5,
+    "truePeakDb": -3.7,
+    "samplePeakDb": -3.739,
+    "beforeRoundingDb": -3.734,
+    "roundedShare": 0.00001
+   }
+  },
+  "taps": {
+   "tap3": {
+    "9": {
+     "lufs": -16.7,
+     "lra": 1.9,
+     "truePeakDb": -2,
+     "samplePeakDb": -2.002,
+     "beforeRoundingDb": -1.754,
+     "roundedShare": 0.00007
+    }
+   },
+   "tap8": {
+    "9": {
+     "lufs": -14.9,
+     "lra": 2,
+     "truePeakDb": -1.3,
+     "samplePeakDb": -1.275,
+     "beforeRoundingDb": -0.577,
+     "roundedShare": 0.00027
+    }
+   },
+   "tap15": {
+    "1": {
+     "lufs": -12.4,
+     "lra": 2.2,
+     "truePeakDb": -1.4,
+     "samplePeakDb": -1.372,
+     "beforeRoundingDb": -0.762,
+     "roundedShare": 0.00063
+    },
+    "5": {
+     "lufs": -12,
+     "lra": 1.6,
+     "truePeakDb": -0.7,
+     "samplePeakDb": -0.703,
+     "beforeRoundingDb": 0.994,
+     "roundedShare": 0.00347
+    },
+    "9": {
+     "lufs": -13.3,
+     "lra": 1.9,
+     "truePeakDb": -1,
+     "samplePeakDb": -1.006,
+     "beforeRoundingDb": 0.02499,
+     "roundedShare": 0.0007
+    }
+   },
+   "chain": {
+    "9": {
+     "lufs": -15.6,
+     "lra": 1.3,
+     "truePeakDb": -1.4,
+     "samplePeakDb": -1.38,
+     "beforeRoundingDb": -0.777,
+     "roundedShare": 0.0002
+    }
+   }
+  }
  }
 }

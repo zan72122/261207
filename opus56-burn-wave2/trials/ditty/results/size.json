@@ -1,15 +1,15 @@
 {
  "question": "問い2（前半）：生成音楽の追加容量",
- "measuredAt": "2026-12-30 16:14:35 JST",
+ "measuredAt": "2026-12-30 16:26:10 JST",
  "sha256": {
   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
-  "music.js": "a1ddfa8411e42688e71bc4b1b2482b44c8fe1c9f243a1d3a5556cb9f39c92610"
+  "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
  },
- "filesUnchangedDuringRun": false,
+ "filesUnchangedDuringRun": true,
  "line": {
   "gzipKB": 30,
-  "actualGzipKB": 22.3,
+  "actualGzipKB": 22.6,
   "minGzipKB": 14.1,
   "pass": true
  },
@@ -41,14 +41,14 @@
    },
    "music.js": {
     "plain": {
-     "raw": 19805,
-     "gzip": 8199,
-     "brotli": 7217
+     "raw": 20625,
+     "gzip": 8582,
+     "brotli": 7535
     },
     "min": {
-     "raw": 10471,
-     "gzip": 5114,
-     "brotli": 4749
+     "raw": 10668,
+     "gzip": 5207,
+     "brotli": 4835
     }
    }
   },
@@ -56,26 +56,26 @@
   "sameOutputAfterMinify": true,
   "total": {
    "plain": {
-    "raw": 55069,
-    "gzip": 22801,
-    "brotli": 19979
+    "raw": 55889,
+    "gzip": 23184,
+    "brotli": 20297
    },
    "min": {
-    "raw": 29724,
-    "gzip": 14395,
-    "brotli": 13219
+    "raw": 29921,
+    "gzip": 14488,
+    "brotli": 13305
    }
   },
   "oneFile": {
    "plain": {
-    "raw": 55069,
-    "gzip": 21483,
-    "brotli": 18891
+    "raw": 55889,
+    "gzip": 21815,
+    "brotli": 19205
    },
    "min": {
-    "raw": 29724,
-    "gzip": 13983,
-    "brotli": 12693
+    "raw": 29921,
+    "gzip": 14081,
+    "brotli": 12795
    }
   }
  },
@@ -83,7 +83,7 @@
   "sha256": {
    "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
    "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
-   "music.js": "a1ddfa8411e42688e71bc4b1b2482b44c8fe1c9f243a1d3a5556cb9f39c92610"
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
   },
   "source": {
    "seed": 1,
@@ -98,33 +98,24 @@
    "tailSeconds": 1.5,
    "encoder": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
   },
-  "left": 9,
+  "left": 16,
   "files": {
-   "mix1": {
-    "seconds": 36.4,
-    "notes": 525,
-    "wav16": 6422604,
-    "opus64k": 326866,
-    "opus96k": 493304,
-    "aac128k": 623143
-   },
    "stems1/mari": {
     "seconds": 36.4,
     "notes": 64,
     "wav16": 6422604,
-    "opus64k": 406440,
-    "opus96k": 565121,
-    "aac128k": 598844,
-    "opus32kMono": 202478
+    "opus64k": 407638,
+    "opus96k": 566352,
+    "aac128k": 600433,
+    "opus32kMono": 202997
    },
-   "stems1/bass": {
+   "mix1": {
     "seconds": 36.4,
-    "notes": 37,
+    "notes": 525,
     "wav16": 6422604,
-    "opus64k": 375957,
-    "opus96k": 603495,
-    "aac128k": 597096,
-    "opus32kMono": 202124
+    "opus64k": 328423,
+    "opus96k": 494778,
+    "aac128k": 622587
    },
    "stems1/drum": {
     "seconds": 36.4,
@@ -135,69 +126,18 @@
     "aac128k": 618027,
     "opus32kMono": 127442
    },
-   "stems1/harp": {
+   "stems1/bass": {
     "seconds": 36.4,
-    "notes": 124,
+    "notes": 37,
     "wav16": 6422604,
-    "opus64k": 434082,
-    "opus96k": 628739,
-    "aac128k": 604565,
-    "opus32kMono": 228485
-   },
-   "mix8": {
-    "seconds": 280.8,
-    "notes": 4733,
-    "wav16": 49528352,
-    "opus64k": 2614957,
-    "opus96k": 3881199,
-    "aac128k": 4774619
-   },
-   "stems1/acc": {
-    "seconds": 36.4,
-    "notes": 48,
-    "wav16": 6422604,
-    "opus64k": 309890,
-    "opus96k": 457394,
-    "aac128k": 595530,
-    "opus32kMono": 168450
-   },
-   "stems1/shake": {
-    "seconds": 36.4,
-    "notes": 128,
-    "wav16": 6422604,
-    "opus64k": 241028,
-    "opus96k": 362409,
-    "aac128k": 629522,
-    "opus32kMono": 123983
-   },
-   "stems1/oca": {
-    "seconds": 36.4,
-    "notes": 16,
-    "wav16": 6422604,
-    "opus64k": 228567,
-    "opus96k": 299141,
-    "aac128k": 335090,
-    "opus32kMono": 118749
-   },
-   "stems1/glock": {
-    "seconds": 36.4,
-    "notes": 12,
-    "wav16": 6422604,
-    "opus64k": 179525,
-    "opus96k": 216305,
-    "aac128k": 210819,
-    "opus32kMono": 85418
-   },
-   "stems1/vln": {
-    "seconds": 36.4,
-    "notes": 22,
-    "wav16": 6422604,
-    "opus64k": 407306,
-    "opus96k": 574170,
-    "aac128k": 588653,
-    "opus32kMono": 214947
+    "opus64k": 375959,
+    "opus96k": 603487,
+    "aac128k": 597140,
+    "opus32kMono": 202124
    }
-  }
+  },
+  "stems1": null,
+  "stems8": null
  },
  "ditty": {
   "version": "@simpllyf/ditty 0.6.0",
@@ -214,5 +154,5 @@
   "合わせて鳴らす・切り替えるためのプログラムは、音声ファイル側の大きさに含めていない",
   "gzip は level 9、brotli は 11。配信する側の設定で数%変わる"
  ],
- "tookSeconds": 41.7
+ "tookSeconds": 60.8
 }

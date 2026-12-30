@@ -1,13 +1,14 @@
 // 問い2の前半：音楽の仕組み（compose / tone / music）の大きさと、同じ音楽を音声ファイルで持つ場合の大きさ。
 // 使い方：node measure/size.mjs            … 1回は40秒ほどで切り上げる。「残り」が 0 になるまでくり返す（3つのファイルが変わっていれば、最初から録り直す）
+//         node measure/size.mjs --long   … 9本のパートも8周ぶん録る（長い。付けなければ、1周ぶんからの見積もりを書く）
 //         node measure/size.mjs --code     … プログラムの大きさだけ
-// 音声の一時ファイルは DITTY_TMP（なければ OS の一時フォルダ）に作り、終わったら消す。
+// 音声の一時ファイルは DITTY_TMP（なければ OS の一時フォルダ）に作り、終わったら消す。1本測るごとに ditty-size-raw.json へ書きためるので、途中で止まっても続きから測れる。
 import { readFileSync, writeFileSync, appendFileSync, statSync, mkdtempSync, rmSync, existsSync } from 'fs'; import { gzipSync, brotliCompressSync, constants as Z } from 'zlib'; import { createHash } from 'crypto'; import { execFileSync, execFile } from 'child_process'; import { tmpdir } from 'os'; import { join } from 'path'; import vm from 'vm';
 import { ROOT, save } from './lib.mjs'; import { serve, chromium } from './browser.mjs';
 const FILES = ['compose', 'tone', 'music'], ESBUILD = 'esbuild@0.28.2', CODE_ONLY = process.argv.includes('--code'), BUDGET = 40000;
 const SEED = 1, LEVEL = 2, LAPS = 8, LINE_KB = 30, r1 = x => Math.round(x * 10) / 10, KB = b => r1(b / 1024);
 const src = n => readFileSync(ROOT + `game/js/${n}.js`), sha = () => Object.fromEntries(FILES.map(n => [n + '.js', createHash('sha256').update(src(n)).digest('hex')])), sha0 = sha();
-const T = mkdtempSync(join(process.env.DITTY_TMP || tmpdir(), 'ditty-size-'));
+const STORE = join(process.env.DITTY_TMP || tmpdir(), 'ditty-size-raw.json'), T = mkdtempSync(join(process.env.DITTY_TMP || tmpdir(), 'ditty-size-'));
 
 // ---- 1. プログラムの大きさ ----
 const pack = b => ({ raw: b.length, gzip: gzipSync(b, { level: 9 }).length, brotli: brotliCompressSync(b, { params: { [Z.BROTLI_PARAM_QUALITY]: 11, [Z.BROTLI_PARAM_MODE]: Z.BROTLI_MODE_TEXT } }).length });
@@ -44,26 +45,26 @@ async function record(b, url, name, passes, only) {
 const full = ['opus64k', 'opus96k', 'aac128k'], stem = [...full, 'opus32kMono'], one = [0], all = [...Array(LAPS).keys()];
 async function audio(done) {
   const srv = await serve(), b = await chromium.launch(), p0 = await b.newPage(); await p0.goto(srv.url + '/bare'); const P = await p0.evaluate(() => Compose.PARTS); await p0.close();
-  const want = [['mix1', one, null, full], ['mix8', all, null, full], ...P.map(x => ['stems1/' + x, one, x, stem]), ...P.map(x => ['stems8/' + x, all, x, stem])].filter(j => !done[j[0]]), end = Date.now() + BUDGET;
-  const work = async () => { while (want.length && Date.now() < end) { const [name, passes, only, forms] = want.shift(), r = await record(b, srv.url, name.replace('/', '_'), passes, only); done[name] = { seconds: r1(r.seconds), notes: r.notes, wav16: statSync(r.f).size, ...await encode(r.f, forms) }; rmSync(r.f); } };
+  const want = [['mix1', one, null, full], ...P.map(x => ['stems1/' + x, one, x, stem]), ['mix8', all, null, full], ...(process.argv.includes('--long') ? P : []).map(x => ['stems8/' + x, all, x, stem])].filter(j => !done[j[0]]), end = Date.now() + BUDGET;
+  const work = async () => { while (want.length && Date.now() < end) { const [name, passes, only, forms] = want.shift(), r = await record(b, srv.url, name.replace('/', '_'), passes, only); done[name] = { seconds: r1(r.seconds), notes: r.notes, wav16: statSync(r.f).size, ...await encode(r.f, forms) }; rmSync(r.f); if (JSON.stringify(sha()) !== JSON.stringify(sha0)) throw new Error('測っている間に compose / tone / music が書き換わった'); writeFileSync(STORE, JSON.stringify({ sha: sha0, files: done })); } };
   await Promise.all([work(), work()]); await b.close(); srv.close(); return { P, left: want.length };
 }
-const total = (files, k, P) => P.reduce((a, x) => { for (const f of ['wav16', ...stem]) a[f] = (a[f] || 0) + files[k + '/' + x][f]; return a; }, {});
+const total = (files, k, P) => P.some(x => !files[k + '/' + x]) ? null : P.reduce((a, x) => { for (const f of ['wav16', ...stem]) a[f] = (a[f] || 0) + files[k + '/' + x][f]; return a; }, {});
 
-const old = existsSync(ROOT + 'results/size.json') ? JSON.parse(readFileSync(ROOT + 'results/size.json')) : {}, t0 = Date.now();
-const fresh = old.audio && JSON.stringify(old.audio.sha256) === JSON.stringify(sha0), files = fresh ? old.audio.files : {}; let left = 0, au = fresh ? old.audio : null;
-if (!CODE_ONLY) { const a = await audio(files); left = a.left; au = { sha256: sha0, source: { seed: SEED, level: LEVEL, animals: a.P.length, laps: { mix1: 1, mix8: LAPS, stems1: 1, stems8: LAPS }, tailSeconds: 1.5, encoder: (await run('ffmpeg', ['-version'])).split('\n')[0] }, left, files }; if (!left) Object.assign(au, { stems1: total(files, 'stems1', a.P), stems8: total(files, 'stems8', a.P) }); }
-rmSync(T, { recursive: true, force: true }); const unchanged = JSON.stringify(sha()) === JSON.stringify(sha0); if (!unchanged && au) au.sha256 = null; // 途中で書き換わったら、次は録り直す
+const t0 = Date.now(), old = existsSync(STORE) ? JSON.parse(readFileSync(STORE)) : null, files = old && JSON.stringify(old.sha) === JSON.stringify(sha0) ? old.files : {}; let left = 0, au = null;
+if (!CODE_ONLY) { const a = await audio(files); left = a.left; au = { sha256: sha0, source: { seed: SEED, level: LEVEL, animals: a.P.length, laps: { mix1: 1, mix8: LAPS, stems1: 1, stems8: LAPS }, tailSeconds: 1.5, encoder: (await run('ffmpeg', ['-version'])).split('\n')[0] }, left, files }; Object.assign(au, { stems1: total(files, 'stems1', a.P), stems8: total(files, 'stems8', a.P) }); }
+rmSync(T, { recursive: true, force: true }); const unchanged = JSON.stringify(sha()) === JSON.stringify(sha0);
 const g = code.total.plain.gzip, gm = code.total.min.gzip, ratio = b => Math.round(b / g);
 const result = {
   question: '問い2（前半）：生成音楽の追加容量', measuredAt: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }) + ' JST', sha256: sha0, filesUnchangedDuringRun: unchanged,
   line: { gzipKB: LINE_KB, actualGzipKB: KB(g), minGzipKB: KB(gm), pass: g <= LINE_KB * 1024 },
-  summary: au && au.stems8 && {
+  summary: files.mix1 && files.mix8 && au.stems1 && {
     note: 'KB は 1024 バイト。「倍」は、いま配っている形（縮めずに gzip）と比べた大きさ', codeKB: { raw: KB(code.total.plain.raw), gzip: KB(g), brotli: KB(code.total.plain.brotli), minRaw: KB(code.total.min.raw), minGzip: KB(gm), minBrotli: KB(code.total.min.brotli) },
     lap1: { seconds: files.mix1.seconds, opus64kKB: KB(files.mix1.opus64k), opus96kKB: KB(files.mix1.opus96k), aac128kKB: KB(files.mix1.aac128k), timesOpus64k: ratio(files.mix1.opus64k) },
     lap8: { seconds: files.mix8.seconds, opus64kKB: KB(files.mix8.opus64k), opus96kKB: KB(files.mix8.opus96k), aac128kKB: KB(files.mix8.aac128k), timesOpus64k: ratio(files.mix8.opus64k) },
     nineStems1: { opus32kMonoKB: KB(au.stems1.opus32kMono), opus64kKB: KB(au.stems1.opus64k), opus96kKB: KB(au.stems1.opus96k), aac128kKB: KB(au.stems1.aac128k), timesOpus32kMono: ratio(au.stems1.opus32kMono), timesOpus64k: ratio(au.stems1.opus64k) },
-    nineStems8: { opus32kMonoKB: KB(au.stems8.opus32kMono), opus64kKB: KB(au.stems8.opus64k), opus96kKB: KB(au.stems8.opus96k), aac128kKB: KB(au.stems8.aac128k), timesOpus32kMono: ratio(au.stems8.opus32kMono), timesOpus64k: ratio(au.stems8.opus64k) }
+    nineStems8: au.stems8 && { opus32kMonoKB: KB(au.stems8.opus32kMono), opus64kKB: KB(au.stems8.opus64k), opus96kKB: KB(au.stems8.opus96k), aac128kKB: KB(au.stems8.aac128k), timesOpus32kMono: ratio(au.stems8.opus32kMono), timesOpus64k: ratio(au.stems8.opus64k) },
+    nineStems8Estimate: au.stems8 ? undefined : (k => ({ how: '見積もり：9本×1周の実測に、まとめた録音の 8周÷1周 の比（Opus 64k）を掛けた', times: Math.round(k * 100) / 100, opus32kMonoKB: KB(au.stems1.opus32kMono * k), opus64kKB: KB(au.stems1.opus64k * k), aac128kKB: KB(au.stems1.aac128k * k), timesOpus64k: ratio(au.stems1.opus64k * k) }))(files.mix8.opus64k / files.mix1.opus64k)
   },
   code, audio: au,
   ditty: { version: '@simpllyf/ditty 0.6.0', minGzipKB: 17.5, minGzipFrom: '原典 README の記述「~17.5 KB min+gzip」（引用。こちらでは測っていない）', npmUnpackedBytes: 1044803, npmUnpackedFrom: 'npm の公開情報 dist.unpackedSize（型定義・ソースマップなど、遊ぶ人には届かないものを含む）', note: '原典は楽器約20種・音階約20種・7つの様式を持つ汎用の部品。こちらは1つのゲーム用なので、同じ働きの大きさ比べではない' },

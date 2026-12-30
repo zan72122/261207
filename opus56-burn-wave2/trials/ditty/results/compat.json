@@ -1,0 +1,3043 @@
+{
+ "about": "iPad Safari の互換性を机の上で調べた結果。実機と WebKit では確かめていない。min＝使える最初の iOS（iPadOS）の版、at＝ファイル:行（回数）",
+ "target": "iPad Pro 2020（出荷時 iPadOS 13.4）〜 いまの版",
+ "table": "MDN 互換データ @mdn/browser-compat-data 8.1.14（2026-12-17）、WebKit の公開ソース。「記憶」は未確認",
+ "minimum": {
+  "止まらずに動く": 14.5,
+  "見た目もこわれない": 16,
+  "絵と音の遅れの補正まで効く": 18.4
+ },
+ "fixesLeft": [
+  {
+   "why": "||= をやめる",
+   "at": [
+    "music.js:14"
+   ]
+  },
+  {
+   "why": "copyToChannel をやめる（1）",
+   "at": [
+    "music.js:15"
+   ]
+  },
+  {
+   "why": "copyToChannel をやめる（2）",
+   "at": [
+    "music.js:21"
+   ]
+  },
+  {
+   "why": "左右の振り分けが無ければ、まん中で鳴らす",
+   "at": [
+    "music.js:24"
+   ]
+  },
+  {
+   "why": "stop の2回目を許す（1）",
+   "at": [
+    "music.js:4"
+   ]
+  },
+  {
+   "why": "stop の2回目を許す（2）",
+   "at": [
+    "music.js:36",
+    "music.js:38",
+    "music.js:38"
+   ]
+  },
+  {
+   "why": "roundRect を補う",
+   "at": [
+    "util.js:1"
+   ]
+  }
+ ],
+ "newer": [
+  {
+   "level": "止まる",
+   "name": "createStereoPanner",
+   "min": 14.5,
+   "released": "2021-04",
+   "effect": "最初のタップの build() が例外。音が鳴らず、始まりの画面から進まない",
+   "source": "BCD api.BaseAudioContext.createStereoPanner",
+   "count": 1,
+   "at": [
+    "music.js:24"
+   ]
+  },
+  {
+   "level": "止まる",
+   "name": "copyToChannel",
+   "min": 14.5,
+   "released": "2021-04",
+   "effect": "最初のタップの air()・bufferOf() が例外。音が鳴らず、始まりの画面から進まない",
+   "source": "BCD api.AudioBuffer.copyToChannel",
+   "count": 3,
+   "at": [
+    "music.js:15",
+    "music.js:21（2）"
+   ]
+  },
+  {
+   "level": "止まる",
+   "name": "同じ音に stop() を2回以上",
+   "min": 14.5,
+   "released": "2021-04",
+   "effect": "場面が進む時（clip）・同じ瞬間の連打（cut）・もう一度始める時（hush）に例外。tick や指の処理が途中で終わる",
+   "source": "WebKit safari-609/610 の AudioScheduledSourceNode::stopLater は2回目に InvalidStateError。611 で直った",
+   "count": 3,
+   "at": [
+    "music.js:36",
+    "music.js:38（2）"
+   ]
+  },
+  {
+   "level": "止まる",
+   "name": "文法：||=",
+   "min": 14,
+   "released": "2020-09",
+   "effect": "music.js 全体が読めず Music が無くなり、game.js も main.js も動かない。真っ暗な画面のまま",
+   "source": "BCD javascript.operators.logical_or_assignment",
+   "count": 1,
+   "at": [
+    "music.js:14"
+   ]
+  },
+  {
+   "level": "大きくこわれる",
+   "name": "roundRect",
+   "min": 16,
+   "released": "2022-09",
+   "effect": "焼く時に roundRect を使う動物が1匹も描かれない（うさぎもふくむ）。縦向きの絵も出ない",
+   "source": "BCD api.CanvasRenderingContext2D.roundRect",
+   "count": 12,
+   "at": [
+    "animals_bass_drum.js:29",
+    "animals_harp_acc.js:91（3）",
+    "animals_shake_oca.js:34",
+    "animals_shake_oca.js:99",
+    "animals_vln_glock.js:25",
+    "animals_vln_glock.js:28（2）",
+    "animals_vln_glock.js:31",
+    "guide.js:146",
+    "puppet.js:48"
+   ]
+  },
+  {
+   "level": "少し変わる",
+   "name": "outputLatency",
+   "min": 18.4,
+   "released": "2025-03",
+   "effect": "0 とみなす。絵が音より、出力の遅れの分だけ早くなる",
+   "source": "BCD api.AudioContext.outputLatency",
+   "count": 1,
+   "at": [
+    "music.js:128"
+   ]
+  },
+  {
+   "level": "影響なし",
+   "name": "getContext の alpha:false（iOS は聞き流すだけ）",
+   "min": "なし（iOS は対応しない）",
+   "effect": "背景を毎コマ全面に描くので、見た目は同じ",
+   "source": "BCD api.HTMLCanvasElement.getContext.2d_context.options_alpha_parameter",
+   "count": 1,
+   "at": [
+    "main.js:4"
+   ]
+  },
+  {
+   "level": "影響なし",
+   "name": "contextmenu（iOS には来ない）",
+   "min": "なし（iOS は対応しない）",
+   "effect": "長押しのメニューは -webkit-touch-callout と touchstart の取り消しで止める",
+   "source": "BCD api.Element.contextmenu_event",
+   "count": 1,
+   "at": [
+    "main.js:21"
+   ]
+  },
+  {
+   "level": "影響なし",
+   "name": "getCoalescedEvents",
+   "min": 18.2,
+   "released": "2024-12",
+   "effect": "有無を見てから使い、どちらでも同じ動き",
+   "source": "BCD api.PointerEvent.getCoalescedEvents",
+   "count": 1,
+   "at": [
+    "main.js:18"
+   ]
+  },
+  {
+   "level": "影響なし",
+   "name": "CSS overscroll-behavior",
+   "min": 16,
+   "released": "2022-09",
+   "effect": "スクロールする中身が無く、touchmove も止めている",
+   "source": "BCD css.properties.overscroll-behavior",
+   "count": 1,
+   "at": [
+    "index.html:10"
+   ]
+  },
+  {
+   "level": "影響なし",
+   "name": "AudioContext（接頭辞なし。13.4 は webkit 付き）",
+   "min": 14.5,
+   "released": "2021-04",
+   "effect": "webkitAudioContext に替わる",
+   "source": "BCD api.AudioContext",
+   "count": 1,
+   "at": [
+    "music.js:115"
+   ]
+  },
+  {
+   "level": "影響なし",
+   "name": "latencyHint",
+   "min": 14.5,
+   "released": "2021-04",
+   "effect": "聞き流される",
+   "source": "BCD api.AudioContext.AudioContext.options_latencyHint_parameter",
+   "count": 1,
+   "at": [
+    "music.js:115"
+   ]
+  },
+  {
+   "level": "影響なし",
+   "name": "OfflineAudioContext（接頭辞なし。測定だけが使う）",
+   "min": 14.5,
+   "released": "2021-04",
+   "effect": "Music.offline() は遊びの中では呼ばれない",
+   "source": "BCD api.OfflineAudioContext",
+   "count": 1,
+   "at": [
+    "music.js:133"
+   ]
+  },
+  {
+   "level": "影響なし",
+   "name": "OfflineAudioContext.startRendering の Promise（測定だけ）",
+   "min": 14.5,
+   "released": "2021-04",
+   "effect": "同上",
+   "source": "BCD api.OfflineAudioContext.startRendering.returns_promise",
+   "count": 1,
+   "at": [
+    "music.js:140"
+   ]
+  },
+  {
+   "level": "影響なし",
+   "name": "visibilitychange（14.5 より前は、ページを離れる時に来ないことがある）",
+   "min": 14.5,
+   "released": "2021-04",
+   "effect": "pagehide でも音を止めている",
+   "source": "BCD api.Document.visibilitychange_event",
+   "count": 1,
+   "at": [
+    "main.js:22"
+   ]
+  },
+  {
+   "level": "影響なし",
+   "name": "CSS inset",
+   "min": 14.5,
+   "released": "2021-04",
+   "effect": "位置は auto のままで左上になり、幅と高さは 100% が効く",
+   "source": "BCD css.properties.inset",
+   "count": 1,
+   "at": [
+    "index.html:10"
+   ]
+  }
+ ],
+ "older": [
+  {
+   "name": "文法：??",
+   "group": "文法",
+   "min": 13.4,
+   "source": "BCD javascript.operators.nullish_coalescing",
+   "count": 12,
+   "at": [
+    "game.js:29",
+    "game.js:53（2）",
+    "game.js:75",
+    "game.js:162",
+    "game.js:164",
+    "guide.js:137"
+   ]
+  },
+  {
+   "name": "connect() が相手の節を返す",
+   "group": "その他",
+   "min": 13.4,
+   "source": "WebKit safari-609 の AudioNode.idl で確認",
+   "count": 5,
+   "at": [
+    "music.js:23（2）",
+    "music.js:24（2）",
+    "music.js:31"
+   ]
+  },
+  {
+   "name": "setPointerCapture",
+   "group": "Element",
+   "min": 13,
+   "source": "BCD api.Element.setPointerCapture",
+   "count": 1,
+   "at": [
+    "main.js:17"
+   ]
+  },
+  {
+   "name": "pointerId",
+   "group": "PointerEvent",
+   "min": 13,
+   "source": "BCD api.PointerEvent.pointerId",
+   "count": 4,
+   "at": [
+    "main.js:17（2）",
+    "main.js:18",
+    "main.js:19"
+   ]
+  },
+  {
+   "name": "pointerdown / move / up / cancel",
+   "group": "その他",
+   "min": 13,
+   "source": "BCD api.Element.pointerdown_event",
+   "count": 5,
+   "at": [
+    "main.js:17",
+    "main.js:18",
+    "main.js:19（3）"
+   ]
+  },
+  {
+   "name": "lostpointercapture",
+   "group": "その他",
+   "min": 13,
+   "source": "BCD api.Element.lostpointercapture_event",
+   "count": 1,
+   "at": [
+    "main.js:19"
+   ]
+  },
+  {
+   "name": "CSS touch-action:none",
+   "group": "CSS・HTML",
+   "min": 13,
+   "source": "BCD css.properties.touch-action.none",
+   "count": 2,
+   "at": [
+    "index.html:10（2）"
+   ]
+  },
+  {
+   "name": "globalThis",
+   "group": "その他",
+   "min": 12.2,
+   "source": "BCD javascript.builtins.globalThis",
+   "count": 17,
+   "at": [
+    "compose.js:4",
+    "flora.js:4",
+    "fx.js:4",
+    "game.js:4",
+    "guide.js:3",
+    "main.js:45"
+   ]
+  },
+  {
+   "name": "flatMap",
+   "group": "Array",
+   "min": 12,
+   "source": "BCD javascript.builtins.Array.flatMap",
+   "count": 2,
+   "at": [
+    "compose.js:60",
+    "compose.js:61"
+   ]
+  },
+  {
+   "name": "getTransform",
+   "group": "Canvas 2D",
+   "min": 11.3,
+   "source": "BCD api.CanvasRenderingContext2D.getTransform",
+   "count": 3,
+   "at": [
+    "fx.js:59",
+    "guide.js:137（2）"
+   ]
+  },
+  {
+   "name": "文法：引数なしの catch",
+   "group": "文法",
+   "min": 11.3,
+   "source": "BCD javascript.statements.try_catch.optional_catch_binding",
+   "count": 3,
+   "at": [
+    "main.js:17",
+    "music.js:115",
+    "music.js:118"
+   ]
+  },
+  {
+   "name": "文法：{ ...o }",
+   "group": "文法",
+   "min": 11.3,
+   "source": "BCD javascript.operators.spread.spread_in_object_literals",
+   "count": 14,
+   "at": [
+    "compose.js:56",
+    "compose.js:60（2）",
+    "compose.js:70",
+    "compose.js:160",
+    "compose.js:163",
+    "compose.js:168（2）"
+   ]
+  },
+  {
+   "name": "meta viewport-fit=cover",
+   "group": "CSS・HTML",
+   "min": 11,
+   "source": "BCD html.elements.meta.name.viewport.viewport-fit",
+   "count": 1,
+   "at": [
+    "index.html:6"
+   ]
+  },
+  {
+   "name": "values",
+   "group": "Object",
+   "min": 10.3,
+   "source": "BCD javascript.builtins.Object.values",
+   "count": 6,
+   "at": [
+    "game.js:18",
+    "game.js:43",
+    "game.js:96",
+    "game.js:125",
+    "game.js:128",
+    "game.js:162"
+   ]
+  },
+  {
+   "name": "文法：**",
+   "group": "文法",
+   "min": 10.3,
+   "source": "BCD javascript.operators.exponentiation",
+   "count": 41,
+   "at": [
+    "animals_shake_oca.js:11（2）",
+    "compose.js:105（2）",
+    "flora.js:96",
+    "guide.js:78",
+    "guide.js:79（2）",
+    "guide.js:83"
+   ]
+  },
+  {
+   "name": "文法：async / await",
+   "group": "文法",
+   "min": 10.3,
+   "source": "BCD javascript.statements.async_function",
+   "count": 1,
+   "at": [
+    "music.js:132"
+   ]
+  },
+  {
+   "name": "文法：class",
+   "group": "文法",
+   "min": 10.3,
+   "source": "BCD javascript.statements.class",
+   "count": 3,
+   "at": [
+    "flora.js:53",
+    "flora.js:85",
+    "flora.js:115"
+   ]
+  },
+  {
+   "name": "URLSearchParams",
+   "group": "その他",
+   "min": 10.3,
+   "source": "BCD api.URLSearchParams",
+   "count": 1,
+   "at": [
+    "main.js:4"
+   ]
+  },
+  {
+   "name": "padStart",
+   "group": "String",
+   "min": 10,
+   "source": "BCD javascript.builtins.String.padStart",
+   "count": 5,
+   "at": [
+    "flora.js:31",
+    "flora.js:34",
+    "fx.js:74",
+    "fx.js:147",
+    "world.js:49"
+   ]
+  },
+  {
+   "name": "文法：function*",
+   "group": "文法",
+   "min": 10,
+   "source": "BCD javascript.statements.generator_function",
+   "count": 10,
+   "at": [
+    "world.js:24",
+    "world.js:27",
+    "world.js:29",
+    "world.js:32",
+    "world.js:34",
+    "world.js:36"
+   ]
+  },
+  {
+   "name": "addEventListener の passive",
+   "group": "その他",
+   "min": 10,
+   "source": "BCD api.EventTarget.addEventListener.options_parameter.options_passive_parameter",
+   "count": 2,
+   "at": [
+    "main.js:20",
+    "main.js:21"
+   ]
+  },
+  {
+   "name": "imageSmoothingQuality",
+   "group": "Canvas 2D",
+   "min": 9.3,
+   "source": "BCD api.CanvasRenderingContext2D.imageSmoothingQuality",
+   "count": 4,
+   "at": [
+    "guide.js:27",
+    "guide.js:64（2）",
+    "world.js:77"
+   ]
+  },
+  {
+   "name": "sign",
+   "group": "Math",
+   "min": 9,
+   "source": "BCD javascript.builtins.Math.sign",
+   "count": 5,
+   "at": [
+    "compose.js:91",
+    "compose.js:93",
+    "flora.js:157（2）",
+    "music.js:20"
+   ]
+  },
+  {
+   "name": "from",
+   "group": "Array",
+   "min": 9,
+   "source": "BCD javascript.builtins.Array.from",
+   "count": 15,
+   "at": [
+    "fx.js:66",
+    "fx.js:87",
+    "fx.js:144",
+    "fx.js:147",
+    "fx.js:157",
+    "fx.js:171"
+   ]
+  },
+  {
+   "name": "includes",
+   "group": "Array",
+   "min": 9,
+   "source": "BCD javascript.builtins.Array.includes",
+   "count": 7,
+   "at": [
+    "compose.js:25",
+    "compose.js:33",
+    "compose.js:182",
+    "game.js:53",
+    "game.js:96",
+    "tone.js:84"
+   ]
+  },
+  {
+   "name": "assign",
+   "group": "Object",
+   "min": 9,
+   "source": "BCD javascript.builtins.Object.assign",
+   "count": 5,
+   "at": [
+    "game.js:55",
+    "game.js:74",
+    "game.js:81",
+    "music.js:66",
+    "sky.js:13"
+   ]
+  },
+  {
+   "name": "ellipse",
+   "group": "Canvas 2D",
+   "min": 9,
+   "source": "BCD api.CanvasRenderingContext2D.ellipse",
+   "count": 3,
+   "at": [
+    "animals_harp_acc.js:71",
+    "flora.js:138",
+    "util.js:14"
+   ]
+  },
+  {
+   "name": "resume",
+   "group": "Web Audio",
+   "min": 9,
+   "source": "BCD api.AudioContext.resume",
+   "count": 2,
+   "at": [
+    "music.js:118",
+    "music.js:139"
+   ]
+  },
+  {
+   "name": "suspend",
+   "group": "Web Audio",
+   "min": 9,
+   "source": "BCD api.AudioContext.suspend",
+   "count": 4,
+   "at": [
+    "music.js:121",
+    "music.js:125",
+    "music.js:126",
+    "music.js:139"
+   ]
+  },
+  {
+   "name": "state",
+   "group": "Web Audio",
+   "min": 9,
+   "source": "BCD api.BaseAudioContext.state",
+   "count": 9,
+   "at": [
+    "game.js:13",
+    "main.js:45",
+    "music.js:75",
+    "music.js:114",
+    "music.js:117",
+    "music.js:121（2）"
+   ]
+  },
+  {
+   "name": "now",
+   "group": "Performance",
+   "min": 9,
+   "source": "BCD api.Performance.now",
+   "count": 17,
+   "at": [
+    "guide.js:137",
+    "music.js:11（2）",
+    "music.js:12（2）",
+    "music.js:51（2）",
+    "music.js:75",
+    "music.js:85"
+   ]
+  },
+  {
+   "name": "hypot",
+   "group": "Math",
+   "min": 8,
+   "source": "BCD javascript.builtins.Math.hypot",
+   "count": 45,
+   "at": [
+    "animals_bass_drum.js:45",
+    "animals_bass_drum.js:93",
+    "animals_harp_acc.js:9",
+    "animals_harp_acc.js:107",
+    "animals_shake_oca.js:14",
+    "animals_vln_glock.js:42"
+   ]
+  },
+  {
+   "name": "tanh",
+   "group": "Math",
+   "min": 8,
+   "source": "BCD javascript.builtins.Math.tanh",
+   "count": 2,
+   "at": [
+    "music.js:20",
+    "tone.js:46"
+   ]
+  },
+  {
+   "name": "fill",
+   "group": "Array",
+   "min": 8,
+   "source": "BCD javascript.builtins.Array.fill",
+   "count": 188,
+   "at": [
+    "animals_bass_drum.js:9",
+    "animals_bass_drum.js:10（3）",
+    "animals_bass_drum.js:11",
+    "animals_bass_drum.js:13",
+    "animals_bass_drum.js:22",
+    "animals_bass_drum.js:25（2）"
+   ]
+  },
+  {
+   "name": "find",
+   "group": "Array",
+   "min": 8,
+   "source": "BCD javascript.builtins.Array.find",
+   "count": 9,
+   "at": [
+    "game.js:85",
+    "game.js:111",
+    "game.js:118",
+    "game.js:134",
+    "game.js:140",
+    "game.js:147"
+   ]
+  },
+  {
+   "name": "findIndex",
+   "group": "Array",
+   "min": 8,
+   "source": "BCD javascript.builtins.Array.findIndex",
+   "count": 4,
+   "at": [
+    "game.js:92",
+    "game.js:119",
+    "music.js:11",
+    "music.js:60"
+   ]
+  },
+  {
+   "name": "clear",
+   "group": "Map/Set",
+   "min": 8,
+   "source": "BCD javascript.builtins.Map.clear",
+   "count": 3,
+   "at": [
+    "fx.js:13",
+    "game.js:25",
+    "game.js:75"
+   ]
+  },
+  {
+   "name": "delete",
+   "group": "Map/Set",
+   "min": 8,
+   "source": "BCD javascript.builtins.Map.delete",
+   "count": 3,
+   "at": [
+    "game.js:41",
+    "game.js:139",
+    "music.js:59"
+   ]
+  },
+  {
+   "name": "get",
+   "group": "Map/Set",
+   "min": 8,
+   "source": "BCD javascript.builtins.Map.get",
+   "count": 6,
+   "at": [
+    "fx.js:13",
+    "game.js:65",
+    "game.js:127",
+    "game.js:139",
+    "game.js:163",
+    "main.js:6"
+   ]
+  },
+  {
+   "name": "has",
+   "group": "Map/Set",
+   "min": 8,
+   "source": "BCD javascript.builtins.Map.has",
+   "count": 7,
+   "at": [
+    "compose.js:160",
+    "compose.js:220",
+    "game.js:39",
+    "main.js:6",
+    "music.js:59",
+    "music.js:67（2）"
+   ]
+  },
+  {
+   "name": "set",
+   "group": "Map/Set",
+   "min": 8,
+   "source": "BCD javascript.builtins.Map.set",
+   "count": 2,
+   "at": [
+    "fx.js:13",
+    "game.js:113"
+   ]
+  },
+  {
+   "name": "size",
+   "group": "Map/Set",
+   "min": 8,
+   "source": "BCD javascript.builtins.Map.size",
+   "count": 33,
+   "at": [
+    "compose.js:50",
+    "flora.js:54",
+    "flora.js:56（3）",
+    "flora.js:73（3）",
+    "flora.js:116",
+    "flora.js:119"
+   ]
+  },
+  {
+   "name": "add",
+   "group": "Set",
+   "min": 8,
+   "source": "BCD javascript.builtins.Set.add",
+   "count": 2,
+   "at": [
+    "game.js:41",
+    "music.js:59"
+   ]
+  },
+  {
+   "name": "then",
+   "group": "Promise",
+   "min": 8,
+   "source": "BCD javascript.builtins.Promise.then",
+   "count": 3,
+   "at": [
+    "music.js:118",
+    "music.js:125",
+    "music.js:139"
+   ]
+  },
+  {
+   "name": "catch",
+   "group": "Promise",
+   "min": 8,
+   "source": "BCD javascript.builtins.Promise.catch",
+   "count": 1,
+   "at": [
+    "music.js:126"
+   ]
+  },
+  {
+   "name": "imul",
+   "group": "Math",
+   "min": 7,
+   "source": "BCD javascript.builtins.Math.imul",
+   "count": 6,
+   "at": [
+    "compose.js:9（2）",
+    "compose.js:12（2）",
+    "util.js:5（2）"
+   ]
+  },
+  {
+   "name": "createGain",
+   "group": "Web Audio",
+   "min": 7,
+   "source": "BCD api.BaseAudioContext.createGain",
+   "count": 7,
+   "at": [
+    "music.js:21（3）",
+    "music.js:24（3）",
+    "music.js:30"
+   ]
+  },
+  {
+   "name": "loopEnd",
+   "group": "AudioBufferSourceNode",
+   "min": 7,
+   "source": "BCD api.AudioBufferSourceNode.loopEnd",
+   "count": 1,
+   "at": [
+    "music.js:32"
+   ]
+  },
+  {
+   "name": "loopStart",
+   "group": "AudioBufferSourceNode",
+   "min": 7,
+   "source": "BCD api.AudioBufferSourceNode.loopStart",
+   "count": 1,
+   "at": [
+    "music.js:32"
+   ]
+  },
+  {
+   "name": "start",
+   "group": "AudioScheduledSourceNode",
+   "min": 7,
+   "source": "BCD api.AudioScheduledSourceNode.start",
+   "count": 4,
+   "at": [
+    "game.js:29",
+    "game.js:75",
+    "music.js:31",
+    "music.js:116"
+   ]
+  },
+  {
+   "name": "stop",
+   "group": "AudioScheduledSourceNode",
+   "min": 7,
+   "source": "BCD api.AudioScheduledSourceNode.stop",
+   "count": 5,
+   "at": [
+    "game.js:75",
+    "music.js:32",
+    "music.js:36",
+    "music.js:38（2）"
+   ]
+  },
+  {
+   "name": "gain",
+   "group": "GainNode",
+   "min": 7,
+   "source": "BCD api.GainNode.gain",
+   "count": 10,
+   "at": [
+    "music.js:22（2）",
+    "music.js:24（2）",
+    "music.js:30",
+    "music.js:36",
+    "music.js:38",
+    "music.js:61"
+   ]
+  },
+  {
+   "name": "startRendering",
+   "group": "OfflineAudioContext",
+   "min": 7,
+   "source": "BCD api.OfflineAudioContext.startRendering",
+   "count": 1,
+   "at": [
+    "music.js:140"
+   ]
+  },
+  {
+   "name": "hidden",
+   "group": "Document",
+   "min": 7,
+   "source": "BCD api.Document.hidden",
+   "count": 1,
+   "at": [
+    "main.js:22"
+   ]
+  },
+  {
+   "name": "requestAnimationFrame",
+   "group": "その他",
+   "min": 7,
+   "source": "BCD api.Window.requestAnimationFrame",
+   "count": 2,
+   "at": [
+    "main.js:42",
+    "main.js:46"
+   ]
+  },
+  {
+   "name": "createBuffer",
+   "group": "Web Audio",
+   "min": 6,
+   "source": "BCD api.BaseAudioContext.createBuffer",
+   "count": 2,
+   "at": [
+    "music.js:15",
+    "music.js:21"
+   ]
+  },
+  {
+   "name": "createBufferSource",
+   "group": "Web Audio",
+   "min": 6,
+   "source": "BCD api.BaseAudioContext.createBufferSource",
+   "count": 2,
+   "at": [
+    "music.js:30",
+    "music.js:116"
+   ]
+  },
+  {
+   "name": "createConvolver",
+   "group": "Web Audio",
+   "min": 6,
+   "source": "BCD api.BaseAudioContext.createConvolver",
+   "count": 1,
+   "at": [
+    "music.js:21"
+   ]
+  },
+  {
+   "name": "createWaveShaper",
+   "group": "Web Audio",
+   "min": 6,
+   "source": "BCD api.BaseAudioContext.createWaveShaper",
+   "count": 1,
+   "at": [
+    "music.js:20"
+   ]
+  },
+  {
+   "name": "currentTime",
+   "group": "Web Audio",
+   "min": 6,
+   "source": "BCD api.BaseAudioContext.currentTime",
+   "count": 14,
+   "at": [
+    "music.js:40",
+    "music.js:53",
+    "music.js:56",
+    "music.js:57",
+    "music.js:61",
+    "music.js:75"
+   ]
+  },
+  {
+   "name": "destination",
+   "group": "Web Audio",
+   "min": 6,
+   "source": "BCD api.BaseAudioContext.destination",
+   "count": 1,
+   "at": [
+    "music.js:23"
+   ]
+  },
+  {
+   "name": "sampleRate",
+   "group": "Web Audio",
+   "min": 6,
+   "source": "BCD api.BaseAudioContext.sampleRate",
+   "count": 1,
+   "at": [
+    "music.js:21"
+   ]
+  },
+  {
+   "name": "duration",
+   "group": "AudioBuffer",
+   "min": 6,
+   "source": "BCD api.AudioBuffer.duration",
+   "count": 1,
+   "at": [
+    "music.js:32"
+   ]
+  },
+  {
+   "name": "getChannelData",
+   "group": "AudioBuffer",
+   "min": 6,
+   "source": "BCD api.AudioBuffer.getChannelData",
+   "count": 2,
+   "at": [
+    "music.js:140（2）"
+   ]
+  },
+  {
+   "name": "buffer",
+   "group": "AudioBufferSourceNode",
+   "min": 6,
+   "source": "BCD api.AudioBufferSourceNode.buffer",
+   "count": 7,
+   "at": [
+    "music.js:16（3）",
+    "music.js:21",
+    "music.js:30",
+    "music.js:32",
+    "music.js:116"
+   ]
+  },
+  {
+   "name": "loop",
+   "group": "AudioBufferSourceNode",
+   "min": 6,
+   "source": "BCD api.AudioBufferSourceNode.loop",
+   "count": 8,
+   "at": [
+    "music.js:32",
+    "music.js:116",
+    "sky.js:52（4）",
+    "sky.js:62（2）"
+   ]
+  },
+  {
+   "name": "playbackRate",
+   "group": "AudioBufferSourceNode",
+   "min": 6,
+   "source": "BCD api.AudioBufferSourceNode.playbackRate",
+   "count": 1,
+   "at": [
+    "music.js:30"
+   ]
+  },
+  {
+   "name": "connect",
+   "group": "AudioNode",
+   "min": 6,
+   "source": "BCD api.AudioNode.connect",
+   "count": 13,
+   "at": [
+    "music.js:23（5）",
+    "music.js:24（5）",
+    "music.js:31（2）",
+    "music.js:116"
+   ]
+  },
+  {
+   "name": "disconnect",
+   "group": "AudioNode",
+   "min": 6,
+   "source": "BCD api.AudioNode.disconnect",
+   "count": 1,
+   "at": [
+    "music.js:41"
+   ]
+  },
+  {
+   "name": "cancelScheduledValues",
+   "group": "AudioParam",
+   "min": 6,
+   "source": "BCD api.AudioParam.cancelScheduledValues",
+   "count": 2,
+   "at": [
+    "music.js:36",
+    "music.js:38"
+   ]
+  },
+  {
+   "name": "setTargetAtTime",
+   "group": "AudioParam",
+   "min": 6,
+   "source": "BCD api.AudioParam.setTargetAtTime",
+   "count": 5,
+   "at": [
+    "music.js:36",
+    "music.js:38",
+    "music.js:61",
+    "music.js:108",
+    "music.js:109"
+   ]
+  },
+  {
+   "name": "setValueAtTime",
+   "group": "AudioParam",
+   "min": 6,
+   "source": "BCD api.AudioParam.setValueAtTime",
+   "count": 2,
+   "at": [
+    "music.js:36",
+    "music.js:38"
+   ]
+  },
+  {
+   "name": "value",
+   "group": "AudioParam",
+   "min": 6,
+   "source": "BCD api.AudioParam.value",
+   "count": 9,
+   "at": [
+    "music.js:22（2）",
+    "music.js:24（3）",
+    "music.js:30（2）",
+    "music.js:133",
+    "world.js:82"
+   ]
+  },
+  {
+   "name": "curve",
+   "group": "WaveShaperNode",
+   "min": 6,
+   "source": "BCD api.WaveShaperNode.curve",
+   "count": 1,
+   "at": [
+    "music.js:20"
+   ]
+  },
+  {
+   "name": "normalize",
+   "group": "ConvolverNode",
+   "min": 6,
+   "source": "BCD api.ConvolverNode.normalize",
+   "count": 1,
+   "at": [
+    "music.js:22"
+   ]
+  },
+  {
+   "name": "meta apple-mobile-web-app-title",
+   "group": "CSS・HTML",
+   "min": 6,
+   "source": "記憶",
+   "count": 1,
+   "at": [
+    "index.html:8"
+   ]
+  },
+  {
+   "name": "isArray",
+   "group": "Array",
+   "min": 5,
+   "source": "BCD javascript.builtins.Array.isArray",
+   "count": 1,
+   "at": [
+    "puppet.js:26"
+   ]
+  },
+  {
+   "name": "keys",
+   "group": "Object",
+   "min": 5,
+   "source": "BCD javascript.builtins.Object.keys",
+   "count": 7,
+   "at": [
+    "game.js:142",
+    "main.js:10",
+    "main.js:43",
+    "music.js:24",
+    "tone.js:84（2）",
+    "tone.js:88"
+   ]
+  },
+  {
+   "name": "pagehide",
+   "group": "その他",
+   "min": 4.2,
+   "source": "BCD api.Window.pagehide_event",
+   "count": 1,
+   "at": [
+    "main.js:22"
+   ]
+  },
+  {
+   "name": "reduce",
+   "group": "Array",
+   "min": 3.2,
+   "source": "BCD javascript.builtins.Array.reduce",
+   "count": 5,
+   "at": [
+    "compose.js:88",
+    "compose.js:192",
+    "game.js:35",
+    "tone.js:88",
+    "world.js:72"
+   ]
+  },
+  {
+   "name": "setTransform",
+   "group": "Canvas 2D",
+   "min": 3.2,
+   "source": "BCD api.CanvasRenderingContext2D.setTransform",
+   "count": 4,
+   "at": [
+    "fx.js:60",
+    "fx.js:61",
+    "main.js:36",
+    "main.js:42"
+   ]
+  },
+  {
+   "name": "CSS -webkit-user-select",
+   "group": "CSS・HTML",
+   "min": 3,
+   "source": "BCD css.properties.user-select",
+   "count": 1,
+   "at": [
+    "index.html:10"
+   ]
+  },
+  {
+   "name": "meta apple-mobile-web-app-capable",
+   "group": "CSS・HTML",
+   "min": 2.1,
+   "source": "記憶",
+   "count": 1,
+   "at": [
+    "index.html:7"
+   ]
+  },
+  {
+   "name": "transform",
+   "group": "Canvas 2D",
+   "min": 2,
+   "source": "BCD api.CanvasRenderingContext2D.transform",
+   "count": 4,
+   "at": [
+    "animals_shake_oca.js:55",
+    "main.js:37（2）",
+    "sky.js:111"
+   ]
+  },
+  {
+   "name": "devicePixelRatio",
+   "group": "その他",
+   "min": 2,
+   "source": "BCD api.Window.devicePixelRatio",
+   "count": 1,
+   "at": [
+    "main.js:8"
+   ]
+  },
+  {
+   "name": "gesturestart（Safari だけ）",
+   "group": "その他",
+   "min": 2,
+   "source": "BCD api.Element.gesturestart_event",
+   "count": 1,
+   "at": [
+    "main.js:21"
+   ]
+  },
+  {
+   "name": "CSS -webkit-touch-callout",
+   "group": "CSS・HTML",
+   "min": 2,
+   "source": "BCD css.properties.-webkit-touch-callout",
+   "count": 1,
+   "at": [
+    "index.html:10"
+   ]
+  },
+  {
+   "name": "link apple-touch-icon",
+   "group": "CSS・HTML",
+   "min": 1.1,
+   "source": "記憶",
+   "count": 1,
+   "at": [
+    "index.html:9"
+   ]
+  },
+  {
+   "name": "PI",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.PI",
+   "count": 88,
+   "at": [
+    "animals_bass_drum.js:34（2）",
+    "animals_bass_drum.js:75",
+    "animals_bass_drum.js:82（2）",
+    "animals_harp_acc.js:10",
+    "animals_harp_acc.js:29",
+    "animals_harp_acc.js:34（2）"
+   ]
+  },
+  {
+   "name": "abs",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.abs",
+   "count": 60,
+   "at": [
+    "animals_bass_drum.js:34",
+    "animals_bass_drum.js:82",
+    "animals_harp_acc.js:22",
+    "animals_harp_acc.js:58",
+    "animals_harp_acc.js:96",
+    "animals_shake_oca.js:26"
+   ]
+  },
+  {
+   "name": "acos",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.acos",
+   "count": 2,
+   "at": [
+    "sky.js:18（2）"
+   ]
+  },
+  {
+   "name": "atan2",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.atan2",
+   "count": 14,
+   "at": [
+    "animals_bass_drum.js:45",
+    "animals_bass_drum.js:93",
+    "animals_harp_acc.js:10（2）",
+    "animals_harp_acc.js:107",
+    "animals_shake_oca.js:16",
+    "animals_shake_oca.js:23"
+   ]
+  },
+  {
+   "name": "ceil",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.ceil",
+   "count": 7,
+   "at": [
+    "music.js:4",
+    "music.js:105",
+    "sky.js:32",
+    "util.js:6（2）",
+    "world.js:25（2）"
+   ]
+  },
+  {
+   "name": "cos",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.cos",
+   "count": 61,
+   "at": [
+    "animals_bass_drum.js:43",
+    "animals_bass_drum.js:86",
+    "animals_harp_acc.js:43（2）",
+    "animals_harp_acc.js:98",
+    "animals_harp_acc.js:103",
+    "animals_harp_acc.js:106（2）"
+   ]
+  },
+  {
+   "name": "exp",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.exp",
+   "count": 42,
+   "at": [
+    "animals_vln_glock.js:37",
+    "flora.js:91",
+    "flora.js:92",
+    "flora.js:94",
+    "flora.js:143（2）",
+    "fx.js:133"
+   ]
+  },
+  {
+   "name": "floor",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.floor",
+   "count": 10,
+   "at": [
+    "animals_harp_acc.js:33",
+    "animals_harp_acc.js:61",
+    "compose.js:24",
+    "game.js:69",
+    "sky.js:50",
+    "sky.js:94（3）"
+   ]
+  },
+  {
+   "name": "log",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.log",
+   "count": 12,
+   "at": [
+    "game.js:29",
+    "game.js:38",
+    "game.js:55",
+    "game.js:66",
+    "game.js:74",
+    "game.js:75"
+   ]
+  },
+  {
+   "name": "max",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.max",
+   "count": 86,
+   "at": [
+    "animals_bass_drum.js:39",
+    "animals_bass_drum.js:89",
+    "animals_bass_drum.js:93",
+    "animals_harp_acc.js:8",
+    "animals_harp_acc.js:9",
+    "animals_harp_acc.js:10"
+   ]
+  },
+  {
+   "name": "min",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.min",
+   "count": 88,
+   "at": [
+    "animals_bass_drum.js:47",
+    "animals_harp_acc.js:8",
+    "animals_harp_acc.js:9",
+    "animals_harp_acc.js:13",
+    "animals_shake_oca.js:14",
+    "animals_vln_glock.js:46"
+   ]
+  },
+  {
+   "name": "pow",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.pow",
+   "count": 2,
+   "at": [
+    "fx.js:140（2）"
+   ]
+  },
+  {
+   "name": "random",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.random",
+   "count": 20,
+   "at": [
+    "sky.js:78",
+    "sky.js:81（6）",
+    "sky.js:91（4）",
+    "sky.js:94（3）",
+    "sky.js:121（6）"
+   ]
+  },
+  {
+   "name": "round",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.round",
+   "count": 10,
+   "at": [
+    "animals_harp_acc.js:20",
+    "flora.js:138",
+    "flora.js:141",
+    "game.js:48",
+    "guide.js:90",
+    "main.js:8（2）"
+   ]
+  },
+  {
+   "name": "sin",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.sin",
+   "count": 205,
+   "at": [
+    "animals_bass_drum.js:34（3）",
+    "animals_bass_drum.js:43",
+    "animals_bass_drum.js:48",
+    "animals_bass_drum.js:56",
+    "animals_bass_drum.js:82（3）",
+    "animals_bass_drum.js:96"
+   ]
+  },
+  {
+   "name": "sqrt",
+   "group": "Math",
+   "min": 1,
+   "source": "BCD javascript.builtins.Math.sqrt",
+   "count": 13,
+   "at": [
+    "main.js:8",
+    "sky.js:24",
+    "sky.js:26",
+    "tone.js:14",
+    "tone.js:32",
+    "tone.js:49（2）"
+   ]
+  },
+  {
+   "name": "concat",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.concat",
+   "count": 1,
+   "at": [
+    "sky.js:37"
+   ]
+  },
+  {
+   "name": "every",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.every",
+   "count": 2,
+   "at": [
+    "compose.js:74",
+    "game.js:49"
+   ]
+  },
+  {
+   "name": "filter",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.filter",
+   "count": 26,
+   "at": [
+    "compose.js:33",
+    "compose.js:61",
+    "compose.js:62",
+    "compose.js:102",
+    "compose.js:103",
+    "compose.js:110"
+   ]
+  },
+  {
+   "name": "forEach",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.forEach",
+   "count": 30,
+   "at": [
+    "animals_harp_acc.js:10",
+    "compose.js:47",
+    "compose.js:90",
+    "compose.js:108",
+    "compose.js:113",
+    "compose.js:179"
+   ]
+  },
+  {
+   "name": "indexOf",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.indexOf",
+   "count": 5,
+   "at": [
+    "flora.js:103",
+    "game.js:96",
+    "music.js:123",
+    "sky.js:121",
+    "sky.js:133"
+   ]
+  },
+  {
+   "name": "join",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.join",
+   "count": 9,
+   "at": [
+    "flora.js:31",
+    "flora.js:34",
+    "fx.js:74",
+    "fx.js:147",
+    "game.js:25",
+    "game.js:55"
+   ]
+  },
+  {
+   "name": "map",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.map",
+   "count": 55,
+   "at": [
+    "animals_harp_acc.js:8",
+    "animals_harp_acc.js:9",
+    "compose.js:48",
+    "compose.js:52",
+    "compose.js:56",
+    "compose.js:61"
+   ]
+  },
+  {
+   "name": "push",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.push",
+   "count": 57,
+   "at": [
+    "animals_harp_acc.js:8",
+    "animals_shake_oca.js:12",
+    "compose.js:47",
+    "compose.js:96",
+    "compose.js:100",
+    "compose.js:143"
+   ]
+  },
+  {
+   "name": "reverse",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.reverse",
+   "count": 1,
+   "at": [
+    "sky.js:37"
+   ]
+  },
+  {
+   "name": "shift",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.shift",
+   "count": 4,
+   "at": [
+    "game.js:93",
+    "main.js:12",
+    "main.js:43",
+    "music.js:82"
+   ]
+  },
+  {
+   "name": "slice",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.slice",
+   "count": 10,
+   "at": [
+    "game.js:35",
+    "game.js:49",
+    "game.js:75",
+    "game.js:95",
+    "music.js:7",
+    "sky.js:37"
+   ]
+  },
+  {
+   "name": "some",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.some",
+   "count": 14,
+   "at": [
+    "compose.js:26",
+    "fx.js:190",
+    "game.js:43（2）",
+    "game.js:48",
+    "game.js:87",
+    "game.js:116"
+   ]
+  },
+  {
+   "name": "sort",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.sort",
+   "count": 16,
+   "at": [
+    "compose.js:113",
+    "compose.js:192",
+    "compose.js:213",
+    "fx.js:140",
+    "game.js:53",
+    "game.js:80"
+   ]
+  },
+  {
+   "name": "splice",
+   "group": "Array",
+   "min": 1,
+   "source": "BCD javascript.builtins.Array.splice",
+   "count": 11,
+   "at": [
+    "compose.js:72",
+    "compose.js:73",
+    "flora.js:103",
+    "game.js:154",
+    "music.js:11",
+    "music.js:73"
+   ]
+  },
+  {
+   "name": "split",
+   "group": "String",
+   "min": 1,
+   "source": "BCD javascript.builtins.String.split",
+   "count": 2,
+   "at": [
+    "world.js:83（2）"
+   ]
+  },
+  {
+   "name": "toFixed",
+   "group": "Number",
+   "min": 1,
+   "source": "BCD javascript.builtins.Number.toFixed",
+   "count": 6,
+   "at": [
+    "game.js:29",
+    "game.js:55",
+    "game.js:66",
+    "game.js:74",
+    "game.js:75",
+    "game.js:167"
+   ]
+  },
+  {
+   "name": "toString",
+   "group": "Number",
+   "min": 1,
+   "source": "BCD javascript.builtins.Number.toString",
+   "count": 5,
+   "at": [
+    "flora.js:31",
+    "flora.js:34",
+    "fx.js:74",
+    "fx.js:147",
+    "world.js:49"
+   ]
+  },
+  {
+   "name": "addColorStop",
+   "group": "CanvasGradient",
+   "min": 1,
+   "source": "BCD api.CanvasGradient.addColorStop",
+   "count": 130,
+   "at": [
+    "animals_harp_acc.js:81（3）",
+    "animals_harp_acc.js:92（5）",
+    "animals_shake_oca.js:82（2）",
+    "animals_vln_glock.js:58（4）",
+    "flora.js:16（3）",
+    "flora.js:18（3）"
+   ]
+  },
+  {
+   "name": "arc",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.arc",
+   "count": 20,
+   "at": [
+    "animals_bass_drum.js:23",
+    "animals_bass_drum.js:51",
+    "animals_bass_drum.js:75",
+    "animals_harp_acc.js:10",
+    "animals_harp_acc.js:34",
+    "animals_shake_oca.js:16"
+   ]
+  },
+  {
+   "name": "beginPath",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.beginPath",
+   "count": 124,
+   "at": [
+    "animals_bass_drum.js:15",
+    "animals_bass_drum.js:16",
+    "animals_bass_drum.js:17",
+    "animals_bass_drum.js:20",
+    "animals_bass_drum.js:22",
+    "animals_bass_drum.js:23"
+   ]
+  },
+  {
+   "name": "bezierCurveTo",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.bezierCurveTo",
+   "count": 31,
+   "at": [
+    "animals_bass_drum.js:25",
+    "animals_bass_drum.js:26",
+    "animals_harp_acc.js:71",
+    "flora.js:18（4）",
+    "flora.js:42（2）",
+    "flora.js:45（2）"
+   ]
+  },
+  {
+   "name": "clip",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.clip",
+   "count": 16,
+   "at": [
+    "animals_bass_drum.js:25",
+    "animals_bass_drum.js:76",
+    "animals_shake_oca.js:19",
+    "animals_shake_oca.js:23",
+    "animals_shake_oca.js:30",
+    "animals_vln_glock.js:6"
+   ]
+  },
+  {
+   "name": "closePath",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.closePath",
+   "count": 14,
+   "at": [
+    "animals_harp_acc.js:10",
+    "animals_harp_acc.js:43",
+    "animals_harp_acc.js:92",
+    "animals_shake_oca.js:16",
+    "animals_shake_oca.js:23",
+    "animals_vln_glock.js:58"
+   ]
+  },
+  {
+   "name": "createLinearGradient",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.createLinearGradient",
+   "count": 21,
+   "at": [
+    "animals_harp_acc.js:92",
+    "animals_vln_glock.js:58",
+    "flora.js:16",
+    "flora.js:18",
+    "flora.js:83",
+    "fx.js:40"
+   ]
+  },
+  {
+   "name": "createRadialGradient",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.createRadialGradient",
+   "count": 23,
+   "at": [
+    "animals_harp_acc.js:81",
+    "animals_shake_oca.js:82",
+    "flora.js:32",
+    "flora.js:35",
+    "flora.js:37",
+    "flora.js:39"
+   ]
+  },
+  {
+   "name": "drawImage",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.drawImage",
+   "count": 46,
+   "at": [
+    "animals_harp_acc.js:26（3）",
+    "animals_harp_acc.js:111（2）",
+    "animals_vln_glock.js:46",
+    "animals_vln_glock.js:90",
+    "flora.js:14",
+    "flora.js:63"
+   ]
+  },
+  {
+   "name": "fillRect",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.fillRect",
+   "count": 35,
+   "at": [
+    "animals_harp_acc.js:91",
+    "animals_shake_oca.js:82",
+    "flora.js:32",
+    "flora.js:35",
+    "flora.js:37",
+    "flora.js:39"
+   ]
+  },
+  {
+   "name": "fillStyle",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.fillStyle",
+   "count": 209,
+   "at": [
+    "animals_bass_drum.js:9",
+    "animals_bass_drum.js:10（3）",
+    "animals_bass_drum.js:11",
+    "animals_bass_drum.js:13",
+    "animals_bass_drum.js:22",
+    "animals_bass_drum.js:25"
+   ]
+  },
+  {
+   "name": "globalAlpha",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.globalAlpha",
+   "count": 113,
+   "at": [
+    "animals_harp_acc.js:23（2）",
+    "animals_harp_acc.js:24",
+    "animals_harp_acc.js:26（3）",
+    "animals_harp_acc.js:111（3）",
+    "animals_vln_glock.js:46",
+    "animals_vln_glock.js:90（2）"
+   ]
+  },
+  {
+   "name": "globalCompositeOperation",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.globalCompositeOperation",
+   "count": 61,
+   "at": [
+    "animals_harp_acc.js:26（2）",
+    "animals_harp_acc.js:111（2）",
+    "animals_vln_glock.js:46",
+    "animals_vln_glock.js:90",
+    "flora.js:39",
+    "flora.js:63（2）"
+   ]
+  },
+  {
+   "name": "lineCap",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.lineCap",
+   "count": 19,
+   "at": [
+    "animals_bass_drum.js:47",
+    "animals_harp_acc.js:22",
+    "animals_harp_acc.js:34",
+    "animals_harp_acc.js:70",
+    "flora.js:12",
+    "flora.js:134"
+   ]
+  },
+  {
+   "name": "lineJoin",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.lineJoin",
+   "count": 13,
+   "at": [
+    "animals_harp_acc.js:70",
+    "flora.js:12",
+    "fx.js:21",
+    "fx.js:154",
+    "guide.js:13",
+    "guide.js:51"
+   ]
+  },
+  {
+   "name": "lineTo",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.lineTo",
+   "count": 73,
+   "at": [
+    "animals_bass_drum.js:15",
+    "animals_bass_drum.js:16",
+    "animals_bass_drum.js:17",
+    "animals_bass_drum.js:20",
+    "animals_bass_drum.js:22",
+    "animals_bass_drum.js:48（2）"
+   ]
+  },
+  {
+   "name": "lineWidth",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.lineWidth",
+   "count": 117,
+   "at": [
+    "animals_bass_drum.js:15",
+    "animals_bass_drum.js:16",
+    "animals_bass_drum.js:17",
+    "animals_bass_drum.js:20",
+    "animals_bass_drum.js:22",
+    "animals_bass_drum.js:23"
+   ]
+  },
+  {
+   "name": "moveTo",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.moveTo",
+   "count": 89,
+   "at": [
+    "animals_bass_drum.js:15",
+    "animals_bass_drum.js:16",
+    "animals_bass_drum.js:17",
+    "animals_bass_drum.js:20",
+    "animals_bass_drum.js:22",
+    "animals_bass_drum.js:25"
+   ]
+  },
+  {
+   "name": "quadraticCurveTo",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.quadraticCurveTo",
+   "count": 55,
+   "at": [
+    "animals_bass_drum.js:48（3）",
+    "animals_bass_drum.js:72（2）",
+    "animals_harp_acc.js:23（2）",
+    "animals_harp_acc.js:24",
+    "animals_harp_acc.js:71",
+    "animals_harp_acc.js:72"
+   ]
+  },
+  {
+   "name": "rect",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.rect",
+   "count": 1,
+   "at": [
+    "main.js:29"
+   ]
+  },
+  {
+   "name": "restore",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.restore",
+   "count": 101,
+   "at": [
+    "animals_bass_drum.js:25",
+    "animals_bass_drum.js:39",
+    "animals_bass_drum.js:41",
+    "animals_bass_drum.js:52",
+    "animals_bass_drum.js:54",
+    "animals_bass_drum.js:76"
+   ]
+  },
+  {
+   "name": "rotate",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.rotate",
+   "count": 40,
+   "at": [
+    "animals_bass_drum.js:38",
+    "animals_bass_drum.js:46",
+    "animals_bass_drum.js:88",
+    "animals_harp_acc.js:42",
+    "animals_harp_acc.js:62",
+    "animals_harp_acc.js:64"
+   ]
+  },
+  {
+   "name": "save",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.save",
+   "count": 99,
+   "at": [
+    "animals_bass_drum.js:25",
+    "animals_bass_drum.js:35",
+    "animals_bass_drum.js:38",
+    "animals_bass_drum.js:46",
+    "animals_bass_drum.js:76",
+    "animals_bass_drum.js:88"
+   ]
+  },
+  {
+   "name": "scale",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.scale",
+   "count": 43,
+   "at": [
+    "animals_harp_acc.js:44",
+    "animals_shake_oca.js:61",
+    "animals_shake_oca.js:115",
+    "flora.js:12",
+    "flora.js:25",
+    "flora.js:32"
+   ]
+  },
+  {
+   "name": "stroke",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.stroke",
+   "count": 120,
+   "at": [
+    "animals_bass_drum.js:15",
+    "animals_bass_drum.js:16",
+    "animals_bass_drum.js:17",
+    "animals_bass_drum.js:20",
+    "animals_bass_drum.js:22",
+    "animals_bass_drum.js:23"
+   ]
+  },
+  {
+   "name": "strokeStyle",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.strokeStyle",
+   "count": 115,
+   "at": [
+    "animals_bass_drum.js:15",
+    "animals_bass_drum.js:16",
+    "animals_bass_drum.js:17",
+    "animals_bass_drum.js:20",
+    "animals_bass_drum.js:22",
+    "animals_bass_drum.js:23"
+   ]
+  },
+  {
+   "name": "translate",
+   "group": "Canvas 2D",
+   "min": 1,
+   "source": "BCD api.CanvasRenderingContext2D.translate",
+   "count": 74,
+   "at": [
+    "animals_bass_drum.js:35",
+    "animals_bass_drum.js:38",
+    "animals_bass_drum.js:46",
+    "animals_bass_drum.js:88",
+    "animals_harp_acc.js:42",
+    "animals_harp_acc.js:62"
+   ]
+  },
+  {
+   "name": "getContext",
+   "group": "canvas",
+   "min": 1,
+   "source": "BCD api.HTMLCanvasElement.getContext",
+   "count": 25,
+   "at": [
+    "flora.js:12",
+    "fx.js:13",
+    "guide.js:12",
+    "guide.js:27",
+    "guide.js:46",
+    "guide.js:50"
+   ]
+  },
+  {
+   "name": "width",
+   "group": "canvas",
+   "min": 1,
+   "source": "BCD api.HTMLCanvasElement.width",
+   "count": 22,
+   "at": [
+    "flora.js:169",
+    "guide.js:27（2）",
+    "guide.js:64（4）",
+    "main.js:8",
+    "main.js:9（2）",
+    "main.js:13（2）"
+   ]
+  },
+  {
+   "name": "height",
+   "group": "canvas",
+   "min": 1,
+   "source": "BCD api.HTMLCanvasElement.height",
+   "count": 21,
+   "at": [
+    "flora.js:169",
+    "guide.js:27（2）",
+    "guide.js:64（4）",
+    "main.js:8",
+    "main.js:9（2）",
+    "main.js:13"
+   ]
+  },
+  {
+   "name": "preventDefault",
+   "group": "Event",
+   "min": 1,
+   "source": "BCD api.Event.preventDefault",
+   "count": 2,
+   "at": [
+    "main.js:17",
+    "main.js:21"
+   ]
+  },
+  {
+   "name": "addEventListener",
+   "group": "EventTarget",
+   "min": 1,
+   "source": "BCD api.EventTarget.addEventListener",
+   "count": 5,
+   "at": [
+    "main.js:17",
+    "main.js:18",
+    "main.js:19",
+    "main.js:21",
+    "main.js:22"
+   ]
+  },
+  {
+   "name": "clientX",
+   "group": "MouseEvent",
+   "min": 1,
+   "source": "BCD api.MouseEvent.clientX",
+   "count": 1,
+   "at": [
+    "main.js:13"
+   ]
+  },
+  {
+   "name": "clientY",
+   "group": "MouseEvent",
+   "min": 1,
+   "source": "BCD api.MouseEvent.clientY",
+   "count": 1,
+   "at": [
+    "main.js:13"
+   ]
+  },
+  {
+   "name": "createElement",
+   "group": "Document",
+   "min": 1,
+   "source": "BCD api.Document.createElement",
+   "count": 2,
+   "at": [
+    "guide.js:64",
+    "util.js:6"
+   ]
+  },
+  {
+   "name": "getElementById",
+   "group": "Document",
+   "min": 1,
+   "source": "BCD api.Document.getElementById",
+   "count": 1,
+   "at": [
+    "main.js:4"
+   ]
+  },
+  {
+   "name": "search",
+   "group": "Location",
+   "min": 1,
+   "source": "BCD api.Location.search",
+   "count": 1,
+   "at": [
+    "main.js:4"
+   ]
+  }
+ ],
+ "pitfalls": [
+  {
+   "id": "最初のタップと resume",
+   "code": {
+    "触れた時": "main.js:17",
+    "離した時": "main.js:19",
+    "予備 touchend・click": "main.js:20",
+    "resume": "music.js:118",
+    "AudioContext を作れない時の逃げ道": null
+   }
+  },
+  {
+   "id": "消音（iPad Pro はコントロールセンター）",
+   "code": {
+    "audioSession の指定": null
+   }
+  },
+  {
+   "id": "電話・Siri などの中断（state が interrupted）",
+   "code": {
+    "onstatechange": "music.js:115",
+    "時計が止まった時の立て直し": "music.js:125"
+   }
+  },
+  {
+   "id": "1枚の canvas の上限",
+   "code": {
+    "主な canvas の画素に上限": "main.js:8"
+   }
+  },
+  {
+   "id": "合計の canvas メモリ",
+   "code": {
+    "場面の絵を1×1にして手放す": "world.js:83",
+    "画面の大きさが変わった時も手放す": null,
+    "染め直した動物の古い絵を手放す": null
+   }
+  },
+  {
+   "id": "大きい dpr",
+   "code": {
+    "dpr は2まで": "main.js:8"
+   }
+  },
+  {
+   "id": "二本指の拡大",
+   "code": {
+    "touch-action:none": "index.html:10",
+    "gesturestart を止める": "main.js:21"
+   }
+  },
+  {
+   "id": "ダブルタップの拡大",
+   "code": {
+    "touch-action:none": "index.html:10",
+    "touchstart を止める": "main.js:21"
+   }
+  },
+  {
+   "id": "長押しのメニュー・虫めがね",
+   "code": {
+    "touch-callout": "index.html:10",
+    "user-select": "index.html:10"
+   }
+  },
+  {
+   "id": "画面の端のスワイプ・ホームバー・4〜5本指",
+   "code": {
+    "途中で切れた時に指を離す": "main.js:19",
+    "裏へ回った時に指を離す": "main.js:22"
+   }
+  },
+  {
+   "id": "pointercancel",
+   "code": {
+    "up と同じ扱い": "main.js:19"
+   }
+  },
+  {
+   "id": "30Hz（低電力モード）",
+   "code": {
+    "時間の差で動かす": "main.js:42",
+    "音の予約は setInterval でも進む": "main.js:23",
+    "遅い時は先まで予約": "music.js:76"
+   }
+  },
+  {
+   "id": "向きを変えた時の resize の順番",
+   "code": {
+    "120ミリ秒まとめる": "main.js:23",
+    "大きさが同じなら作り直さない": null,
+    "縦の間は作り直さない": null,
+    "遅れて届く大きさの見直し": null
+   }
+  },
+  {
+   "id": "共有・ホーム画面に追加",
+   "code": {
+    "全画面で開く": "index.html:7",
+    "アイコン": "index.html:9",
+    "名前": "index.html:8",
+    "共有の絵 og:image": null,
+    "マニフェスト": null
+   }
+  }
+ ],
+ "tableCheck": {
+  "version": "8.1.14",
+  "dataDate": "2026-12-17",
+  "checked": 204,
+  "different": [
+   {
+    "path": "api.AudioParam.cancelScheduledValues",
+    "table": 6,
+    "bcd": 14.5
+   },
+   {
+    "path": "api.Window.devicePixelRatio",
+    "table": 2,
+    "bcd": 26.4
+   },
+   {
+    "path": "api.WakeLock",
+    "table": 16.4,
+    "bcd": 18.4
+   },
+   {
+    "path": "css.properties.user-select",
+    "table": 3,
+    "bcd": 27.3
+   }
+  ],
+  "notInData": []
+ },
+ "canvas": {
+  "iPad Pro 11（1194×834・dpr 2）": {
+   "peakLiveMB": 100.6,
+   "peakAt": "大演奏会：切り替わる途中（前の絵も残る）",
+   "biggest": "2388×1668",
+   "steps": {
+    "始まり（動物9匹を描き終えた時）": {
+     "liveMpx": 17.2,
+     "liveMB": 65.6,
+     "neverCollectedMB": 72.8,
+     "canvases": 222,
+     "made": 270,
+     "biggest": "2388×1668",
+     "byModuleMB": {
+      "world": 26.9,
+      "puppet": 16.2,
+      "main": 15.3,
+      "guide": 4,
+      "sky": 1.7,
+      "flora": 1.5,
+      "fx": 0.1
+     },
+     "wallMs": 4916
+    },
+    "夕方：遊び始め": {
+     "liveMpx": 25.68,
+     "liveMB": 98,
+     "neverCollectedMB": 108.8,
+     "canvases": 363,
+     "made": 448,
+     "biggest": "2388×1668",
+     "byModuleMB": {
+      "world": 53.8,
+      "puppet": 16.2,
+      "main": 15.3,
+      "flora": 6.1,
+      "guide": 4,
+      "sky": 1.7,
+      "fx": 0.8
+     },
+     "wallMs": 4366
+    },
+    "夜：切り替わる途中（前の絵も残る）": {
+     "liveMpx": 26.24,
+     "liveMB": 100.1,
+     "neverCollectedMB": 110.9,
+     "canvases": 395,
+     "made": 480,
+     "biggest": "2388×1668",
+     "byModuleMB": {
+      "world": 53.8,
+      "puppet": 16.2,
+      "main": 15.3,
+      "flora": 6.1,
+      "guide": 4,
+      "fx": 2.9,
+      "sky": 1.7
+     },
+     "wallMs": 5484
+    },
+    "夜：落ち着いた後（次の絵の用意をふくむ）": {
+     "liveMpx": 26.28,
+     "liveMB": 100.2,
+     "neverCollectedMB": 119.4,
+     "canvases": 398,
+     "made": 567,
+     "biggest": "2388×1668",
+     "byModuleMB": {
+      "world": 53.8,
+      "puppet": 16.2,
+      "main": 15.3,
+      "flora": 6.2,
+      "guide": 4.1,
+      "fx": 2.9,
+      "sky": 1.7
+     },
+     "wallMs": 5666
+    },
+    "月夜：切り替わる途中（前の絵も残る）": {
+     "liveMpx": 26.32,
+     "liveMB": 100.4,
+     "neverCollectedMB": 119.6,
+     "canvases": 402,
+     "made": 571,
+     "biggest": "2388×1668",
+     "byModuleMB": {
+      "world": 53.8,
+      "puppet": 16.2,
+      "main": 15.3,
+      "flora": 6.2,
+      "guide": 4.1,
+      "fx": 3.1,
+      "sky": 1.7
+     },
+     "wallMs": 4680
+    },
+    "月夜：落ち着いた後（次の絵の用意をふくむ）": {
+     "liveMpx": 26.32,
+     "liveMB": 100.4,
+     "neverCollectedMB": 127.9,
+     "canvases": 402,
+     "made": 655,
+     "biggest": "2388×1668",
+     "byModuleMB": {
+      "world": 53.8,
+      "puppet": 16.2,
+      "main": 15.3,
+      "flora": 6.2,
+      "guide": 4.1,
+      "fx": 3.1,
+      "sky": 1.7
+     },
+     "wallMs": 5457
+    },
+    "大演奏会：切り替わる途中（前の絵も残る）": {
+     "liveMpx": 26.36,
+     "liveMB": 100.6,
+     "neverCollectedMB": 128,
+     "canvases": 406,
+     "made": 659,
+     "biggest": "2388×1668",
+     "byModuleMB": {
+      "world": 53.8,
+      "puppet": 16.2,
+      "main": 15.3,
+      "flora": 6.2,
+      "guide": 4.1,
+      "fx": 3.3,
+      "sky": 1.7
+     },
+     "wallMs": 4333
+    },
+    "大演奏会：落ち着いた後（次の絵の用意をふくむ）": {
+     "liveMpx": 26.36,
+     "liveMB": 100.6,
+     "neverCollectedMB": 136.4,
+     "canvases": 406,
+     "made": 743,
+     "biggest": "2388×1668",
+     "byModuleMB": {
+      "world": 53.8,
+      "puppet": 16.2,
+      "main": 15.3,
+      "flora": 6.2,
+      "guide": 4.1,
+      "fx": 3.3,
+      "sky": 1.7
+     },
+     "wallMs": 5001
+    },
+    "朝": {
+     "liveMpx": 24.24,
+     "liveMB": 92.5,
+     "neverCollectedMB": 136.6,
+     "canvases": 330,
+     "made": 751,
+     "biggest": "2388×1668",
+     "byModuleMB": {
+      "world": 53.8,
+      "main": 15.3,
+      "puppet": 8.1,
+      "flora": 6.2,
+      "guide": 4.1,
+      "fx": 3.3,
+      "sky": 1.7
+     },
+     "wallMs": 4854
+    },
+    "縦に回した時": {
+     "liveMpx": 12.84,
+     "liveMB": 49,
+     "neverCollectedMB": 161.5,
+     "canvases": 154,
+     "made": 866,
+     "biggest": "1668×2388",
+     "byModuleMB": {
+      "world": 22.7,
+      "main": 15.3,
+      "puppet": 5.3,
+      "fx": 2.8,
+      "guide": 2.7,
+      "sky": 0.2
+     },
+     "wallMs": 883
+    },
+    "横に戻した時": {
+     "liveMpx": 22.91,
+     "liveMB": 87.4,
+     "neverCollectedMB": 231.3,
+     "canvases": 208,
+     "made": 1035,
+     "biggest": "2388×1668",
+     "byModuleMB": {
+      "world": 53.8,
+      "main": 15.3,
+      "puppet": 8.1,
+      "guide": 3.8,
+      "fx": 3.1,
+      "sky": 1.7,
+      "flora": 1.6
+     },
+     "wallMs": 4072
+    }
+   },
+   "errors": []
+  },
+  "iPad Pro 12.9（1366×1024・dpr 2）": {
+   "peakLiveMB": 145.3,
+   "peakAt": "大演奏会：切り替わる途中（前の絵も残る）",
+   "biggest": "2732×2048",
+   "steps": {
+    "始まり（動物9匹を描き終えた時）": {
+     "liveMpx": 24.84,
+     "liveMB": 94.8,
+     "neverCollectedMB": 104.3,
+     "canvases": 222,
+     "made": 270,
+     "biggest": "2732×2048",
+     "byModuleMB": {
+      "world": 38.9,
+      "puppet": 24.4,
+      "main": 21.4,
+      "guide": 5.6,
+      "flora": 2.2,
+      "sky": 2.2,
+      "fx": 0.1
+     },
+     "wallMs": 1537
+    },
+    "夕方：遊び始め": {
+     "liveMpx": 37.15,
+     "liveMB": 141.7,
+     "neverCollectedMB": 156.7,
+     "canvases": 363,
+     "made": 448,
+     "biggest": "2732×2048",
+     "byModuleMB": {
+      "world": 77.8,
+      "puppet": 24.4,
+      "main": 21.5,
+      "flora": 9.2,
+      "guide": 5.6,
+      "sky": 2.2,
+      "fx": 1.1
+     },
+     "wallMs": 2142
+    },
+    "夜：切り替わる途中（前の絵も残る）": {
+     "liveMpx": 37.92,
+     "liveMB": 144.7,
+     "neverCollectedMB": 159.7,
+     "canvases": 395,
+     "made": 480,
+     "biggest": "2732×2048",
+     "byModuleMB": {
+      "world": 77.8,
+      "puppet": 24.4,
+      "main": 21.5,
+      "flora": 9.2,
+      "guide": 5.6,
+      "fx": 4,
+      "sky": 2.2
+     },
+     "wallMs": 710
+    },
+    "夜：落ち着いた後（次の絵の用意をふくむ）": {
+     "liveMpx": 37.97,
+     "liveMB": 144.8,
+     "neverCollectedMB": 172.4,
+     "canvases": 398,
+     "made": 567,
+     "biggest": "2732×2048",
+     "byModuleMB": {
+      "world": 77.8,
+      "puppet": 24.4,
+      "main": 21.5,
+      "flora": 9.3,
+      "guide": 5.6,
+      "fx": 4,
+      "sky": 2.2
+     },
+     "wallMs": 2013
+    },
+    "月夜：切り替わる途中（前の絵も残る）": {
+     "liveMpx": 38.03,
+     "liveMB": 145.1,
+     "neverCollectedMB": 172.6,
+     "canvases": 402,
+     "made": 571,
+     "biggest": "2732×2048",
+     "byModuleMB": {
+      "world": 77.8,
+      "puppet": 24.4,
+      "main": 21.5,
+      "flora": 9.3,
+      "guide": 5.6,
+      "fx": 4.3,
+      "sky": 2.2
+     },
+     "wallMs": 237
+    },
+    "月夜：落ち着いた後（次の絵の用意をふくむ）": {
+     "liveMpx": 38.03,
+     "liveMB": 145.1,
+     "neverCollectedMB": 185.1,
+     "canvases": 402,
+     "made": 655,
+     "biggest": "2732×2048",
+     "byModuleMB": {
+      "world": 77.8,
+      "puppet": 24.4,
+      "main": 21.5,
+      "flora": 9.3,
+      "guide": 5.6,
+      "fx": 4.3,
+      "sky": 2.2
+     },
+     "wallMs": 1782
+    },
+    "大演奏会：切り替わる途中（前の絵も残る）": {
+     "liveMpx": 38.1,
+     "liveMB": 145.3,
+     "neverCollectedMB": 185.3,
+     "canvases": 406,
+     "made": 659,
+     "biggest": "2732×2048",
+     "byModuleMB": {
+      "world": 77.8,
+      "puppet": 24.4,
+      "main": 21.5,
+      "flora": 9.3,
+      "guide": 5.6,
+      "fx": 4.5,
+      "sky": 2.2
+     },
+     "wallMs": 286
+    },
+    "大演奏会：落ち着いた後（次の絵の用意をふくむ）": {
+     "liveMpx": 38.1,
+     "liveMB": 145.3,
+     "neverCollectedMB": 197.8,
+     "canvases": 406,
+     "made": 743,
+     "biggest": "2732×2048",
+     "byModuleMB": {
+      "world": 77.8,
+      "puppet": 24.4,
+      "main": 21.5,
+      "flora": 9.3,
+      "guide": 5.6,
+      "fx": 4.5,
+      "sky": 2.2
+     },
+     "wallMs": 1765
+    },
+    "朝": {
+     "liveMpx": 34.9,
+     "liveMB": 133.1,
+     "neverCollectedMB": 198.2,
+     "canvases": 330,
+     "made": 751,
+     "biggest": "2732×2048",
+     "byModuleMB": {
+      "world": 77.8,
+      "main": 21.5,
+      "puppet": 12.2,
+      "flora": 9.3,
+      "guide": 5.6,
+      "fx": 4.5,
+      "sky": 2.2
+     },
+     "wallMs": 1644
+    },
+    "縦に回した時": {
+     "liveMpx": 18.88,
+     "liveMB": 72,
+     "neverCollectedMB": 236.1,
+     "canvases": 161,
+     "made": 873,
+     "biggest": "2048×2732",
+     "byModuleMB": {
+      "world": 32.7,
+      "main": 21.5,
+      "puppet": 7.9,
+      "guide": 5.9,
+      "fx": 3.8,
+      "sky": 0.2
+     },
+     "wallMs": 1479
+    },
+    "横に戻した時": {
+     "liveMpx": 33.53,
+     "liveMB": 127.9,
+     "neverCollectedMB": 337.5,
+     "canvases": 215,
+     "made": 1042,
+     "biggest": "2732×2048",
+     "byModuleMB": {
+      "world": 77.8,
+      "main": 21.5,
+      "puppet": 12.2,
+      "guide": 7.6,
+      "fx": 4.2,
+      "flora": 2.5,
+      "sky": 2.2
+     },
+     "wallMs": 3210
+    }
+   },
+   "errors": []
+  }
+ },
+ "emulated": {
+  "iOS 13.4（いまのコード）": {
+   "removedFor": "iOS 13.4",
+   "fix": false,
+   "beforeTap": null,
+   "afterTap": null,
+   "pushed": null,
+   "pageErrors": {
+    "music.js: Unexpected token '=' @music.js:1": 1,
+    "Music is not defined @game.js:25": 1,
+    "Music is not defined @main.js:23": 201,
+    "Music is not defined @main.js:16": 6
+   }
+  },
+  "iOS 13.4（置きかえ案を当てた）": {
+   "removedFor": "iOS 13.4",
+   "fix": [
+    "roundRect を補う",
+    "||= をやめる",
+    "copyToChannel をやめる（1）",
+    "copyToChannel をやめる（2）",
+    "左右の振り分けが無ければ、まん中で鳴らす",
+    "stop の2回目を許す（1）",
+    "stop の2回目を許す（2）"
+   ],
+   "beforeTap": {
+    "stage": "intro",
+    "ready": [
+     "mari",
+     "bass",
+     "drum",
+     "harp",
+     "acc",
+     "shake",
+     "oca",
+     "vln",
+     "glock"
+    ],
+    "audio": null,
+    "started": false,
+    "starts": 0,
+    "t": 2.5
+   },
+   "afterTap": {
+    "stage": "play",
+    "ready": [
+     "mari",
+     "bass",
+     "drum",
+     "harp",
+     "acc",
+     "shake",
+     "oca",
+     "vln",
+     "glock"
+    ],
+    "audio": "running",
+    "started": true,
+    "starts": 19,
+    "t": 4.2
+   },
+   "pushed": {
+    "errors": [],
+    "passNo": 0,
+    "starts": 128
+   },
+   "pageErrors": {}
+  },
+  "iOS 14（いまのコード）": {
+   "removedFor": "iOS 14",
+   "fix": false,
+   "beforeTap": {
+    "stage": "intro",
+    "ready": [
+     "drum",
+     "harp",
+     "glock"
+    ],
+    "audio": null,
+    "started": false,
+    "starts": 0,
+    "t": 2
+   },
+   "afterTap": {
+    "stage": "play",
+    "ready": [
+     "drum",
+     "harp",
+     "glock"
+    ],
+    "audio": "running",
+    "started": true,
+    "starts": 0,
+    "t": 2.1
+   },
+   "pushed": {
+    "errors": [
+     "場面を進める（Music.next）：Cannot read properties of null (reading 'live')",
+     "80回の連打：Cannot read properties of null (reading 'live')",
+     "終わりのことば（Music.finish）：Cannot read properties of null (reading 'live')"
+    ],
+    "passNo": 0,
+    "starts": 0
+   },
+   "pageErrors": {
+    "g.roundRect is not a function @puppet.js:48": 1,
+    "g.roundRect is not a function @animals_bass_drum.js:29": 1,
+    "g.roundRect is not a function @animals_harp_acc.js:91": 1,
+    "g.roundRect is not a function @animals_shake_oca.js:34": 1,
+    "g.roundRect is not a function @animals_shake_oca.js:99": 1,
+    "g.roundRect is not a function @animals_vln_glock.js:25": 1,
+    "c.createStereoPanner is not a function @music.js:24": 1,
+    "Cannot read properties of null (reading 'live') @music.js:41": 529,
+    "Cannot read properties of null (reading 'live') @music.js:29": 43,
+    "ir.copyToChannel is not a function @music.js:21": 1
+   }
+  },
+  "iOS 15.4（いまのコード）": {
+   "removedFor": "iOS 15.4",
+   "fix": false,
+   "beforeTap": {
+    "stage": "intro",
+    "ready": [
+     "drum",
+     "harp",
+     "glock"
+    ],
+    "audio": null,
+    "started": false,
+    "starts": 0,
+    "t": 5.1
+   },
+   "afterTap": {
+    "stage": "play",
+    "ready": [
+     "drum",
+     "harp",
+     "glock"
+    ],
+    "audio": "running",
+    "started": true,
+    "starts": 17,
+    "t": 8.9
+   },
+   "pushed": {
+    "errors": [],
+    "passNo": 0,
+    "starts": 126
+   },
+   "pageErrors": {
+    "g.roundRect is not a function @puppet.js:48": 1,
+    "g.roundRect is not a function @animals_bass_drum.js:29": 1,
+    "g.roundRect is not a function @animals_harp_acc.js:91": 1,
+    "g.roundRect is not a function @animals_shake_oca.js:34": 1,
+    "g.roundRect is not a function @animals_shake_oca.js:99": 1,
+    "g.roundRect is not a function @animals_vln_glock.js:25": 1
+   }
+  }
+ },
+ "nameCheck": {
+  "platformNames": 4770,
+  "usesChecked": 5475,
+  "unreviewed": {
+   "all": {
+    "owners": [
+     "Promise",
+     "Document"
+    ],
+    "at": [
+     "game.js:24",
+     "game.js:110",
+     "guide.js:132",
+     "guide.js:152（2）"
+    ]
+   },
+   "Object": {
+    "owners": [
+     "window"
+    ],
+    "at": [
+     "game.js:96",
+     "music.js:24",
+     "tone.js:84"
+    ]
+   },
+   "first": {
+    "owners": [
+     "Observable"
+    ],
+    "at": [
+     "tone.js:84"
+    ]
+   }
+  }
+ }
+}
