@@ -31,7 +31,7 @@ export class Fx {
   soil(x, y, z, n = 14, R = .15) { this.burst('soil', n, x, y, z, R, 2.4, 1.3, { s: .055, g: 9, d: .5, life: 1.0, cs: [[.30, .20, .12], [.38, .27, .17], [.22, .15, .09]] }); this.burst('puff', 3, x, y + .05, z, R, .3, .4, { s: .42, g: -.1, d: 2, life: .9, a: .34, c: [.62, .50, .36], grow: .7, sp: .6 }); }
   splash(x, y, z, n = 14, k = 1) { this.burst('drop', n, x, y, z, .12 * k, 2.3 * k, 1.0 * k, { s: .042, g: 9, d: .4, life: .75, a: .95, c: [.92, .97, 1] }); this.ring(x, y, z, k); }
   ring(x, y, z, k = 1) { for (let i = 0; i < 2; i++) this.emit('ring', x, y + .012, z, 0, 0, 0, { s: .22 * k, g: 0, life: 1.1 + i * .5, a: .65, grow: 1.1 * k, sp: 0, c: [.95, .98, 1] }); }
-  steam(x, y, z, n = 2, k = 1) { this.burst('puff', n, x, y, z, .10 * k, .55, .10, { s: .34 * k, g: -.22, d: .7, life: 2.3, a: .30, grow: .42 * k, sp: .5, fl: .35, c: [1, 1, 1] }); }
+  steam(x, y, z, n = 2, k = 1) { this.burst('puff', n, x, y, z, .15 * k, .62, .22, { s: .26 * k, g: -.20, d: .6, life: 2.2, a: .17, grow: .55 * k, sp: .5, fl: .5, dx: .10, c: [1, 1, 1] }); }
   dust(x, y, z, n = 3) { this.burst('puff', n, x, y + .05, z, .15, .25, .5, { s: .3, g: -.05, d: 2, life: .8, a: .22, c: [.72, .62, .46], grow: .6, sp: .5 }); }
   sparks(x, y, z, n = 8) { this.burst('spark', n, x, y, z, .08, 1.0, .3, { s: .035, g: -.5, d: .8, life: 1.0, c: [2.6, 1.3, .4], glow: 1, fl: .6 }); }
   chips(x, y, z, n = 10) { this.burst('chip', n, x, y, z, .15, 1.5, .8, { s: .055, g: 6, d: .8, life: 1.3, cs: [[.90, .86, .58], [.70, .74, .36], [.95, .90, .70]] }); }
