@@ -22,14 +22,14 @@ export class Audio {
   play(name, n = 0) {
     if (!this.on) return; const lim = { step: .16, near: .12, slide: .10, whump: .09, tree: .08, soft: .09, orn: .05, pop: .04, snow: .3 }[name], T = this.now; if (lim && T - (this.last[name] ?? -9) < lim) return; this.last[name] = T; const t = T + .008, R = Math.random;
     switch (name) {
-      case 'step': this.noise(t, .10, .10, { type: 'bandpass', f: 1500 + R() * 700, q: .9 }); this.noise(t + .035, .07, .06, { type: 'bandpass', f: 2700, q: 1.2 }); break;
+      case 'step': this.noise(t, .10, .20, { type: 'bandpass', f: 1500 + R() * 700, q: .9 }); this.noise(t + .035, .07, .12, { type: 'bandpass', f: 2700, q: 1.2 }); break;
       case 'pop': this.tone(hz(PENTA[n % 5] - 5), t, .20, .20, { to: hz(PENTA[n % 5] + 7), gl: .06, rv: .2 }); this.bell(PENTA[n % 8], t + .05, .10, .7); break;
       case 'pick': this.bell(PENTA[n % 8], t, .17, .8); this.bell(PENTA[(n + 2) % 10], t + .08, .17, 1.0); break;
       case 'back': this.bell(79, t, .11, .6); this.bell(74, t + .11, .11, .8); this.noise(t + .4, .12, .07, { f: 900 }); break;
       case 'swish': this.noise(t, .28, .10, { type: 'bandpass', f: 700, to: 2400, q: .8, at: .08 }); break;
-      case 'near': this.tone(hz(88), t, .10, .07, { rv: .2 }); break;
-      case 'go': this.tone(330, t, .12, .09, { type: 'triangle', to: 520, lp: 1800 }); break;
-      case 'door': this.noise(t, .09, .13, { f: 520 }); this.tone(190, t, .11, .12, { to: 130, type: 'triangle' }); break;
+      case 'near': this.tone(hz(88), t, .12, .13, { rv: .2 }); break;
+      case 'go': this.tone(330, t, .12, .16, { type: 'triangle', to: 520, lp: 1800 }); break;
+      case 'door': this.noise(t, .09, .22, { f: 520 }); this.tone(190, t, .11, .20, { to: 130, type: 'triangle' }); break;
       case 'knock': for (const d of [0, .14]) { this.tone(260, t + d, .08, .22, { to: 170, type: 'triangle' }); this.noise(t + d, .04, .10, { type: 'bandpass', f: 1100 }); } break;
       case 'bell': { const m = PENTA[n % 12]; this.bell(m, t, .19, 1.6); this.bell(m + (n % 2 ? 7 : 4), t + .13, .15, 1.8); break; }
       case 'happy': { const k = VOICE[n % 11]; this.chirp(k, t + .05, .17); this.chirp(k * 1.18, t + .22, .17); this.chirp(k * 1.42, t + .38, .15); break; }

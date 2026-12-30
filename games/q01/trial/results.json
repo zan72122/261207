@@ -1,0 +1,221 @@
+{
+ "drag-end": {
+  "drag": [
+   303,
+   627,
+   43
+  ],
+  "drag-snap": [
+   58,
+   627,
+   53
+  ],
+  "dual": [
+   303,
+   627,
+   43
+  ],
+  "dual-snap": [
+   58,
+   627,
+   53
+  ]
+ },
+ "tap-end": {
+  "drag": [
+   627,
+   627,
+   0
+  ],
+  "drag-snap": [
+   627,
+   627,
+   0
+  ],
+  "dual": [
+   305,
+   627,
+   43
+  ],
+  "dual-snap": [
+   87,
+   627,
+   51
+  ]
+ },
+ "drag-start": {
+  "drag": [
+   209,
+   363,
+   23
+  ],
+  "drag-snap": [
+   64,
+   363,
+   48
+  ],
+  "dual": [
+   209,
+   363,
+   23
+  ],
+  "dual-snap": [
+   64,
+   363,
+   48
+  ]
+ },
+ "broken": {
+  "drag": 44,
+  "drag-snap": 22,
+  "dual": 0,
+  "dual-snap": 0
+ },
+ "mixed": {
+  "3|drag": {
+   "n": 110,
+   "fails": 165,
+   "wrong": 0,
+   "first": 34,
+   "gaveup": 0,
+   "touches": 425
+  },
+  "3|drag-snap": {
+   "n": 110,
+   "fails": 132,
+   "wrong": 0,
+   "first": 40,
+   "gaveup": 0,
+   "touches": 374
+  },
+  "3|dual": {
+   "n": 110,
+   "fails": 8,
+   "wrong": 0,
+   "first": 102,
+   "gaveup": 0,
+   "touches": 190
+  },
+  "3|dual-snap": {
+   "n": 110,
+   "fails": 0,
+   "wrong": 0,
+   "first": 110,
+   "gaveup": 0,
+   "touches": 180
+  },
+  "6|drag": {
+   "n": 110,
+   "fails": 327,
+   "wrong": 7,
+   "first": 29,
+   "gaveup": 16,
+   "touches": 636
+  },
+  "6|drag-snap": {
+   "n": 110,
+   "fails": 132,
+   "wrong": 8,
+   "first": 51,
+   "gaveup": 1,
+   "touches": 365
+  },
+  "6|dual": {
+   "n": 110,
+   "fails": 123,
+   "wrong": 14,
+   "first": 52,
+   "gaveup": 0,
+   "touches": 341
+  },
+  "6|dual-snap": {
+   "n": 110,
+   "fails": 12,
+   "wrong": 10,
+   "first": 99,
+   "gaveup": 0,
+   "touches": 182
+  },
+  "9|drag": {
+   "n": 110,
+   "fails": 536,
+   "wrong": 13,
+   "first": 15,
+   "gaveup": 47,
+   "touches": 907
+  },
+  "9|drag-snap": {
+   "n": 110,
+   "fails": 180,
+   "wrong": 25,
+   "first": 40,
+   "gaveup": 4,
+   "touches": 428
+  },
+  "9|dual": {
+   "n": 110,
+   "fails": 236,
+   "wrong": 44,
+   "first": 28,
+   "gaveup": 6,
+   "touches": 490
+  },
+  "9|dual-snap": {
+   "n": 110,
+   "fails": 33,
+   "wrong": 22,
+   "first": 86,
+   "gaveup": 0,
+   "touches": 212
+  }
+ },
+ "ground": {
+  "dual": [
+   1,
+   1,
+   126
+  ],
+  "dual-snap": [
+   75,
+   45,
+   126
+  ]
+ },
+ "tune": {
+  "30": {
+   "f": 100,
+   "n": 352,
+   "wrong": 34,
+   "g": 126,
+   "st": 54
+  },
+  "46": {
+   "f": 73,
+   "n": 352,
+   "wrong": 34,
+   "g": 126,
+   "st": 61
+  },
+  "64": {
+   "f": 58,
+   "n": 352,
+   "wrong": 34,
+   "g": 126,
+   "st": 65
+  },
+  "92": {
+   "f": 40,
+   "n": 352,
+   "wrong": 34,
+   "g": 126,
+   "st": 74
+  },
+  "120": {
+   "f": 40,
+   "n": 352,
+   "wrong": 34,
+   "g": 126,
+   "st": 76
+  }
+ }
+}

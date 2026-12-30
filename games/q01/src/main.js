@@ -4,6 +4,7 @@ import { buildWorld, STAGES } from './world.js';
 import { initSnow, upload, forceReupload } from './terrain.js';
 import { Game } from './game.js';
 import { Audio } from './audio.js';
+import { SNAP } from './input.js';
 
 const q = new URLSearchParams(location.search), test = q.has('test'), noDraw = q.has('nodraw');
 const el = id => document.getElementById(id), canvas = el('c');
@@ -16,6 +17,7 @@ const DPR = Math.min(window.devicePixelRatio || 1, 2); let ratio = q.has('dpr') 
 function resize() { const w = innerWidth, h = innerHeight, a = w / h; cam.aspect = a; cam.fov = Math.min(80, 2 * Math.atan(Math.tan(18 * Math.PI / 180) * Math.max(1, 1.42 / a)) * 180 / Math.PI); cam.updateProjectionMatrix(); renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
 addEventListener('resize', resize); resize();
 
+if (test && q.has('snap')) { SNAP.enter = +q.get('snap'); SNAP.keep = SNAP.enter + 40; } // 吸着範囲の比較試験用
 const audio = new Audio(); let game, raf = 0, last = 0, acc = 0, ema = 16, slow = 0, fast = 0, ready = false, frames = 0;
 const wipe = k => { const e = el('w'); e.style.opacity = k; e.style.display = k > 0 ? 'block' : 'none'; };
 function draw() { upload(renderer); renderer.info.reset(); renderer.render(scene, cam); }

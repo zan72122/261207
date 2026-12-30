@@ -24,7 +24,8 @@ export const G = {
   cone: (r, h, s = 16) => new THREE.ConeGeometry(r, h, s),
   tor: (R, r, a = 10, b = 28, arc = TAU) => new THREE.TorusGeometry(R, r, a, b, arc),
   cap: (r, h, a = 6, b = 12) => new THREE.CapsuleGeometry(r, h, a, b),
-  lathe: (pts, s = 24) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(Math.max(0, p[0]), p[1])), s),
+  // 面の向きは輪郭の向きで決まるため、外を向くように並びをそろえる
+  lathe: (pts, s = 24) => { let v = 0; for (let i = 1; i < pts.length; i++) v += (pts[i][0] + pts[i - 1][0]) * (pts[i][1] - pts[i - 1][1]); if (v < 0) pts = pts.slice().reverse(); return new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(Math.max(0, p[0]), p[1])), s); },
   ext: (shape, d, bev = 0.02, seg = 2, cs = 8) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: seg, curveSegments: cs }); g.translate(0, 0, -d / 2); return g; },
   tube: (pts, r, seg = 24, rs = 8, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => Array.isArray(p) ? new V3(...p) : p), closed), seg, r, rs, closed),
 };

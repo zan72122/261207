@@ -2,10 +2,11 @@
 import { createRequire } from 'node:module'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
 const req = createRequire(import.meta.url); let pw; try { pw = req('playwright'); } catch { pw = createRequire('/opt/node-tools/node_modules/')('playwright'); }
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-export async function open(query = '', { w = 1194, h = 834, dpr = 1, quiet = false } = {}) {
-  const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: true, isMobile: false }), p = await cx.newPage(), errors = [], reqs = [];
+export async function open(query = '', { w = 1194, h = 834, dpr = 1, quiet = false, fast = false } = {}) {
+  const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(fast ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : [])] }); const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: true, isMobile: false }), p = await cx.newPage(), errors = [], reqs = [];
   p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('GPU stall')) { errors.push(m.text().slice(0, 600)); quiet || console.log('console:', m.text().slice(0, 300)); } }); p.on('pageerror', e => { errors.push(String(e.stack).slice(0, 900)); console.log('PAGEERR', String(e.stack).slice(0, 900)); }); p.on('request', r => reqs.push(r.url().slice(0, 120)));
-  await p.goto(`file://${ROOT}/index.html?test&${query}`); await p.waitForFunction(() => window.__game && window.__game.ready(), null, { timeout: 120000 }); const cdp = await cx.newCDPSession(p);
+  await p.goto(`file://${ROOT}/index.html?test&${query}`); await p.waitForFunction(() => window.__game && window.__game.ready(), null, { timeout: 120000 }); if (fast) await p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;pointer-events:none;background:#fff'; document.body.append(d); d.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(4px)' }], { duration: 400, iterations: Infinity }); const f = () => { d.style.top = (performance.now() % 3) + 'px'; requestAnimationFrame(f); }; f(); }); // 画面が静止するとタッチの応答が60Hzに間引かれて試験が長引くため、画面を更新し続ける
+  const cdp = await cx.newCDPSession(p);
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q[0], y: q[1], id: q[2] ?? i, radiusX: 8, radiusY: 8, force: .5 })) });
   const step = n => p.evaluate(n => __game.step(n), n);
   const A = {

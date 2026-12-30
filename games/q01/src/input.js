@@ -7,7 +7,8 @@ export const UX = {
   'dual-snap': { dual: true, snap: true }, 'dual': { dual: true, snap: false }, 'drag-snap': { dual: false, snap: true }, 'drag': { dual: false, snap: false },
 };
 // 834px高のときの値。画面の高さに比例させる
-export const SNAP = { item: 46, enter: 92, keep: 132, bias: 0.55, slop: 16, slopStrict: 10 };
+// enter=宛先の家への吸着 / other=ちがう家への吸着（狭くして、近くの家に吸い寄せられる間違いを防ぐ） / keep=いま寄っている家から離れにくくする幅
+export const SNAP = { item: 46, enter: 92, other: 34, keep: 132, bias: 0.55, slop: 16, slopStrict: 10 };
 
 export class Input {
   constructor(el, cam, mode = 'dual-snap') {
@@ -31,13 +32,16 @@ export class Input {
   pickHouse(x, y, held, current = null) { // どの置き場か。吸着ありなら近くまで広げ、いま寄っている家はさらに離れにくくする
     let best = null, bd = 1e9; const s = this.ux.snap; this.houseD = 1e9;
     for (const h of this.h.targets()) {
-      const d0 = Math.min(...h.rects.map(q => Input.dist(this.rect(q), x, y))); const lim = s ? (h.house === current ? SNAP.keep : SNAP.enter) * this.k * (h.scale || 1) : 0; if (d0 > lim) continue;
-      const d = s && held && h.house.kind === held.kind ? d0 * SNAP.bias : d0; if (d < bd) { bd = d; best = h.house; this.houseD = d0; }
+      const d0 = Math.min(...h.rects.map(q => Input.dist(this.rect(q), x, y))); const mine = held && h.house.kind === held.kind, lim = s ? (mine ? (h.house === current ? SNAP.keep : SNAP.enter) : SNAP.other * (h.house === current ? 1.5 : 1)) * this.k * (h.scale || 1) : 0; if (d0 > lim) continue;
+      const d = s && mine ? d0 * SNAP.bias : d0; if (d < bd) { bd = d; best = h.house; this.houseD = d0; }
     }
     return best;
   }
   down(e) {
-    if (this.id !== null) { this.ignored++; return; } // 2本目以降の指・手のひらは無視
+    if (this.id !== null) { // 2本目以降の指は無視。ただし先に触れていたのが「何もつかんでいない手のひら」なら、新しい指に主役を譲る
+      const P = this.press, held = this.h.held(), x = e.clientX, y = e.clientY;
+      if (P && !P.item && this.h.canGrab() && (this.pickItem(x, y) || (held && this.ux.dual && this.pickHouse(x, y, held)))) { if (P.moved) this.h.dragEnd(); this.id = null; this.press = null; this.hover = null; } else { this.ignored++; return; }
+    }
     this.id = e.pointerId; try { this.el.setPointerCapture(e.pointerId); } catch { } const x = e.clientX, y = e.clientY; this.pt = { x, y }; this.idle = 0; this.hover = null; this.h.touch(x, y);
     let it = this.h.canGrab() ? this.pickItem(x, y) : null; const had = this.h.held();
     // 手に持っているときは、吸着で拾った別の荷物より「家そのもの」を優先する
@@ -50,7 +54,7 @@ export class Input {
     if (P.moved) { const held = this.h.held(); this.hover = held && !this.h.busy() ? this.pickHouse(x, y, held, this.hover) : null; this.h.drag(x, y, this.hover); }
   }
   up(e, cancel) {
-    if (e.pointerId !== this.id) return; this.id = null; const P = this.press; this.press = null; this.idle = 0; if (!P) return; const x = cancel ? this.pt.x : e.clientX, y = cancel ? this.pt.y : e.clientY, held = this.h.held(), hv = this.hover; this.hover = null;
+    this.h.wake(); if (e.pointerId !== this.id) return; this.id = null; const P = this.press; this.press = null; this.idle = 0; if (!P) return; const x = cancel ? this.pt.x : e.clientX, y = cancel ? this.pt.y : e.clientY, held = this.h.held(), hv = this.hover; this.hover = null;
     if (P.moved) { this.h.dragEnd(); if (!held) return; const t = this.pickHouse(x, y, held, hv); if (t) this.h.deliver(t, 'drag'); else if (this.ux.dual) this.h.keep('drag-released'); else this.h.giveBack('drag-released'); return; }
     if (P.item && P.again && this.ux.dual) { const t = this.pickHouse(x, y, held); if (t && (this.houseD === 0 || t.kind === held.kind)) { this.h.deliver(t, 'tap'); return; } } // 掲げた荷物が家に重なって見えるとき
     if (P.item) { if (this.ux.dual) this.h.keep('tap'); else this.h.giveBack('tap'); return; }
