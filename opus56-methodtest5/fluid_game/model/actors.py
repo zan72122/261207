@@ -54,7 +54,7 @@ def props():
     for x in (-.32,.30): o.append((boxm((x,0,.165),(.085,.345*(1-abs(x/.86)**2.6)**.62+.03,.014),None,.3),'wood'))
     o.append((sph([.80,0,.35],[.045,.045,.05],2),C(.80,.13,82))); o.append((sph([-.80,0,.35],[.045,.045,.05],2),C(.80,.13,82))); putm('boat','wood',o)
     # flour, bread
-    a=np.linspace(0,2*np.pi,40,endpoint=False); rr=np.linspace(0,1,12); G=np.stack([rr[:,None]*np.cos(a)*(1+.0*rr[:,None]),rr[:,None]*np.sin(a),(1-rr[:,None]**1.4)*np.ones(40)],-1); G+=fbm(G.reshape(-1,3)*3.,3,4).reshape(12,40)[...,None]*np.array([0,0,.12]); id=np.arange(480).reshape(12,40); Q,B=id[:-1],id[1:]; f=np.concatenate([np.stack([Q,B,np.roll(B,-1,1)],-1).reshape(-1,3),np.stack([Q,np.roll(B,-1,1),np.roll(Q,-1,1)],-1).reshape(-1,3)]); put('flour','petal',G.reshape(-1,3),f,C(.95,.022,88),rough=.95)
+    a=np.linspace(0,2*np.pi,40,endpoint=False); rr=np.linspace(0,1,12); G=np.stack([rr[:,None]*np.cos(a)*(1+.0*rr[:,None]),rr[:,None]*np.sin(a),(1-rr[:,None]**1.4)*np.ones(40)],-1); G+=fbm(G.reshape(-1,3)*3.,3,4).reshape(12,40)[...,None]*np.array([0,0,.12]); id=np.arange(480).reshape(12,40); Q,B=id[:-1],id[1:]; f=np.concatenate([np.stack([Q,B,np.roll(B,-1,1)],-1).reshape(-1,3),np.stack([Q,np.roll(B,-1,1),np.roll(Q,-1,1)],-1).reshape(-1,3)]); put('flour','gloss',G.reshape(-1,3),f,C(.95,.022,88),rough=.95)
     crust=lambda v,n:C(.60,.085,62)*(1-ss(.1,.9,n[:,2:3]))+C(.78,.085,76)*ss(.1,.9,n[:,2:3])
     def bread(name,ps,h,score=None):
         V,Fc,N_,col,_,_=blob.model(ps,h,C); V[:,2]=np.where(V[:,2]<.012,.012+(V[:,2]-.012)*.15,V[:,2]); c=crust(V,N_)*(1+.25*fbm(V*40,2,3))[:,None]

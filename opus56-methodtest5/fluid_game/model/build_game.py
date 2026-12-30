@@ -148,7 +148,7 @@ if __name__=='__main__':
     for s in (-1,1):
         for x in np.arange(19.75,20.45,.23): o.append((boxm((x,7.6+s*.44,1.70),(.112,.12,.20),None,.22,(2,2,2),int(x*30)+s,.02),'stoneWall',int(x*40)+s))
         for z in (1.35,1.1,.85,.6): o.append((boxm((20.30,7.6+s*.47,z),(.17,.17,.118),None,.22,(2,2,2),int(z*50)+s,.02),'stoneWall',int(z*60)+s+9))
-    for k in range(7): o.append((boxm((20.28,7.6+(k-3)*.15,1.36),(.13,.073,.10),None,.22,(2,2,2),k+300,.015),'stoneWall',k+300))
+    for k in range(7): o.append((boxm((20.13,7.6+(k-3)*.15,1.455),(.11,.073,.10),None,.22,(2,2,2),k+300,.015),'stoneWall',k+300))
     boards(o,'sill','rock',wet=lambda v:np.full(len(v),.7),moss=.35)
     o=[]
     for y in (7.6-hw-.30,7.6+hw+.34):
