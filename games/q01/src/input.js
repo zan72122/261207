@@ -8,9 +8,8 @@ export const UX = {
 };
 // 834px高のときの値。画面の高さに比例させる
 // enter=宛先の家への吸着 / other=ちがう家への吸着（0＝家そのものに触れたときだけ。近くの家に吸い寄せられる間違いを防ぐ） / keep=いま寄っている家から離れにくくする幅
-// swap=すでに荷物を持っているときの、別の荷物への吸着（狭めると、まちがえて持った荷物を取り直しにくくなる。隣をつかむ誤りは again の判定で防ぐ）
-// again=指を離した所からこの距離・この秒数のうちに始まった操作は「手に持っている荷物の続き」とみなす
-export const SNAP = { item: 46, swap: 46, again: 60, againT: 2, enter: 92, other: 0, keep: 132, bias: 0.55, slop: 16 };
+// 途中で指を離した所から同じ荷物を引っぱり直したとみなす条件：again=離した所からの距離、againT=別の荷物にじかに触れていても続きとみなす秒数
+export const SNAP = { item: 46, again: 60, againT: .8, enter: 92, other: 0, keep: 132, bias: 0.55, slop: 16 };
 
 export class Input {
   constructor(el, cam, mode = 'dual-snap') {
@@ -31,8 +30,10 @@ export class Input {
   rect(points) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of points) { const q = this.project(p); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a, b, c, d]; }
   static dist(r, x, y) { return Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - y, 0, y - r[3])); }
   pickItem(x, y) { // どの荷物に触れたか（距離も this.itemD に残す）
-    let best = null, bd = 1e9; this.itemD = 0; const had = this.h.held();
-    for (const it of this.h.items()) { const lim = this.ux.snap ? (had && it.item !== had ? SNAP.swap : SNAP.item) * this.k : 0, r = this.rect(it.points), d = Input.dist(r, x, y), c = Math.hypot(x - (r[0] + r[2]) / 2, y - (r[1] + r[3]) / 2); if (d <= lim && d + c * .05 < bd) { bd = d + c * .05; best = it.item; this.itemD = d; } }
+    let best = null, bd = 1e9; this.itemD = 0; const had = this.h.held(), lim = this.ux.snap ? SNAP.item * this.k : 0;
+    for (const it of this.h.items()) { const r = this.rect(it.points), d = Input.dist(r, x, y), c = Math.hypot(x - (r[0] + r[2]) / 2, y - (r[1] + r[3]) / 2); if (d <= lim && d + c * .05 < bd) { bd = d + c * .05; best = it.item; this.itemD = d; } }
+    // 手に持った荷物が、もとあった場所：ここがいちばん近ければ、となりの荷物に持ちかえない（同じ所を2回さわる子のため）
+    if (had && this.ux.dual) { const p = this.h.slot(had); if (p) { const r = this.rect(p), d = Input.dist(r, x, y), c = Math.hypot(x - (r[0] + r[2]) / 2, y - (r[1] + r[3]) / 2); if (d <= lim && d + c * .05 < bd) { best = had; this.itemD = d; } } }
     return best;
   }
   pickHouse(x, y, held, current = null) { // どの置き場か。吸着ありなら近くまで広げ、いま寄っている家はさらに離れにくくする
@@ -54,8 +55,8 @@ export class Input {
     // 手に持っているときは、吸着で拾った別の荷物より「家そのもの」を優先する
     if (it && had && this.itemD > 0) { const t = this.pickHouse(x, y, had); if (t && this.houseD < this.itemD) it = null; }
     // 途中で指が離れて、同じ所から引っぱり直した・同じ所を2回さわった：となりの荷物に入れかえず、手の荷物の続きにする
-    const L = this.last, cont = !!(had && this.ux.dual && it !== had && L && L.t < (L.far ? SNAP.againT : .7) && Math.hypot(x - L.x, y - L.y) < SNAP.again * this.k); let alt = null; if (cont) { alt = it; it = null; }
-    this.press = { x, y, moved: false, item: it, alt, twice: cont && L.t < .7, near: cont && Math.hypot(x - L.x, y - L.y) < 34 * this.k, again: !!it && it === had, t: 0 }; if (it) this.h.lift(it, x, y);
+    const L = this.last, cont = !!(had && this.ux.dual && it !== had && L && L.far && (!it || this.itemD > 0 || L.t < SNAP.againT) && Math.hypot(x - L.x, y - L.y) < SNAP.again * this.k); let alt = null; if (cont) { alt = it; it = null; }
+    this.press = { x, y, moved: false, item: it, alt, again: !!it && it === had, t: 0 }; if (it) this.h.lift(it, x, y);
   }
   move(e) {
     if (e.pointerId !== this.id || !this.press) return; const x = e.clientX, y = e.clientY; this.pt = { x, y }; this.idle = 0; const P = this.press;
@@ -70,9 +71,9 @@ export class Input {
     this.h.wake(); if (e.pointerId !== this.id) return; if (cancel) return this.release(); this.id = null; const P = this.press; this.press = null; this.idle = 0; if (!P) return; const x = e.clientX, y = e.clientY, held = this.h.held(), hv = this.hover; this.hover = null;
     if (P.moved) { this.h.dragEnd(); if (!held) return; const t = this.pickHouse(x, y, held, hv); if (t) this.h.deliver(t, 'drag'); else if (this.ux.dual) { this.mark({ x, y }, P); this.h.keep('drag-released'); } else this.h.giveBack('drag-released'); return; }
     if (P.item && P.again && this.ux.dual) { const t = this.pickHouse(x, y, held); if (t && this.houseD === 0 && t.kind === held.kind) { this.h.deliver(t, 'tap'); return; } } // 掲げた荷物が、宛先の家にじかに重なって見えるとき
-    if (P.alt && !P.twice) { this.h.lift(P.alt, x, y); this.mark(P); this.h.keep('tap'); return; } // 引っぱらずにさわっただけなら、その荷物に持ちかえる
+    if (P.alt) { this.h.lift(P.alt, x, y); this.mark(P); this.h.keep('tap'); return; } // 引っぱらずにさわっただけなら、その荷物に持ちかえる
     if (P.item) { this.mark(P); if (this.ux.dual) this.h.keep('tap'); else this.h.giveBack('tap'); return; }
-    if (held && this.ux.dual) { const t = this.pickHouse(x, y, held); if (t && !(P.twice && P.near && this.houseD > 0)) { this.h.deliver(t, 'tap'); return; } if (P.twice) return; }
+    if (held && this.ux.dual) { const t = this.pickHouse(x, y, held); if (t) { this.h.deliver(t, 'tap'); return; } }
     this.h.tap(x, y);
   }
   update(dt) { this.idle += dt; if (this.last) this.last.t += dt; if (this.press) { this.press.t += dt; if (this.press.moved || this.press.item) this.idle = 0; } }

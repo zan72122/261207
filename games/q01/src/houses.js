@@ -90,8 +90,8 @@ export function snowMaterial(uniforms = {}, cap = true) {
     key: cap ? 'cap' : 'snow', dust: 0, rim: 1.2, uniforms, vertPars: cap ? CAPV : '', vert: cap ? CAPB : '',
     // 薄いあいだは、まだらに積もる（穴から屋根の色が見える）
     frag: (cap ? `if (uClr.w > 0.0 && distance(vCq, uClr.xyz) < uClr.w * 0.66 + 0.10) discard; // 顔の額縁の前は、雪がよけて流れる
-    { float th = smoothstep(0.02, 0.34, uDepth); vec2 cu = vec2(vCap.x + vCap.y * 0.55, vCap.z - vCap.y * 0.45); float qh = texture2D(uNoise, cu * 0.17 + 0.13).r * 0.62 + texture2D(uNoise, cu * 0.47).r * 0.38;
-      if (qh > th * 0.80 + 0.16 || th <= 0.0) discard; // 薄いあいだは島のように積もる
+    { float th = smoothstep(0.02, 0.34, uDepth); vec2 cu = vec2(vCap.x + vCap.y * 0.55, vCap.z - vCap.y * 0.45); float qh = texture2D(uNoise, cu * 0.17 + 0.13).r * 0.80 + texture2D(uNoise, cu * 0.38).r * 0.20;
+      float lim = th * 0.80 + 0.16; if (qh > lim || th <= 0.0) discard; float rimS = smoothstep(0.0, 0.075, lim - qh); diffuseColor.rgb *= mix(vec3(0.62, 0.72, 0.95), vec3(1.0), rimS); // 薄いあいだは島のように積もる
       if (uSlide > 0.0) { float br = texture2D(uNoise, vec2(cu.x * 0.42 + cu.y * 0.31, cu.y * 0.42)).r; float tr = texture2D(uNoise, cu * 0.23 + 0.41).r * 0.7 + texture2D(uNoise, cu * 0.71 + 0.2).r * 0.3; if (br < smoothstep(0.02, 0.95, vCap.w) * 0.92 || tr < smoothstep(0.55, 2.1, uSlide) * 0.85) discard; } } // 軒を出た雪は、ちぎれて落ちる\n` : '') + SNOWF, fragPars: cap ? 'uniform float uDepth, uSlide; uniform vec4 uClr; varying vec4 vCap; varying vec3 vCq;' : '',
   });
 }

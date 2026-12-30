@@ -43,6 +43,8 @@ async function audit() { // 監査で見つかった不具合が、もう起き�
     check(G, '手の荷物をさわっても、ちがう家へ行かない', !wrong, `${wrong}/${n}`); check(G, '同じ所を2回さわっても、荷物が入れかわらない', !swap, `${swap}/${n}`); check(G, '途中で離しても、同じ所から引っぱり直せる', !re, `${re}/${n}`); }
   { // 同じちがう家へ2通続けて
     await A.ev(() => __game.goStage(0)); await A.step(110); let w = await A.where(), hid = 0; const b = at(w, 'bear'); await A.tap(...itm(w, 'rabbit')); await A.step(12); await A.tap(...b); await A.step(140); w = await A.where(); await A.tap(...itm(w, 'cat')); await A.step(12); await A.tap(...b); for (let i = 0; i < 60; i++) { await A.step(4); if (await A.ev(() => { const r = __game.g.W.houses[1].res; return r.shake > .3 && !r.root.visible; })) hid++; } check(G, '2通目も、断る住人が見えている', !hid, `見えないこま${hid}`); }
+  { // 2周目の朝、そりが浮いたままにならない
+    await A.ev(() => __game.goStage(2)); await A.step(200); let bad = 0; for (const k of [1, 4, 7]) { await A.ev(() => __game.goStage(2)); await A.step(100 + k); await A.ev(() => __game.goStage(0)); await A.step(200); const y = await A.ev(() => __game.g.sled.position.y); if (y > .3) bad++; } check(G, '2周目の朝、そりが地面にある', !bad, `浮いた${bad}/3`); }
   { // 終幕は、住人がみんな見える（段1・2の7匹が消えていた）
     await A.ev(() => __game.goStage(2)); await A.step(110); for (let i = 0; i < 4; i++) { await deliver(A, 0, 'tap'); await A.step(150); } await until(A, q => q.mode === 'finale', 60); await A.step(120); const v = await A.ev(() => __game.g.W.houses.filter(H => H.res.root.visible && H.group.visible).length); check(G, '終幕で11匹とも見える', v === 11, `${v}匹`); }
   check(G, 'エラーなし', !A.errors.length, A.errors[0] || ''); await A.close();
