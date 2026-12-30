@@ -107,16 +107,16 @@ def staghorn(seed, h=1., col=(.72, .135, 22), tip=(.93, .045, 60), stems=7, dept
 def seafan(seed, h=1.3, col=(.58, .13, 345), tip=(.78, .11, 10)):
     m = Mesh(); r = np.random.default_rng(seed)
     def grow(p, a, L, rad, k):
-        n = 4; pts = [p]; q = p.copy()
+        n = 3 if k > 2 else 2; pts = [p]; q = p.copy()
         for i in range(n): a += r.normal(0, .07); q = q+A([np.sin(a), np.cos(a), .10*r.normal()])*L/n; pts.append(q)
-        t = np.clip(A(pts)[:, 1]/h, 0, 1); m.tube(pts, np.linspace(rad, rad*.8, n+1), lerp(ok(*col), ok(*tip), t), 5)
+        t = np.clip(A(pts)[:, 1]/h, 0, 1); m.tube(pts, np.linspace(rad, rad*.8, n+1), lerp(ok(*col), ok(*tip), t), 5 if k > 3 else 3)
         if k == 0: return
         grow(q, a-r.uniform(.20, .42), L*r.uniform(.78, .95), rad*.74, k-1); grow(q, a+r.uniform(.20, .42), L*r.uniform(.78, .95), rad*.74, k-1)
     grow(A([0, -.05, 0]), 0, .24*h, .040*h, 6); return m
 def plate(seed, R=.9, col=(.70, .070, 195), rim=(.90, .05, 170)):
     m = Mesh(); r = np.random.default_rng(seed)
     for i in range(4):
-        y = .12+.24*i*R; rr = R*(1-.17*i)*r.uniform(.85, 1.05); cx, cz = r.normal(0, .10*R, 2); a = np.linspace(0, 2*PI, 61)[:, None]; q = np.linspace(.0, 1, 12)[None]; ph = r.uniform(0, 6); ru = 1+.10*np.sin(a*5+ph)+.05*np.sin(a*11+ph*2); X = cx+np.cos(a)*q*rr*ru; Z = cz+np.sin(a)*q*rr*ru; Y = y+.26*rr*q**2+.055*rr*np.sin(a*7+ph)*q**3
+        y = .12+.24*i*R; rr = R*(1-.17*i)*r.uniform(.85, 1.05); cx, cz = r.normal(0, .10*R, 2); a = np.linspace(0, 2*PI, 43)[:, None]; q = np.linspace(.0, 1, 8)[None]**.8; ph = r.uniform(0, 6); ru = 1+.10*np.sin(a*5+ph)+.05*np.sin(a*11+ph*2); X = cx+np.cos(a)*q*rr*ru; Z = cz+np.sin(a)*q*rr*ru; Y = y+.26*rr*q**2+.055*rr*np.sin(a*7+ph)*q**3
         for s, d in ((1, 0), (-1, -.05*rr)): m.grid(bst([X, Y+d*(1-q**6), Z], -1), lerp(ok(*col), ok(*rim), np.clip(ss(.72, 1, q)+.16*np.cos(q*34), 0, 1)*np.ones_like(a)), closed=True, out=(0, s, 0))
         m.tube([(cx*.3, y-.26*R, cz*.3), (cx, y+.02, cz)], [.16*R, .11*R], ok(*col), 9)
     return m
@@ -125,7 +125,7 @@ def flower(col=(.80, .125, 5), col2=(.93, .045, 80), n=13, core=(.86, .11, 88)):
     m = Mesh(); m.tube([(0, -.05, 0), (.01, .12, 0), (0, .24, 0)], [.15, .12, .17], lerp(ok(.62, .07, 150), ok(.80, .08, 110), np.linspace(0, 1, 3)), 14, a=0.)
     for lay, (N, L, w, tl) in enumerate(((n, .50, .135, .0), (n-3, .38, .12, .5))):
         for i in range(N):
-            an = (i+tl)/N*2*PI; u = np.linspace(-1, 1, 7)[:, None]; v = np.linspace(0, 1, 9)[None]; W = w*np.sin(np.clip(v*.86+.14, 0, 1)*PI)**.62; X = u*W; Z = v*L; Y = .10*(u*u)*W/w*.35*np.ones_like(v)+.03*np.sin(v*PI); P = bst([X, Y, Z], -1)
+            an = (i+tl)/N*2*PI; u = np.linspace(-1, 1, 5)[:, None]; v = np.linspace(0, 1, 7)[None]; W = w*np.sin(np.clip(v*.86+.14, 0, 1)*PI)**.62; X = u*W; Z = v*L; Y = .10*(u*u)*W/w*.35*np.ones_like(v)+.03*np.sin(v*PI); P = bst([X, Y, Z], -1)
             C = lerp(ok(*col), ok(*col2), np.clip(ss(.35, 1, v)*.85*np.ones_like(u)+.30*(np.abs(u) < .2)*(1-v), 0, 1)); Xs = bst([A(an), v+0*u, A(float(lay)), A(1.)], -1); m.grid(P, C, a=v*np.ones_like(u), out=(0, 1, 0), two=True, X=Xs)
     m.sphere((0, .27, 0), .125, lambda D: lerp(ok(*core), ok(.94, .06, 95), ss(-.2, .9, D[..., 1])), 14, sq=(1, .75, 1), a=0.); return m
 def grass(seed, n=16, h=.6, col=(.50, .085, 160), tip=(.80, .10, 130), w=.030, spread=.16):
@@ -157,16 +157,19 @@ def sluice():
     for i in range(5): m.box((-.44+.22*i, .60, 0), (.215, 1.20, .09), ok(.50+.02*(i % 2), .045, 60), .02)
     for y in (.22, .98): m.box((0, y, .055), (1.12, .12, .05), BZ, .02); [m.sphere((-.45+.225*k, y, .085), .028, GD, 10) for k in range(5)]
     m.tube([(0, 1.18, 0), (0, 2.1, 0)], .035, BZ, 10); return m
-def waterwheel(R=1.25, w=1.05, n=12):
-    """水車。軸は x"""
-    m = Mesh(); WD = lambda k: ok(.52+.025*np.sin(k*2.7), .055, 62)
+def waterwheel(R=1.25, w=1.05, n=10):
+    """水車。軸は x。帆立貝が水を受け、緑青のういた青銅の輪で支える"""
+    m = Mesh(); 
+    def ring(x, rr, ra, rx, col, wob=0., k=0): a = np.linspace(0, 2*PI, 81); q = rr+wob*np.cos(a*k); P = bst([a*0+x, np.cos(a)*q, np.sin(a)*q], -1); an = np.linspace(0, 2*PI, 11)[None, :, None]; N = bst([a*0, np.cos(a), np.sin(a)], -1)[:, None]; G = P[:, None]+N*np.cos(an)*ra+A([1., 0, 0])*np.sin(an)*rx; C = lerp(col, VG, (np.clip(.45+.5*np.sin(a*7+1.3*np.sin(a*3)), 0, 1)*.55)[:, None]*(.5-.5*np.cos(an[..., 0]))); m.grid(G, C, closed=True, out=None); g = m.N[-1].reshape(G.shape); (g*(G-P[:, None])).sum() < 0 and (m.N.__setitem__(-1, -m.N[-1]), m.F.__setitem__(-1, m.F[-1][:, ::-1]))
     for s in (-1, 1):
-        for rr in (R*.80, R*.96): a = np.linspace(0, 2*PI, 49); P = bst([a*0+s*w/2, np.cos(a)*rr, np.sin(a)*rr], -1); an = np.linspace(0, 2*PI, 9)[None, :, None]; N = bst([a*0, np.cos(a), np.sin(a)], -1)[:, None]; G = P[:, None]+N*np.cos(an)*.050+A([1., 0, 0])*np.sin(an)*.035; m.grid(G, WD(1), closed=True, out=None); q = m.N[-1].reshape(G.shape); (q*(G-P[:, None])).sum() < 0 and (m.N.__setitem__(-1, -m.N[-1]), m.F.__setitem__(-1, m.F[-1][:, ::-1]))
-        for i in range(6): b = i*PI/3; d = A([0, np.cos(b), np.sin(b)]); m.tube([d*.10+[s*w*.5, 0, 0], d*R*.95+[s*w*.5, 0, 0]], [.055, .042], WD(i), 8)
-        m.lathe([(0, -.09), (.17, -.09), (.20, -.05), (.20, .05), (.17, .09), (0, .09)], BZ, 24, axis='x', c=(s*w*.5, 0, 0))
-    m.tube([(-w*.75, 0, 0), (w*.75, 0, 0)], .065, BZ, 12)
-    for i in range(n):   # 羽根：貝のようにくぼんだ受け
-        b = i*2*PI/n; u = np.linspace(-1, 1, 9)[:, None]; v = np.linspace(0, 1, 6)[None]; X = u*w*.47; rr = R*(.70+.34*v); tw = .16*np.sin(v*PI)*(1-u*u*.4)+.0; Y = np.cos(b+tw)*rr; Z = np.sin(b+tw)*rr; m.grid(bst([X+0*v, Y, Z], -1), lerp(ok(.56, .06, 62), ok(.72, .06, 70), v*np.ones_like(u)), a=1., out=(0, -np.sin(b), np.cos(b)), two=True)
+        x = s*w/2; ring(x, R*.97, .060, .042, BZ); ring(x, R*.60, .036, .030, BZ, .020, 20); ring(x+s*.030, R*.97, .020, .026, GD)
+        for i in range(n):   # 波の形にしなう支えと、輪の上の金の粒
+            b = (i+.5)*2*PI/n; t = np.linspace(0, 1, 9); r = R*(.10+.85*t); sw = b+.26*np.sin(t*PI); m.tube(bst([t*0+x, np.cos(sw)*r, np.sin(sw)*r], -1), .036-.012*np.sin(t*PI), lerp(BZ, VG, .25+.35*np.sin(t*PI)), 8); m.sphere((x+s*.045, np.cos(b)*R*.97, np.sin(b)*R*.97), .034, GD, 10)
+        m.lathe([(0, -.10), (.19, -.10), (.23, -.05), (.23, .05), (.19, .10), (0, .10)], BZ, 28, axis='x', c=(x, 0, 0), mod=lambda t, h, r: r*(1+.05*np.cos(t*10)*(r > .2))); m.add(starfish(.19, (.80, .12, 80), (.88, .10, 92)), rotZ(-s*PI/2), (x+s*.105, 0, 0))
+    m.tube([(-w*.75, 0, 0), (w*.75, 0, 0)], .065, BZ, 14)
+    d = scallop_dish(.43, 9, .36, n=2, amax=1.22)
+    for i in range(n):   # 受け：くぼみを上（回る向き）に向けた貝
+        b = i*2*PI/n; o = A([0, np.cos(b), np.sin(b)]); t = A([0, np.sin(b), -np.cos(b)]); m.add(d, bst([A([1.02, 0, 0]), t, o], 1), o*R*.73)
     return m
 def bucket():
     m = Mesh(); m.lathe([(0, -.42), (.36, -.42), (.42, -.36), (.45, .10), (.48, .30), (.50, .34), (.47, .36), (.42, .30), (.39, -.32), (0, -.34)], BZ, 32, mod=lambda t, h, r: r*(1+.02*np.cos(t*16)*(h > -.3)*(r > .3)))

@@ -108,7 +108,7 @@ def hair_weights(V, root):
     """root: 0..1 先端へ。頭に近い所は頭の骨"""
     x, y = V[:, 0], V[:, 1]; hx = np.clip((x+5.2)/5.2, 0, 1.999); i = np.floor(hx).astype(int); f = hx-i; f = f*f*(3-2*f); ys = A([h[0] for h in HJ]); d = np.clip(-(y+4)/11.0, 0, 4.0); j = np.clip(np.floor(d).astype(int), 0, 4); g = d-j; jn = np.minimum(j+1, 4); hd = 1-ss(-4, -13, y); b = np.stack([[BI[f'hr{a}_{c}'] for a, c in zip(i, j)], [BI[f'hr{a}_{c}'] for a, c in zip(i, jn)], [BI[f'hr{a+1}_{c}'] for a, c in zip(i, j)], [BI[f'hr{a+1}_{c}'] for a, c in zip(i, jn)]], -1); w = np.stack([(1-f)*(1-g), (1-f)*g, f*(1-g), f*g], -1); q = np.argmin(w, 1); r = np.arange(len(V)); w[r, q] = 0; w = w*(1-hd)[:, None]/np.maximum(w.sum(1, keepdims=True), 1e-9); b[r, q] = BI['head']; w[r, q] = hd; return b, w/np.maximum(w.sum(1, keepdims=True), 1e-9)
 # ---------- 色 ----------
-SKIN = ok(.875, .052, 58); BLUSH = ok(.76, .115, 28); LIP = ok(.66, .135, 20); LINE = ok(.33, .055, 40)
+SKIN = ok(.885, .060, 52); BLUSH = ok(.76, .115, 28); LIP = ok(.66, .135, 20); LINE = ok(.33, .055, 40)
 def head_color(V, N):
     x, y, z = V.T; ax = np.abs(x); C = np.tile(SKIN, (len(V), 1)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .50*np.exp(-(((ax-4.7)/1.9)**2+((y+3.5)/1.35)**2))*(z > 3)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .20*np.exp(-((x/.9)**2+((y+3.2)/.7)**2))*(z > 8)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .30*(ax > 8.0)*(y < 2)*(y > -4))
     up = np.exp(-((y-(m_up(x)+.20))/.24)**4)*(ax < MW*.98); lo = np.exp(-((y-(m_lo(x)-.25))/.28)**4)*(ax < MW*.90); C = lerp(C, np.tile(LIP, (len(V), 1)), np.clip((up*ss(MW, MW*.75, ax)+lo*ss(MW*.95, MW*.6, ax)), 0, 1)*.62*(z > 6.9)); ins = (y < m_up(x)+.02) & (y > m_lo(x)-.02) & (ax < MW*1.02) & (z > 5.6) & (z < 7.75); C[ins] = ok(.42, .11, 18)
@@ -144,7 +144,7 @@ def surf_z(x, y, f=None):
         else: lo = k
     return (lo+hi)/2
 def mouth():
-    m = Mesh(); x = np.linspace(-MW*.93, MW*.93, 21)[:, None]; v = np.linspace(0, 1, 5)[None]; Y = m_up(x)+.10-.42*v*(1-.35*(x/MW)**2); Z = 7.42-.45*(x/MW)**2-.06*np.sin(v*PI)*0+.06*np.cos((v-.3)*2); m.grid(np.stack([x+0*v, Y, Z], -1), ok(.955, .012, 85), out=(0, 0, 1)); m.sphere((0, -6.55, 6.65), 1, ok(.70, .125, 18), 14, sq=(1.05, .42, .85)); return m.done()
+    m = Mesh(); x = np.linspace(-MW*.80, MW*.80, 21)[:, None]; v = np.linspace(0, 1, 5)[None]; Y = m_up(x)+.10-.42*v*(1-.35*(x/MW)**2); Z = 7.24-.55*(x/MW)**2-.06*np.sin(v*PI)*0+.06*np.cos((v-.3)*2); m.grid(np.stack([x+0*v, Y, Z], -1), ok(.955, .012, 85), out=(0, 0, 1)); m.sphere((0, -6.42, 6.05), 1, ok(.70, .125, 18), 14, sq=(1.0, .36, .80)); return m.done()
 # ---------- 髪 ----------
 def hair():
     r = np.random.default_rng(3); m = Mesh(); base, light = ok(.62, .110, 50), ok(.80, .105, 72); Vt = []
@@ -211,7 +211,7 @@ def dress():
     Y = np.linspace(-32.2, -35.6, 7)[None]; rx, rz = torso_r(Y, a); b = .95+.22*np.sin((Y+32.2)/3.4*PI*3)*0+.35*np.sin((Y+32.2)/-3.4*PI); m.grid(np.stack([sa*(rx+b), Y+0*a, ca*(rz+b)-1.3], -1), ROSE, closed=True, out=('out', (0, -34, -1.3))); mark('body')
     for s in (-1, 1):
         u = np.linspace(0, 1, 15)[:, None]; w = np.linspace(0, 2*PI, 17)[None]; lx = 8.6*np.sin(u*PI*.5)**.9; hgt = 4.4*np.sin(np.clip(u*1.05, 0, 1)*PI*.86)**.75*(1-.12*np.cos(w*4)*u); th = 1.9*np.sin(np.clip(u*1.02, 0, 1)*PI*.9)**.7; X = s*(.8+lx); YY = -33.7+np.sin(w)*hgt*.62+1.0*u+.25*np.cos(w*3)*u; ZZ = -7.6-np.cos(w)*th*.7-1.2*np.sin(u*PI); m.grid(np.stack(np.broadcast_arrays(X, YY, ZZ), -1), lerp(ROSE, ok(.80, .12, 20), (.5+.5*np.cos(w*2))*u), closed=False, out=('out', (s*5, -33.5, -8))); mark('hips')
-        t = np.linspace(0, 1, 18)[:, None]; q = np.linspace(-1, 1, 9)[None]; wd = (1.3+2.6*t); X = s*(1.2+5.2*t)+q*wd*.95; YY = -35-34*t+1.2*np.abs(q)*(t > .97); ZZ = -8.2-9.5*t**.8+.7*np.sin(q*4+t*5)*t-.5*np.cos(t*7)
+        t = np.linspace(0, 1, 18)[:, None]; q = np.linspace(-1, 1, 9)[None]; wd = (1.3+2.6*t); X = s*(1.2+5.2*t)+q*wd*.95; YY = -35-27*t+1.2*np.abs(q)*(t > .97); R = skirt_r(np.clip((YY-WY)/(HY-WY), 0, 1))*1.10+4.6*ss(0, .22, t)+1.6*ss(.5, 1, t); ZZ = -1.4-.93*np.sqrt(np.maximum(R*R-X*X, 1))-.5+.6*np.sin(q*4+t*5)*t; ZZ = np.minimum(ZZ, -8.2-3*t)
         for z0, o in ((0, (0, 0, -1)), (.12, (0, 0, 1))): m.grid(np.stack([X, YY, ZZ+z0], -1), lerp(ROSE, ok(.82, .11, 25), t*np.ones_like(q)), out=o); mark('bow%d' % (0 if s < 0 else 1))
     m.sphere((0, -33.6, -7.9), 1.75, ok(.72, .14, 15), 14, sq=(1, 1.05, .8)); mark('hips')
     # ふくらんだ袖

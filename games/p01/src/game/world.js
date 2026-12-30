@@ -27,7 +27,7 @@ export class World {
     const add = (n, mat, cast = true) => { const o = new THREE.Mesh(M['p_' + n].g, mat); O.add(o); if (cast) { const s = new THREE.Mesh(o.geometry, this.shadowMat); s.matrixAutoUpdate = false; o.userData.sh = s; C.add(s); } return o; }; this.add = add;
     this.valves = {}; for (const k in L.valves) { const v = L.valves[k]; const o = add('valve', P.bronze); o.position.set(v.p[0], v.p[1] + (v.wall ? 0 : .98), v.p[2]); o.rotation.y = v.yaw; if (!v.wall) { const p = add('post', P.stone, false); p.position.set(...v.p); p.rotation.y = v.yaw; o.translateZ(.42); } else o.translateZ(.45); o.userData.base = v.yaw; o.rotation.order = 'YXZ'; this.valves[k] = o; }
     this.sluice = add('sluice', P.wood, false); this.sluice.position.set(-8, 2.28, -4.30); this.sluice.rotation.y = Math.PI;
-    const w = L.wheel; this.wheel = add('wheel', P.wood, false); this.wheel.position.set(...w.p);
+    const w = L.wheel; this.wheel = add('wheel', P.bronze, false); this.wheel.position.set(...w.p);
     this.shells = L.shells.map((s, i) => { const o = add('shell', P.shell, false); o.scale.setScalar(s.r); o.position.set(s.p[0], L.pools.moat.bottom + .28, s.p[1]); o.rotation.set(.08 * (i - 1), [.4, -2.6, .9][i], .10 * (i % 2 ? 1 : -1)); return o; });
     this.raft = add('raft', P.shell, false); this.raft.scale.setScalar(L.raft.r); this.raft.position.set(L.raft.sleep[0], L.pools.deep.bottom + .35, L.raft.sleep[1]);
     this.buckets = L.buckets.map(b => { const o = add('bucket', P.bronze, false); o.position.set(b[0], 1.55, b[1]); const c = new THREE.Mesh(chain(), P.bronze); c.position.set(b[0], 2.4, b[1]); O.add(c); o.userData.chain = c; return o; });

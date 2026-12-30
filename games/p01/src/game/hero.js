@@ -41,7 +41,7 @@ void main(){ vec3 n=normalize(vN),V=cameraPosition-vW;V=normalize(V);if(dot(n,V)
  float sh=mix(.35,1.,heroShadow(vW+n*.012,n));vec3 amb=max(L.amb,vec3(.10,.20,.22))*mix(.62,1.18,n.y*.5+.5)+vec3(.05,.045,.04);vec3 sun=uSunCol*L.sun*ca*sh/3.14159;vec3 lamp=L.lamp*(.8+.3*nv);float nl=dot(n,uSunDir);vec3 R=reflect(-V,n);vec3 env=seaBase(R.y*.85+.1);vec3 c;
  vec3 rimc=mix(vec3(.55,.95,.98),vec3(1.,.95,.8),L.sun)*(.25+L.amb.g*.5+L.sun*.35);float rim=pow(1.-nv,3.)*sat(.55+.45*n.y);
 #if defined(SKIN)
- vec3 d3=vec3(sat((nl+.45)/1.45),sat((nl+.22)/1.22),sat((nl+.14)/1.14));d3=d3*d3*(3.-2.*d3)*.35+d3*.65; c=alb*(amb*vec3(1.06,.99,.95)+sun*d3+lamp+wl*.6)+alb*vec3(.055,.018,.012)*(1.-nv)*(amb+sun);c+=env*(.018+.20*pow(1.-nv,5.))*1.1;c+=uSunCol*L.sun*sh*ggx(n,V,uSunDir,.42)*.016;c+=rimc*rim*.13;
+ vec3 d3=vec3(sat((nl+.45)/1.45),sat((nl+.22)/1.22),sat((nl+.14)/1.14));d3=d3*d3*(3.-2.*d3)*.35+d3*.65; c=alb*(amb*vec3(1.24,1.0,.90)+sun*d3*vec3(1.06,1.,.95)+lamp+wl*.6)+alb*vec3(.055,.018,.012)*(1.-nv)*(amb+sun);c+=env*(.018+.20*pow(1.-nv,5.))*1.1;c+=uSunCol*L.sun*sh*ggx(n,V,uSunDir,.42)*.016;c+=rimc*rim*.13;
 #elif defined(HAIR)
  float st=noise(vec2(vUv.x*34.+vT.w*50.,vUv.y*.9+vT.w*9.))*.6+noise(vec2(vUv.x*90.+vT.w*80.,vUv.y*1.7))*.4;vec3 T=normalize(vT.xyz+n*(st-.5)*.42);alb*=.74+.52*st;alb=mix(alb,alb*vec3(1.08,.90,.72),(1.-nv)*.35);
  float th=dot(T,uSunDir);float dif=sqrt(max(1.-th*th,0.))*sat(nl*.6+.55);vec3 H=normalize(uSunDir+V);float a=dot(normalize(T+n*.10),H),b=dot(normalize(T-n*.16),H);float s1=pow(max(1.-a*a,0.),46.),s2=pow(max(1.-b*b,0.),16.);
