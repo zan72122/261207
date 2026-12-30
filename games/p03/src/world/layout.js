@@ -56,7 +56,9 @@ export const blockC = (x, z, r) => BLOCK.push({ x, z, r }), blockR = (x, z, w, d
 export const BRIDGE = { x0: 27.6, x1: 35.8, z: -2.2, w: 1.0 };
 export const onBridge = (x, z) => x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(z - BRIDGE.z) < BRIDGE.w;
 export const bridgeY = x => { const t = (x - BRIDGE.x0) / (BRIDGE.x1 - BRIDGE.x0); return .60 + Math.sin(clamp(t) * Math.PI) * .52; };
-export const groundY = (x, z) => onBridge(x, z) ? Math.max(bridgeY(x), H(x, z)) : H(x, z);
+// 竈と水がめの前の踏み台（5歳の背でも釜に手が届く）
+export const STEPS = [[PLACE.kamado[0] - .62, PLACE.kamado[1] + .70], [PLACE.jar[0], PLACE.jar[1] + .76]], stepAt = (x, z) => STEPS.some(([a, b]) => Math.abs(x - a) < .33 && Math.abs(z - b) < .20);
+export const groundY = (x, z) => onBridge(x, z) ? Math.max(bridgeY(x), H(x, z)) : H(x, z) + (stepAt(x, z) ? .198 : 0);
 export function hits(x, z, r = .3) { for (const b of BLOCK) { const dx = x - b.x, dz = z - b.z; if (b.r !== undefined) { if (dx * dx + dz * dz < (b.r + r) ** 2) return true; } else { const u = dx * b.c - dz * b.s, v = dx * b.s + dz * b.c; if (Math.abs(u) < b.w + r && Math.abs(v) < b.d + r) return true; } } return false; }
 export function walkable(x, z) {
   if (onBridge(x, z)) return Math.abs(z - BRIDGE.z) < BRIDGE.w - .25; if (Math.hypot((x + 1) / 51, (z - 1) / 46) > 1) return false; if (riverD(x, z) < riverW(x, z) + .1) return false;

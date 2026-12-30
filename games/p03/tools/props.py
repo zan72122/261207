@@ -89,8 +89,8 @@ def house():
 def shed():
     m = Mesh(2); X, Z = 2.5, 1.7
     for x in (-X, 0, X):
-        for z in (-Z, Z): stone(m, (x, .02, z), (.2, .1, .2), x + z, tris=60, flat=.6); m.beam((x, .05, z), (x, 2.5 if z > 0 else 2.15, z), .14, col=W0, bev=.02)
-    for z, y in ((Z, 2.52), (-Z, 2.17)): m.beam((-X - .45, y, z), (X + .45, y, z), .15, col=W0)
+        for z in ((-Z,) if x == 0 else (-Z, Z)): stone(m, (x, .02, z), (.2, .1, .2), x + z, tris=60, flat=.6); m.beam((x, .05, z), (x, 2.5 if z > 0 else 2.15, z), .14, col=W0, bev=.02)
+    for z, y in ((Z, 2.52), (-Z, 2.17)): m.beam((-X - .45, y, z), (X + .45, y, z), .15, .22 if z > 0 else .15, col=W0)
     for x in np.linspace(-X - .3, X + .3, 6): m.beam((x, 2.16, -Z - .55), (x, 2.72, Z + .75), .09, .10, col=W0)
     n = 26
     for k, (z0, z1, dy) in enumerate(((-Z - .7, -.02, 0), (-.25, 1.35, .045), (1.0, Z + .9, .09))):
@@ -347,6 +347,15 @@ def hibi():  # 筍の上でひび割れた土の盛り上がり
     m = Mesh(59); f = lambda p: ell(p, (0, -.10, 0), (.30, .17, .30)) + fbm3(p * 8 + 2) * .035 + .05 * np.exp(-(np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 2.5 + .6)) * np.hypot(p[:, 0], p[:, 2]) / .018) ** 2); V, F, N = field(f, (-.42, -.1, -.42), (.42, .14, .42), .020, 900); m.trimesh(V, F, N, ARAKABE, np.clip(lin([.36, .30, .24]) * 1.9 * (1 + .3 * noise3(V * 24))[:, None], 0, 1), 1.4)
     for i in range(12): a = r.random() * TAU; d = r.uniform(.1, .36); s_ = r.uniform(.010, .026); stone(m, (np.cos(a) * d, .05 - d * .12, np.sin(a) * d), (s_, s_ * .8, s_), i, col=lin([.36, .30, .24]) * 1.8, tris=26, k=1.2)
     return m
+@model
+def fumidai():  # 踏み台
+    m = Mesh(61); m.box((0, .180, 0), (.66, .036, .36), WOOD, W3, .008); [m.box((x, .082, 0), (.034, .166, .31), WOOD, W1, .006) for x in (-.26, .26)]; m.box((0, .09, 0), (.50, .05, .026), WOOD, W1, .004); return m
+@model
+def kizuchi():  # 木槌。柄 y0→.26、頭は上
+    m = Mesh(62); m.tube([(0, 0, 0), (0, .27, 0)], .011, 8, NEWWOOD, W3); m.lathe([(0, -.062), (.036, -.062), (.040, -.052), (.040, .052), (.036, .062), (0, .062)], 14, NEWWOOD, lin([.80, .66, .46])) if 0 else m.box((0, .275, 0), (.066, .074, .135), NEWWOOD, lin([.82, .68, .48]), .014); return m
+@model
+def kogatana():  # 竹をけずる小刀。柄 y0→.11、刃はその先
+    m = Mesh(63); m.tube([(0, 0, 0), (0, .115, 0)], .012, 8, WOOD, W1); m.box((0, .165, .001), (.004, .11, .022), NUNO, lin([.72, .74, .76]), .001); return m
 @model
 def wan():  # 手に持つ椀（筍ごはん）
     m = Mesh(60); m.lathe([(0, 0), (.024, 0), (.024, .010), (.030, .012), (.052, .034), (.058, .058), (.054, .058), (.048, .036), (0, .030)], 18, NUNO, lin([.40, .12, .09])); m.lathe([(0, .070), (.030, .066), (.052, .050)][::-1], 16, NUNO, lin([.95, .90, .78]))
