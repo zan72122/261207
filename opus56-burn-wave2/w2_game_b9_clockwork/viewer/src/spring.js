@@ -28,7 +28,7 @@ vec3 floorAt(vec2 e,float r,float x,float g,vec3 v,float sh,float turn){float sl
  float bd=smoothstep(.62,.74,texture(uTexN,vec2(r*.86+an,.61)).g);c=mix(c,lab(.42,.055,52.),bd*.55*(1.-.5*fresh));
  // 帯の下の縁から垂れた油
  if(e.y<-.2){float qx=e.x*r;float d1=texture(uTexN,vec2(qx*.83+floor(turn)*.37,.83)).r,d2=texture(uTexN,vec2(qx*2.9,floor(turn)*.21)).g;float st=smoothstep(.66,.70,d1*.55+d2*.55)*smoothstep(.62*d2+.10,.0,x);c*=1.-.72*st;float d=-e.y*r-4.30+.16*e.x*r/4.;c*=mix(vec3(1.),vec3(.16,.12,.10),smoothstep(0.,.06,d));}
- vec3 rf=reflect(-v,vec3(0.,0.,1.));return c*(ambient(vec3(0.,.35,.94))*(o*1.05+.05)+uSunE*(.3183*uSunDir.z*lit+.030*o*min(1.,g*1.6)*sh))+c*envRad(rf,.45)*.30*o;}
+ c*=.80;vec3 rf=reflect(-v,vec3(0.,0.,1.));return c*(ambient(vec3(0.,.35,.94))*(o*1.05+.05)+uSunE*(.3183*uSunDir.z*lit+.030*o*min(1.,g*1.6)*sh))+c*envRad(rf,.45)*.30*o;}
 void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<0.)n=-n;float x=vA.x,gap=vG.x;vec3 a=x<.22?mix(lab(.72,.085,74.),lab(.52,.088,38.),smoothstep(.02,.20,x)):x<.44?mix(lab(.52,.088,38.),lab(.39,.062,22.),smoothstep(.24,.44,x)):mix(lab(.39,.062,22.),lab(.40,.070,262.),smoothstep(.46,.72,x));a*=1.02;
  float dep=clamp(-28.045-vP.z,0.,WD);vec2 q=vP.xy-vec2(-14.6,4.7);float r=length(q);vec2 e=q/max(r,.01);vec3 c;float sh=sunStatic(vP+vec3(0.,0.,.12+dep),vec3(0.,0.,1.));
  if(vA.y>1.5)c=floorAt(e,r,(vA.y-2.)*gap,gap,v,sh,vG.y);
