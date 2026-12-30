@@ -45,7 +45,7 @@ Object.defineProperties(Ferry.prototype, Object.getOwnPropertyDescriptors({
   world(l) { const r = Q.rot(this.q, l); return [this.x + r[0], this.bob + r[1], this.z + r[2]]; },
   far() { const p = this.dock, C = this.docks.map((d) => { const a = Math.hypot(d.px - p.px, d.pz - p.pz); return [Math.abs(a - 24) - (d.py > 0.3 ? 3 : 0) + Math.random() * 5, d]; }).sort((a, b) => a[0] - b[0]); let b = p, bs = -1; for (const [, d] of C.slice(0, 14)) { const s = this.open(d); if (s > bs + 0.06 && this.route(p.out, d.out)) { b = d; bs = s; if (s > 0.98) break; } } return b; },
   // 岸に着いた時の画に、物がかぶらないか（0..1）
-  open(d) { let n = 0, c = 0; for (const a of [-0.12, 0.25, -0.5]) for (let t = 0.8; t < 8; t += 0.5) { c++; if (this.A.cam.free([d.px + Math.sin(a) * t, 1.0 + 0.13 * t, d.pz + Math.cos(a) * t]) >= 0) n++; } return n / c; },
+  open(d) { const bt = this.bt || (this.bt = Array.from({ length: this.o.n }, (_, i) => i).filter((i) => !this.o.par[i] && i !== this.id && /boat|ship|camel|donkey|horse|tent|post/.test(this.o.name(i)) && !this.g.far[i]).map((i) => this.o.at(i))); let n = bt.some((q) => Math.hypot(q[0] - d.px, q[2] - d.pz) < 4.6 || Math.hypot(q[0] - d.out[0], q[2] - d.out[1]) < 3.6) ? -9 : 0, c = 0; for (const a of [-0.12, 0.25, -0.5]) for (let t = 0.8; t < 8; t += 0.5) { c++; if (this.A.cam.free([d.px + Math.sin(a) * t, 1.0 + 0.13 * t, d.pz + Math.cos(a) * t]) >= 0) n++; } return n / c; },
   // 触った水面へ向かう
   to(x, z) { if (this.st !== 'sail' || this.land) return false; const k = this.cell(x, z, 60); if (k < 0) return false; if (this.plan({ x: at(k % N), z: at((k / N) | 0) }, 1.75)) { this.tgt = 'free'; this.rest = 0; } return true; },
   // 触った岸の近くに着ける。降りたら f
