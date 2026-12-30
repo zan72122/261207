@@ -105,7 +105,7 @@ void main(){int mc=vM&255;float vI=float(vM>>8);vec4 m0=texelFetch(tMat,ivec2(0,
 #endif
 }`;
 export class World {
-  constructor(meta) { this.m = meta; this.nS = meta.st.length; this.chunks = meta.chunks.map((c, i) => ({ ...c, i, vao: null, r: Math.hypot(...c.h) })); this.byFile = meta.files.length / 2; this.ident = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); this.loaded = 0; this.hidden = new Set([meta.st.findIndex((s) => s.id === 'station_cat')]); this.cars = []; this.rail = [-1e4, -1e4]; this.deckLight = 0; }
+  constructor(meta) { this.m = meta; this.nS = meta.st.length; this.chunks = meta.chunks.map((c, i) => ({ ...c, i, vao: null, r: Math.hypot(...c.h) })); this.byFile = meta.files.length / 2; this.ident = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); this.loaded = 0; this.hidden = new Set(['station_cat', 'gulls_harbor', 'gulls_mill', 'gulls_lighthouse', 'gulls_south'].map((n) => meta.st.findIndex((s) => s.id === n))); this.cars = []; this.rail = [-1e4, -1e4]; this.deckLight = 0; }
   init(pat) { this.pm = new Float32Array(pat.mean.flat());
     const M = new Float32Array(256 * 16); this.m.mats.forEach((q, k) => { const [p, sc, ro, me, tr, ek, es, we, bp, sh, r, g, b] = q, l = LAYER[p] ?? -1, T = l >= 0 ? TILE[l] : [1, 1], w = ek === 2 ? [1, 1 / 1.3] : l >= 0 ? [1 / (sc * T[0]), 1 / (sc * T[1])] : [1, 1]; /* sh=織物の照りは今は使わない */ void sh; M.set([p, sc, ro, me, tr, ek, es, we, l >= 0 ? bp * 1.4 : bp, r, g, b, w[0], w[1], l >= 0 ? l : -1, 0], k * 16); });
     this.tMat = tex2D({ w: 4, h: 256, i: gl.RGBA32F, f: gl.RGBA, y: gl.FLOAT, data: M, min: gl.NEAREST, mag: gl.NEAREST });
