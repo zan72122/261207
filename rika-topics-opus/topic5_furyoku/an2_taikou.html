@@ -178,7 +178,7 @@
   const duration = 32;
   const S=1.08, REST=330, WIDE=230, FEET=270*S;
   // Heights of water that weigh as much as each rider (same area as the rider's own outline).
-  const GIRL=30460*S*S/WIDE, HARE=8900/WIDE;
+  const GIRL=30460*S*S/WIDE, HARE=8725/WIDE;
 
   // A gentle dip past the balance point and back, like the end of a see-saw.
   const settle=(t,a)=>{ const u=t-a; return u<0?0:1-Math.exp(-1.15*u)*(Math.cos(2.1*u)+.35*Math.sin(2.1*u)); };
