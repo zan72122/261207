@@ -1,0 +1,2336 @@
+{
+ "id": "V2",
+ "title": "戻せないルールでの追試・その2「飛び石」",
+ "conditions": {
+  "n": 2000,
+  "seed": 556002,
+  "maxD": 3,
+  "classes": {
+   "S": {
+    "w": 4,
+    "h": 3,
+    "stones": [
+     4,
+     5
+    ],
+    "flowers": [
+     1,
+     2
+    ],
+    "T": [
+     3,
+     5
+    ]
+   },
+   "M": {
+    "w": 5,
+    "h": 4,
+    "stones": [
+     6,
+     8
+    ],
+    "flowers": [
+     1,
+     3
+    ],
+    "T": [
+     4,
+     6
+    ]
+   },
+   "L": {
+    "w": 6,
+    "h": 5,
+    "stones": [
+     8,
+     11
+    ],
+    "flowers": [
+     2,
+     4
+    ],
+    "T": [
+     5,
+     8
+    ]
+   }
+  },
+  "classMix": "小・中・大を1枚ずつ順番に",
+  "retry": 60,
+  "stepCap": 8,
+  "ship": "合格・1〜8手・重複なし（上下反転は同一視）",
+  "stateCount": "到達できる状態（始まりを含み、勝った後は含まない）",
+  "pStuck": "合法手を等確率で選ぶときの厳密値（後ろからの計算。乱数の試行ではない）"
+ },
+ "rows": [
+  {
+   "name": "(a) でたらめ＋局所の制約",
+   "method": "a",
+   "n": 2000,
+   "pass": 1629,
+   "passRate": 0.8145,
+   "ship": 1554,
+   "meanLen": 4.737,
+   "hist": {
+    "2": 66,
+    "3": 350,
+    "4": 430,
+    "5": 312,
+    "6": 227,
+    "7": 126,
+    "8": 71,
+    "9": 32,
+    "10": 11,
+    "11": 3,
+    "12": 1
+   },
+   "ge3": 1491,
+   "ge5": 734,
+   "tooLong": 47,
+   "duplicates": 28,
+   "attemptsMean": 1.107,
+   "statesTotal": 53523,
+   "statesMax": 298,
+   "capped": 0,
+   "statesTotalFull": 76541,
+   "statesMaxFull": 570,
+   "genMs": 40.4,
+   "verMs": 94,
+   "fullVerMs": 127.6,
+   "stonesMean": 7.005,
+   "flowersMean": 2.148,
+   "stonesUnusedMean": 3.099,
+   "failDisconnected": 91,
+   "failOnlySearchFinds": 280,
+   "deadEnd": {
+    "solvable": 1629,
+    "canDeadEnd": 1559,
+    "canDeadEndRate": 0.957,
+    "pStuckRandomMean": 0.53,
+    "pStuckRandomMedian": 0.5087,
+    "pStuckRandomP90": 0.8359,
+    "pStuckLook1Mean": 0.3514,
+    "doomedStates": 33116,
+    "reachableStates": 67101,
+    "doomedShare": 0.4935,
+    "doomedShareBoardMean": 0.3882,
+    "fatalMoves": 8264,
+    "hopsAfterFatalMean": 1.6422,
+    "hopsAfterFatalHist": {
+     "0": 3824,
+     "1": 1436,
+     "2": 770,
+     "3": 634,
+     "4": 537,
+     "5": 436,
+     "6": 272,
+     "7": 183,
+     "8": 107,
+     "9": 54,
+     "10": 11
+    },
+    "noChoice": 14
+   },
+   "criteria": {
+    "K0 解けるだけ": {
+     "ship": 1554,
+     "ofGenerated": 0.777,
+     "generatedPerShip": 1.29,
+     "attemptsPerShip": 1.43,
+     "statesPerShip": 34.4,
+     "meanLen": 4.62,
+     "ge5": 734,
+     "byClass": {
+      "S": 580,
+      "L": 402,
+      "M": 572
+     }
+    },
+    "K1 手詰まりが1つも無い": {
+     "ship": 67,
+     "ofGenerated": 0.0335,
+     "generatedPerShip": 29.85,
+     "attemptsPerShip": 33.06,
+     "statesPerShip": 1800.4,
+     "meanLen": 4.12,
+     "ge5": 21,
+     "byClass": {
+      "S": 59,
+      "M": 7,
+      "L": 1
+     }
+    },
+    "K1+ 手詰まりが無く、選ぶ場面が1回以上ある": {
+     "ship": 53,
+     "ofGenerated": 0.0265,
+     "generatedPerShip": 37.74,
+     "attemptsPerShip": 41.79,
+     "statesPerShip": 2275.9,
+     "meanLen": 3.79,
+     "ge5": 9,
+     "byClass": {
+      "S": 48,
+      "M": 4,
+      "L": 1
+     }
+    },
+    "K2 でたらめで手詰まり 25%以下": {
+     "ship": 273,
+     "ofGenerated": 0.1365,
+     "generatedPerShip": 7.33,
+     "attemptsPerShip": 8.11,
+     "statesPerShip": 441.8,
+     "meanLen": 3.64,
+     "ge5": 40,
+     "byClass": {
+      "S": 220,
+      "L": 5,
+      "M": 48
+     }
+    },
+    "K2 でたらめで手詰まり 50%以下": {
+     "ship": 783,
+     "ofGenerated": 0.3915,
+     "generatedPerShip": 2.55,
+     "attemptsPerShip": 2.83,
+     "statesPerShip": 154.1,
+     "meanLen": 3.87,
+     "ge5": 187,
+     "byClass": {
+      "S": 479,
+      "M": 263,
+      "L": 41
+     }
+    },
+    "K2+ でたらめで手詰まり 50%以下、選ぶ場面あり、3手以上": {
+     "ship": 718,
+     "ofGenerated": 0.359,
+     "generatedPerShip": 2.79,
+     "attemptsPerShip": 3.08,
+     "statesPerShip": 168,
+     "meanLen": 3.98,
+     "ge5": 175,
+     "byClass": {
+      "S": 425,
+      "M": 252,
+      "L": 41
+     }
+    },
+    "K3 まちがいがすぐ分かる(まちがえて跳んだら、その場で動けない)": {
+     "ship": 380,
+     "ofGenerated": 0.19,
+     "generatedPerShip": 5.26,
+     "attemptsPerShip": 5.83,
+     "statesPerShip": 317.4,
+     "meanLen": 3.83,
+     "ge5": 72,
+     "byClass": {
+      "S": 288,
+      "M": 76,
+      "L": 16
+     }
+    },
+    "K3+ すぐ分かり、選ぶ場面あり": {
+     "ship": 366,
+     "ofGenerated": 0.183,
+     "generatedPerShip": 5.46,
+     "attemptsPerShip": 6.05,
+     "statesPerShip": 329.6,
+     "meanLen": 3.77,
+     "ge5": 60,
+     "byClass": {
+      "S": 277,
+      "M": 73,
+      "L": 16
+     }
+    }
+   },
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 608,
+     "ship": 580,
+     "meanLen": 3.52,
+     "canDeadEnd": 546,
+     "pStuckRandomMean": 0.3661,
+     "doomedShare": 0.2462,
+     "statesMaxFull": 30
+    },
+    "M": {
+     "n": 667,
+     "pass": 574,
+     "ship": 572,
+     "meanLen": 4.68,
+     "canDeadEnd": 567,
+     "pStuckRandomMean": 0.5445,
+     "doomedShare": 0.3995,
+     "statesMaxFull": 135
+    },
+    "L": {
+     "n": 666,
+     "pass": 447,
+     "ship": 402,
+     "meanLen": 6.47,
+     "canDeadEnd": 446,
+     "pStuckRandomMean": 0.7343,
+     "doomedShare": 0.5829,
+     "statesMaxFull": 570
+    }
+   }
+  },
+  {
+   "name": "(b) 逆向き（正解の跳び道に飾りを置かない）",
+   "method": "b",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 1,
+   "ship": 1941,
+   "meanLen": 4.441,
+   "hist": {
+    "2": 60,
+    "3": 478,
+    "4": 586,
+    "5": 444,
+    "6": 292,
+    "7": 109,
+    "8": 31
+   },
+   "ge3": 1890,
+   "ge5": 876,
+   "tooLong": 0,
+   "duplicates": 59,
+   "attemptsMean": 1.367,
+   "statesTotal": 52276,
+   "statesMax": 253,
+   "capped": 0,
+   "statesTotalFull": 100554,
+   "statesMaxFull": 668,
+   "genMs": 160.9,
+   "verMs": 40,
+   "fullVerMs": 142.8,
+   "stonesMean": 6.998,
+   "flowersMean": 2.16,
+   "stonesUnusedMean": 3.558,
+   "failDisconnected": 0,
+   "failOnlySearchFinds": 0,
+   "deadEnd": {
+    "solvable": 2000,
+    "canDeadEnd": 1851,
+    "canDeadEndRate": 0.9255,
+    "pStuckRandomMean": 0.4709,
+    "pStuckRandomMedian": 0.5,
+    "pStuckRandomP90": 0.7882,
+    "pStuckLook1Mean": 0.2758,
+    "doomedStates": 40126,
+    "reachableStates": 100554,
+    "doomedShare": 0.399,
+    "doomedShareBoardMean": 0.3163,
+    "fatalMoves": 13745,
+    "hopsAfterFatalMean": 1.2414,
+    "hopsAfterFatalHist": {
+     "0": 7102,
+     "1": 2608,
+     "2": 1293,
+     "3": 998,
+     "4": 753,
+     "5": 480,
+     "6": 255,
+     "7": 151,
+     "8": 74,
+     "9": 26,
+     "10": 5
+    },
+    "noChoice": 8
+   },
+   "criteria": {
+    "K0 解けるだけ": {
+     "ship": 1941,
+     "ofGenerated": 0.9705,
+     "generatedPerShip": 1.03,
+     "attemptsPerShip": 1.41,
+     "statesPerShip": 26.9,
+     "meanLen": 4.48,
+     "ge5": 876,
+     "byClass": {
+      "S": 608,
+      "M": 667,
+      "L": 666
+     }
+    },
+    "K1 手詰まりが1つも無い": {
+     "ship": 125,
+     "ofGenerated": 0.0625,
+     "generatedPerShip": 16,
+     "attemptsPerShip": 21.88,
+     "statesPerShip": 1222.6,
+     "meanLen": 3.58,
+     "ge5": 14,
+     "byClass": {
+      "S": 109,
+      "M": 16
+     }
+    },
+    "K1+ 手詰まりが無く、選ぶ場面が1回以上ある": {
+     "ship": 117,
+     "ofGenerated": 0.0585,
+     "generatedPerShip": 17.09,
+     "attemptsPerShip": 23.38,
+     "statesPerShip": 1306.2,
+     "meanLen": 3.52,
+     "ge5": 8,
+     "byClass": {
+      "S": 101,
+      "M": 16
+     }
+    },
+    "K2 でたらめで手詰まり 25%以下": {
+     "ship": 417,
+     "ofGenerated": 0.2085,
+     "generatedPerShip": 4.8,
+     "attemptsPerShip": 6.56,
+     "statesPerShip": 366.5,
+     "meanLen": 3.59,
+     "ge5": 53,
+     "byClass": {
+      "S": 299,
+      "M": 110,
+      "L": 8
+     }
+    },
+    "K2 でたらめで手詰まり 50%以下": {
+     "ship": 1073,
+     "ofGenerated": 0.5365,
+     "generatedPerShip": 1.86,
+     "attemptsPerShip": 2.55,
+     "statesPerShip": 142.4,
+     "meanLen": 3.86,
+     "ge5": 246,
+     "byClass": {
+      "S": 556,
+      "M": 406,
+      "L": 111
+     }
+    },
+    "K2+ でたらめで手詰まり 50%以下、選ぶ場面あり、3手以上": {
+     "ship": 1015,
+     "ofGenerated": 0.5075,
+     "generatedPerShip": 1.97,
+     "attemptsPerShip": 2.69,
+     "statesPerShip": 150.6,
+     "meanLen": 3.95,
+     "ge5": 240,
+     "byClass": {
+      "S": 509,
+      "M": 395,
+      "L": 111
+     }
+    },
+    "K3 まちがいがすぐ分かる(まちがえて跳んだら、その場で動けない)": {
+     "ship": 569,
+     "ofGenerated": 0.2845,
+     "generatedPerShip": 3.51,
+     "attemptsPerShip": 4.81,
+     "statesPerShip": 268.6,
+     "meanLen": 3.76,
+     "ge5": 100,
+     "byClass": {
+      "S": 383,
+      "L": 44,
+      "M": 142
+     }
+    },
+    "K3+ すぐ分かり、選ぶ場面あり": {
+     "ship": 561,
+     "ofGenerated": 0.2805,
+     "generatedPerShip": 3.57,
+     "attemptsPerShip": 4.88,
+     "statesPerShip": 272.4,
+     "meanLen": 3.75,
+     "ge5": 94,
+     "byClass": {
+      "S": 375,
+      "L": 44,
+      "M": 142
+     }
+    }
+   },
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 667,
+     "ship": 608,
+     "meanLen": 3.37,
+     "canDeadEnd": 534,
+     "pStuckRandomMean": 0.2832,
+     "doomedShare": 0.1761,
+     "statesMaxFull": 30
+    },
+    "M": {
+     "n": 667,
+     "pass": 667,
+     "ship": 667,
+     "meanLen": 4.29,
+     "canDeadEnd": 651,
+     "pStuckRandomMean": 0.4627,
+     "doomedShare": 0.3033,
+     "statesMaxFull": 147
+    },
+    "L": {
+     "n": 666,
+     "pass": 666,
+     "ship": 666,
+     "meanLen": 5.66,
+     "canDeadEnd": 666,
+     "pStuckRandomMean": 0.6671,
+     "doomedShare": 0.4677,
+     "statesMaxFull": 668
+    }
+   },
+   "stepsMean": 5.591,
+   "stepsHist": {
+    "3": 160,
+    "4": 315,
+    "5": 554,
+    "6": 414,
+    "7": 267,
+    "8": 290
+   },
+   "boundViolations": 0,
+   "tight": 680,
+   "intendedPathBroken": 0,
+   "decoysMean": 2.406,
+   "unsolvableAfterDecoys": 0
+  },
+  {
+   "name": "(b0) 逆向き・同じ道と花で、飾りを空きマスのどこにでも置く",
+   "method": "b",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 1,
+   "ship": 1919,
+   "meanLen": 4.73,
+   "hist": {
+    "2": 51,
+    "3": 386,
+    "4": 551,
+    "5": 436,
+    "6": 331,
+    "7": 153,
+    "8": 72,
+    "9": 17,
+    "10": 3
+   },
+   "ge3": 1875,
+   "ge5": 990,
+   "tooLong": 20,
+   "duplicates": 61,
+   "attemptsMean": 1.367,
+   "statesTotal": 57912,
+   "statesMax": 358,
+   "capped": 0,
+   "statesTotalFull": 104475,
+   "statesMaxFull": 668,
+   "genMs": 160.9,
+   "verMs": 50.2,
+   "fullVerMs": 94.8,
+   "stonesMean": 6.998,
+   "flowersMean": 2.16,
+   "stonesUnusedMean": 3.268,
+   "failDisconnected": 0,
+   "failOnlySearchFinds": 0,
+   "deadEnd": {
+    "solvable": 2000,
+    "canDeadEnd": 1817,
+    "canDeadEndRate": 0.9085,
+    "pStuckRandomMean": 0.4506,
+    "pStuckRandomMedian": 0.5,
+    "pStuckRandomP90": 0.7639,
+    "pStuckLook1Mean": 0.2628,
+    "doomedStates": 41634,
+    "reachableStates": 104475,
+    "doomedShare": 0.3985,
+    "doomedShareBoardMean": 0.3051,
+    "fatalMoves": 13927,
+    "hopsAfterFatalMean": 1.3074,
+    "hopsAfterFatalHist": {
+     "0": 7006,
+     "1": 2570,
+     "2": 1370,
+     "3": 1077,
+     "4": 796,
+     "5": 552,
+     "6": 295,
+     "7": 166,
+     "8": 67,
+     "9": 25,
+     "10": 3
+    },
+    "noChoice": 23
+   },
+   "criteria": {
+    "K0 解けるだけ": {
+     "ship": 1919,
+     "ofGenerated": 0.9595,
+     "generatedPerShip": 1.04,
+     "attemptsPerShip": 1.43,
+     "statesPerShip": 30.2,
+     "meanLen": 4.73,
+     "ge5": 990,
+     "byClass": {
+      "S": 606,
+      "M": 666,
+      "L": 647
+     }
+    },
+    "K1 手詰まりが1つも無い": {
+     "ship": 161,
+     "ofGenerated": 0.0805,
+     "generatedPerShip": 12.42,
+     "attemptsPerShip": 16.99,
+     "statesPerShip": 1008.6,
+     "meanLen": 3.99,
+     "ge5": 40,
+     "byClass": {
+      "M": 27,
+      "S": 130,
+      "L": 4
+     }
+    },
+    "K1+ 手詰まりが無く、選ぶ場面が1回以上ある": {
+     "ship": 141,
+     "ofGenerated": 0.0705,
+     "generatedPerShip": 14.18,
+     "attemptsPerShip": 19.4,
+     "statesPerShip": 1151.7,
+     "meanLen": 3.83,
+     "ge5": 23,
+     "byClass": {
+      "M": 25,
+      "S": 112,
+      "L": 4
+     }
+    },
+    "K2 でたらめで手詰まり 25%以下": {
+     "ship": 489,
+     "ofGenerated": 0.2445,
+     "generatedPerShip": 4.09,
+     "attemptsPerShip": 5.59,
+     "statesPerShip": 332.1,
+     "meanLen": 3.9,
+     "ge5": 108,
+     "byClass": {
+      "S": 327,
+      "M": 141,
+      "L": 21
+     }
+    },
+    "K2 でたらめで手詰まり 50%以下": {
+     "ship": 1111,
+     "ofGenerated": 0.5555,
+     "generatedPerShip": 1.8,
+     "attemptsPerShip": 2.46,
+     "statesPerShip": 146.2,
+     "meanLen": 4.13,
+     "ge5": 350,
+     "byClass": {
+      "S": 559,
+      "M": 421,
+      "L": 131
+     }
+    },
+    "K2+ でたらめで手詰まり 50%以下、選ぶ場面あり、3手以上": {
+     "ship": 1048,
+     "ofGenerated": 0.524,
+     "generatedPerShip": 1.91,
+     "attemptsPerShip": 2.61,
+     "statesPerShip": 154.9,
+     "meanLen": 4.2,
+     "ge5": 333,
+     "byClass": {
+      "S": 509,
+      "M": 408,
+      "L": 131
+     }
+    },
+    "K3 まちがいがすぐ分かる(まちがえて跳んだら、その場で動けない)": {
+     "ship": 632,
+     "ofGenerated": 0.316,
+     "generatedPerShip": 3.16,
+     "attemptsPerShip": 4.33,
+     "statesPerShip": 256.9,
+     "meanLen": 4.05,
+     "ge5": 173,
+     "byClass": {
+      "S": 402,
+      "M": 173,
+      "L": 57
+     }
+    },
+    "K3+ すぐ分かり、選ぶ場面あり": {
+     "ship": 612,
+     "ofGenerated": 0.306,
+     "generatedPerShip": 3.27,
+     "attemptsPerShip": 4.47,
+     "statesPerShip": 265.3,
+     "meanLen": 4.01,
+     "ge5": 156,
+     "byClass": {
+      "S": 384,
+      "M": 171,
+      "L": 57
+     }
+    }
+   },
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 667,
+     "ship": 606,
+     "meanLen": 3.55,
+     "canDeadEnd": 517,
+     "pStuckRandomMean": 0.2701,
+     "doomedShare": 0.1701,
+     "statesMaxFull": 30
+    },
+    "M": {
+     "n": 667,
+     "pass": 667,
+     "ship": 666,
+     "meanLen": 4.55,
+     "canDeadEnd": 640,
+     "pStuckRandomMean": 0.4392,
+     "doomedShare": 0.2992,
+     "statesMaxFull": 156
+    },
+    "L": {
+     "n": 666,
+     "pass": 666,
+     "ship": 647,
+     "meanLen": 6.09,
+     "canDeadEnd": 660,
+     "pStuckRandomMean": 0.6428,
+     "doomedShare": 0.4664,
+     "statesMaxFull": 668
+    }
+   },
+   "stepsMean": 5.591,
+   "stepsHist": {
+    "3": 160,
+    "4": 315,
+    "5": 554,
+    "6": 414,
+    "7": 267,
+    "8": 290
+   },
+   "boundViolations": 276,
+   "tight": 551,
+   "intendedPathBroken": 855,
+   "decoysMean": 2.406,
+   "unsolvableAfterDecoys": 0
+  },
+  {
+   "name": "(b-) 逆向き・同じ道と花で、飾りなし",
+   "method": "b",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 1,
+   "ship": 1741,
+   "meanLen": 4.396,
+   "hist": {
+    "2": 87,
+    "3": 505,
+    "4": 551,
+    "5": 430,
+    "6": 274,
+    "7": 119,
+    "8": 34
+   },
+   "ge3": 1690,
+   "ge5": 852,
+   "tooLong": 0,
+   "duplicates": 259,
+   "attemptsMean": 1.367,
+   "statesTotal": 24966,
+   "statesMax": 84,
+   "capped": 0,
+   "statesTotalFull": 30039,
+   "statesMaxFull": 91,
+   "genMs": 160.9,
+   "verMs": 36.3,
+   "fullVerMs": 21.1,
+   "stonesMean": 4.591,
+   "flowersMean": 2.16,
+   "stonesUnusedMean": 1.196,
+   "failDisconnected": 0,
+   "failOnlySearchFinds": 0,
+   "deadEnd": {
+    "solvable": 2000,
+    "canDeadEnd": 1208,
+    "canDeadEndRate": 0.604,
+    "pStuckRandomMean": 0.2557,
+    "pStuckRandomMedian": 0.25,
+    "pStuckRandomP90": 0.625,
+    "pStuckLook1Mean": 0.1876,
+    "doomedStates": 8748,
+    "reachableStates": 30039,
+    "doomedShare": 0.2912,
+    "doomedShareBoardMean": 0.1954,
+    "fatalMoves": 2933,
+    "hopsAfterFatalMean": 1.4347,
+    "hopsAfterFatalHist": {
+     "0": 1211,
+     "1": 468,
+     "2": 472,
+     "3": 458,
+     "4": 216,
+     "5": 90,
+     "6": 18
+    },
+    "noChoice": 313
+   },
+   "criteria": {
+    "K0 解けるだけ": {
+     "ship": 1741,
+     "ofGenerated": 0.8705,
+     "generatedPerShip": 1.15,
+     "attemptsPerShip": 1.57,
+     "statesPerShip": 14.3,
+     "meanLen": 4.59,
+     "ge5": 852,
+     "byClass": {
+      "S": 432,
+      "M": 644,
+      "L": 665
+     }
+    },
+    "K1 手詰まりが1つも無い": {
+     "ship": 591,
+     "ofGenerated": 0.2955,
+     "generatedPerShip": 3.38,
+     "attemptsPerShip": 4.63,
+     "statesPerShip": 93.1,
+     "meanLen": 4.34,
+     "ge5": 241,
+     "byClass": {
+      "M": 222,
+      "L": 168,
+      "S": 201
+     }
+    },
+    "K1+ 手詰まりが無く、選ぶ場面が1回以上ある": {
+     "ship": 359,
+     "ofGenerated": 0.1795,
+     "generatedPerShip": 5.57,
+     "attemptsPerShip": 7.62,
+     "statesPerShip": 153.2,
+     "meanLen": 4.07,
+     "ge5": 113,
+     "byClass": {
+      "S": 130,
+      "M": 128,
+      "L": 101
+     }
+    },
+    "K2 でたらめで手詰まり 25%以下": {
+     "ship": 952,
+     "ofGenerated": 0.476,
+     "generatedPerShip": 2.1,
+     "attemptsPerShip": 2.87,
+     "statesPerShip": 57.8,
+     "meanLen": 4.21,
+     "ge5": 343,
+     "byClass": {
+      "S": 322,
+      "M": 368,
+      "L": 262
+     }
+    },
+    "K2 でたらめで手詰まり 50%以下": {
+     "ship": 1461,
+     "ofGenerated": 0.7305,
+     "generatedPerShip": 1.37,
+     "attemptsPerShip": 1.87,
+     "statesPerShip": 37.6,
+     "meanLen": 4.36,
+     "ge5": 617,
+     "byClass": {
+      "S": 422,
+      "M": 575,
+      "L": 464
+     }
+    },
+    "K2+ でたらめで手詰まり 50%以下、選ぶ場面あり、3手以上": {
+     "ship": 1178,
+     "ofGenerated": 0.589,
+     "generatedPerShip": 1.7,
+     "attemptsPerShip": 2.32,
+     "statesPerShip": 46.7,
+     "meanLen": 4.39,
+     "ge5": 489,
+     "byClass": {
+      "S": 319,
+      "M": 462,
+      "L": 397
+     }
+    },
+    "K3 まちがいがすぐ分かる(まちがえて跳んだら、その場で動けない)": {
+     "ship": 924,
+     "ofGenerated": 0.462,
+     "generatedPerShip": 2.16,
+     "attemptsPerShip": 2.96,
+     "statesPerShip": 59.5,
+     "meanLen": 4.25,
+     "ge5": 342,
+     "byClass": {
+      "S": 314,
+      "M": 355,
+      "L": 255
+     }
+    },
+    "K3+ すぐ分かり、選ぶ場面あり": {
+     "ship": 692,
+     "ofGenerated": 0.346,
+     "generatedPerShip": 2.89,
+     "attemptsPerShip": 3.95,
+     "statesPerShip": 79.5,
+     "meanLen": 4.08,
+     "ge5": 214,
+     "byClass": {
+      "S": 243,
+      "M": 261,
+      "L": 188
+     }
+    }
+   },
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 667,
+     "ship": 432,
+     "meanLen": 3.31,
+     "canDeadEnd": 278,
+     "pStuckRandomMean": 0.1369,
+     "doomedShare": 0.1276,
+     "statesMaxFull": 30
+    },
+    "M": {
+     "n": 667,
+     "pass": 667,
+     "ship": 644,
+     "meanLen": 4.23,
+     "canDeadEnd": 432,
+     "pStuckRandomMean": 0.2559,
+     "doomedShare": 0.2337,
+     "statesMaxFull": 87
+    },
+    "L": {
+     "n": 666,
+     "pass": 666,
+     "ship": 665,
+     "meanLen": 5.65,
+     "canDeadEnd": 498,
+     "pStuckRandomMean": 0.3744,
+     "doomedShare": 0.3877,
+     "statesMaxFull": 91
+    }
+   },
+   "stepsMean": 5.591,
+   "stepsHist": {
+    "3": 160,
+    "4": 315,
+    "5": 554,
+    "6": 414,
+    "7": 267,
+    "8": 290
+   },
+   "boundViolations": 0,
+   "tight": 638,
+   "intendedPathBroken": 0,
+   "decoysMean": 0,
+   "unsolvableAfterDecoys": 0
+  },
+  {
+   "name": "(b1) 逆向きだが、花を飾りも含めた全部の石から引く（わざと壊した版）",
+   "method": "b",
+   "n": 2000,
+   "pass": 1722,
+   "passRate": 0.861,
+   "ship": 1625,
+   "meanLen": 4.721,
+   "hist": {
+    "2": 57,
+    "3": 386,
+    "4": 438,
+    "5": 360,
+    "6": 231,
+    "7": 140,
+    "8": 65,
+    "9": 32,
+    "10": 11,
+    "11": 2
+   },
+   "ge3": 1573,
+   "ge5": 793,
+   "tooLong": 45,
+   "duplicates": 52,
+   "attemptsMean": 1.367,
+   "statesTotal": 64141,
+   "statesMax": 376,
+   "capped": 0,
+   "statesTotalFull": 100554,
+   "statesMaxFull": 668,
+   "genMs": 160.9,
+   "verMs": 63.1,
+   "fullVerMs": 194.5,
+   "stonesMean": 6.998,
+   "flowersMean": 2.16,
+   "stonesUnusedMean": 3.131,
+   "failDisconnected": 76,
+   "failOnlySearchFinds": 202,
+   "deadEnd": {
+    "solvable": 1722,
+    "canDeadEnd": 1597,
+    "canDeadEndRate": 0.9274,
+    "pStuckRandomMean": 0.4837,
+    "pStuckRandomMedian": 0.5,
+    "pStuckRandomP90": 0.8333,
+    "pStuckLook1Mean": 0.3179,
+    "doomedStates": 41659,
+    "reachableStates": 88503,
+    "doomedShare": 0.4707,
+    "doomedShareBoardMean": 0.3564,
+    "fatalMoves": 10631,
+    "hopsAfterFatalMean": 1.5475,
+    "hopsAfterFatalHist": {
+     "0": 5126,
+     "1": 1716,
+     "2": 1000,
+     "3": 962,
+     "4": 658,
+     "5": 462,
+     "6": 317,
+     "7": 208,
+     "8": 103,
+     "9": 64,
+     "10": 15
+    },
+    "noChoice": 5
+   },
+   "criteria": {
+    "K0 解けるだけ": {
+     "ship": 1625,
+     "ofGenerated": 0.8125,
+     "generatedPerShip": 1.23,
+     "attemptsPerShip": 1.68,
+     "statesPerShip": 39.5,
+     "meanLen": 4.64,
+     "ge5": 793,
+     "byClass": {
+      "S": 567,
+      "M": 596,
+      "L": 462
+     }
+    },
+    "K1 手詰まりが1つも無い": {
+     "ship": 102,
+     "ofGenerated": 0.051,
+     "generatedPerShip": 19.61,
+     "attemptsPerShip": 26.81,
+     "statesPerShip": 1496.5,
+     "meanLen": 3.67,
+     "ge5": 16,
+     "byClass": {
+      "S": 92,
+      "M": 10
+     }
+    },
+    "K1+ 手詰まりが無く、選ぶ場面が1回以上ある": {
+     "ship": 97,
+     "ofGenerated": 0.0485,
+     "generatedPerShip": 20.62,
+     "attemptsPerShip": 28.2,
+     "statesPerShip": 1573.6,
+     "meanLen": 3.59,
+     "ge5": 11,
+     "byClass": {
+      "S": 87,
+      "M": 10
+     }
+    },
+    "K2 でたらめで手詰まり 25%以下": {
+     "ship": 363,
+     "ofGenerated": 0.1815,
+     "generatedPerShip": 5.51,
+     "attemptsPerShip": 7.53,
+     "statesPerShip": 420.5,
+     "meanLen": 3.64,
+     "ge5": 54,
+     "byClass": {
+      "S": 262,
+      "M": 93,
+      "L": 8
+     }
+    },
+    "K2 でたらめで手詰まり 50%以下": {
+     "ship": 904,
+     "ofGenerated": 0.452,
+     "generatedPerShip": 2.21,
+     "attemptsPerShip": 3.03,
+     "statesPerShip": 168.9,
+     "meanLen": 3.94,
+     "ge5": 248,
+     "byClass": {
+      "S": 507,
+      "M": 323,
+      "L": 74
+     }
+    },
+    "K2+ でたらめで手詰まり 50%以下、選ぶ場面あり、3手以上": {
+     "ship": 854,
+     "ofGenerated": 0.427,
+     "generatedPerShip": 2.34,
+     "attemptsPerShip": 3.2,
+     "statesPerShip": 178.7,
+     "meanLen": 4.03,
+     "ge5": 243,
+     "byClass": {
+      "S": 461,
+      "M": 319,
+      "L": 74
+     }
+    },
+    "K3 まちがいがすぐ分かる(まちがえて跳んだら、その場で動けない)": {
+     "ship": 443,
+     "ofGenerated": 0.2215,
+     "generatedPerShip": 4.51,
+     "attemptsPerShip": 6.17,
+     "statesPerShip": 344.6,
+     "meanLen": 3.79,
+     "ge5": 81,
+     "byClass": {
+      "S": 308,
+      "M": 113,
+      "L": 22
+     }
+    },
+    "K3+ すぐ分かり、選ぶ場面あり": {
+     "ship": 438,
+     "ofGenerated": 0.219,
+     "generatedPerShip": 4.57,
+     "attemptsPerShip": 6.24,
+     "statesPerShip": 348.5,
+     "meanLen": 3.77,
+     "ge5": 76,
+     "byClass": {
+      "S": 303,
+      "M": 113,
+      "L": 22
+     }
+    }
+   },
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 619,
+     "ship": 567,
+     "meanLen": 3.53,
+     "canDeadEnd": 504,
+     "pStuckRandomMean": 0.2938,
+     "doomedShare": 0.2006,
+     "statesMaxFull": 30
+    },
+    "M": {
+     "n": 667,
+     "pass": 596,
+     "ship": 596,
+     "meanLen": 4.67,
+     "canDeadEnd": 586,
+     "pStuckRandomMean": 0.4998,
+     "doomedShare": 0.3601,
+     "statesMaxFull": 147
+    },
+    "L": {
+     "n": 666,
+     "pass": 507,
+     "ship": 462,
+     "meanLen": 6.24,
+     "canDeadEnd": 507,
+     "pStuckRandomMean": 0.6968,
+     "doomedShare": 0.5603,
+     "statesMaxFull": 668
+    }
+   },
+   "stepsMean": 5.591,
+   "stepsHist": {
+    "3": 160,
+    "4": 315,
+    "5": 554,
+    "6": 414,
+    "7": 267,
+    "8": 290
+   },
+   "boundViolations": 279,
+   "tight": 397,
+   "intendedPathBroken": 1114,
+   "decoysMean": 2.406,
+   "unsolvableAfterDecoys": 278
+  },
+  {
+   "name": "(a) 跳べる距離の上限 2",
+   "method": "a",
+   "n": 2000,
+   "pass": 1210,
+   "passRate": 0.605,
+   "ship": 1139,
+   "meanLen": 5.174,
+   "hist": {
+    "3": 140,
+    "4": 326,
+    "5": 314,
+    "6": 200,
+    "7": 127,
+    "8": 65,
+    "9": 27,
+    "10": 7,
+    "11": 4
+   },
+   "ge3": 1139,
+   "ge5": 697,
+   "tooLong": 38,
+   "duplicates": 33,
+   "attemptsMean": 1.835,
+   "statesTotal": 33500,
+   "statesMax": 287,
+   "capped": 0,
+   "statesTotalFull": 37840,
+   "statesMaxFull": 287,
+   "genMs": 17.3,
+   "verMs": 41.3,
+   "fullVerMs": 29.2,
+   "stonesMean": 6.974,
+   "flowersMean": 2.138,
+   "stonesUnusedMean": 2.464,
+   "failDisconnected": 595,
+   "failOnlySearchFinds": 195,
+   "deadEnd": {
+    "solvable": 1210,
+    "canDeadEnd": 1068,
+    "canDeadEndRate": 0.8826,
+    "pStuckRandomMean": 0.5172,
+    "pStuckRandomMedian": 0.5,
+    "pStuckRandomP90": 0.8333,
+    "pStuckLook1Mean": 0.3044,
+    "doomedStates": 11734,
+    "reachableStates": 25883,
+    "doomedShare": 0.4533,
+    "doomedShareBoardMean": 0.3381,
+    "fatalMoves": 3602,
+    "hopsAfterFatalMean": 1.3293,
+    "hopsAfterFatalHist": {
+     "0": 1828,
+     "1": 598,
+     "2": 379,
+     "3": 289,
+     "4": 224,
+     "5": 130,
+     "6": 87,
+     "7": 48,
+     "8": 13,
+     "9": 3,
+     "10": 3
+    },
+    "noChoice": 63
+   },
+   "criteria": {
+    "K0 解けるだけ": {
+     "ship": 1139,
+     "ofGenerated": 0.5695,
+     "generatedPerShip": 1.76,
+     "attemptsPerShip": 3.22,
+     "statesPerShip": 29.4,
+     "meanLen": 5.07,
+     "ge5": 697,
+     "byClass": {
+      "L": 257,
+      "S": 465,
+      "M": 417
+     }
+    },
+    "K1 手詰まりが1つも無い": {
+     "ship": 128,
+     "ofGenerated": 0.064,
+     "generatedPerShip": 15.63,
+     "attemptsPerShip": 28.68,
+     "statesPerShip": 463.9,
+     "meanLen": 4.46,
+     "ge5": 58,
+     "byClass": {
+      "M": 15,
+      "S": 112,
+      "L": 1
+     }
+    },
+    "K1+ 手詰まりが無く、選ぶ場面が1回以上ある": {
+     "ship": 72,
+     "ofGenerated": 0.036,
+     "generatedPerShip": 27.78,
+     "attemptsPerShip": 50.99,
+     "statesPerShip": 824.8,
+     "meanLen": 4.03,
+     "ge5": 14,
+     "byClass": {
+      "S": 64,
+      "M": 8
+     }
+    },
+    "K2 でたらめで手詰まり 25%以下": {
+     "ship": 246,
+     "ofGenerated": 0.123,
+     "generatedPerShip": 8.13,
+     "attemptsPerShip": 14.92,
+     "statesPerShip": 241.4,
+     "meanLen": 4.36,
+     "ge5": 94,
+     "byClass": {
+      "M": 44,
+      "S": 194,
+      "L": 8
+     }
+    },
+    "K2 でたらめで手詰まり 50%以下": {
+     "ship": 598,
+     "ofGenerated": 0.299,
+     "generatedPerShip": 3.34,
+     "attemptsPerShip": 6.14,
+     "statesPerShip": 99.3,
+     "meanLen": 4.54,
+     "ge5": 268,
+     "byClass": {
+      "S": 382,
+      "L": 38,
+      "M": 178
+     }
+    },
+    "K2+ でたらめで手詰まり 50%以下、選ぶ場面あり、3手以上": {
+     "ship": 542,
+     "ofGenerated": 0.271,
+     "generatedPerShip": 3.69,
+     "attemptsPerShip": 6.77,
+     "statesPerShip": 109.6,
+     "meanLen": 4.49,
+     "ge5": 224,
+     "byClass": {
+      "S": 334,
+      "L": 37,
+      "M": 171
+     }
+    },
+    "K3 まちがいがすぐ分かる(まちがえて跳んだら、その場で動けない)": {
+     "ship": 428,
+     "ofGenerated": 0.214,
+     "generatedPerShip": 4.67,
+     "attemptsPerShip": 8.58,
+     "statesPerShip": 138.7,
+     "meanLen": 4.62,
+     "ge5": 195,
+     "byClass": {
+      "L": 42,
+      "M": 126,
+      "S": 260
+     }
+    },
+    "K3+ すぐ分かり、選ぶ場面あり": {
+     "ship": 372,
+     "ofGenerated": 0.186,
+     "generatedPerShip": 5.38,
+     "attemptsPerShip": 9.87,
+     "statesPerShip": 159.6,
+     "meanLen": 4.56,
+     "ge5": 151,
+     "byClass": {
+      "L": 41,
+      "M": 119,
+      "S": 212
+     }
+    }
+   },
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 498,
+     "ship": 465,
+     "meanLen": 4.05,
+     "canDeadEnd": 372,
+     "pStuckRandomMean": 0.3485,
+     "doomedShare": 0.2766,
+     "statesMaxFull": 23
+    },
+    "M": {
+     "n": 667,
+     "pass": 418,
+     "ship": 417,
+     "meanLen": 5.31,
+     "canDeadEnd": 403,
+     "pStuckRandomMean": 0.5728,
+     "doomedShare": 0.4137,
+     "statesMaxFull": 107
+    },
+    "L": {
+     "n": 666,
+     "pass": 294,
+     "ship": 257,
+     "meanLen": 6.88,
+     "canDeadEnd": 293,
+     "pStuckRandomMean": 0.7237,
+     "doomedShare": 0.551,
+     "statesMaxFull": 287
+    }
+   },
+   "maxD": 2
+  },
+  {
+   "name": "(b) 跳べる距離の上限 2",
+   "method": "b",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 1,
+   "ship": 1910,
+   "meanLen": 4.955,
+   "hist": {
+    "3": 277,
+    "4": 545,
+    "5": 518,
+    "6": 381,
+    "7": 209,
+    "8": 70
+   },
+   "ge3": 1910,
+   "ge5": 1165,
+   "tooLong": 0,
+   "duplicates": 90,
+   "attemptsMean": 1.782,
+   "statesTotal": 34411,
+   "statesMax": 170,
+   "capped": 0,
+   "statesTotalFull": 50241,
+   "statesMaxFull": 251,
+   "genMs": 49.2,
+   "verMs": 47.9,
+   "fullVerMs": 52.9,
+   "stonesMean": 6.997,
+   "flowersMean": 2.16,
+   "stonesUnusedMean": 3.042,
+   "failDisconnected": 0,
+   "failOnlySearchFinds": 0,
+   "deadEnd": {
+    "solvable": 2000,
+    "canDeadEnd": 1745,
+    "canDeadEndRate": 0.8725,
+    "pStuckRandomMean": 0.475,
+    "pStuckRandomMedian": 0.5,
+    "pStuckRandomP90": 0.8125,
+    "pStuckLook1Mean": 0.2452,
+    "doomedStates": 20115,
+    "reachableStates": 50241,
+    "doomedShare": 0.4004,
+    "doomedShareBoardMean": 0.2858,
+    "fatalMoves": 7132,
+    "hopsAfterFatalMean": 1.1282,
+    "hopsAfterFatalHist": {
+     "0": 3902,
+     "1": 1261,
+     "2": 713,
+     "3": 492,
+     "4": 339,
+     "5": 195,
+     "6": 119,
+     "7": 65,
+     "8": 32,
+     "9": 13,
+     "10": 1
+    },
+    "noChoice": 65
+   },
+   "criteria": {
+    "K0 解けるだけ": {
+     "ship": 1910,
+     "ofGenerated": 0.955,
+     "generatedPerShip": 1.05,
+     "attemptsPerShip": 1.87,
+     "statesPerShip": 18,
+     "meanLen": 5.02,
+     "ge5": 1165,
+     "byClass": {
+      "S": 578,
+      "M": 666,
+      "L": 666
+     }
+    },
+    "K1 手詰まりが1つも無い": {
+     "ship": 222,
+     "ofGenerated": 0.111,
+     "generatedPerShip": 9.01,
+     "attemptsPerShip": 16.05,
+     "statesPerShip": 381.3,
+     "meanLen": 4.6,
+     "ge5": 111,
+     "byClass": {
+      "S": 146,
+      "M": 63,
+      "L": 13
+     }
+    },
+    "K1+ 手詰まりが無く、選ぶ場面が1回以上ある": {
+     "ship": 164,
+     "ofGenerated": 0.082,
+     "generatedPerShip": 12.2,
+     "attemptsPerShip": 21.73,
+     "statesPerShip": 516.2,
+     "meanLen": 4.34,
+     "ge5": 60,
+     "byClass": {
+      "S": 102,
+      "M": 50,
+      "L": 12
+     }
+    },
+    "K2 でたらめで手詰まり 25%以下": {
+     "ship": 478,
+     "ofGenerated": 0.239,
+     "generatedPerShip": 4.18,
+     "attemptsPerShip": 7.46,
+     "statesPerShip": 177.1,
+     "meanLen": 4.47,
+     "ge5": 202,
+     "byClass": {
+      "S": 281,
+      "M": 158,
+      "L": 39
+     }
+    },
+    "K2 でたらめで手詰まり 50%以下": {
+     "ship": 1037,
+     "ofGenerated": 0.5185,
+     "generatedPerShip": 1.93,
+     "attemptsPerShip": 3.44,
+     "statesPerShip": 81.6,
+     "meanLen": 4.57,
+     "ge5": 480,
+     "byClass": {
+      "S": 517,
+      "M": 360,
+      "L": 160
+     }
+    },
+    "K2+ でたらめで手詰まり 50%以下、選ぶ場面あり、3手以上": {
+     "ship": 979,
+     "ofGenerated": 0.4895,
+     "generatedPerShip": 2.04,
+     "attemptsPerShip": 3.64,
+     "statesPerShip": 86.5,
+     "meanLen": 4.52,
+     "ge5": 429,
+     "byClass": {
+      "S": 473,
+      "M": 347,
+      "L": 159
+     }
+    },
+    "K3 まちがいがすぐ分かる(まちがえて跳んだら、その場で動けない)": {
+     "ship": 783,
+     "ofGenerated": 0.3915,
+     "generatedPerShip": 2.55,
+     "attemptsPerShip": 4.55,
+     "statesPerShip": 108.1,
+     "meanLen": 4.69,
+     "ge5": 396,
+     "byClass": {
+      "S": 374,
+      "M": 270,
+      "L": 139
+     }
+    },
+    "K3+ すぐ分かり、選ぶ場面あり": {
+     "ship": 725,
+     "ofGenerated": 0.3625,
+     "generatedPerShip": 2.76,
+     "attemptsPerShip": 4.92,
+     "statesPerShip": 116.8,
+     "meanLen": 4.64,
+     "ge5": 345,
+     "byClass": {
+      "S": 330,
+      "M": 257,
+      "L": 138
+     }
+    }
+   },
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 667,
+     "ship": 578,
+     "meanLen": 3.8,
+     "canDeadEnd": 489,
+     "pStuckRandomMean": 0.2956,
+     "doomedShare": 0.2113,
+     "statesMaxFull": 27
+    },
+    "M": {
+     "n": 667,
+     "pass": 667,
+     "ship": 666,
+     "meanLen": 4.93,
+     "canDeadEnd": 603,
+     "pStuckRandomMean": 0.474,
+     "doomedShare": 0.3429,
+     "statesMaxFull": 110
+    },
+    "L": {
+     "n": 666,
+     "pass": 666,
+     "ship": 666,
+     "meanLen": 6.13,
+     "canDeadEnd": 653,
+     "pStuckRandomMean": 0.6558,
+     "doomedShare": 0.4754,
+     "statesMaxFull": 251
+    }
+   },
+   "stepsMean": 5.79,
+   "stepsHist": {
+    "3": 99,
+    "4": 295,
+    "5": 521,
+    "6": 430,
+    "7": 323,
+    "8": 332
+   },
+   "boundViolations": 0,
+   "tight": 882,
+   "intendedPathBroken": 0,
+   "decoysMean": 2.208,
+   "unsolvableAfterDecoys": 0,
+   "maxD": 2
+  },
+  {
+   "name": "(a) 跳べる距離の上限 なし",
+   "method": "a",
+   "n": 2000,
+   "pass": 1701,
+   "passRate": 0.8505,
+   "ship": 1635,
+   "meanLen": 4.628,
+   "hist": {
+    "2": 128,
+    "3": 427,
+    "4": 391,
+    "5": 261,
+    "6": 202,
+    "7": 160,
+    "8": 78,
+    "9": 36,
+    "10": 12,
+    "11": 5,
+    "12": 1
+   },
+   "ge3": 1509,
+   "ge5": 701,
+   "tooLong": 54,
+   "duplicates": 12,
+   "attemptsMean": 1,
+   "statesTotal": 73848,
+   "statesMax": 375,
+   "capped": 0,
+   "statesTotalFull": 117111,
+   "statesMaxFull": 741,
+   "genMs": 9.4,
+   "verMs": 42.9,
+   "fullVerMs": 97.5,
+   "stonesMean": 7.042,
+   "flowersMean": 2.193,
+   "stonesUnusedMean": 3.429,
+   "failDisconnected": 0,
+   "failOnlySearchFinds": 299,
+   "deadEnd": {
+    "solvable": 1701,
+    "canDeadEnd": 1569,
+    "canDeadEndRate": 0.9224,
+    "pStuckRandomMean": 0.4356,
+    "pStuckRandomMedian": 0.4167,
+    "pStuckRandomP90": 0.75,
+    "pStuckLook1Mean": 0.2761,
+    "doomedStates": 35680,
+    "reachableStates": 105310,
+    "doomedShare": 0.3388,
+    "doomedShareBoardMean": 0.2883,
+    "fatalMoves": 10062,
+    "hopsAfterFatalMean": 1.481,
+    "hopsAfterFatalHist": {
+     "0": 4805,
+     "1": 1831,
+     "2": 905,
+     "3": 831,
+     "4": 650,
+     "5": 459,
+     "6": 327,
+     "7": 148,
+     "8": 79,
+     "9": 27
+    },
+    "noChoice": 2
+   },
+   "criteria": {
+    "K0 解けるだけ": {
+     "ship": 1635,
+     "ofGenerated": 0.8175,
+     "generatedPerShip": 1.22,
+     "attemptsPerShip": 1.22,
+     "statesPerShip": 45.2,
+     "meanLen": 4.48,
+     "ge5": 701,
+     "byClass": {
+      "S": 568,
+      "M": 584,
+      "L": 483
+     }
+    },
+    "K1 手詰まりが1つも無い": {
+     "ship": 129,
+     "ofGenerated": 0.0645,
+     "generatedPerShip": 15.5,
+     "attemptsPerShip": 15.5,
+     "statesPerShip": 1388.8,
+     "meanLen": 3.53,
+     "ge5": 10,
+     "byClass": {
+      "S": 119,
+      "M": 10
+     }
+    },
+    "K1+ 手詰まりが無く、選ぶ場面が1回以上ある": {
+     "ship": 127,
+     "ofGenerated": 0.0635,
+     "generatedPerShip": 15.75,
+     "attemptsPerShip": 15.75,
+     "statesPerShip": 1410.7,
+     "meanLen": 3.51,
+     "ge5": 8,
+     "byClass": {
+      "S": 117,
+      "M": 10
+     }
+    },
+    "K2 でたらめで手詰まり 25%以下": {
+     "ship": 438,
+     "ofGenerated": 0.219,
+     "generatedPerShip": 4.57,
+     "attemptsPerShip": 4.57,
+     "statesPerShip": 409,
+     "meanLen": 3.65,
+     "ge5": 76,
+     "byClass": {
+      "S": 273,
+      "L": 26,
+      "M": 139
+     }
+    },
+    "K2 でたらめで手詰まり 50%以下": {
+     "ship": 1094,
+     "ofGenerated": 0.547,
+     "generatedPerShip": 1.83,
+     "attemptsPerShip": 1.83,
+     "statesPerShip": 163.8,
+     "meanLen": 3.94,
+     "ge5": 305,
+     "byClass": {
+      "S": 495,
+      "L": 185,
+      "M": 414
+     }
+    },
+    "K2+ でたらめで手詰まり 50%以下、選ぶ場面あり、3手以上": {
+     "ship": 1003,
+     "ofGenerated": 0.5015,
+     "generatedPerShip": 1.99,
+     "attemptsPerShip": 1.99,
+     "statesPerShip": 178.6,
+     "meanLen": 4.11,
+     "ge5": 303,
+     "byClass": {
+      "L": 185,
+      "S": 432,
+      "M": 386
+     }
+    },
+    "K3 まちがいがすぐ分かる(まちがえて跳んだら、その場で動けない)": {
+     "ship": 509,
+     "ofGenerated": 0.2545,
+     "generatedPerShip": 3.93,
+     "attemptsPerShip": 3.93,
+     "statesPerShip": 352,
+     "meanLen": 3.63,
+     "ge5": 71,
+     "byClass": {
+      "S": 350,
+      "M": 140,
+      "L": 19
+     }
+    },
+    "K3+ すぐ分かり、選ぶ場面あり": {
+     "ship": 507,
+     "ofGenerated": 0.2535,
+     "generatedPerShip": 3.94,
+     "attemptsPerShip": 3.94,
+     "statesPerShip": 353.4,
+     "meanLen": 3.63,
+     "ge5": 69,
+     "byClass": {
+      "S": 348,
+      "M": 140,
+      "L": 19
+     }
+    }
+   },
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 580,
+     "ship": 568,
+     "meanLen": 3.33,
+     "canDeadEnd": 458,
+     "pStuckRandomMean": 0.2939,
+     "doomedShare": 0.1644,
+     "statesMaxFull": 30
+    },
+    "M": {
+     "n": 667,
+     "pass": 584,
+     "ship": 584,
+     "meanLen": 4.32,
+     "canDeadEnd": 574,
+     "pStuckRandomMean": 0.4243,
+     "doomedShare": 0.2471,
+     "statesMaxFull": 148
+    },
+    "L": {
+     "n": 666,
+     "pass": 537,
+     "ship": 483,
+     "meanLen": 6.37,
+     "canDeadEnd": 537,
+     "pStuckRandomMean": 0.6009,
+     "doomedShare": 0.3881,
+     "statesMaxFull": 741
+    }
+   },
+   "maxD": 99
+  },
+  {
+   "name": "(b) 跳べる距離の上限 なし",
+   "method": "b",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 1,
+   "ship": 1940,
+   "meanLen": 4.168,
+   "hist": {
+    "2": 119,
+    "3": 541,
+    "4": 612,
+    "5": 434,
+    "6": 214,
+    "7": 66,
+    "8": 14
+   },
+   "ge3": 1834,
+   "ge5": 728,
+   "tooLong": 0,
+   "duplicates": 60,
+   "attemptsMean": 1.192,
+   "statesTotal": 61312,
+   "statesMax": 250,
+   "capped": 0,
+   "statesTotalFull": 135750,
+   "statesMaxFull": 685,
+   "genMs": 36.2,
+   "verMs": 44.3,
+   "fullVerMs": 151.9,
+   "stonesMean": 7.013,
+   "flowersMean": 2.155,
+   "stonesUnusedMean": 3.845,
+   "failDisconnected": 0,
+   "failOnlySearchFinds": 0,
+   "deadEnd": {
+    "solvable": 2000,
+    "canDeadEnd": 1774,
+    "canDeadEndRate": 0.887,
+    "pStuckRandomMean": 0.3497,
+    "pStuckRandomMedian": 0.3333,
+    "pStuckRandomP90": 0.6389,
+    "pStuckLook1Mean": 0.1822,
+    "doomedStates": 31527,
+    "reachableStates": 135750,
+    "doomedShare": 0.2322,
+    "doomedShareBoardMean": 0.1961,
+    "fatalMoves": 12848,
+    "hopsAfterFatalMean": 1.0401,
+    "hopsAfterFatalHist": {
+     "0": 6916,
+     "1": 2738,
+     "2": 1215,
+     "3": 800,
+     "4": 548,
+     "5": 339,
+     "6": 175,
+     "7": 82,
+     "8": 31,
+     "9": 4
+    },
+    "noChoice": 1
+   },
+   "criteria": {
+    "K0 解けるだけ": {
+     "ship": 1940,
+     "ofGenerated": 0.97,
+     "generatedPerShip": 1.03,
+     "attemptsPerShip": 1.23,
+     "statesPerShip": 31.6,
+     "meanLen": 4.2,
+     "ge5": 728,
+     "byClass": {
+      "S": 607,
+      "M": 667,
+      "L": 666
+     }
+    },
+    "K1 手詰まりが1つも無い": {
+     "ship": 201,
+     "ofGenerated": 0.1005,
+     "generatedPerShip": 9.95,
+     "attemptsPerShip": 11.86,
+     "statesPerShip": 980.4,
+     "meanLen": 3.45,
+     "ge5": 6,
+     "byClass": {
+      "S": 168,
+      "M": 29,
+      "L": 4
+     }
+    },
+    "K1+ 手詰まりが無く、選ぶ場面が1回以上ある": {
+     "ship": 200,
+     "ofGenerated": 0.1,
+     "generatedPerShip": 10,
+     "attemptsPerShip": 11.91,
+     "statesPerShip": 985.3,
+     "meanLen": 3.44,
+     "ge5": 5,
+     "byClass": {
+      "S": 167,
+      "M": 29,
+      "L": 4
+     }
+    },
+    "K2 でたらめで手詰まり 25%以下": {
+     "ship": 682,
+     "ofGenerated": 0.341,
+     "generatedPerShip": 2.93,
+     "attemptsPerShip": 3.49,
+     "statesPerShip": 288.9,
+     "meanLen": 3.54,
+     "ge5": 75,
+     "byClass": {
+      "S": 395,
+      "M": 232,
+      "L": 55
+     }
+    },
+    "K2 でたらめで手詰まり 50%以下": {
+     "ship": 1496,
+     "ofGenerated": 0.748,
+     "generatedPerShip": 1.34,
+     "attemptsPerShip": 1.59,
+     "statesPerShip": 131.7,
+     "meanLen": 3.91,
+     "ge5": 403,
+     "byClass": {
+      "S": 587,
+      "M": 542,
+      "L": 367
+     }
+    },
+    "K2+ でたらめで手詰まり 50%以下、選ぶ場面あり、3手以上": {
+     "ship": 1393,
+     "ofGenerated": 0.6965,
+     "generatedPerShip": 1.44,
+     "attemptsPerShip": 1.71,
+     "statesPerShip": 141.5,
+     "meanLen": 4.05,
+     "ge5": 402,
+     "byClass": {
+      "S": 513,
+      "M": 513,
+      "L": 367
+     }
+    },
+    "K3 まちがいがすぐ分かる(まちがえて跳んだら、その場で動けない)": {
+     "ship": 720,
+     "ofGenerated": 0.36,
+     "generatedPerShip": 2.78,
+     "attemptsPerShip": 3.31,
+     "statesPerShip": 273.7,
+     "meanLen": 3.57,
+     "ge5": 80,
+     "byClass": {
+      "S": 445,
+      "M": 223,
+      "L": 52
+     }
+    },
+    "K3+ すぐ分かり、選ぶ場面あり": {
+     "ship": 719,
+     "ofGenerated": 0.3595,
+     "generatedPerShip": 2.78,
+     "attemptsPerShip": 3.31,
+     "statesPerShip": 274.1,
+     "meanLen": 3.57,
+     "ge5": 79,
+     "byClass": {
+      "S": 444,
+      "M": 223,
+      "L": 52
+     }
+    }
+   },
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 667,
+     "ship": 607,
+     "meanLen": 3.26,
+     "canDeadEnd": 474,
+     "pStuckRandomMean": 0.2065,
+     "doomedShare": 0.1048,
+     "statesMaxFull": 30
+    },
+    "M": {
+     "n": 667,
+     "pass": 667,
+     "ship": 667,
+     "meanLen": 3.99,
+     "canDeadEnd": 638,
+     "pStuckRandomMean": 0.3519,
+     "doomedShare": 0.1773,
+     "statesMaxFull": 142
+    },
+    "L": {
+     "n": 666,
+     "pass": 666,
+     "ship": 666,
+     "meanLen": 5.26,
+     "canDeadEnd": 662,
+     "pStuckRandomMean": 0.4911,
+     "doomedShare": 0.262,
+     "statesMaxFull": 685
+    }
+   },
+   "stepsMean": 5.493,
+   "stepsHist": {
+    "3": 147,
+    "4": 375,
+    "5": 552,
+    "6": 443,
+    "7": 237,
+    "8": 246
+   },
+   "boundViolations": 0,
+   "tight": 567,
+   "intendedPathBroken": 0,
+   "decoysMean": 2.521,
+   "unsolvableAfterDecoys": 0,
+   "maxD": 99
+  }
+ ],
+ "decoyEffect": {
+  "n": 2000,
+  "decoysZero": 239,
+  "careful": {
+   "unsolvable": 0,
+   "trapNewlyCreated": 651,
+   "trapRemoved": 8,
+   "shorter": 75
+  },
+  "naive": {
+   "pathBroken": 855,
+   "unsolvable": 0,
+   "solvableByOtherRoute": 855,
+   "longerThanSteps": 276
+  },
+  "plus": {
+   "generated": 2000,
+   "safeBare": 792,
+   "fullChecks": 7591,
+   "checksPerShipWithChoice": 14.14,
+   "reachedStoneTarget": {
+    "ship": 589,
+    "withChoice": 537,
+    "withChoiceByClass": {
+     "M": 195,
+     "L": 118,
+     "S": 224
+    },
+    "meanLen": 4.95,
+    "ge5WithChoice": 278,
+    "stonesMean": 6.35
+   },
+   "includingFewerStones": {
+    "ship": 631,
+    "withChoice": 579,
+    "withChoiceByClass": {
+     "M": 224,
+     "L": 127,
+     "S": 228
+    },
+    "meanLen": 4.93,
+    "ge5WithChoice": 293,
+    "stonesMean": 6.35
+   }
+  }
+ },
+ "crosscheck": {
+  "boards": 10792,
+  "lenMismatch": 0,
+  "pMismatch": 0,
+  "trapMismatch": 0,
+  "maxCalls": 1157
+ },
+ "spread": [
+  {
+   "seed": 557002,
+   "a": {
+    "pass": 1640,
+    "ship": 1554,
+    "canDeadEndRate": 0.9476,
+    "pStuck": 0.5309,
+    "doomedShare": 0.4928,
+    "K1": 79,
+    "K1plus": 60,
+    "K2_50": 775
+   },
+   "b0": {
+    "unsolvable": 0,
+    "pathBroken": 844
+   },
+   "b": {
+    "pass": 2000,
+    "ship": 1946,
+    "canDeadEndRate": 0.926,
+    "pStuck": 0.465,
+    "doomedShare": 0.3963,
+    "K1": 126,
+    "K1plus": 120,
+    "K2_50": 1098,
+    "boundViolations": 0
+   }
+  },
+  {
+   "seed": 558002,
+   "a": {
+    "pass": 1607,
+    "ship": 1534,
+    "canDeadEndRate": 0.9558,
+    "pStuck": 0.534,
+    "doomedShare": 0.4804,
+    "K1": 66,
+    "K1plus": 51,
+    "K2_50": 753
+   },
+   "b0": {
+    "unsolvable": 0,
+    "pathBroken": 837
+   },
+   "b": {
+    "pass": 2000,
+    "ship": 1935,
+    "canDeadEndRate": 0.9295,
+    "pStuck": 0.4651,
+    "doomedShare": 0.3915,
+    "K1": 120,
+    "K1plus": 114,
+    "K2_50": 1077,
+    "boundViolations": 0
+   }
+  },
+  {
+   "seed": 559002,
+   "a": {
+    "pass": 1617,
+    "ship": 1545,
+    "canDeadEndRate": 0.9511,
+    "pStuck": 0.5292,
+    "doomedShare": 0.4937,
+    "K1": 72,
+    "K1plus": 60,
+    "K2_50": 786
+   },
+   "b0": {
+    "unsolvable": 0,
+    "pathBroken": 863
+   },
+   "b": {
+    "pass": 2000,
+    "ship": 1924,
+    "canDeadEndRate": 0.9235,
+    "pStuck": 0.4627,
+    "doomedShare": 0.3872,
+    "K1": 126,
+    "K1plus": 118,
+    "K2_50": 1069,
+    "boundViolations": 0
+   }
+  },
+  {
+   "seed": 560002,
+   "a": {
+    "pass": 1613,
+    "ship": 1548,
+    "canDeadEndRate": 0.9485,
+    "pStuck": 0.5225,
+    "doomedShare": 0.4712,
+    "K1": 79,
+    "K1plus": 58,
+    "K2_50": 778
+   },
+   "b0": {
+    "unsolvable": 0,
+    "pathBroken": 821
+   },
+   "b": {
+    "pass": 2000,
+    "ship": 1938,
+    "canDeadEndRate": 0.9285,
+    "pStuck": 0.4595,
+    "doomedShare": 0.3817,
+    "K1": 126,
+    "K1plus": 118,
+    "K2_50": 1102,
+    "boundViolations": 0
+   }
+  },
+  {
+   "seed": 561002,
+   "a": {
+    "pass": 1619,
+    "ship": 1542,
+    "canDeadEndRate": 0.9617,
+    "pStuck": 0.5389,
+    "doomedShare": 0.4926,
+    "K1": 57,
+    "K1plus": 40,
+    "K2_50": 754
+   },
+   "b0": {
+    "unsolvable": 0,
+    "pathBroken": 820
+   },
+   "b": {
+    "pass": 2000,
+    "ship": 1937,
+    "canDeadEndRate": 0.927,
+    "pStuck": 0.467,
+    "doomedShare": 0.3908,
+    "K1": 121,
+    "K1plus": 112,
+    "K2_50": 1059,
+    "boundViolations": 0
+   }
+  },
+  {
+   "seed": 562002,
+   "a": {
+    "pass": 1657,
+    "ship": 1576,
+    "canDeadEndRate": 0.9445,
+    "pStuck": 0.5291,
+    "doomedShare": 0.4904,
+    "K1": 84,
+    "K1plus": 62,
+    "K2_50": 782
+   },
+   "b0": {
+    "unsolvable": 0,
+    "pathBroken": 808
+   },
+   "b": {
+    "pass": 2000,
+    "ship": 1933,
+    "canDeadEndRate": 0.9355,
+    "pStuck": 0.474,
+    "doomedShare": 0.402,
+    "K1": 105,
+    "K1plus": 100,
+    "K2_50": 1055,
+    "boundViolations": 0
+   }
+  },
+  {
+   "seed": 563002,
+   "a": {
+    "pass": 1637,
+    "ship": 1534,
+    "canDeadEndRate": 0.953,
+    "pStuck": 0.533,
+    "doomedShare": 0.501,
+    "K1": 76,
+    "K1plus": 58,
+    "K2_50": 770
+   },
+   "b0": {
+    "unsolvable": 0,
+    "pathBroken": 821
+   },
+   "b": {
+    "pass": 2000,
+    "ship": 1929,
+    "canDeadEndRate": 0.933,
+    "pStuck": 0.4636,
+    "doomedShare": 0.3883,
+    "K1": 114,
+    "K1plus": 107,
+    "K2_50": 1088,
+    "boundViolations": 0
+   }
+  },
+  {
+   "seed": 564002,
+   "a": {
+    "pass": 1632,
+    "ship": 1547,
+    "canDeadEndRate": 0.9522,
+    "pStuck": 0.5444,
+    "doomedShare": 0.5154,
+    "K1": 75,
+    "K1plus": 57,
+    "K2_50": 733
+   },
+   "b0": {
+    "unsolvable": 0,
+    "pathBroken": 800
+   },
+   "b": {
+    "pass": 2000,
+    "ship": 1936,
+    "canDeadEndRate": 0.9305,
+    "pStuck": 0.4617,
+    "doomedShare": 0.4005,
+    "K1": 116,
+    "K1plus": 109,
+    "K2_50": 1087,
+    "boundViolations": 0
+   }
+  }
+ ],
+ "problems": 0,
+ "totalMs": 8002
+}

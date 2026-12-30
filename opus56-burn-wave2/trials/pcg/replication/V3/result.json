@@ -1,0 +1,5256 @@
+{
+ "id": "V3",
+ "title": "別ルールでの追試・その3「すべる氷」",
+ "seed": 556003,
+ "conditions": {
+  "n": 2000,
+  "classes": {
+   "S": {
+    "w": 6,
+    "h": 5,
+    "rocks": [
+     4,
+     7
+    ],
+    "T": [
+     2,
+     4
+    ]
+   },
+   "M": {
+    "w": 8,
+    "h": 6,
+    "rocks": [
+     6,
+     10
+    ],
+    "T": [
+     3,
+     6
+    ]
+   },
+   "L": {
+    "w": 10,
+    "h": 8,
+    "rocks": [
+     10,
+     16
+    ],
+    "T": [
+     4,
+     8
+    ]
+   }
+  },
+  "startCell": "手前の岸にくっついた列",
+  "goal": "向こう岸の開いた1か所",
+  "retry": 60,
+  "ship": "合格∧1〜8手∧重複なし(上下反転は同一視)",
+  "safeShip": "出荷∧到達できるどの停止位置からもゴールに行ける",
+  "work": "マスを見た/書いた回数+乱数を引いた回数"
+ },
+ "checks": {
+  "replay": 0,
+  "relax": 0,
+  "deadRecount": 0,
+  "bfsVsAnalyze": 0,
+  "planBroken": 0,
+  "monteCarlo": {
+   "a": {
+    "plays": 53360,
+    "simulated": 0.098,
+    "exact": 0.097,
+    "cut": 1
+   },
+   "b": {
+    "plays": 80000,
+    "simulated": 0.1074,
+    "exact": 0.1076,
+    "cut": 14
+   }
+  }
+ },
+ "reverse": {
+  "guardedRejects": 1923,
+  "guardedBoards": 1086,
+  "protectedBroken": 0,
+  "naive": {
+   "byPathRock": 453,
+   "byDecoyOnly": 1242,
+   "total": 1695,
+   "stillSolvable": 788,
+   "unsolvable": 907,
+   "longerThanPlan": 246
+  },
+  "decoys": {
+   "boardsWithDecoy": 1994,
+   "decoysMean": 5.79,
+   "shorter": 149,
+   "deadBefore": 336,
+   "deadAfter": 305,
+   "deadAdded": 182,
+   "deadRemoved": 213
+  }
+ },
+ "seeds": {
+  "a": {
+   "passRate": {
+    "mean": 0.6672,
+    "min": 0.6478,
+    "max": 0.6989
+   },
+   "shipRate": {
+    "mean": 0.6434,
+    "min": 0.6244,
+    "max": 0.6733
+   },
+   "meanLen": {
+    "mean": 4.1271,
+    "min": 3.919,
+    "max": 4.327
+   },
+   "deadBoards": {
+    "mean": 0.1366,
+    "min": 0.1231,
+    "max": 0.1537
+   },
+   "pRandomDead": {
+    "mean": 0.092,
+    "min": 0.0787,
+    "max": 0.1016
+   },
+   "stateFrac": {
+    "mean": 0.056,
+    "min": 0.0499,
+    "max": 0.0594
+   },
+   "safeRate": {
+    "mean": 0.5553,
+    "min": 0.54,
+    "max": 0.5767
+   },
+   "ge3": {
+    "mean": 442,
+    "min": 422,
+    "max": 462
+   },
+   "ge5": {
+    "mean": 203.8,
+    "min": 179,
+    "max": 222
+   },
+   "perShip": {
+    "mean": 307.54,
+    "min": 293.3,
+    "max": 320.8
+   },
+   "perGe5": {
+    "mean": 875.57,
+    "min": 808.8,
+    "max": 968
+   },
+   "perSafeShip": {
+    "mean": 450.53,
+    "min": 438.7,
+    "max": 460.3
+   }
+  },
+  "b": {
+   "passRate": {
+    "mean": 1,
+    "min": 1,
+    "max": 1
+   },
+   "shipRate": {
+    "mean": 0.9988,
+    "min": 0.9967,
+    "max": 1
+   },
+   "meanLen": {
+    "mean": 3.6979,
+    "min": 3.649,
+    "max": 3.752
+   },
+   "deadBoards": {
+    "mean": 0.1554,
+    "min": 0.1356,
+    "max": 0.1767
+   },
+   "pRandomDead": {
+    "mean": 0.1099,
+    "min": 0.0996,
+    "max": 0.1237
+   },
+   "stateFrac": {
+    "mean": 0.0556,
+    "min": 0.0487,
+    "max": 0.0649
+   },
+   "safeRate": {
+    "mean": 0.8433,
+    "min": 0.8222,
+    "max": 0.8633
+   },
+   "ge3": {
+    "mean": 771.7,
+    "min": 761,
+    "max": 787
+   },
+   "ge5": {
+    "mean": 270.6,
+    "min": 243,
+    "max": 282
+   },
+   "perShip": {
+    "mean": 229.51,
+    "min": 226.2,
+    "max": 234.6
+   },
+   "perGe5": {
+    "mean": 763.87,
+    "min": 724.4,
+    "max": 843.1
+   },
+   "perSafeShip": {
+    "mean": 398.23,
+    "min": 388.2,
+    "max": 409.1
+   }
+  }
+ },
+ "bytes": {
+  "a": {
+   "board": 8.5,
+   "solution": 1.33,
+   "hintTable": 3.72
+  },
+  "b": {
+   "board": 8.7,
+   "solution": 1.29,
+   "hintTable": 4.23
+  }
+ },
+ "rows": [
+  {
+   "name": "a 本計測",
+   "method": "a",
+   "n": 2000,
+   "pass": 1334,
+   "passRate": 0.667,
+   "ship": 1298,
+   "meanLen": 3.968,
+   "hist": {
+    "1": 141,
+    "2": 181,
+    "3": 292,
+    "4": 260,
+    "5": 180,
+    "6": 137,
+    "7": 60,
+    "8": 47,
+    "9": 15,
+    "10": 14,
+    "11": 4,
+    "12": 2,
+    "13": 1
+   },
+   "ge3": 976,
+   "ge5": 424,
+   "over8": 36,
+   "attemptsMean": 1.94,
+   "rocksMean": 8.9,
+   "statesTotal": 19415,
+   "statesMax": 35,
+   "capped": 0,
+   "statesFullTotal": 26223,
+   "statesFullMax": 40,
+   "dead": {
+    "boardsWithDead": 203,
+    "boardsRate": 0.1522,
+    "pRandomDead": 0.097,
+    "pRandomDeadWhenPresent": 0.6374,
+    "pDeadBy10": 0.087,
+    "pWinBy10": 0.3236,
+    "stateFracMean": 0.0697,
+    "stateFracPooled": 0.0626,
+    "firstMoveCanKill": 124,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.62,
+    "pHalfOrMore": 151,
+    "irreversible1": 0.3914,
+    "neverBack": 0.0863
+   },
+   "deadByLen": {
+    "1": {
+     "n": 141,
+     "boardsRate": 0.383,
+     "pRandomDead": 0.227
+    },
+    "2": {
+     "n": 181,
+     "boardsRate": 0.077,
+     "pRandomDead": 0.025
+    },
+    "3": {
+     "n": 292,
+     "boardsRate": 0.216,
+     "pRandomDead": 0.16
+    },
+    "4": {
+     "n": 260,
+     "boardsRate": 0.085,
+     "pRandomDead": 0.03
+    },
+    "5": {
+     "n": 180,
+     "boardsRate": 0.161,
+     "pRandomDead": 0.129
+    },
+    "6": {
+     "n": 137,
+     "boardsRate": 0.044,
+     "pRandomDead": 0.03
+    },
+    "7": {
+     "n": 60,
+     "boardsRate": 0.15,
+     "pRandomDead": 0.122
+    },
+    "8": {
+     "n": 47,
+     "boardsRate": 0.085,
+     "pRandomDead": 0.041
+    }
+   },
+   "safeShip": 1097,
+   "safeGe3": 843,
+   "safeGe5": 376,
+   "safeMeanLen": 3.922,
+   "safeWinBy10": 0.3489,
+   "safeWinBy30": 0.6784,
+   "work": {
+    "gen": 208622,
+    "verify": 177790,
+    "fullCheck": 289146,
+    "perShip": 297.7,
+    "perGe3": 395.9,
+    "perGe5": 911.3,
+    "perSafeShip": 453.8,
+    "perSafeGe3": 590.5,
+    "perSafeGe5": 1323.9
+   },
+   "localOKRate": 1,
+   "genMs": 39.5,
+   "verMs": 63.6
+  },
+  {
+   "name": "a 本計測 S 6x5",
+   "method": "a",
+   "n": 667,
+   "pass": 477,
+   "passRate": 0.7151,
+   "ship": 476,
+   "meanLen": 3.411,
+   "hist": {
+    "1": 68,
+    "2": 75,
+    "3": 125,
+    "4": 100,
+    "5": 51,
+    "6": 39,
+    "7": 9,
+    "8": 9,
+    "10": 1
+   },
+   "ge3": 333,
+   "ge5": 108,
+   "over8": 1,
+   "attemptsMean": 2.018,
+   "rocksMean": 5.56,
+   "statesTotal": 4870,
+   "statesMax": 19,
+   "capped": 0,
+   "statesFullTotal": 6381,
+   "statesFullMax": 22,
+   "dead": {
+    "boardsWithDead": 56,
+    "boardsRate": 0.1174,
+    "pRandomDead": 0.0756,
+    "pRandomDeadWhenPresent": 0.6438,
+    "pDeadBy10": 0.0718,
+    "pWinBy10": 0.3996,
+    "stateFracMean": 0.0619,
+    "stateFracPooled": 0.0576,
+    "firstMoveCanKill": 42,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 4.79,
+    "pHalfOrMore": 45,
+    "irreversible1": 0.3536,
+    "neverBack": 0.0904
+   },
+   "deadByLen": {
+    "1": {
+     "n": 68,
+     "boardsRate": 0.338,
+     "pRandomDead": 0.198
+    },
+    "2": {
+     "n": 75,
+     "boardsRate": 0.013,
+     "pRandomDead": 0.006
+    },
+    "3": {
+     "n": 125,
+     "boardsRate": 0.176,
+     "pRandomDead": 0.135
+    },
+    "4": {
+     "n": 100,
+     "boardsRate": 0.04,
+     "pRandomDead": 0.012
+    },
+    "5": {
+     "n": 51,
+     "boardsRate": 0.098,
+     "pRandomDead": 0.07
+    },
+    "6": {
+     "n": 39,
+     "boardsRate": 0.026,
+     "pRandomDead": 0.014
+    },
+    "7": {
+     "n": 9,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "8": {
+     "n": 9,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 420,
+   "safeGe3": 301,
+   "safeGe5": 102,
+   "safeMeanLen": 3.521,
+   "safeWinBy10": 0.4178,
+   "safeWinBy30": 0.7463,
+   "work": {
+    "gen": 49411,
+    "verify": 34382,
+    "fullCheck": 57744,
+    "perShip": 176,
+    "perGe3": 251.6,
+    "perGe5": 775.9,
+    "perSafeShip": 255.1,
+    "perSafeGe3": 356,
+    "perSafeGe5": 1050.5
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "a 本計測 M 8x6",
+   "method": "a",
+   "n": 667,
+   "pass": 435,
+   "passRate": 0.6522,
+   "ship": 429,
+   "meanLen": 3.943,
+   "hist": {
+    "1": 45,
+    "2": 60,
+    "3": 91,
+    "4": 87,
+    "5": 63,
+    "6": 43,
+    "7": 23,
+    "8": 17,
+    "9": 4,
+    "11": 1,
+    "12": 1
+   },
+   "ge3": 324,
+   "ge5": 146,
+   "over8": 6,
+   "attemptsMean": 1.852,
+   "rocksMean": 8,
+   "statesTotal": 6237,
+   "statesMax": 27,
+   "capped": 0,
+   "statesFullTotal": 8220,
+   "statesFullMax": 28,
+   "dead": {
+    "boardsWithDead": 71,
+    "boardsRate": 0.1632,
+    "pRandomDead": 0.1082,
+    "pRandomDeadWhenPresent": 0.6631,
+    "pDeadBy10": 0.099,
+    "pWinBy10": 0.3193,
+    "stateFracMean": 0.069,
+    "stateFracPooled": 0.0672,
+    "firstMoveCanKill": 46,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.35,
+    "pHalfOrMore": 54,
+    "irreversible1": 0.3872,
+    "neverBack": 0.0987
+   },
+   "deadByLen": {
+    "1": {
+     "n": 45,
+     "boardsRate": 0.311,
+     "pRandomDead": 0.188
+    },
+    "2": {
+     "n": 60,
+     "boardsRate": 0.1,
+     "pRandomDead": 0.027
+    },
+    "3": {
+     "n": 91,
+     "boardsRate": 0.286,
+     "pRandomDead": 0.223
+    },
+    "4": {
+     "n": 87,
+     "boardsRate": 0.092,
+     "pRandomDead": 0.042
+    },
+    "5": {
+     "n": 63,
+     "boardsRate": 0.19,
+     "pRandomDead": 0.157
+    },
+    "6": {
+     "n": 43,
+     "boardsRate": 0.047,
+     "pRandomDead": 0.022
+    },
+    "7": {
+     "n": 23,
+     "boardsRate": 0.043,
+     "pRandomDead": 0.041
+    },
+    "8": {
+     "n": 17,
+     "boardsRate": 0.118,
+     "pRandomDead": 0.072
+    }
+   },
+   "safeShip": 358,
+   "safeGe3": 273,
+   "safeGe5": 129,
+   "safeMeanLen": 3.98,
+   "safeWinBy10": 0.3438,
+   "safeWinBy30": 0.675,
+   "work": {
+    "gen": 61456,
+    "verify": 55470,
+    "fullCheck": 87945,
+    "perShip": 272.6,
+    "perGe3": 360.9,
+    "perGe5": 800.9,
+    "perSafeShip": 417.3,
+    "perSafeGe3": 547.3,
+    "perSafeGe5": 1158.1
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "a 本計測 L 10x8",
+   "method": "a",
+   "n": 666,
+   "pass": 422,
+   "passRate": 0.6336,
+   "ship": 393,
+   "meanLen": 4.623,
+   "hist": {
+    "1": 28,
+    "2": 46,
+    "3": 76,
+    "4": 73,
+    "5": 66,
+    "6": 55,
+    "7": 28,
+    "8": 21,
+    "9": 11,
+    "10": 13,
+    "11": 3,
+    "12": 1,
+    "13": 1
+   },
+   "ge3": 319,
+   "ge5": 170,
+   "over8": 29,
+   "attemptsMean": 1.952,
+   "rocksMean": 13.15,
+   "statesTotal": 8308,
+   "statesMax": 35,
+   "capped": 0,
+   "statesFullTotal": 11622,
+   "statesFullMax": 40,
+   "dead": {
+    "boardsWithDead": 76,
+    "boardsRate": 0.1801,
+    "pRandomDead": 0.1096,
+    "pRandomDeadWhenPresent": 0.6086,
+    "pDeadBy10": 0.0918,
+    "pWinBy10": 0.2422,
+    "stateFracMean": 0.0793,
+    "stateFracPooled": 0.0623,
+    "firstMoveCanKill": 36,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 6.47,
+    "pHalfOrMore": 52,
+    "irreversible1": 0.4147,
+    "neverBack": 0.0756
+   },
+   "deadByLen": {
+    "1": {
+     "n": 28,
+     "boardsRate": 0.607,
+     "pRandomDead": 0.361
+    },
+    "2": {
+     "n": 46,
+     "boardsRate": 0.152,
+     "pRandomDead": 0.053
+    },
+    "3": {
+     "n": 76,
+     "boardsRate": 0.197,
+     "pRandomDead": 0.125
+    },
+    "4": {
+     "n": 73,
+     "boardsRate": 0.137,
+     "pRandomDead": 0.041
+    },
+    "5": {
+     "n": 66,
+     "boardsRate": 0.182,
+     "pRandomDead": 0.147
+    },
+    "6": {
+     "n": 55,
+     "boardsRate": 0.055,
+     "pRandomDead": 0.047
+    },
+    "7": {
+     "n": 28,
+     "boardsRate": 0.286,
+     "pRandomDead": 0.229
+    },
+    "8": {
+     "n": 21,
+     "boardsRate": 0.095,
+     "pRandomDead": 0.033
+    }
+   },
+   "safeShip": 319,
+   "safeGe3": 269,
+   "safeGe5": 145,
+   "safeMeanLen": 4.382,
+   "safeWinBy10": 0.2637,
+   "safeWinBy30": 0.593,
+   "work": {
+    "gen": 97755,
+    "verify": 87938,
+    "fullCheck": 143457,
+    "perShip": 472.5,
+    "perGe3": 582.1,
+    "perGe5": 1092.3,
+    "perSafeShip": 756.2,
+    "perSafeGe3": 896.7,
+    "perSafeGe5": 1663.5
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "b 本計測",
+   "method": "b",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 1,
+   "ship": 1994,
+   "meanLen": 3.66,
+   "hist": {
+    "1": 13,
+    "2": 294,
+    "3": 880,
+    "4": 222,
+    "5": 453,
+    "6": 52,
+    "7": 79,
+    "8": 2,
+    "9": 5
+   },
+   "ge3": 1687,
+   "ge5": 586,
+   "over8": 5,
+   "attemptsMean": 1.196,
+   "rocksMean": 8.83,
+   "statesTotal": 20330,
+   "statesMax": 33,
+   "capped": 0,
+   "statesFullTotal": 32922,
+   "statesFullMax": 45,
+   "dead": {
+    "boardsWithDead": 305,
+    "boardsRate": 0.1525,
+    "pRandomDead": 0.1076,
+    "pRandomDeadWhenPresent": 0.7056,
+    "pDeadBy10": 0.094,
+    "pWinBy10": 0.3186,
+    "stateFracMean": 0.0523,
+    "stateFracPooled": 0.0561,
+    "firstMoveCanKill": 184,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.69,
+    "pHalfOrMore": 234,
+    "irreversible1": 0.4185,
+    "neverBack": 0.0962
+   },
+   "deadByLen": {
+    "1": {
+     "n": 13,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 294,
+     "boardsRate": 0.048,
+     "pRandomDead": 0.011
+    },
+    "3": {
+     "n": 880,
+     "boardsRate": 0.19,
+     "pRandomDead": 0.138
+    },
+    "4": {
+     "n": 222,
+     "boardsRate": 0.063,
+     "pRandomDead": 0.034
+    },
+    "5": {
+     "n": 453,
+     "boardsRate": 0.192,
+     "pRandomDead": 0.145
+    },
+    "6": {
+     "n": 52,
+     "boardsRate": 0.096,
+     "pRandomDead": 0.048
+    },
+    "7": {
+     "n": 79,
+     "boardsRate": 0.177,
+     "pRandomDead": 0.152
+    },
+    "8": {
+     "n": 2,
+     "boardsRate": 1,
+     "pRandomDead": 0.645
+    }
+   },
+   "safeShip": 1691,
+   "safeGe3": 1398,
+   "safeGe5": 478,
+   "safeMeanLen": 3.612,
+   "safeWinBy10": 0.3467,
+   "safeWinBy30": 0.6705,
+   "work": {
+    "gen": 299110,
+    "verify": 153671,
+    "fullCheck": 366429,
+    "perShip": 227.1,
+    "perGe3": 268.4,
+    "perGe5": 772.7,
+    "perSafeShip": 393.6,
+    "perSafeGe3": 476.1,
+    "perSafeGe5": 1392.3
+   },
+   "localOKRate": 0.9725,
+   "stepsMean": 5.151,
+   "boundViolations": 0,
+   "tight": 564,
+   "genMs": 46.9,
+   "verMs": 14.3
+  },
+  {
+   "name": "b 本計測 S 6x5",
+   "method": "b",
+   "n": 667,
+   "pass": 667,
+   "passRate": 1,
+   "ship": 666,
+   "meanLen": 2.948,
+   "hist": {
+    "1": 8,
+    "2": 144,
+    "3": 437,
+    "4": 31,
+    "5": 47
+   },
+   "ge3": 514,
+   "ge5": 47,
+   "over8": 0,
+   "attemptsMean": 1.061,
+   "rocksMean": 5.46,
+   "statesTotal": 4706,
+   "statesMax": 16,
+   "capped": 0,
+   "statesFullTotal": 7307,
+   "statesFullMax": 20,
+   "dead": {
+    "boardsWithDead": 79,
+    "boardsRate": 0.1184,
+    "pRandomDead": 0.0846,
+    "pRandomDeadWhenPresent": 0.714,
+    "pDeadBy10": 0.0796,
+    "pWinBy10": 0.4385,
+    "stateFracMean": 0.0483,
+    "stateFracPooled": 0.055,
+    "firstMoveCanKill": 56,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 4.62,
+    "pHalfOrMore": 59,
+    "irreversible1": 0.3695,
+    "neverBack": 0.1061
+   },
+   "deadByLen": {
+    "1": {
+     "n": 8,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 144,
+     "boardsRate": 0.049,
+     "pRandomDead": 0.012
+    },
+    "3": {
+     "n": 437,
+     "boardsRate": 0.158,
+     "pRandomDead": 0.121
+    },
+    "4": {
+     "n": 31,
+     "boardsRate": 0.032,
+     "pRandomDead": 0.014
+    },
+    "5": {
+     "n": 47,
+     "boardsRate": 0.043,
+     "pRandomDead": 0.027
+    }
+   },
+   "safeShip": 587,
+   "safeGe3": 442,
+   "safeGe5": 45,
+   "safeMeanLen": 2.944,
+   "safeWinBy10": 0.4684,
+   "safeWinBy30": 0.794,
+   "work": {
+    "gen": 53691,
+    "verify": 26424,
+    "fullCheck": 66965,
+    "perShip": 120.3,
+    "perGe3": 155.9,
+    "perGe5": 1704.6,
+    "perSafeShip": 205.5,
+    "perSafeGe3": 273,
+    "perSafeGe5": 2681.2
+   },
+   "localOKRate": 0.973,
+   "stepsMean": 3.628,
+   "boundViolations": 0,
+   "tight": 315
+  },
+  {
+   "name": "b 本計測 M 8x6",
+   "method": "b",
+   "n": 667,
+   "pass": 667,
+   "passRate": 1,
+   "ship": 667,
+   "meanLen": 3.627,
+   "hist": {
+    "1": 2,
+    "2": 97,
+    "3": 281,
+    "4": 86,
+    "5": 179,
+    "6": 13,
+    "7": 9
+   },
+   "ge3": 568,
+   "ge5": 201,
+   "over8": 0,
+   "attemptsMean": 1.19,
+   "rocksMean": 7.98,
+   "statesTotal": 6460,
+   "statesMax": 25,
+   "capped": 0,
+   "statesFullTotal": 10290,
+   "statesFullMax": 31,
+   "dead": {
+    "boardsWithDead": 96,
+    "boardsRate": 0.1439,
+    "pRandomDead": 0.1029,
+    "pRandomDeadWhenPresent": 0.715,
+    "pDeadBy10": 0.0913,
+    "pWinBy10": 0.3189,
+    "stateFracMean": 0.0494,
+    "stateFracPooled": 0.0522,
+    "firstMoveCanKill": 59,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.23,
+    "pHalfOrMore": 76,
+    "irreversible1": 0.4089,
+    "neverBack": 0.1069
+   },
+   "deadByLen": {
+    "1": {
+     "n": 2,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 97,
+     "boardsRate": 0.052,
+     "pRandomDead": 0.011
+    },
+    "3": {
+     "n": 281,
+     "boardsRate": 0.192,
+     "pRandomDead": 0.132
+    },
+    "4": {
+     "n": 86,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "5": {
+     "n": 179,
+     "boardsRate": 0.196,
+     "pRandomDead": 0.162
+    },
+    "6": {
+     "n": 13,
+     "boardsRate": 0.077,
+     "pRandomDead": 0.06
+    },
+    "7": {
+     "n": 9,
+     "boardsRate": 0.111,
+     "pRandomDead": 0.086
+    }
+   },
+   "safeShip": 571,
+   "safeGe3": 477,
+   "safeGe5": 164,
+   "safeMeanLen": 3.606,
+   "safeWinBy10": 0.343,
+   "safeWinBy30": 0.68,
+   "work": {
+    "gen": 91006,
+    "verify": 46625,
+    "fullCheck": 110418,
+    "perShip": 206.3,
+    "perGe3": 242.3,
+    "perGe5": 684.7,
+    "perSafeShip": 352.8,
+    "perSafeGe3": 422.3,
+    "perSafeGe5": 1228.2
+   },
+   "localOKRate": 0.9835,
+   "stepsMean": 5.016,
+   "boundViolations": 0,
+   "tight": 169
+  },
+  {
+   "name": "b 本計測 L 10x8",
+   "method": "b",
+   "n": 666,
+   "pass": 666,
+   "passRate": 1,
+   "ship": 661,
+   "meanLen": 4.407,
+   "hist": {
+    "1": 3,
+    "2": 53,
+    "3": 162,
+    "4": 105,
+    "5": 227,
+    "6": 39,
+    "7": 70,
+    "8": 2,
+    "9": 5
+   },
+   "ge3": 605,
+   "ge5": 338,
+   "over8": 5,
+   "attemptsMean": 1.335,
+   "rocksMean": 13.05,
+   "statesTotal": 9164,
+   "statesMax": 33,
+   "capped": 0,
+   "statesFullTotal": 15325,
+   "statesFullMax": 45,
+   "dead": {
+    "boardsWithDead": 130,
+    "boardsRate": 0.1952,
+    "pRandomDead": 0.1354,
+    "pRandomDeadWhenPresent": 0.6936,
+    "pDeadBy10": 0.1113,
+    "pWinBy10": 0.1981,
+    "stateFracMean": 0.0593,
+    "stateFracPooled": 0.0593,
+    "firstMoveCanKill": 69,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 6.68,
+    "pHalfOrMore": 99,
+    "irreversible1": 0.4444,
+    "neverBack": 0.0855
+   },
+   "deadByLen": {
+    "1": {
+     "n": 3,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 53,
+     "boardsRate": 0.038,
+     "pRandomDead": 0.012
+    },
+    "3": {
+     "n": 162,
+     "boardsRate": 0.272,
+     "pRandomDead": 0.191
+    },
+    "4": {
+     "n": 105,
+     "boardsRate": 0.124,
+     "pRandomDead": 0.067
+    },
+    "5": {
+     "n": 227,
+     "boardsRate": 0.22,
+     "pRandomDead": 0.157
+    },
+    "6": {
+     "n": 39,
+     "boardsRate": 0.103,
+     "pRandomDead": 0.043
+    },
+    "7": {
+     "n": 70,
+     "boardsRate": 0.186,
+     "pRandomDead": 0.16
+    },
+    "8": {
+     "n": 2,
+     "boardsRate": 1,
+     "pRandomDead": 0.645
+    }
+   },
+   "safeShip": 533,
+   "safeGe3": 479,
+   "safeGe5": 269,
+   "safeMeanLen": 4.355,
+   "safeWinBy10": 0.2167,
+   "safeWinBy30": 0.5243,
+   "work": {
+    "gen": 154413,
+    "verify": 80622,
+    "fullCheck": 189046,
+    "perShip": 355.6,
+    "perGe3": 388.5,
+    "perGe5": 695.4,
+    "perSafeShip": 644.4,
+    "perSafeGe3": 717,
+    "perSafeGe5": 1276.8
+   },
+   "localOKRate": 0.961,
+   "stepsMean": 6.809,
+   "boundViolations": 0,
+   "tight": 80
+  },
+  {
+   "name": "b 素朴版(通り道を守らない)",
+   "method": "b",
+   "n": 2000,
+   "pass": 1093,
+   "passRate": 0.5465,
+   "ship": 1047,
+   "meanLen": 4.414,
+   "hist": {
+    "1": 4,
+    "2": 124,
+    "3": 292,
+    "4": 220,
+    "5": 197,
+    "6": 123,
+    "7": 54,
+    "8": 35,
+    "9": 27,
+    "10": 5,
+    "11": 5,
+    "12": 4,
+    "13": 2,
+    "14": 1
+   },
+   "ge3": 919,
+   "ge5": 409,
+   "over8": 44,
+   "attemptsMean": 1.044,
+   "rocksMean": 8.85,
+   "statesTotal": 25225,
+   "statesMax": 41,
+   "capped": 0,
+   "statesFullTotal": 30598,
+   "statesFullMax": 41,
+   "dead": {
+    "boardsWithDead": 128,
+    "boardsRate": 0.1171,
+    "pRandomDead": 0.0838,
+    "pRandomDeadWhenPresent": 0.7157,
+    "pDeadBy10": 0.0718,
+    "pWinBy10": 0.258,
+    "stateFracMean": 0.0384,
+    "stateFracPooled": 0.0394,
+    "firstMoveCanKill": 74,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.15,
+    "pHalfOrMore": 97,
+    "irreversible1": 0.4142,
+    "neverBack": 0.0971
+   },
+   "deadByLen": {
+    "1": {
+     "n": 4,
+     "boardsRate": 0.5,
+     "pRandomDead": 0.333
+    },
+    "2": {
+     "n": 124,
+     "boardsRate": 0.032,
+     "pRandomDead": 0.01
+    },
+    "3": {
+     "n": 292,
+     "boardsRate": 0.151,
+     "pRandomDead": 0.101
+    },
+    "4": {
+     "n": 220,
+     "boardsRate": 0.059,
+     "pRandomDead": 0.023
+    },
+    "5": {
+     "n": 197,
+     "boardsRate": 0.228,
+     "pRandomDead": 0.192
+    },
+    "6": {
+     "n": 123,
+     "boardsRate": 0.057,
+     "pRandomDead": 0.034
+    },
+    "7": {
+     "n": 54,
+     "boardsRate": 0.185,
+     "pRandomDead": 0.173
+    },
+    "8": {
+     "n": 35,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 923,
+   "safeGe3": 801,
+   "safeGe5": 347,
+   "safeMeanLen": 4.177,
+   "safeWinBy10": 0.2858,
+   "safeWinBy30": 0.6172,
+   "work": {
+    "gen": 257110,
+    "verify": 249275,
+    "fullCheck": 340886,
+    "perShip": 483.7,
+    "perGe3": 551,
+    "perGe5": 1238.1,
+    "perSafeShip": 647.9,
+    "perSafeGe3": 746.6,
+    "perSafeGe5": 1723.3
+   },
+   "localOKRate": 0.6945,
+   "stepsMean": 5.163,
+   "boundViolations": 246,
+   "tight": 247,
+   "breaks": {
+    "byPathRock": 453,
+    "byDecoyOnly": 1242,
+    "total": 1695,
+    "stillSolvable": 788,
+    "unsolvable": 907,
+    "longerThanPlan": 246
+   },
+   "genMs": 45.9,
+   "verMs": 18.5
+  },
+  {
+   "name": "a0 制約なし(始まりと出口の前だけ空ける)",
+   "method": "a",
+   "n": 2000,
+   "pass": 1034,
+   "passRate": 0.517,
+   "ship": 983,
+   "meanLen": 4.161,
+   "hist": {
+    "1": 92,
+    "2": 149,
+    "3": 224,
+    "4": 183,
+    "5": 127,
+    "6": 121,
+    "7": 54,
+    "8": 33,
+    "9": 24,
+    "10": 17,
+    "11": 3,
+    "12": 5,
+    "13": 2
+   },
+   "ge3": 742,
+   "ge5": 335,
+   "over8": 51,
+   "attemptsMean": 1.454,
+   "rocksMean": 8.84,
+   "statesTotal": 20954,
+   "statesMax": 43,
+   "capped": 0,
+   "statesFullTotal": 25739,
+   "statesFullMax": 43,
+   "dead": {
+    "boardsWithDead": 136,
+    "boardsRate": 0.1315,
+    "pRandomDead": 0.0883,
+    "pRandomDeadWhenPresent": 0.6713,
+    "pDeadBy10": 0.0775,
+    "pWinBy10": 0.3214,
+    "stateFracMean": 0.0568,
+    "stateFracPooled": 0.0568,
+    "firstMoveCanKill": 82,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.9,
+    "pHalfOrMore": 102,
+    "irreversible1": 0.3908,
+    "neverBack": 0.0852
+   },
+   "deadByLen": {
+    "1": {
+     "n": 92,
+     "boardsRate": 0.25,
+     "pRandomDead": 0.151
+    },
+    "2": {
+     "n": 149,
+     "boardsRate": 0.06,
+     "pRandomDead": 0.022
+    },
+    "3": {
+     "n": 224,
+     "boardsRate": 0.196,
+     "pRandomDead": 0.132
+    },
+    "4": {
+     "n": 183,
+     "boardsRate": 0.044,
+     "pRandomDead": 0.018
+    },
+    "5": {
+     "n": 127,
+     "boardsRate": 0.173,
+     "pRandomDead": 0.146
+    },
+    "6": {
+     "n": 121,
+     "boardsRate": 0.083,
+     "pRandomDead": 0.043
+    },
+    "7": {
+     "n": 54,
+     "boardsRate": 0.204,
+     "pRandomDead": 0.183
+    },
+    "8": {
+     "n": 33,
+     "boardsRate": 0.152,
+     "pRandomDead": 0.114
+    }
+   },
+   "safeShip": 851,
+   "safeGe3": 642,
+   "safeGe5": 287,
+   "safeMeanLen": 3.884,
+   "safeWinBy10": 0.3581,
+   "safeWinBy30": 0.677,
+   "work": {
+    "gen": 122971,
+    "verify": 207652,
+    "fullCheck": 287484,
+    "perShip": 336.3,
+    "perGe3": 445.6,
+    "perGe5": 986.9,
+    "perSafeShip": 482.3,
+    "perSafeGe3": 639.3,
+    "perSafeGe5": 1430.2
+   },
+   "localOKRate": 0.759,
+   "genMs": 9.5,
+   "verMs": 19.3
+  },
+  {
+   "name": "b 岸寄せなし",
+   "method": "b",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 1,
+   "ship": 1992,
+   "meanLen": 3.822,
+   "hist": {
+    "1": 25,
+    "2": 330,
+    "3": 614,
+    "4": 377,
+    "5": 452,
+    "6": 83,
+    "7": 108,
+    "8": 4,
+    "9": 7
+   },
+   "ge3": 1637,
+   "ge5": 647,
+   "over8": 7,
+   "attemptsMean": 4.905,
+   "rocksMean": 8.81,
+   "statesTotal": 21738,
+   "statesMax": 35,
+   "capped": 0,
+   "statesFullTotal": 34570,
+   "statesFullMax": 43,
+   "dead": {
+    "boardsWithDead": 272,
+    "boardsRate": 0.136,
+    "pRandomDead": 0.0946,
+    "pRandomDeadWhenPresent": 0.6956,
+    "pDeadBy10": 0.0808,
+    "pWinBy10": 0.3058,
+    "stateFracMean": 0.0439,
+    "stateFracPooled": 0.0451,
+    "firstMoveCanKill": 156,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.4,
+    "pHalfOrMore": 204,
+    "irreversible1": 0.4282,
+    "neverBack": 0.0992
+   },
+   "deadByLen": {
+    "1": {
+     "n": 25,
+     "boardsRate": 0.08,
+     "pRandomDead": 0.019
+    },
+    "2": {
+     "n": 330,
+     "boardsRate": 0.061,
+     "pRandomDead": 0.014
+    },
+    "3": {
+     "n": 614,
+     "boardsRate": 0.166,
+     "pRandomDead": 0.123
+    },
+    "4": {
+     "n": 377,
+     "boardsRate": 0.082,
+     "pRandomDead": 0.035
+    },
+    "5": {
+     "n": 452,
+     "boardsRate": 0.195,
+     "pRandomDead": 0.161
+    },
+    "6": {
+     "n": 83,
+     "boardsRate": 0.133,
+     "pRandomDead": 0.083
+    },
+    "7": {
+     "n": 108,
+     "boardsRate": 0.148,
+     "pRandomDead": 0.126
+    },
+    "8": {
+     "n": 4,
+     "boardsRate": 0.25,
+     "pRandomDead": 0.228
+    }
+   },
+   "safeShip": 1721,
+   "safeGe3": 1388,
+   "safeGe5": 531,
+   "safeMeanLen": 3.765,
+   "safeWinBy10": 0.329,
+   "safeWinBy30": 0.6509,
+   "work": {
+    "gen": 1264571,
+    "verify": 169397,
+    "fullCheck": 383899,
+    "perShip": 719.9,
+    "perGe3": 876,
+    "perGe5": 2216.3,
+    "perSafeShip": 957.9,
+    "perSafeGe3": 1187.7,
+    "perSafeGe5": 3104.5
+   },
+   "localOKRate": 0.985,
+   "stepsMean": 5.587,
+   "boundViolations": 0,
+   "tight": 484,
+   "genMs": 79.3,
+   "verMs": 10
+  },
+  {
+   "name": "a 密度 8x6 岩2",
+   "method": "a",
+   "n": 1000,
+   "pass": 700,
+   "passRate": 0.7,
+   "ship": 677,
+   "meanLen": 2.269,
+   "hist": {
+    "1": 164,
+    "2": 298,
+    "3": 162,
+    "4": 44,
+    "5": 26,
+    "6": 6
+   },
+   "ge3": 233,
+   "ge5": 32,
+   "over8": 0,
+   "attemptsMean": 1.527,
+   "rocksMean": 2,
+   "statesTotal": 6491,
+   "statesMax": 17,
+   "capped": 0,
+   "statesFullTotal": 8564,
+   "statesFullMax": 18,
+   "dead": {
+    "boardsWithDead": 103,
+    "boardsRate": 0.1471,
+    "pRandomDead": 0.1001,
+    "pRandomDeadWhenPresent": 0.6806,
+    "pDeadBy10": 0.0999,
+    "pWinBy10": 0.5742,
+    "stateFracMean": 0.1175,
+    "stateFracPooled": 0.1169,
+    "firstMoveCanKill": 99,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 6.38,
+    "pHalfOrMore": 100,
+    "irreversible1": 0.3538,
+    "neverBack": 0.174
+   },
+   "deadByLen": {
+    "1": {
+     "n": 164,
+     "boardsRate": 0.53,
+     "pRandomDead": 0.354
+    },
+    "2": {
+     "n": 298,
+     "boardsRate": 0.013,
+     "pRandomDead": 0.007
+    },
+    "3": {
+     "n": 162,
+     "boardsRate": 0.074,
+     "pRandomDead": 0.063
+    },
+    "4": {
+     "n": 44,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "5": {
+     "n": 26,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "6": {
+     "n": 6,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 578,
+   "safeGe3": 222,
+   "safeGe5": 32,
+   "safeMeanLen": 2.45,
+   "safeWinBy10": 0.6153,
+   "safeWinBy30": 0.8878,
+   "work": {
+    "gen": 38591,
+    "verify": 63831,
+    "fullCheck": 113574,
+    "perShip": 151.3,
+    "perGe3": 439.6,
+    "perGe5": 3200.7,
+    "perSafeShip": 263.3,
+    "perSafeGe3": 685.4,
+    "perSafeGe5": 4755.2
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "a0 密度 8x6 岩2",
+   "method": "a",
+   "n": 1000,
+   "pass": 493,
+   "passRate": 0.493,
+   "ship": 481,
+   "meanLen": 2.221,
+   "hist": {
+    "1": 119,
+    "2": 218,
+    "3": 99,
+    "4": 44,
+    "5": 12,
+    "7": 1
+   },
+   "ge3": 153,
+   "ge5": 12,
+   "over8": 0,
+   "attemptsMean": 1.081,
+   "rocksMean": 2,
+   "statesTotal": 6858,
+   "statesMax": 16,
+   "capped": 0,
+   "statesFullTotal": 8344,
+   "statesFullMax": 17,
+   "dead": {
+    "boardsWithDead": 89,
+    "boardsRate": 0.1805,
+    "pRandomDead": 0.1209,
+    "pRandomDeadWhenPresent": 0.6697,
+    "pDeadBy10": 0.1202,
+    "pWinBy10": 0.5731,
+    "stateFracMean": 0.1414,
+    "stateFracPooled": 0.1398,
+    "firstMoveCanKill": 82,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 6.16,
+    "pHalfOrMore": 85,
+    "irreversible1": 0.3569,
+    "neverBack": 0.1788
+   },
+   "deadByLen": {
+    "1": {
+     "n": 119,
+     "boardsRate": 0.622,
+     "pRandomDead": 0.411
+    },
+    "2": {
+     "n": 218,
+     "boardsRate": 0.028,
+     "pRandomDead": 0.014
+    },
+    "3": {
+     "n": 99,
+     "boardsRate": 0.091,
+     "pRandomDead": 0.078
+    },
+    "4": {
+     "n": 44,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "5": {
+     "n": 12,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "7": {
+     "n": 1,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 394,
+   "safeGe3": 144,
+   "safeGe5": 12,
+   "safeMeanLen": 2.426,
+   "safeWinBy10": 0.627,
+   "safeWinBy30": 0.8966,
+   "work": {
+    "gen": 13985,
+    "verify": 78190,
+    "fullCheck": 113422,
+    "perShip": 191.6,
+    "perGe3": 602.5,
+    "perGe5": 7681.3,
+    "perSafeShip": 323.4,
+    "perSafeGe3": 884.8,
+    "perSafeGe5": 10617.3
+   },
+   "localOKRate": 0.693
+  },
+  {
+   "name": "b 密度 8x6 岩2",
+   "method": "b",
+   "n": 1000,
+   "pass": 1000,
+   "passRate": 1,
+   "ship": 715,
+   "meanLen": 2.993,
+   "hist": {
+    "1": 9,
+    "2": 311,
+    "3": 439,
+    "4": 162,
+    "5": 77,
+    "6": 2
+   },
+   "ge3": 464,
+   "ge5": 69,
+   "over8": 0,
+   "attemptsMean": 7.582,
+   "rocksMean": 2,
+   "statesTotal": 8179,
+   "statesMax": 17,
+   "capped": 0,
+   "statesFullTotal": 11365,
+   "statesFullMax": 19,
+   "dead": {
+    "boardsWithDead": 107,
+    "boardsRate": 0.107,
+    "pRandomDead": 0.0969,
+    "pRandomDeadWhenPresent": 0.9055,
+    "pDeadBy10": 0.0967,
+    "pWinBy10": 0.4326,
+    "stateFracMean": 0.0546,
+    "stateFracPooled": 0.0633,
+    "firstMoveCanKill": 105,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 6.13,
+    "pHalfOrMore": 107,
+    "irreversible1": 0.4168,
+    "neverBack": 0.2228
+   },
+   "deadByLen": {
+    "1": {
+     "n": 9,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 311,
+     "boardsRate": 0.006,
+     "pRandomDead": 0.004
+    },
+    "3": {
+     "n": 439,
+     "boardsRate": 0.219,
+     "pRandomDead": 0.198
+    },
+    "4": {
+     "n": 162,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "5": {
+     "n": 77,
+     "boardsRate": 0.117,
+     "pRandomDead": 0.112
+    },
+    "6": {
+     "n": 2,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 655,
+   "safeGe3": 406,
+   "safeGe5": 61,
+   "safeMeanLen": 2.976,
+   "safeWinBy10": 0.4826,
+   "safeWinBy30": 0.8073,
+   "work": {
+    "gen": 525588,
+    "verify": 66253,
+    "fullCheck": 147894,
+    "perShip": 827.7,
+    "perGe3": 1275.5,
+    "perGe5": 8577.4,
+    "perSafeShip": 1028.2,
+    "perSafeGe3": 1658.8,
+    "perSafeGe5": 11040.7
+   },
+   "localOKRate": 1,
+   "stepsMean": 4.712,
+   "boundViolations": 0,
+   "tight": 177
+  },
+  {
+   "name": "a 密度 8x6 岩4",
+   "method": "a",
+   "n": 1000,
+   "pass": 669,
+   "passRate": 0.669,
+   "ship": 666,
+   "meanLen": 2.906,
+   "hist": {
+    "1": 105,
+    "2": 192,
+    "3": 177,
+    "4": 108,
+    "5": 52,
+    "6": 24,
+    "7": 4,
+    "8": 4,
+    "9": 2,
+    "10": 1
+   },
+   "ge3": 369,
+   "ge5": 84,
+   "over8": 3,
+   "attemptsMean": 1.594,
+   "rocksMean": 4,
+   "statesTotal": 8017,
+   "statesMax": 23,
+   "capped": 0,
+   "statesFullTotal": 10483,
+   "statesFullMax": 24,
+   "dead": {
+    "boardsWithDead": 83,
+    "boardsRate": 0.1241,
+    "pRandomDead": 0.0808,
+    "pRandomDeadWhenPresent": 0.6513,
+    "pDeadBy10": 0.0783,
+    "pWinBy10": 0.4752,
+    "stateFracMean": 0.0778,
+    "stateFracPooled": 0.0794,
+    "firstMoveCanKill": 63,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 6.46,
+    "pHalfOrMore": 67,
+    "irreversible1": 0.384,
+    "neverBack": 0.1379
+   },
+   "deadByLen": {
+    "1": {
+     "n": 105,
+     "boardsRate": 0.41,
+     "pRandomDead": 0.254
+    },
+    "2": {
+     "n": 192,
+     "boardsRate": 0.047,
+     "pRandomDead": 0.017
+    },
+    "3": {
+     "n": 177,
+     "boardsRate": 0.102,
+     "pRandomDead": 0.079
+    },
+    "4": {
+     "n": 108,
+     "boardsRate": 0.019,
+     "pRandomDead": 0.003
+    },
+    "5": {
+     "n": 52,
+     "boardsRate": 0.212,
+     "pRandomDead": 0.188
+    },
+    "6": {
+     "n": 24,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "7": {
+     "n": 4,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "8": {
+     "n": 4,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 583,
+   "safeGe3": 338,
+   "safeGe5": 73,
+   "safeMeanLen": 2.981,
+   "safeWinBy10": 0.5019,
+   "safeWinBy30": 0.8022,
+   "work": {
+    "gen": 51080,
+    "verify": 79323,
+    "fullCheck": 130158,
+    "perShip": 195.8,
+    "perGe3": 353.4,
+    "perGe5": 1552.4,
+    "perSafeShip": 310.9,
+    "perSafeGe3": 536.2,
+    "perSafeGe5": 2482.7
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "a0 密度 8x6 岩4",
+   "method": "a",
+   "n": 1000,
+   "pass": 527,
+   "passRate": 0.527,
+   "ship": 525,
+   "meanLen": 2.953,
+   "hist": {
+    "1": 84,
+    "2": 147,
+    "3": 144,
+    "4": 83,
+    "5": 27,
+    "6": 27,
+    "7": 7,
+    "8": 6,
+    "10": 2
+   },
+   "ge3": 294,
+   "ge5": 67,
+   "over8": 2,
+   "attemptsMean": 1.183,
+   "rocksMean": 4,
+   "statesTotal": 8475,
+   "statesMax": 23,
+   "capped": 0,
+   "statesFullTotal": 10629,
+   "statesFullMax": 24,
+   "dead": {
+    "boardsWithDead": 72,
+    "boardsRate": 0.1366,
+    "pRandomDead": 0.0943,
+    "pRandomDeadWhenPresent": 0.6901,
+    "pDeadBy10": 0.0906,
+    "pWinBy10": 0.4552,
+    "stateFracMean": 0.0895,
+    "stateFracPooled": 0.089,
+    "firstMoveCanKill": 59,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 6.83,
+    "pHalfOrMore": 64,
+    "irreversible1": 0.3949,
+    "neverBack": 0.1289
+   },
+   "deadByLen": {
+    "1": {
+     "n": 84,
+     "boardsRate": 0.44,
+     "pRandomDead": 0.283
+    },
+    "2": {
+     "n": 147,
+     "boardsRate": 0.027,
+     "pRandomDead": 0.01
+    },
+    "3": {
+     "n": 144,
+     "boardsRate": 0.153,
+     "pRandomDead": 0.124
+    },
+    "4": {
+     "n": 83,
+     "boardsRate": 0.036,
+     "pRandomDead": 0.017
+    },
+    "5": {
+     "n": 27,
+     "boardsRate": 0.148,
+     "pRandomDead": 0.123
+    },
+    "6": {
+     "n": 27,
+     "boardsRate": 0.037,
+     "pRandomDead": 0.031
+    },
+    "7": {
+     "n": 7,
+     "boardsRate": 0.143,
+     "pRandomDead": 0.139
+    },
+    "8": {
+     "n": 6,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 453,
+   "safeGe3": 263,
+   "safeGe5": 61,
+   "safeMeanLen": 3.046,
+   "safeWinBy10": 0.4863,
+   "safeWinBy30": 0.7892,
+   "work": {
+    "gen": 24957,
+    "verify": 90974,
+    "fullCheck": 133695,
+    "perShip": 220.8,
+    "perGe3": 394.3,
+    "perGe5": 1730.3,
+    "perSafeShip": 350.2,
+    "perSafeGe3": 603.2,
+    "perSafeGe5": 2600.9
+   },
+   "localOKRate": 0.758
+  },
+  {
+   "name": "b 密度 8x6 岩4",
+   "method": "b",
+   "n": 1000,
+   "pass": 1000,
+   "passRate": 1,
+   "ship": 990,
+   "meanLen": 3.427,
+   "hist": {
+    "1": 10,
+    "2": 181,
+    "3": 417,
+    "4": 167,
+    "5": 217,
+    "6": 5,
+    "7": 3
+   },
+   "ge3": 799,
+   "ge5": 223,
+   "over8": 0,
+   "attemptsMean": 1.428,
+   "rocksMean": 4,
+   "statesTotal": 9649,
+   "statesMax": 21,
+   "capped": 0,
+   "statesFullTotal": 14553,
+   "statesFullMax": 27,
+   "dead": {
+    "boardsWithDead": 175,
+    "boardsRate": 0.175,
+    "pRandomDead": 0.1526,
+    "pRandomDeadWhenPresent": 0.8719,
+    "pDeadBy10": 0.1487,
+    "pWinBy10": 0.3205,
+    "stateFracMean": 0.0844,
+    "stateFracPooled": 0.0922,
+    "firstMoveCanKill": 157,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 7.14,
+    "pHalfOrMore": 165,
+    "irreversible1": 0.4411,
+    "neverBack": 0.1734
+   },
+   "deadByLen": {
+    "1": {
+     "n": 10,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 181,
+     "boardsRate": 0.033,
+     "pRandomDead": 0.012
+    },
+    "3": {
+     "n": 417,
+     "boardsRate": 0.264,
+     "pRandomDead": 0.23
+    },
+    "4": {
+     "n": 167,
+     "boardsRate": 0.024,
+     "pRandomDead": 0.014
+    },
+    "5": {
+     "n": 217,
+     "boardsRate": 0.253,
+     "pRandomDead": 0.241
+    },
+    "6": {
+     "n": 5,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "7": {
+     "n": 3,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 818,
+   "safeGe3": 633,
+   "safeGe5": 168,
+   "safeMeanLen": 3.381,
+   "safeWinBy10": 0.3675,
+   "safeWinBy30": 0.6912,
+   "work": {
+    "gen": 132740,
+    "verify": 77158,
+    "fullCheck": 177149,
+    "perShip": 212,
+    "perGe3": 262.7,
+    "perGe5": 941.2,
+    "perSafeShip": 378.8,
+    "perSafeGe3": 489.6,
+    "perSafeGe5": 1844.6
+   },
+   "localOKRate": 1,
+   "stepsMean": 4.931,
+   "boundViolations": 0,
+   "tight": 209
+  },
+  {
+   "name": "a 密度 8x6 岩6",
+   "method": "a",
+   "n": 1000,
+   "pass": 715,
+   "passRate": 0.715,
+   "ship": 707,
+   "meanLen": 3.492,
+   "hist": {
+    "1": 91,
+    "2": 122,
+    "3": 185,
+    "4": 143,
+    "5": 78,
+    "6": 59,
+    "7": 18,
+    "8": 11,
+    "9": 4,
+    "10": 3,
+    "11": 1
+   },
+   "ge3": 494,
+   "ge5": 166,
+   "over8": 8,
+   "attemptsMean": 1.771,
+   "rocksMean": 6,
+   "statesTotal": 8923,
+   "statesMax": 22,
+   "capped": 0,
+   "statesFullTotal": 12189,
+   "statesFullMax": 30,
+   "dead": {
+    "boardsWithDead": 84,
+    "boardsRate": 0.1175,
+    "pRandomDead": 0.0836,
+    "pRandomDeadWhenPresent": 0.7114,
+    "pDeadBy10": 0.0778,
+    "pWinBy10": 0.3783,
+    "stateFracMean": 0.0596,
+    "stateFracPooled": 0.0575,
+    "firstMoveCanKill": 63,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.94,
+    "pHalfOrMore": 69,
+    "irreversible1": 0.3991,
+    "neverBack": 0.0958
+   },
+   "deadByLen": {
+    "1": {
+     "n": 91,
+     "boardsRate": 0.264,
+     "pRandomDead": 0.164
+    },
+    "2": {
+     "n": 122,
+     "boardsRate": 0.033,
+     "pRandomDead": 0.011
+    },
+    "3": {
+     "n": 185,
+     "boardsRate": 0.146,
+     "pRandomDead": 0.107
+    },
+    "4": {
+     "n": 143,
+     "boardsRate": 0.049,
+     "pRandomDead": 0.025
+    },
+    "5": {
+     "n": 78,
+     "boardsRate": 0.218,
+     "pRandomDead": 0.198
+    },
+    "6": {
+     "n": 59,
+     "boardsRate": 0.017,
+     "pRandomDead": 0.015
+    },
+    "7": {
+     "n": 18,
+     "boardsRate": 0.167,
+     "pRandomDead": 0.157
+    },
+    "8": {
+     "n": 11,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 624,
+   "safeGe3": 439,
+   "safeGe5": 145,
+   "safeMeanLen": 3.473,
+   "safeWinBy10": 0.4039,
+   "safeWinBy30": 0.7266,
+   "work": {
+    "gen": 70169,
+    "verify": 81853,
+    "fullCheck": 139341,
+    "perShip": 215,
+    "perGe3": 307.7,
+    "perGe5": 915.8,
+    "perSafeShip": 335.8,
+    "perSafeGe3": 477.2,
+    "perSafeGe5": 1444.9
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "a0 密度 8x6 岩6",
+   "method": "a",
+   "n": 1000,
+   "pass": 533,
+   "passRate": 0.533,
+   "ship": 524,
+   "meanLen": 3.574,
+   "hist": {
+    "1": 68,
+    "2": 96,
+    "3": 124,
+    "4": 103,
+    "5": 63,
+    "6": 43,
+    "7": 15,
+    "8": 12,
+    "9": 6,
+    "10": 1,
+    "11": 1,
+    "12": 1
+   },
+   "ge3": 360,
+   "ge5": 133,
+   "over8": 9,
+   "attemptsMean": 1.33,
+   "rocksMean": 6,
+   "statesTotal": 9220,
+   "statesMax": 26,
+   "capped": 0,
+   "statesFullTotal": 11623,
+   "statesFullMax": 27,
+   "dead": {
+    "boardsWithDead": 51,
+    "boardsRate": 0.0957,
+    "pRandomDead": 0.0639,
+    "pRandomDeadWhenPresent": 0.6675,
+    "pDeadBy10": 0.0598,
+    "pWinBy10": 0.3739,
+    "stateFracMean": 0.0483,
+    "stateFracPooled": 0.045,
+    "firstMoveCanKill": 35,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.73,
+    "pHalfOrMore": 40,
+    "irreversible1": 0.3943,
+    "neverBack": 0.0952
+   },
+   "deadByLen": {
+    "1": {
+     "n": 68,
+     "boardsRate": 0.206,
+     "pRandomDead": 0.12
+    },
+    "2": {
+     "n": 96,
+     "boardsRate": 0.052,
+     "pRandomDead": 0.023
+    },
+    "3": {
+     "n": 124,
+     "boardsRate": 0.161,
+     "pRandomDead": 0.121
+    },
+    "4": {
+     "n": 103,
+     "boardsRate": 0.019,
+     "pRandomDead": 0.009
+    },
+    "5": {
+     "n": 63,
+     "boardsRate": 0.127,
+     "pRandomDead": 0.118
+    },
+    "6": {
+     "n": 43,
+     "boardsRate": 0.047,
+     "pRandomDead": 0.009
+    },
+    "7": {
+     "n": 15,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "8": {
+     "n": 12,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 473,
+   "safeGe3": 328,
+   "safeGe5": 123,
+   "safeMeanLen": 3.539,
+   "safeWinBy10": 0.3949,
+   "safeWinBy30": 0.7137,
+   "work": {
+    "gen": 39337,
+    "verify": 92362,
+    "fullCheck": 134897,
+    "perShip": 251.3,
+    "perGe3": 365.8,
+    "perGe5": 990.2,
+    "perSafeShip": 368.4,
+    "perSafeGe3": 531.2,
+    "perSafeGe5": 1416.5
+   },
+   "localOKRate": 0.762
+  },
+  {
+   "name": "b 密度 8x6 岩6",
+   "method": "b",
+   "n": 1000,
+   "pass": 1000,
+   "passRate": 1,
+   "ship": 1000,
+   "meanLen": 3.614,
+   "hist": {
+    "1": 8,
+    "2": 126,
+    "3": 429,
+    "4": 157,
+    "5": 254,
+    "6": 13,
+    "7": 13
+   },
+   "ge3": 866,
+   "ge5": 280,
+   "over8": 0,
+   "attemptsMean": 1.213,
+   "rocksMean": 6,
+   "statesTotal": 10000,
+   "statesMax": 22,
+   "capped": 0,
+   "statesFullTotal": 15686,
+   "statesFullMax": 28,
+   "dead": {
+    "boardsWithDead": 156,
+    "boardsRate": 0.156,
+    "pRandomDead": 0.12,
+    "pRandomDeadWhenPresent": 0.769,
+    "pDeadBy10": 0.1103,
+    "pWinBy10": 0.2988,
+    "stateFracMean": 0.0634,
+    "stateFracPooled": 0.0648,
+    "firstMoveCanKill": 107,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 6.1,
+    "pHalfOrMore": 132,
+    "irreversible1": 0.4264,
+    "neverBack": 0.1124
+   },
+   "deadByLen": {
+    "1": {
+     "n": 8,
+     "boardsRate": 0.25,
+     "pRandomDead": 0.067
+    },
+    "2": {
+     "n": 126,
+     "boardsRate": 0.048,
+     "pRandomDead": 0.013
+    },
+    "3": {
+     "n": 429,
+     "boardsRate": 0.212,
+     "pRandomDead": 0.163
+    },
+    "4": {
+     "n": 157,
+     "boardsRate": 0.032,
+     "pRandomDead": 0.022
+    },
+    "5": {
+     "n": 254,
+     "boardsRate": 0.197,
+     "pRandomDead": 0.17
+    },
+    "6": {
+     "n": 13,
+     "boardsRate": 0.077,
+     "pRandomDead": 0.019
+    },
+    "7": {
+     "n": 13,
+     "boardsRate": 0.077,
+     "pRandomDead": 0.075
+    }
+   },
+   "safeShip": 844,
+   "safeGe3": 718,
+   "safeGe5": 228,
+   "safeMeanLen": 3.607,
+   "safeWinBy10": 0.3255,
+   "safeWinBy30": 0.657,
+   "work": {
+    "gen": 125514,
+    "verify": 75556,
+    "fullCheck": 178406,
+    "perShip": 201.1,
+    "perGe3": 232.2,
+    "perGe5": 718.1,
+    "perSafeShip": 360.1,
+    "perSafeGe3": 423.3,
+    "perSafeGe5": 1333
+   },
+   "localOKRate": 0.996,
+   "stepsMean": 5.037,
+   "boundViolations": 0,
+   "tight": 228
+  },
+  {
+   "name": "a 密度 8x6 岩8",
+   "method": "a",
+   "n": 1000,
+   "pass": 647,
+   "passRate": 0.647,
+   "ship": 630,
+   "meanLen": 4.178,
+   "hist": {
+    "1": 51,
+    "2": 77,
+    "3": 140,
+    "4": 129,
+    "5": 95,
+    "6": 73,
+    "7": 35,
+    "8": 30,
+    "9": 8,
+    "10": 7,
+    "11": 2
+   },
+   "ge3": 502,
+   "ge5": 233,
+   "over8": 17,
+   "attemptsMean": 1.936,
+   "rocksMean": 8,
+   "statesTotal": 9855,
+   "statesMax": 25,
+   "capped": 0,
+   "statesFullTotal": 12752,
+   "statesFullMax": 29,
+   "dead": {
+    "boardsWithDead": 75,
+    "boardsRate": 0.1159,
+    "pRandomDead": 0.0759,
+    "pRandomDeadWhenPresent": 0.6544,
+    "pDeadBy10": 0.0696,
+    "pWinBy10": 0.3029,
+    "stateFracMean": 0.0485,
+    "stateFracPooled": 0.0467,
+    "firstMoveCanKill": 46,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.49,
+    "pHalfOrMore": 50,
+    "irreversible1": 0.3936,
+    "neverBack": 0.0939
+   },
+   "deadByLen": {
+    "1": {
+     "n": 51,
+     "boardsRate": 0.216,
+     "pRandomDead": 0.119
+    },
+    "2": {
+     "n": 77,
+     "boardsRate": 0.091,
+     "pRandomDead": 0.031
+    },
+    "3": {
+     "n": 140,
+     "boardsRate": 0.171,
+     "pRandomDead": 0.126
+    },
+    "4": {
+     "n": 129,
+     "boardsRate": 0.062,
+     "pRandomDead": 0.023
+    },
+    "5": {
+     "n": 95,
+     "boardsRate": 0.179,
+     "pRandomDead": 0.153
+    },
+    "6": {
+     "n": 73,
+     "boardsRate": 0.027,
+     "pRandomDead": 0.01
+    },
+    "7": {
+     "n": 35,
+     "boardsRate": 0.114,
+     "pRandomDead": 0.091
+    },
+    "8": {
+     "n": 30,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 557,
+   "safeGe3": 447,
+   "safeGe5": 210,
+   "safeMeanLen": 4.102,
+   "safeWinBy10": 0.3225,
+   "safeWinBy30": 0.6509,
+   "work": {
+    "gen": 94626,
+    "verify": 88361,
+    "fullCheck": 136112,
+    "perShip": 290.5,
+    "perGe3": 364.5,
+    "perGe5": 785.4,
+    "perSafeShip": 414.3,
+    "perSafeGe3": 516.2,
+    "perSafeGe5": 1098.8
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "a0 密度 8x6 岩8",
+   "method": "a",
+   "n": 1000,
+   "pass": 511,
+   "passRate": 0.511,
+   "ship": 498,
+   "meanLen": 4.043,
+   "hist": {
+    "1": 52,
+    "2": 55,
+    "3": 124,
+    "4": 93,
+    "5": 71,
+    "6": 58,
+    "7": 30,
+    "8": 15,
+    "9": 6,
+    "10": 5,
+    "11": 1,
+    "12": 1
+   },
+   "ge3": 391,
+   "ge5": 174,
+   "over8": 13,
+   "attemptsMean": 1.432,
+   "rocksMean": 8,
+   "statesTotal": 10055,
+   "statesMax": 26,
+   "capped": 0,
+   "statesFullTotal": 12554,
+   "statesFullMax": 29,
+   "dead": {
+    "boardsWithDead": 82,
+    "boardsRate": 0.1605,
+    "pRandomDead": 0.1061,
+    "pRandomDeadWhenPresent": 0.6612,
+    "pDeadBy10": 0.0962,
+    "pWinBy10": 0.3005,
+    "stateFracMean": 0.0685,
+    "stateFracPooled": 0.0657,
+    "firstMoveCanKill": 52,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.57,
+    "pHalfOrMore": 60,
+    "irreversible1": 0.3885,
+    "neverBack": 0.0864
+   },
+   "deadByLen": {
+    "1": {
+     "n": 52,
+     "boardsRate": 0.346,
+     "pRandomDead": 0.192
+    },
+    "2": {
+     "n": 55,
+     "boardsRate": 0.018,
+     "pRandomDead": 0.008
+    },
+    "3": {
+     "n": 124,
+     "boardsRate": 0.282,
+     "pRandomDead": 0.192
+    },
+    "4": {
+     "n": 93,
+     "boardsRate": 0.075,
+     "pRandomDead": 0.036
+    },
+    "5": {
+     "n": 71,
+     "boardsRate": 0.183,
+     "pRandomDead": 0.149
+    },
+    "6": {
+     "n": 58,
+     "boardsRate": 0.034,
+     "pRandomDead": 0.019
+    },
+    "7": {
+     "n": 30,
+     "boardsRate": 0.133,
+     "pRandomDead": 0.124
+    },
+    "8": {
+     "n": 15,
+     "boardsRate": 0.067,
+     "pRandomDead": 0.029
+    }
+   },
+   "safeShip": 417,
+   "safeGe3": 329,
+   "safeGe5": 154,
+   "safeMeanLen": 4.012,
+   "safeWinBy10": 0.3244,
+   "safeWinBy30": 0.6553,
+   "work": {
+    "gen": 54978,
+    "verify": 95053,
+    "fullCheck": 135111,
+    "perShip": 301.3,
+    "perGe3": 383.7,
+    "perGe5": 862.2,
+    "perSafeShip": 455.8,
+    "perSafeGe3": 577.8,
+    "perSafeGe5": 1234.3
+   },
+   "localOKRate": 0.742
+  },
+  {
+   "name": "b 密度 8x6 岩8",
+   "method": "b",
+   "n": 1000,
+   "pass": 1000,
+   "passRate": 1,
+   "ship": 1000,
+   "meanLen": 3.744,
+   "hist": {
+    "1": 4,
+    "2": 117,
+    "3": 393,
+    "4": 155,
+    "5": 300,
+    "6": 10,
+    "7": 21
+   },
+   "ge3": 879,
+   "ge5": 331,
+   "over8": 0,
+   "attemptsMean": 1.262,
+   "rocksMean": 8,
+   "statesTotal": 9916,
+   "statesMax": 29,
+   "capped": 0,
+   "statesFullTotal": 15953,
+   "statesFullMax": 33,
+   "dead": {
+    "boardsWithDead": 156,
+    "boardsRate": 0.156,
+    "pRandomDead": 0.1152,
+    "pRandomDeadWhenPresent": 0.7388,
+    "pDeadBy10": 0.1031,
+    "pWinBy10": 0.2941,
+    "stateFracMean": 0.0573,
+    "stateFracPooled": 0.0558,
+    "firstMoveCanKill": 106,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.35,
+    "pHalfOrMore": 128,
+    "irreversible1": 0.4114,
+    "neverBack": 0.097
+   },
+   "deadByLen": {
+    "1": {
+     "n": 4,
+     "boardsRate": 0.25,
+     "pRandomDead": 0.02
+    },
+    "2": {
+     "n": 117,
+     "boardsRate": 0.017,
+     "pRandomDead": 0.007
+    },
+    "3": {
+     "n": 393,
+     "boardsRate": 0.211,
+     "pRandomDead": 0.156
+    },
+    "4": {
+     "n": 155,
+     "boardsRate": 0.071,
+     "pRandomDead": 0.036
+    },
+    "5": {
+     "n": 300,
+     "boardsRate": 0.193,
+     "pRandomDead": 0.158
+    },
+    "6": {
+     "n": 10,
+     "boardsRate": 0.1,
+     "pRandomDead": 0.011
+    },
+    "7": {
+     "n": 21,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 844,
+   "safeGe3": 726,
+   "safeGe5": 272,
+   "safeMeanLen": 3.732,
+   "safeWinBy10": 0.3211,
+   "safeWinBy30": 0.6592,
+   "work": {
+    "gen": 144514,
+    "verify": 72177,
+    "fullCheck": 169611,
+    "perShip": 216.7,
+    "perGe3": 246.5,
+    "perGe5": 654.7,
+    "perSafeShip": 372.2,
+    "perSafeGe3": 432.7,
+    "perSafeGe5": 1154.9
+   },
+   "localOKRate": 0.988,
+   "stepsMean": 5.149,
+   "boundViolations": 0,
+   "tight": 247
+  },
+  {
+   "name": "a 密度 8x6 岩10",
+   "method": "a",
+   "n": 1000,
+   "pass": 649,
+   "passRate": 0.649,
+   "ship": 622,
+   "meanLen": 4.484,
+   "hist": {
+    "1": 41,
+    "2": 63,
+    "3": 148,
+    "4": 102,
+    "5": 97,
+    "6": 86,
+    "7": 57,
+    "8": 28,
+    "9": 10,
+    "10": 13,
+    "11": 2,
+    "12": 1,
+    "13": 1
+   },
+   "ge3": 518,
+   "ge5": 268,
+   "over8": 27,
+   "attemptsMean": 2.274,
+   "rocksMean": 10,
+   "statesTotal": 9383,
+   "statesMax": 25,
+   "capped": 0,
+   "statesFullTotal": 12045,
+   "statesFullMax": 28,
+   "dead": {
+    "boardsWithDead": 90,
+    "boardsRate": 0.1387,
+    "pRandomDead": 0.0974,
+    "pRandomDeadWhenPresent": 0.7026,
+    "pDeadBy10": 0.0827,
+    "pWinBy10": 0.2775,
+    "stateFracMean": 0.0554,
+    "stateFracPooled": 0.0539,
+    "firstMoveCanKill": 58,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.14,
+    "pHalfOrMore": 71,
+    "irreversible1": 0.3773,
+    "neverBack": 0.0781
+   },
+   "deadByLen": {
+    "1": {
+     "n": 41,
+     "boardsRate": 0.293,
+     "pRandomDead": 0.183
+    },
+    "2": {
+     "n": 63,
+     "boardsRate": 0.079,
+     "pRandomDead": 0.026
+    },
+    "3": {
+     "n": 148,
+     "boardsRate": 0.182,
+     "pRandomDead": 0.143
+    },
+    "4": {
+     "n": 102,
+     "boardsRate": 0.029,
+     "pRandomDead": 0.009
+    },
+    "5": {
+     "n": 97,
+     "boardsRate": 0.237,
+     "pRandomDead": 0.187
+    },
+    "6": {
+     "n": 86,
+     "boardsRate": 0.058,
+     "pRandomDead": 0.025
+    },
+    "7": {
+     "n": 57,
+     "boardsRate": 0.193,
+     "pRandomDead": 0.143
+    },
+    "8": {
+     "n": 28,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 536,
+   "safeGe3": 449,
+   "safeGe5": 229,
+   "safeMeanLen": 4.302,
+   "safeWinBy10": 0.3081,
+   "safeWinBy30": 0.6346,
+   "work": {
+    "gen": 131818,
+    "verify": 78337,
+    "fullCheck": 119602,
+    "perShip": 337.9,
+    "perGe3": 405.7,
+    "perGe5": 784.2,
+    "perSafeShip": 469.1,
+    "perSafeGe3": 560,
+    "perSafeGe5": 1097.9
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "a0 密度 8x6 岩10",
+   "method": "a",
+   "n": 1000,
+   "pass": 483,
+   "passRate": 0.483,
+   "ship": 455,
+   "meanLen": 4.511,
+   "hist": {
+    "1": 37,
+    "2": 54,
+    "3": 85,
+    "4": 89,
+    "5": 70,
+    "6": 58,
+    "7": 40,
+    "8": 22,
+    "9": 18,
+    "10": 7,
+    "11": 1,
+    "13": 2
+   },
+   "ge3": 364,
+   "ge5": 190,
+   "over8": 28,
+   "attemptsMean": 1.627,
+   "rocksMean": 10,
+   "statesTotal": 10067,
+   "statesMax": 28,
+   "capped": 0,
+   "statesFullTotal": 12106,
+   "statesFullMax": 28,
+   "dead": {
+    "boardsWithDead": 66,
+    "boardsRate": 0.1366,
+    "pRandomDead": 0.0908,
+    "pRandomDeadWhenPresent": 0.6649,
+    "pDeadBy10": 0.0753,
+    "pWinBy10": 0.276,
+    "stateFracMean": 0.0479,
+    "stateFracPooled": 0.0455,
+    "firstMoveCanKill": 36,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 4.45,
+    "pHalfOrMore": 52,
+    "irreversible1": 0.3718,
+    "neverBack": 0.0832
+   },
+   "deadByLen": {
+    "1": {
+     "n": 37,
+     "boardsRate": 0.216,
+     "pRandomDead": 0.132
+    },
+    "2": {
+     "n": 54,
+     "boardsRate": 0.13,
+     "pRandomDead": 0.05
+    },
+    "3": {
+     "n": 85,
+     "boardsRate": 0.2,
+     "pRandomDead": 0.142
+    },
+    "4": {
+     "n": 89,
+     "boardsRate": 0.067,
+     "pRandomDead": 0.029
+    },
+    "5": {
+     "n": 70,
+     "boardsRate": 0.243,
+     "pRandomDead": 0.184
+    },
+    "6": {
+     "n": 58,
+     "boardsRate": 0.017,
+     "pRandomDead": 0.003
+    },
+    "7": {
+     "n": 40,
+     "boardsRate": 0.1,
+     "pRandomDead": 0.09
+    },
+    "8": {
+     "n": 22,
+     "boardsRate": 0.045,
+     "pRandomDead": 0.023
+    }
+   },
+   "safeShip": 394,
+   "safeGe3": 318,
+   "safeGe5": 167,
+   "safeMeanLen": 4.279,
+   "safeWinBy10": 0.3044,
+   "safeWinBy30": 0.6262,
+   "work": {
+    "gen": 77671,
+    "verify": 90698,
+    "fullCheck": 121529,
+    "perShip": 370,
+    "perGe3": 462.6,
+    "perGe5": 886.2,
+    "perSafeShip": 505.6,
+    "perSafeGe3": 626.4,
+    "perSafeGe5": 1192.8
+   },
+   "localOKRate": 0.738
+  },
+  {
+   "name": "b 密度 8x6 岩10",
+   "method": "b",
+   "n": 1000,
+   "pass": 1000,
+   "passRate": 1,
+   "ship": 1000,
+   "meanLen": 3.698,
+   "hist": {
+    "1": 7,
+    "2": 96,
+    "3": 451,
+    "4": 134,
+    "5": 283,
+    "6": 8,
+    "7": 21
+   },
+   "ge3": 897,
+   "ge5": 312,
+   "over8": 0,
+   "attemptsMean": 1.237,
+   "rocksMean": 10,
+   "statesTotal": 9361,
+   "statesMax": 23,
+   "capped": 0,
+   "statesFullTotal": 15071,
+   "statesFullMax": 29,
+   "dead": {
+    "boardsWithDead": 173,
+    "boardsRate": 0.173,
+    "pRandomDead": 0.1191,
+    "pRandomDeadWhenPresent": 0.6886,
+    "pDeadBy10": 0.1024,
+    "pWinBy10": 0.3032,
+    "stateFracMean": 0.055,
+    "stateFracPooled": 0.0548,
+    "firstMoveCanKill": 102,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 4.46,
+    "pHalfOrMore": 132,
+    "irreversible1": 0.3917,
+    "neverBack": 0.0941
+   },
+   "deadByLen": {
+    "1": {
+     "n": 7,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 96,
+     "boardsRate": 0.042,
+     "pRandomDead": 0.005
+    },
+    "3": {
+     "n": 451,
+     "boardsRate": 0.228,
+     "pRandomDead": 0.161
+    },
+    "4": {
+     "n": 134,
+     "boardsRate": 0.075,
+     "pRandomDead": 0.028
+    },
+    "5": {
+     "n": 283,
+     "boardsRate": 0.191,
+     "pRandomDead": 0.146
+    },
+    "6": {
+     "n": 8,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "7": {
+     "n": 21,
+     "boardsRate": 0.095,
+     "pRandomDead": 0.053
+    }
+   },
+   "safeShip": 827,
+   "safeGe3": 728,
+   "safeGe5": 256,
+   "safeMeanLen": 3.696,
+   "safeWinBy10": 0.3304,
+   "safeWinBy30": 0.6884,
+   "work": {
+    "gen": 154935,
+    "verify": 64966,
+    "fullCheck": 152408,
+    "perShip": 219.9,
+    "perGe3": 245.2,
+    "perGe5": 704.8,
+    "perSafeShip": 371.6,
+    "perSafeGe3": 422.2,
+    "perSafeGe5": 1200.6
+   },
+   "localOKRate": 0.947,
+   "stepsMean": 4.978,
+   "boundViolations": 0,
+   "tight": 284
+  },
+  {
+   "name": "a 密度 8x6 岩13",
+   "method": "a",
+   "n": 1000,
+   "pass": 476,
+   "passRate": 0.476,
+   "ship": 435,
+   "meanLen": 5.097,
+   "hist": {
+    "1": 22,
+    "2": 26,
+    "3": 75,
+    "4": 87,
+    "5": 85,
+    "6": 67,
+    "7": 45,
+    "8": 28,
+    "9": 18,
+    "10": 12,
+    "11": 5,
+    "12": 3,
+    "13": 2,
+    "14": 1
+   },
+   "ge3": 387,
+   "ge5": 225,
+   "over8": 41,
+   "attemptsMean": 2.984,
+   "rocksMean": 13,
+   "statesTotal": 9414,
+   "statesMax": 27,
+   "capped": 0,
+   "statesFullTotal": 11153,
+   "statesFullMax": 29,
+   "dead": {
+    "boardsWithDead": 84,
+    "boardsRate": 0.1765,
+    "pRandomDead": 0.1211,
+    "pRandomDeadWhenPresent": 0.6863,
+    "pDeadBy10": 0.102,
+    "pWinBy10": 0.2257,
+    "stateFracMean": 0.0593,
+    "stateFracPooled": 0.0552,
+    "firstMoveCanKill": 47,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 4.25,
+    "pHalfOrMore": 65,
+    "irreversible1": 0.3585,
+    "neverBack": 0.0839
+   },
+   "deadByLen": {
+    "1": {
+     "n": 22,
+     "boardsRate": 0.364,
+     "pRandomDead": 0.208
+    },
+    "2": {
+     "n": 26,
+     "boardsRate": 0.038,
+     "pRandomDead": 0.022
+    },
+    "3": {
+     "n": 75,
+     "boardsRate": 0.28,
+     "pRandomDead": 0.183
+    },
+    "4": {
+     "n": 87,
+     "boardsRate": 0.115,
+     "pRandomDead": 0.054
+    },
+    "5": {
+     "n": 85,
+     "boardsRate": 0.294,
+     "pRandomDead": 0.229
+    },
+    "6": {
+     "n": 67,
+     "boardsRate": 0.075,
+     "pRandomDead": 0.048
+    },
+    "7": {
+     "n": 45,
+     "boardsRate": 0.222,
+     "pRandomDead": 0.184
+    },
+    "8": {
+     "n": 28,
+     "boardsRate": 0.036,
+     "pRandomDead": 0.028
+    }
+   },
+   "safeShip": 354,
+   "safeGe3": 315,
+   "safeGe5": 184,
+   "safeMeanLen": 4.709,
+   "safeWinBy10": 0.2644,
+   "safeWinBy30": 0.603,
+   "work": {
+    "gen": 215240,
+    "verify": 76088,
+    "fullCheck": 100703,
+    "perShip": 669.7,
+    "perGe3": 752.8,
+    "perGe5": 1294.8,
+    "perSafeShip": 892.5,
+    "perSafeGe3": 1003,
+    "perSafeGe5": 1717.1
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "a0 密度 8x6 岩13",
+   "method": "a",
+   "n": 1000,
+   "pass": 336,
+   "passRate": 0.336,
+   "ship": 307,
+   "meanLen": 5.095,
+   "hist": {
+    "1": 21,
+    "2": 21,
+    "3": 54,
+    "4": 44,
+    "5": 56,
+    "6": 57,
+    "7": 28,
+    "8": 26,
+    "9": 15,
+    "10": 8,
+    "11": 3,
+    "12": 2,
+    "13": 1
+   },
+   "ge3": 265,
+   "ge5": 167,
+   "over8": 29,
+   "attemptsMean": 1.858,
+   "rocksMean": 13,
+   "statesTotal": 9067,
+   "statesMax": 27,
+   "capped": 0,
+   "statesFullTotal": 10242,
+   "statesFullMax": 30,
+   "dead": {
+    "boardsWithDead": 47,
+    "boardsRate": 0.1399,
+    "pRandomDead": 0.0956,
+    "pRandomDeadWhenPresent": 0.6836,
+    "pDeadBy10": 0.0752,
+    "pWinBy10": 0.2367,
+    "stateFracMean": 0.0479,
+    "stateFracPooled": 0.045,
+    "firstMoveCanKill": 26,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 4.34,
+    "pHalfOrMore": 37,
+    "irreversible1": 0.3555,
+    "neverBack": 0.0647
+   },
+   "deadByLen": {
+    "1": {
+     "n": 21,
+     "boardsRate": 0.286,
+     "pRandomDead": 0.172
+    },
+    "2": {
+     "n": 21,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "3": {
+     "n": 54,
+     "boardsRate": 0.204,
+     "pRandomDead": 0.15
+    },
+    "4": {
+     "n": 44,
+     "boardsRate": 0.091,
+     "pRandomDead": 0.03
+    },
+    "5": {
+     "n": 56,
+     "boardsRate": 0.143,
+     "pRandomDead": 0.106
+    },
+    "6": {
+     "n": 57,
+     "boardsRate": 0.053,
+     "pRandomDead": 0.022
+    },
+    "7": {
+     "n": 28,
+     "boardsRate": 0.071,
+     "pRandomDead": 0.056
+    },
+    "8": {
+     "n": 26,
+     "boardsRate": 0.192,
+     "pRandomDead": 0.117
+    }
+   },
+   "safeShip": 268,
+   "safeGe3": 232,
+   "safeGe5": 149,
+   "safeMeanLen": 4.701,
+   "safeWinBy10": 0.2724,
+   "safeWinBy30": 0.5999,
+   "work": {
+    "gen": 115538,
+    "verify": 76315,
+    "fullCheck": 93486,
+    "perShip": 624.9,
+    "perGe3": 724,
+    "perGe5": 1148.8,
+    "perSafeShip": 779.9,
+    "perSafeGe3": 901,
+    "perSafeGe5": 1402.8
+   },
+   "localOKRate": 0.653
+  },
+  {
+   "name": "b 密度 8x6 岩13",
+   "method": "b",
+   "n": 1000,
+   "pass": 1000,
+   "passRate": 1,
+   "ship": 1000,
+   "meanLen": 3.747,
+   "hist": {
+    "1": 4,
+    "2": 88,
+    "3": 452,
+    "4": 111,
+    "5": 321,
+    "6": 6,
+    "7": 18
+   },
+   "ge3": 908,
+   "ge5": 345,
+   "over8": 0,
+   "attemptsMean": 1.191,
+   "rocksMean": 13,
+   "statesTotal": 8874,
+   "statesMax": 22,
+   "capped": 0,
+   "statesFullTotal": 13815,
+   "statesFullMax": 28,
+   "dead": {
+    "boardsWithDead": 169,
+    "boardsRate": 0.169,
+    "pRandomDead": 0.103,
+    "pRandomDeadWhenPresent": 0.6093,
+    "pDeadBy10": 0.0858,
+    "pWinBy10": 0.3239,
+    "stateFracMean": 0.0496,
+    "stateFracPooled": 0.0561,
+    "firstMoveCanKill": 82,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 4.25,
+    "pHalfOrMore": 108,
+    "irreversible1": 0.368,
+    "neverBack": 0.087
+   },
+   "deadByLen": {
+    "1": {
+     "n": 4,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 88,
+     "boardsRate": 0.034,
+     "pRandomDead": 0.005
+    },
+    "3": {
+     "n": 452,
+     "boardsRate": 0.223,
+     "pRandomDead": 0.134
+    },
+    "4": {
+     "n": 111,
+     "boardsRate": 0.045,
+     "pRandomDead": 0.012
+    },
+    "5": {
+     "n": 321,
+     "boardsRate": 0.171,
+     "pRandomDead": 0.121
+    },
+    "6": {
+     "n": 6,
+     "boardsRate": 0.167,
+     "pRandomDead": 0.05
+    },
+    "7": {
+     "n": 18,
+     "boardsRate": 0.222,
+     "pRandomDead": 0.098
+    }
+   },
+   "safeShip": 831,
+   "safeGe3": 742,
+   "safeGe5": 285,
+   "safeMeanLen": 3.741,
+   "safeWinBy10": 0.3481,
+   "safeWinBy30": 0.7173,
+   "work": {
+    "gen": 171620,
+    "verify": 58907,
+    "fullCheck": 130654,
+    "perShip": 230.5,
+    "perGe3": 253.9,
+    "perGe5": 668.2,
+    "perSafeShip": 363.7,
+    "perSafeGe3": 407.4,
+    "perSafeGe5": 1060.6
+   },
+   "localOKRate": 0.824,
+   "stepsMean": 5.002,
+   "boundViolations": 0,
+   "tight": 286
+  },
+  {
+   "name": "a 密度 8x6 岩16",
+   "method": "a",
+   "n": 1000,
+   "pass": 275,
+   "passRate": 0.275,
+   "ship": 246,
+   "meanLen": 5.411,
+   "hist": {
+    "1": 11,
+    "2": 11,
+    "3": 48,
+    "4": 35,
+    "5": 41,
+    "6": 44,
+    "7": 34,
+    "8": 22,
+    "9": 12,
+    "10": 9,
+    "11": 6,
+    "12": 2
+   },
+   "ge3": 224,
+   "ge5": 141,
+   "over8": 29,
+   "attemptsMean": 4.411,
+   "rocksMean": 16,
+   "statesTotal": 7750,
+   "statesMax": 23,
+   "capped": 0,
+   "statesFullTotal": 8433,
+   "statesFullMax": 25,
+   "dead": {
+    "boardsWithDead": 37,
+    "boardsRate": 0.1345,
+    "pRandomDead": 0.086,
+    "pRandomDeadWhenPresent": 0.6392,
+    "pDeadBy10": 0.0655,
+    "pWinBy10": 0.213,
+    "stateFracMean": 0.0326,
+    "stateFracPooled": 0.035,
+    "firstMoveCanKill": 17,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 3.16,
+    "pHalfOrMore": 25,
+    "irreversible1": 0.3225,
+    "neverBack": 0.0794
+   },
+   "deadByLen": {
+    "1": {
+     "n": 11,
+     "boardsRate": 0.091,
+     "pRandomDead": 0.02
+    },
+    "2": {
+     "n": 11,
+     "boardsRate": 0.091,
+     "pRandomDead": 0.015
+    },
+    "3": {
+     "n": 48,
+     "boardsRate": 0.229,
+     "pRandomDead": 0.143
+    },
+    "4": {
+     "n": 35,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "5": {
+     "n": 41,
+     "boardsRate": 0.195,
+     "pRandomDead": 0.122
+    },
+    "6": {
+     "n": 44,
+     "boardsRate": 0.045,
+     "pRandomDead": 0.024
+    },
+    "7": {
+     "n": 34,
+     "boardsRate": 0.235,
+     "pRandomDead": 0.145
+    },
+    "8": {
+     "n": 22,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 215,
+   "safeGe3": 195,
+   "safeGe5": 123,
+   "safeMeanLen": 4.912,
+   "safeWinBy10": 0.2485,
+   "safeWinBy30": 0.5983,
+   "work": {
+    "gen": 384699,
+    "verify": 59939,
+    "fullCheck": 69794,
+    "perShip": 1807.5,
+    "perGe3": 1985,
+    "perGe5": 3153.5,
+    "perSafeShip": 2113.9,
+    "perSafeGe3": 2330.7,
+    "perSafeGe5": 3695.1
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "a0 密度 8x6 岩16",
+   "method": "a",
+   "n": 1000,
+   "pass": 233,
+   "passRate": 0.233,
+   "ship": 210,
+   "meanLen": 5.468,
+   "hist": {
+    "1": 8,
+    "2": 9,
+    "3": 38,
+    "4": 30,
+    "5": 44,
+    "6": 29,
+    "7": 28,
+    "8": 24,
+    "9": 10,
+    "10": 6,
+    "11": 5,
+    "12": 1,
+    "15": 1
+   },
+   "ge3": 193,
+   "ge5": 125,
+   "over8": 23,
+   "attemptsMean": 2.221,
+   "rocksMean": 16,
+   "statesTotal": 7873,
+   "statesMax": 23,
+   "capped": 0,
+   "statesFullTotal": 8426,
+   "statesFullMax": 25,
+   "dead": {
+    "boardsWithDead": 38,
+    "boardsRate": 0.1631,
+    "pRandomDead": 0.1145,
+    "pRandomDeadWhenPresent": 0.702,
+    "pDeadBy10": 0.0917,
+    "pWinBy10": 0.2027,
+    "stateFracMean": 0.0432,
+    "stateFracPooled": 0.0459,
+    "firstMoveCanKill": 19,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 3.47,
+    "pHalfOrMore": 29,
+    "irreversible1": 0.321,
+    "neverBack": 0.0915
+   },
+   "deadByLen": {
+    "1": {
+     "n": 8,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 9,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "3": {
+     "n": 38,
+     "boardsRate": 0.289,
+     "pRandomDead": 0.208
+    },
+    "4": {
+     "n": 30,
+     "boardsRate": 0.067,
+     "pRandomDead": 0.028
+    },
+    "5": {
+     "n": 44,
+     "boardsRate": 0.159,
+     "pRandomDead": 0.104
+    },
+    "6": {
+     "n": 29,
+     "boardsRate": 0.207,
+     "pRandomDead": 0.122
+    },
+    "7": {
+     "n": 28,
+     "boardsRate": 0.214,
+     "pRandomDead": 0.161
+    },
+    "8": {
+     "n": 24,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 178,
+   "safeGe3": 161,
+   "safeGe5": 106,
+   "safeMeanLen": 4.989,
+   "safeWinBy10": 0.2409,
+   "safeWinBy30": 0.591,
+   "work": {
+    "gen": 173189,
+    "verify": 62223,
+    "fullCheck": 70540,
+    "perShip": 1121,
+    "perGe3": 1219.8,
+    "perGe5": 1883.3,
+    "perSafeShip": 1369.3,
+    "perSafeGe3": 1513.8,
+    "perSafeGe5": 2299.3
+   },
+   "localOKRate": 0.523
+  },
+  {
+   "name": "b 密度 8x6 岩16",
+   "method": "b",
+   "n": 1000,
+   "pass": 1000,
+   "passRate": 1,
+   "ship": 1000,
+   "meanLen": 3.832,
+   "hist": {
+    "1": 1,
+    "2": 80,
+    "3": 445,
+    "4": 90,
+    "5": 351,
+    "6": 10,
+    "7": 23
+   },
+   "ge3": 919,
+   "ge5": 384,
+   "over8": 0,
+   "attemptsMean": 1.199,
+   "rocksMean": 16,
+   "statesTotal": 8291,
+   "statesMax": 22,
+   "capped": 0,
+   "statesFullTotal": 12013,
+   "statesFullMax": 24,
+   "dead": {
+    "boardsWithDead": 159,
+    "boardsRate": 0.159,
+    "pRandomDead": 0.0997,
+    "pRandomDeadWhenPresent": 0.6272,
+    "pDeadBy10": 0.0831,
+    "pWinBy10": 0.3438,
+    "stateFracMean": 0.0518,
+    "stateFracPooled": 0.0608,
+    "firstMoveCanKill": 74,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 4.21,
+    "pHalfOrMore": 111,
+    "irreversible1": 0.3407,
+    "neverBack": 0.1002
+   },
+   "deadByLen": {
+    "1": {
+     "n": 1,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 80,
+     "boardsRate": 0.037,
+     "pRandomDead": 0.008
+    },
+    "3": {
+     "n": 445,
+     "boardsRate": 0.216,
+     "pRandomDead": 0.133
+    },
+    "4": {
+     "n": 90,
+     "boardsRate": 0.022,
+     "pRandomDead": 0.012
+    },
+    "5": {
+     "n": 351,
+     "boardsRate": 0.16,
+     "pRandomDead": 0.107
+    },
+    "6": {
+     "n": 10,
+     "boardsRate": 0.1,
+     "pRandomDead": 0.02
+    },
+    "7": {
+     "n": 23,
+     "boardsRate": 0.043,
+     "pRandomDead": 0.033
+    }
+   },
+   "safeShip": 841,
+   "safeGe3": 763,
+   "safeGe5": 326,
+   "safeMeanLen": 3.849,
+   "safeWinBy10": 0.3685,
+   "safeWinBy30": 0.7605,
+   "work": {
+    "gen": 199557,
+    "verify": 53954,
+    "fullCheck": 108065,
+    "perShip": 253.5,
+    "perGe3": 275.9,
+    "perGe5": 660.2,
+    "perSafeShip": 365.8,
+    "perSafeGe3": 403.2,
+    "perSafeGe5": 943.6
+   },
+   "localOKRate": 0.604,
+   "stepsMean": 5.01,
+   "boundViolations": 0,
+   "tight": 297
+  },
+  {
+   "name": "a 密度 8x6 岩20",
+   "method": "a",
+   "n": 1000,
+   "pass": 104,
+   "passRate": 0.104,
+   "ship": 94,
+   "meanLen": 5.317,
+   "hist": {
+    "1": 7,
+    "2": 2,
+    "3": 14,
+    "4": 13,
+    "5": 21,
+    "6": 15,
+    "7": 16,
+    "8": 6,
+    "9": 7,
+    "10": 3
+   },
+   "ge3": 85,
+   "ge5": 58,
+   "over8": 10,
+   "attemptsMean": 12.487,
+   "rocksMean": 20,
+   "statesTotal": 5721,
+   "statesMax": 18,
+   "capped": 0,
+   "statesFullTotal": 5890,
+   "statesFullMax": 20,
+   "dead": {
+    "boardsWithDead": 11,
+    "boardsRate": 0.1058,
+    "pRandomDead": 0.0699,
+    "pRandomDeadWhenPresent": 0.6609,
+    "pDeadBy10": 0.053,
+    "pWinBy10": 0.2471,
+    "stateFracMean": 0.0311,
+    "stateFracPooled": 0.0361,
+    "firstMoveCanKill": 5,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 3.27,
+    "pHalfOrMore": 8,
+    "irreversible1": 0.2725,
+    "neverBack": 0.1032
+   },
+   "deadByLen": {
+    "1": {
+     "n": 7,
+     "boardsRate": 0.143,
+     "pRandomDead": 0.041
+    },
+    "2": {
+     "n": 2,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "3": {
+     "n": 14,
+     "boardsRate": 0.214,
+     "pRandomDead": 0.142
+    },
+    "4": {
+     "n": 13,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "5": {
+     "n": 21,
+     "boardsRate": 0.048,
+     "pRandomDead": 0.036
+    },
+    "6": {
+     "n": 15,
+     "boardsRate": 0.067,
+     "pRandomDead": 0.022
+    },
+    "7": {
+     "n": 16,
+     "boardsRate": 0.188,
+     "pRandomDead": 0.154
+    },
+    "8": {
+     "n": 6,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 85,
+   "safeGe3": 77,
+   "safeGe5": 53,
+   "safeMeanLen": 4.918,
+   "safeWinBy10": 0.2832,
+   "safeWinBy30": 0.6855,
+   "work": {
+    "gen": 1339074,
+    "verify": 41565,
+    "fullCheck": 43983,
+    "perShip": 14687.6,
+    "perGe3": 16242.8,
+    "perGe5": 23804.1,
+    "perSafeShip": 16271.3,
+    "perSafeGe3": 17961.8,
+    "perSafeGe5": 26095.4
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "a0 密度 8x6 岩20",
+   "method": "a",
+   "n": 1000,
+   "pass": 71,
+   "passRate": 0.071,
+   "ship": 62,
+   "meanLen": 5.169,
+   "hist": {
+    "1": 7,
+    "2": 2,
+    "3": 9,
+    "4": 9,
+    "5": 18,
+    "6": 9,
+    "7": 3,
+    "8": 5,
+    "9": 4,
+    "10": 3,
+    "11": 2
+   },
+   "ge3": 53,
+   "ge5": 35,
+   "over8": 9,
+   "attemptsMean": 3.065,
+   "rocksMean": 20,
+   "statesTotal": 5653,
+   "statesMax": 19,
+   "capped": 0,
+   "statesFullTotal": 5775,
+   "statesFullMax": 23,
+   "dead": {
+    "boardsWithDead": 9,
+    "boardsRate": 0.1268,
+    "pRandomDead": 0.0902,
+    "pRandomDeadWhenPresent": 0.7117,
+    "pDeadBy10": 0.0782,
+    "pWinBy10": 0.2632,
+    "stateFracMean": 0.0315,
+    "stateFracPooled": 0.0396,
+    "firstMoveCanKill": 5,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 3.11,
+    "pHalfOrMore": 8,
+    "irreversible1": 0.2954,
+    "neverBack": 0.0641
+   },
+   "deadByLen": {
+    "1": {
+     "n": 7,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 2,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "3": {
+     "n": 9,
+     "boardsRate": 0.222,
+     "pRandomDead": 0.148
+    },
+    "4": {
+     "n": 9,
+     "boardsRate": 0.111,
+     "pRandomDead": 0.022
+    },
+    "5": {
+     "n": 18,
+     "boardsRate": 0.222,
+     "pRandomDead": 0.181
+    },
+    "6": {
+     "n": 9,
+     "boardsRate": 0.111,
+     "pRandomDead": 0.077
+    },
+    "7": {
+     "n": 3,
+     "boardsRate": 0.333,
+     "pRandomDead": 0.307
+    },
+    "8": {
+     "n": 5,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 53,
+   "safeGe3": 44,
+   "safeGe5": 29,
+   "safeMeanLen": 4.453,
+   "safeWinBy10": 0.3291,
+   "safeWinBy30": 0.6661,
+   "work": {
+    "gen": 307849,
+    "verify": 42100,
+    "fullCheck": 43853,
+    "perShip": 5644.3,
+    "perGe3": 6602.8,
+    "perGe5": 9998.5,
+    "perSafeShip": 6635.9,
+    "perSafeGe3": 7993.2,
+    "perSafeGe5": 12127.7
+   },
+   "localOKRate": 0.246
+  },
+  {
+   "name": "b 密度 8x6 岩20",
+   "method": "b",
+   "n": 1000,
+   "pass": 1000,
+   "passRate": 1,
+   "ship": 999,
+   "meanLen": 3.913,
+   "hist": {
+    "1": 3,
+    "2": 61,
+    "3": 447,
+    "4": 89,
+    "5": 352,
+    "6": 7,
+    "7": 40,
+    "9": 1
+   },
+   "ge3": 935,
+   "ge5": 399,
+   "over8": 1,
+   "attemptsMean": 1.205,
+   "rocksMean": 20,
+   "statesTotal": 7611,
+   "statesMax": 20,
+   "capped": 0,
+   "statesFullTotal": 10154,
+   "statesFullMax": 21,
+   "dead": {
+    "boardsWithDead": 78,
+    "boardsRate": 0.078,
+    "pRandomDead": 0.0474,
+    "pRandomDeadWhenPresent": 0.6071,
+    "pDeadBy10": 0.0391,
+    "pWinBy10": 0.3812,
+    "stateFracMean": 0.0227,
+    "stateFracPooled": 0.0285,
+    "firstMoveCanKill": 38,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 3.35,
+    "pHalfOrMore": 54,
+    "irreversible1": 0.3202,
+    "neverBack": 0.0984
+   },
+   "deadByLen": {
+    "1": {
+     "n": 3,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 61,
+     "boardsRate": 0.016,
+     "pRandomDead": 0.002
+    },
+    "3": {
+     "n": 447,
+     "boardsRate": 0.094,
+     "pRandomDead": 0.056
+    },
+    "4": {
+     "n": 89,
+     "boardsRate": 0.011,
+     "pRandomDead": 0.004
+    },
+    "5": {
+     "n": 352,
+     "boardsRate": 0.091,
+     "pRandomDead": 0.058
+    },
+    "6": {
+     "n": 7,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "7": {
+     "n": 40,
+     "boardsRate": 0.05,
+     "pRandomDead": 0.036
+    }
+   },
+   "safeShip": 921,
+   "safeGe3": 858,
+   "safeGe5": 365,
+   "safeMeanLen": 3.907,
+   "safeWinBy10": 0.3955,
+   "safeWinBy30": 0.788,
+   "work": {
+    "gen": 254301,
+    "verify": 48604,
+    "fullCheck": 87424,
+    "perShip": 303.2,
+    "perGe3": 324,
+    "perGe5": 759.2,
+    "perSafeShip": 371,
+    "perSafeGe3": 398.3,
+    "perSafeGe5": 936.2
+   },
+   "localOKRate": 0.249,
+   "stepsMean": 5.067,
+   "boundViolations": 0,
+   "tight": 324
+  },
+  {
+   "name": "a 大きさ 6x5",
+   "method": "a",
+   "n": 600,
+   "pass": 450,
+   "passRate": 0.75,
+   "ship": 444,
+   "meanLen": 3.378,
+   "hist": {
+    "1": 63,
+    "2": 96,
+    "3": 107,
+    "4": 78,
+    "5": 55,
+    "6": 27,
+    "7": 9,
+    "8": 9,
+    "9": 4,
+    "11": 1,
+    "13": 1
+   },
+   "ge3": 285,
+   "ge5": 100,
+   "over8": 6,
+   "attemptsMean": 1.832,
+   "rocksMean": 4.95,
+   "statesTotal": 4444,
+   "statesMax": 19,
+   "capped": 0,
+   "statesFullTotal": 5924,
+   "statesFullMax": 21,
+   "dead": {
+    "boardsWithDead": 50,
+    "boardsRate": 0.1111,
+    "pRandomDead": 0.0751,
+    "pRandomDeadWhenPresent": 0.6757,
+    "pDeadBy10": 0.0712,
+    "pWinBy10": 0.4185,
+    "stateFracMean": 0.0552,
+    "stateFracPooled": 0.0569,
+    "firstMoveCanKill": 38,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.02,
+    "pHalfOrMore": 40,
+    "irreversible1": 0.357,
+    "neverBack": 0.0938
+   },
+   "deadByLen": {
+    "1": {
+     "n": 63,
+     "boardsRate": 0.27,
+     "pRandomDead": 0.167
+    },
+    "2": {
+     "n": 96,
+     "boardsRate": 0.063,
+     "pRandomDead": 0.015
+    },
+    "3": {
+     "n": 107,
+     "boardsRate": 0.14,
+     "pRandomDead": 0.108
+    },
+    "4": {
+     "n": 78,
+     "boardsRate": 0.013,
+     "pRandomDead": 0.01
+    },
+    "5": {
+     "n": 55,
+     "boardsRate": 0.182,
+     "pRandomDead": 0.156
+    },
+    "6": {
+     "n": 27,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "7": {
+     "n": 9,
+     "boardsRate": 0.111,
+     "pRandomDead": 0.104
+    },
+    "8": {
+     "n": 9,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 394,
+   "safeGe3": 258,
+   "safeGe5": 89,
+   "safeMeanLen": 3.363,
+   "safeWinBy10": 0.444,
+   "safeWinBy30": 0.7612,
+   "work": {
+    "gen": 37656,
+    "verify": 32046,
+    "fullCheck": 54623,
+    "perShip": 157,
+    "perGe3": 244.6,
+    "perGe5": 697,
+    "perSafeShip": 234.2,
+    "perSafeGe3": 357.7,
+    "perSafeGe5": 1036.8
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "b 大きさ 6x5",
+   "method": "b",
+   "n": 600,
+   "pass": 600,
+   "passRate": 1,
+   "ship": 595,
+   "meanLen": 3.893,
+   "hist": {
+    "1": 10,
+    "2": 83,
+    "3": 161,
+    "4": 143,
+    "5": 141,
+    "6": 35,
+    "7": 26,
+    "8": 1
+   },
+   "ge3": 502,
+   "ge5": 201,
+   "over8": 0,
+   "attemptsMean": 2.462,
+   "rocksMean": 5,
+   "statesTotal": 5887,
+   "statesMax": 20,
+   "capped": 0,
+   "statesFullTotal": 8411,
+   "statesFullMax": 23,
+   "dead": {
+    "boardsWithDead": 43,
+    "boardsRate": 0.0717,
+    "pRandomDead": 0.056,
+    "pRandomDeadWhenPresent": 0.7819,
+    "pDeadBy10": 0.0529,
+    "pWinBy10": 0.3098,
+    "stateFracMean": 0.0223,
+    "stateFracPooled": 0.0224,
+    "firstMoveCanKill": 33,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 4.07,
+    "pHalfOrMore": 38,
+    "irreversible1": 0.4131,
+    "neverBack": 0.1057
+   },
+   "deadByLen": {
+    "1": {
+     "n": 10,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 83,
+     "boardsRate": 0.048,
+     "pRandomDead": 0.012
+    },
+    "3": {
+     "n": 161,
+     "boardsRate": 0.118,
+     "pRandomDead": 0.091
+    },
+    "4": {
+     "n": 143,
+     "boardsRate": 0.014,
+     "pRandomDead": 0.008
+    },
+    "5": {
+     "n": 141,
+     "boardsRate": 0.099,
+     "pRandomDead": 0.093
+    },
+    "6": {
+     "n": 35,
+     "boardsRate": 0.029,
+     "pRandomDead": 0.022
+    },
+    "7": {
+     "n": 26,
+     "boardsRate": 0.115,
+     "pRandomDead": 0.11
+    },
+    "8": {
+     "n": 1,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 552,
+   "safeGe3": 463,
+   "safeGe5": 183,
+   "safeMeanLen": 3.884,
+   "safeWinBy10": 0.3225,
+   "safeWinBy30": 0.6848,
+   "work": {
+    "gen": 151087,
+    "verify": 38713,
+    "fullCheck": 77955,
+    "perShip": 319,
+    "perGe3": 378.1,
+    "perGe5": 944.3,
+    "perSafeShip": 414.9,
+    "perSafeGe3": 494.7,
+    "perSafeGe5": 1251.6
+   },
+   "localOKRate": 0.995,
+   "stepsMean": 6.505,
+   "boundViolations": 0,
+   "tight": 50
+  },
+  {
+   "name": "a 大きさ 8x6",
+   "method": "a",
+   "n": 600,
+   "pass": 407,
+   "passRate": 0.6783,
+   "ship": 396,
+   "meanLen": 4.064,
+   "hist": {
+    "1": 37,
+    "2": 52,
+    "3": 90,
+    "4": 72,
+    "5": 65,
+    "6": 49,
+    "7": 15,
+    "8": 16,
+    "9": 7,
+    "10": 4
+   },
+   "ge3": 307,
+   "ge5": 145,
+   "over8": 11,
+   "attemptsMean": 1.89,
+   "rocksMean": 7.95,
+   "statesTotal": 5745,
+   "statesMax": 24,
+   "capped": 0,
+   "statesFullTotal": 7482,
+   "statesFullMax": 28,
+   "dead": {
+    "boardsWithDead": 57,
+    "boardsRate": 0.14,
+    "pRandomDead": 0.095,
+    "pRandomDeadWhenPresent": 0.6784,
+    "pDeadBy10": 0.0827,
+    "pWinBy10": 0.3101,
+    "stateFracMean": 0.0613,
+    "stateFracPooled": 0.0588,
+    "firstMoveCanKill": 36,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.44,
+    "pHalfOrMore": 46,
+    "irreversible1": 0.3819,
+    "neverBack": 0.0935
+   },
+   "deadByLen": {
+    "1": {
+     "n": 37,
+     "boardsRate": 0.351,
+     "pRandomDead": 0.21
+    },
+    "2": {
+     "n": 52,
+     "boardsRate": 0.019,
+     "pRandomDead": 0.009
+    },
+    "3": {
+     "n": 90,
+     "boardsRate": 0.189,
+     "pRandomDead": 0.133
+    },
+    "4": {
+     "n": 72,
+     "boardsRate": 0.056,
+     "pRandomDead": 0.025
+    },
+    "5": {
+     "n": 65,
+     "boardsRate": 0.154,
+     "pRandomDead": 0.122
+    },
+    "6": {
+     "n": 49,
+     "boardsRate": 0.061,
+     "pRandomDead": 0.033
+    },
+    "7": {
+     "n": 15,
+     "boardsRate": 0.4,
+     "pRandomDead": 0.323
+    },
+    "8": {
+     "n": 16,
+     "boardsRate": 0.063,
+     "pRandomDead": 0.031
+    }
+   },
+   "safeShip": 341,
+   "safeGe3": 266,
+   "safeGe5": 125,
+   "safeMeanLen": 3.962,
+   "safeWinBy10": 0.3367,
+   "safeWinBy30": 0.6608,
+   "work": {
+    "gen": 55699,
+    "verify": 50573,
+    "fullCheck": 79944,
+    "perShip": 268.4,
+    "perGe3": 346.2,
+    "perGe5": 732.9,
+    "perSafeShip": 397.8,
+    "perSafeGe3": 509.9,
+    "perSafeGe5": 1085.1
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "b 大きさ 8x6",
+   "method": "b",
+   "n": 600,
+   "pass": 600,
+   "passRate": 1,
+   "ship": 597,
+   "meanLen": 4.262,
+   "hist": {
+    "1": 7,
+    "2": 59,
+    "3": 124,
+    "4": 123,
+    "5": 204,
+    "6": 40,
+    "7": 39,
+    "8": 1,
+    "9": 3
+   },
+   "ge3": 531,
+   "ge5": 284,
+   "over8": 3,
+   "attemptsMean": 1.667,
+   "rocksMean": 8.05,
+   "statesTotal": 7159,
+   "statesMax": 30,
+   "capped": 0,
+   "statesFullTotal": 10536,
+   "statesFullMax": 31,
+   "dead": {
+    "boardsWithDead": 56,
+    "boardsRate": 0.0933,
+    "pRandomDead": 0.0648,
+    "pRandomDeadWhenPresent": 0.6943,
+    "pDeadBy10": 0.0562,
+    "pWinBy10": 0.2412,
+    "stateFracMean": 0.0273,
+    "stateFracPooled": 0.0261,
+    "firstMoveCanKill": 34,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 4.63,
+    "pHalfOrMore": 41,
+    "irreversible1": 0.4309,
+    "neverBack": 0.0923
+   },
+   "deadByLen": {
+    "1": {
+     "n": 7,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 59,
+     "boardsRate": 0.034,
+     "pRandomDead": 0.006
+    },
+    "3": {
+     "n": 124,
+     "boardsRate": 0.137,
+     "pRandomDead": 0.088
+    },
+    "4": {
+     "n": 123,
+     "boardsRate": 0.049,
+     "pRandomDead": 0.022
+    },
+    "5": {
+     "n": 204,
+     "boardsRate": 0.113,
+     "pRandomDead": 0.086
+    },
+    "6": {
+     "n": 40,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "7": {
+     "n": 39,
+     "boardsRate": 0.179,
+     "pRandomDead": 0.163
+    },
+    "8": {
+     "n": 1,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 542,
+   "safeGe3": 478,
+   "safeGe5": 254,
+   "safeMeanLen": 4.22,
+   "safeWinBy10": 0.2532,
+   "safeWinBy30": 0.6017,
+   "work": {
+    "gen": 132311,
+    "verify": 54698,
+    "fullCheck": 112259,
+    "perShip": 313.2,
+    "perGe3": 352.2,
+    "perGe5": 658.5,
+    "perSafeShip": 451.2,
+    "perSafeGe3": 511.7,
+    "perSafeGe5": 962.9
+   },
+   "localOKRate": 0.9733,
+   "stepsMean": 6.757,
+   "boundViolations": 0,
+   "tight": 55
+  },
+  {
+   "name": "a 大きさ 10x8",
+   "method": "a",
+   "n": 600,
+   "pass": 385,
+   "passRate": 0.6417,
+   "ship": 359,
+   "meanLen": 4.831,
+   "hist": {
+    "1": 20,
+    "2": 31,
+    "3": 69,
+    "4": 59,
+    "5": 73,
+    "6": 54,
+    "7": 29,
+    "8": 24,
+    "9": 17,
+    "10": 5,
+    "11": 2,
+    "12": 1,
+    "14": 1
+   },
+   "ge3": 308,
+   "ge5": 180,
+   "over8": 26,
+   "attemptsMean": 1.888,
+   "rocksMean": 13.12,
+   "statesTotal": 7970,
+   "statesMax": 34,
+   "capped": 0,
+   "statesFullTotal": 10682,
+   "statesFullMax": 41,
+   "dead": {
+    "boardsWithDead": 73,
+    "boardsRate": 0.1896,
+    "pRandomDead": 0.1236,
+    "pRandomDeadWhenPresent": 0.6519,
+    "pDeadBy10": 0.0956,
+    "pWinBy10": 0.2207,
+    "stateFracMean": 0.0655,
+    "stateFracPooled": 0.0627,
+    "firstMoveCanKill": 33,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 6.3,
+    "pHalfOrMore": 51,
+    "irreversible1": 0.4119,
+    "neverBack": 0.0893
+   },
+   "deadByLen": {
+    "1": {
+     "n": 20,
+     "boardsRate": 0.35,
+     "pRandomDead": 0.194
+    },
+    "2": {
+     "n": 31,
+     "boardsRate": 0.097,
+     "pRandomDead": 0.018
+    },
+    "3": {
+     "n": 69,
+     "boardsRate": 0.232,
+     "pRandomDead": 0.147
+    },
+    "4": {
+     "n": 59,
+     "boardsRate": 0.102,
+     "pRandomDead": 0.044
+    },
+    "5": {
+     "n": 73,
+     "boardsRate": 0.274,
+     "pRandomDead": 0.22
+    },
+    "6": {
+     "n": 54,
+     "boardsRate": 0.167,
+     "pRandomDead": 0.09
+    },
+    "7": {
+     "n": 29,
+     "boardsRate": 0.276,
+     "pRandomDead": 0.228
+    },
+    "8": {
+     "n": 24,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 290,
+   "safeGe3": 249,
+   "safeGe5": 143,
+   "safeMeanLen": 4.531,
+   "safeWinBy10": 0.254,
+   "safeWinBy30": 0.5641,
+   "work": {
+    "gen": 86392,
+    "verify": 84191,
+    "fullCheck": 131258,
+    "perShip": 475.2,
+    "perGe3": 553.8,
+    "perGe5": 947.7,
+    "perSafeShip": 750.5,
+    "perSafeGe3": 874.1,
+    "perSafeGe5": 1522
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "b 大きさ 10x8",
+   "method": "b",
+   "n": 600,
+   "pass": 600,
+   "passRate": 1,
+   "ship": 595,
+   "meanLen": 4.42,
+   "hist": {
+    "1": 3,
+    "2": 47,
+    "3": 136,
+    "4": 104,
+    "5": 208,
+    "6": 35,
+    "7": 60,
+    "8": 2,
+    "9": 5
+   },
+   "ge3": 545,
+   "ge5": 305,
+   "over8": 5,
+   "attemptsMean": 1.403,
+   "rocksMean": 12.88,
+   "statesTotal": 8084,
+   "statesMax": 36,
+   "capped": 0,
+   "statesFullTotal": 13675,
+   "statesFullMax": 43,
+   "dead": {
+    "boardsWithDead": 115,
+    "boardsRate": 0.1917,
+    "pRandomDead": 0.1265,
+    "pRandomDeadWhenPresent": 0.6599,
+    "pDeadBy10": 0.0984,
+    "pWinBy10": 0.2015,
+    "stateFracMean": 0.0554,
+    "stateFracPooled": 0.0524,
+    "firstMoveCanKill": 57,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 5.96,
+    "pHalfOrMore": 80,
+    "irreversible1": 0.4416,
+    "neverBack": 0.0875
+   },
+   "deadByLen": {
+    "1": {
+     "n": 3,
+     "boardsRate": 0.333,
+     "pRandomDead": 0.11
+    },
+    "2": {
+     "n": 47,
+     "boardsRate": 0.17,
+     "pRandomDead": 0.03
+    },
+    "3": {
+     "n": 136,
+     "boardsRate": 0.213,
+     "pRandomDead": 0.153
+    },
+    "4": {
+     "n": 104,
+     "boardsRate": 0.077,
+     "pRandomDead": 0.016
+    },
+    "5": {
+     "n": 208,
+     "boardsRate": 0.212,
+     "pRandomDead": 0.163
+    },
+    "6": {
+     "n": 35,
+     "boardsRate": 0.2,
+     "pRandomDead": 0.087
+    },
+    "7": {
+     "n": 60,
+     "boardsRate": 0.283,
+     "pRandomDead": 0.236
+    },
+    "8": {
+     "n": 2,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 481,
+   "safeGe3": 440,
+   "safeGe5": 237,
+   "safeMeanLen": 4.345,
+   "safeWinBy10": 0.2178,
+   "safeWinBy30": 0.5376,
+   "work": {
+    "gen": 144144,
+    "verify": 71842,
+    "fullCheck": 169721,
+    "perShip": 363,
+    "perGe3": 396.3,
+    "perGe5": 708.2,
+    "perSafeShip": 652.5,
+    "perSafeGe3": 713.3,
+    "perSafeGe5": 1324.3
+   },
+   "localOKRate": 0.9633,
+   "stepsMean": 6.673,
+   "boundViolations": 0,
+   "tight": 89
+  },
+  {
+   "name": "a 大きさ 14x10",
+   "method": "a",
+   "n": 600,
+   "pass": 389,
+   "passRate": 0.6483,
+   "ship": 307,
+   "meanLen": 6.398,
+   "hist": {
+    "1": 9,
+    "2": 18,
+    "3": 37,
+    "4": 44,
+    "5": 52,
+    "6": 53,
+    "7": 49,
+    "8": 45,
+    "9": 28,
+    "10": 20,
+    "11": 15,
+    "12": 6,
+    "13": 5,
+    "14": 4,
+    "15": 2,
+    "17": 1,
+    "19": 1
+   },
+   "ge3": 280,
+   "ge5": 199,
+   "over8": 82,
+   "attemptsMean": 2.045,
+   "rocksMean": 23.12,
+   "statesTotal": 12121,
+   "statesMax": 54,
+   "capped": 0,
+   "statesFullTotal": 16630,
+   "statesFullMax": 58,
+   "dead": {
+    "boardsWithDead": 89,
+    "boardsRate": 0.2288,
+    "pRandomDead": 0.1557,
+    "pRandomDeadWhenPresent": 0.6805,
+    "pDeadBy10": 0.101,
+    "pWinBy10": 0.1152,
+    "stateFracMean": 0.0603,
+    "stateFracPooled": 0.0538,
+    "firstMoveCanKill": 38,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 7.22,
+    "pHalfOrMore": 67,
+    "irreversible1": 0.4433,
+    "neverBack": 0.0626
+   },
+   "deadByLen": {
+    "1": {
+     "n": 9,
+     "boardsRate": 0.333,
+     "pRandomDead": 0.222
+    },
+    "2": {
+     "n": 18,
+     "boardsRate": 0.222,
+     "pRandomDead": 0.029
+    },
+    "3": {
+     "n": 37,
+     "boardsRate": 0.27,
+     "pRandomDead": 0.19
+    },
+    "4": {
+     "n": 44,
+     "boardsRate": 0.091,
+     "pRandomDead": 0.031
+    },
+    "5": {
+     "n": 52,
+     "boardsRate": 0.404,
+     "pRandomDead": 0.318
+    },
+    "6": {
+     "n": 53,
+     "boardsRate": 0.226,
+     "pRandomDead": 0.122
+    },
+    "7": {
+     "n": 49,
+     "boardsRate": 0.306,
+     "pRandomDead": 0.222
+    },
+    "8": {
+     "n": 45,
+     "boardsRate": 0.156,
+     "pRandomDead": 0.086
+    }
+   },
+   "safeShip": 231,
+   "safeGe3": 211,
+   "safeGe5": 144,
+   "safeMeanLen": 5.273,
+   "safeWinBy10": 0.1585,
+   "safeWinBy30": 0.4187,
+   "work": {
+    "gen": 152547,
+    "verify": 149191,
+    "fullCheck": 232149,
+    "perShip": 982.9,
+    "perGe3": 1077.6,
+    "perGe5": 1516.3,
+    "perSafeShip": 1665.4,
+    "perSafeGe3": 1823.2,
+    "perSafeGe5": 2671.5
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "b 大きさ 14x10",
+   "method": "b",
+   "n": 600,
+   "pass": 600,
+   "passRate": 1,
+   "ship": 595,
+   "meanLen": 4.7,
+   "hist": {
+    "1": 1,
+    "2": 35,
+    "3": 113,
+    "4": 78,
+    "5": 239,
+    "6": 46,
+    "7": 82,
+    "8": 1,
+    "9": 5
+   },
+   "ge3": 559,
+   "ge5": 368,
+   "over8": 5,
+   "attemptsMean": 1.183,
+   "rocksMean": 23.17,
+   "statesTotal": 9752,
+   "statesMax": 42,
+   "capped": 0,
+   "statesFullTotal": 19475,
+   "statesFullMax": 59,
+   "dead": {
+    "boardsWithDead": 136,
+    "boardsRate": 0.2267,
+    "pRandomDead": 0.1431,
+    "pRandomDeadWhenPresent": 0.6311,
+    "pDeadBy10": 0.0986,
+    "pWinBy10": 0.1581,
+    "stateFracMean": 0.0568,
+    "stateFracPooled": 0.0531,
+    "firstMoveCanKill": 52,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 7.38,
+    "pHalfOrMore": 92,
+    "irreversible1": 0.4564,
+    "neverBack": 0.0705
+   },
+   "deadByLen": {
+    "1": {
+     "n": 1,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "2": {
+     "n": 35,
+     "boardsRate": 0.029,
+     "pRandomDead": 0.005
+    },
+    "3": {
+     "n": 113,
+     "boardsRate": 0.327,
+     "pRandomDead": 0.201
+    },
+    "4": {
+     "n": 78,
+     "boardsRate": 0.218,
+     "pRandomDead": 0.073
+    },
+    "5": {
+     "n": 239,
+     "boardsRate": 0.251,
+     "pRandomDead": 0.182
+    },
+    "6": {
+     "n": 46,
+     "boardsRate": 0.13,
+     "pRandomDead": 0.057
+    },
+    "7": {
+     "n": 82,
+     "boardsRate": 0.183,
+     "pRandomDead": 0.136
+    },
+    "8": {
+     "n": 1,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 459,
+   "safeGe3": 424,
+   "safeGe5": 287,
+   "safeMeanLen": 4.691,
+   "safeWinBy10": 0.1707,
+   "safeWinBy30": 0.4574,
+   "work": {
+    "gen": 178247,
+    "verify": 100145,
+    "fullCheck": 277477,
+    "perShip": 467.9,
+    "perGe3": 498,
+    "perGe5": 756.5,
+    "perSafeShip": 992.9,
+    "perSafeGe3": 1074.8,
+    "perSafeGe5": 1587.9
+   },
+   "localOKRate": 0.9383,
+   "stepsMean": 6.735,
+   "boundViolations": 0,
+   "tight": 99
+  },
+  {
+   "name": "a 大きさ 20x14",
+   "method": "a",
+   "n": 600,
+   "pass": 360,
+   "passRate": 0.6,
+   "ship": 179,
+   "meanLen": 9.017,
+   "hist": {
+    "1": 3,
+    "2": 4,
+    "3": 10,
+    "4": 17,
+    "5": 30,
+    "6": 35,
+    "7": 37,
+    "8": 43,
+    "9": 39,
+    "10": 36,
+    "11": 20,
+    "12": 20,
+    "13": 18,
+    "14": 14,
+    "15": 8,
+    "16": 11,
+    "17": 5,
+    "18": 4,
+    "19": 2,
+    "20": 3,
+    "22": 1
+   },
+   "ge3": 172,
+   "ge5": 145,
+   "over8": 181,
+   "attemptsMean": 2.177,
+   "rocksMean": 45.7,
+   "statesTotal": 22940,
+   "statesMax": 90,
+   "capped": 0,
+   "statesFullTotal": 30437,
+   "statesFullMax": 103,
+   "dead": {
+    "boardsWithDead": 95,
+    "boardsRate": 0.2639,
+    "pRandomDead": 0.1654,
+    "pRandomDeadWhenPresent": 0.6266,
+    "pDeadBy10": 0.0653,
+    "pWinBy10": 0.0438,
+    "stateFracMean": 0.0348,
+    "stateFracPooled": 0.0309,
+    "firstMoveCanKill": 18,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 6.74,
+    "pHalfOrMore": 62,
+    "irreversible1": 0.4723,
+    "neverBack": 0.0383
+   },
+   "deadByLen": {
+    "1": {
+     "n": 3,
+     "boardsRate": 0.333,
+     "pRandomDead": 0.222
+    },
+    "2": {
+     "n": 4,
+     "boardsRate": 0.25,
+     "pRandomDead": 0.035
+    },
+    "3": {
+     "n": 10,
+     "boardsRate": 0.3,
+     "pRandomDead": 0.181
+    },
+    "4": {
+     "n": 17,
+     "boardsRate": 0.118,
+     "pRandomDead": 0.034
+    },
+    "5": {
+     "n": 30,
+     "boardsRate": 0.433,
+     "pRandomDead": 0.223
+    },
+    "6": {
+     "n": 35,
+     "boardsRate": 0.229,
+     "pRandomDead": 0.096
+    },
+    "7": {
+     "n": 37,
+     "boardsRate": 0.27,
+     "pRandomDead": 0.174
+    },
+    "8": {
+     "n": 43,
+     "boardsRate": 0.349,
+     "pRandomDead": 0.224
+    }
+   },
+   "safeShip": 126,
+   "safeGe3": 121,
+   "safeGe5": 99,
+   "safeMeanLen": 5.944,
+   "safeWinBy10": 0.0985,
+   "safeWinBy30": 0.3258,
+   "work": {
+    "gen": 306805,
+    "verify": 341908,
+    "fullCheck": 494565,
+    "perShip": 3624.1,
+    "perGe3": 3771.6,
+    "perGe5": 4473.9,
+    "perSafeShip": 6360.1,
+    "perSafeGe3": 6622.9,
+    "perSafeGe5": 8094.6
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "b 大きさ 20x14",
+   "method": "b",
+   "n": 600,
+   "pass": 600,
+   "passRate": 1,
+   "ship": 597,
+   "meanLen": 4.902,
+   "hist": {
+    "2": 17,
+    "3": 118,
+    "4": 44,
+    "5": 275,
+    "6": 27,
+    "7": 115,
+    "8": 1,
+    "9": 3
+   },
+   "ge3": 580,
+   "ge5": 418,
+   "over8": 3,
+   "attemptsMean": 1.148,
+   "rocksMean": 45.2,
+   "statesTotal": 11877,
+   "statesMax": 67,
+   "capped": 0,
+   "statesFullTotal": 32492,
+   "statesFullMax": 95,
+   "dead": {
+    "boardsWithDead": 169,
+    "boardsRate": 0.2817,
+    "pRandomDead": 0.163,
+    "pRandomDeadWhenPresent": 0.5786,
+    "pDeadBy10": 0.0955,
+    "pWinBy10": 0.1249,
+    "stateFracMean": 0.0462,
+    "stateFracPooled": 0.0431,
+    "firstMoveCanKill": 52,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 8.14,
+    "pHalfOrMore": 102,
+    "irreversible1": 0.4747,
+    "neverBack": 0.0383
+   },
+   "deadByLen": {
+    "2": {
+     "n": 17,
+     "boardsRate": 0.059,
+     "pRandomDead": 0.004
+    },
+    "3": {
+     "n": 118,
+     "boardsRate": 0.263,
+     "pRandomDead": 0.134
+    },
+    "4": {
+     "n": 44,
+     "boardsRate": 0.273,
+     "pRandomDead": 0.062
+    },
+    "5": {
+     "n": 275,
+     "boardsRate": 0.305,
+     "pRandomDead": 0.19
+    },
+    "6": {
+     "n": 27,
+     "boardsRate": 0.222,
+     "pRandomDead": 0.099
+    },
+    "7": {
+     "n": 115,
+     "boardsRate": 0.296,
+     "pRandomDead": 0.203
+    },
+    "8": {
+     "n": 1,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    }
+   },
+   "safeShip": 429,
+   "safeGe3": 413,
+   "safeGe5": 294,
+   "safeMeanLen": 4.841,
+   "safeWinBy10": 0.1389,
+   "safeWinBy30": 0.3656,
+   "work": {
+    "gen": 267211,
+    "verify": 145486,
+    "fullCheck": 544779,
+    "perShip": 691.3,
+    "perGe3": 711.5,
+    "perGe5": 987.3,
+    "perSafeShip": 1892.8,
+    "perSafeGe3": 1966.1,
+    "perSafeGe5": 2761.9
+   },
+   "localOKRate": 0.89,
+   "stepsMean": 6.635,
+   "boundViolations": 0,
+   "tight": 93
+  },
+  {
+   "name": "a 大きさ 30x20",
+   "method": "a",
+   "n": 600,
+   "pass": 389,
+   "passRate": 0.6483,
+   "ship": 79,
+   "meanLen": 12.018,
+   "hist": {
+    "3": 1,
+    "4": 5,
+    "5": 8,
+    "6": 12,
+    "7": 20,
+    "8": 33,
+    "9": 28,
+    "10": 40,
+    "11": 40,
+    "12": 41,
+    "13": 36,
+    "14": 32,
+    "15": 21,
+    "16": 20,
+    "17": 14,
+    "18": 14,
+    "19": 8,
+    "20": 4,
+    "21": 3,
+    "22": 4,
+    "25": 2,
+    "26": 3
+   },
+   "ge3": 79,
+   "ge5": 73,
+   "over8": 310,
+   "attemptsMean": 2.312,
+   "rocksMean": 96.89,
+   "statesTotal": 48624,
+   "statesMax": 174,
+   "capped": 0,
+   "statesFullTotal": 65753,
+   "statesFullMax": 177,
+   "dead": {
+    "boardsWithDead": 132,
+    "boardsRate": 0.3393,
+    "pRandomDead": 0.2053,
+    "pRandomDeadWhenPresent": 0.6051,
+    "pDeadBy10": 0.0466,
+    "pWinBy10": 0.0074,
+    "stateFracMean": 0.0199,
+    "stateFracPooled": 0.0184,
+    "firstMoveCanKill": 14,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 6.53,
+    "pHalfOrMore": 82,
+    "irreversible1": 0.498,
+    "neverBack": 0.0183
+   },
+   "deadByLen": {
+    "3": {
+     "n": 1,
+     "boardsRate": 0,
+     "pRandomDead": 0
+    },
+    "4": {
+     "n": 5,
+     "boardsRate": 0.2,
+     "pRandomDead": 0.006
+    },
+    "5": {
+     "n": 8,
+     "boardsRate": 0.375,
+     "pRandomDead": 0.157
+    },
+    "6": {
+     "n": 12,
+     "boardsRate": 0.25,
+     "pRandomDead": 0.028
+    },
+    "7": {
+     "n": 20,
+     "boardsRate": 0.35,
+     "pRandomDead": 0.22
+    },
+    "8": {
+     "n": 33,
+     "boardsRate": 0.273,
+     "pRandomDead": 0.095
+    }
+   },
+   "safeShip": 56,
+   "safeGe3": 56,
+   "safeGe5": 51,
+   "safeMeanLen": 6.804,
+   "safeWinBy10": 0.0406,
+   "safeWinBy30": 0.1948,
+   "work": {
+    "gen": 677849,
+    "verify": 831319,
+    "fullCheck": 1208980,
+    "perShip": 19103.4,
+    "perGe3": 19103.4,
+    "perGe5": 20673.5,
+    "perSafeShip": 33693.4,
+    "perSafeGe3": 33693.4,
+    "perSafeGe5": 36996.6
+   },
+   "localOKRate": 1
+  },
+  {
+   "name": "b 大きさ 30x20",
+   "method": "b",
+   "n": 600,
+   "pass": 600,
+   "passRate": 1,
+   "ship": 592,
+   "meanLen": 5.195,
+   "hist": {
+    "2": 8,
+    "3": 87,
+    "4": 42,
+    "5": 282,
+    "6": 25,
+    "7": 144,
+    "8": 4,
+    "9": 8
+   },
+   "ge3": 584,
+   "ge5": 455,
+   "over8": 8,
+   "attemptsMean": 1.06,
+   "rocksMean": 96.91,
+   "statesTotal": 14987,
+   "statesMax": 79,
+   "capped": 0,
+   "statesFullTotal": 64121,
+   "statesFullMax": 195,
+   "dead": {
+    "boardsWithDead": 236,
+    "boardsRate": 0.3933,
+    "pRandomDead": 0.17,
+    "pRandomDeadWhenPresent": 0.4321,
+    "pDeadBy10": 0.0502,
+    "pWinBy10": 0.0894,
+    "stateFracMean": 0.0348,
+    "stateFracPooled": 0.0304,
+    "firstMoveCanKill": 24,
+    "deadStatesNoMove": 0,
+    "deadStatesMeanWhenPresent": 8.19,
+    "pHalfOrMore": 102,
+    "irreversible1": 0.4924,
+    "neverBack": 0.0202
+   },
+   "deadByLen": {
+    "2": {
+     "n": 8,
+     "boardsRate": 0.25,
+     "pRandomDead": 0.013
+    },
+    "3": {
+     "n": 87,
+     "boardsRate": 0.379,
+     "pRandomDead": 0.125
+    },
+    "4": {
+     "n": 42,
+     "boardsRate": 0.429,
+     "pRandomDead": 0.114
+    },
+    "5": {
+     "n": 282,
+     "boardsRate": 0.404,
+     "pRandomDead": 0.18
+    },
+    "6": {
+     "n": 25,
+     "boardsRate": 0.4,
+     "pRandomDead": 0.2
+    },
+    "7": {
+     "n": 144,
+     "boardsRate": 0.382,
+     "pRandomDead": 0.196
+    },
+    "8": {
+     "n": 4,
+     "boardsRate": 0.5,
+     "pRandomDead": 0.146
+    }
+   },
+   "safeShip": 358,
+   "safeGe3": 352,
+   "safeGe5": 274,
+   "safeMeanLen": 5.137,
+   "safeWinBy10": 0.0924,
+   "safeWinBy30": 0.2603,
+   "work": {
+    "gen": 447603,
+    "verify": 215309,
+    "fullCheck": 1220037,
+    "perShip": 1119.8,
+    "perGe3": 1135.1,
+    "perGe5": 1456.9,
+    "perSafeShip": 4658.2,
+    "perSafeGe3": 4737.6,
+    "perSafeGe5": 6086.3
+   },
+   "localOKRate": 0.8467,
+   "stepsMean": 6.783,
+   "boundViolations": 0,
+   "tight": 118
+  }
+ ],
+ "elapsedMs": 20587
+}

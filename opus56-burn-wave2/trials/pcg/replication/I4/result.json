@@ -1,0 +1,1005 @@
+{
+ "id": "I4",
+ "title": "安い判定だけで検証は要らなくなるか",
+ "conditions": {
+  "seed": 555004,
+  "n": 2000,
+  "pool": 21000,
+  "sizes": "classOf(i) の順",
+  "feasible": true,
+  "cap": 300000,
+  "node": "v22.24.0"
+ },
+ "rows": [
+  {
+   "name": "0 最初から渡れないことだけ (C3)",
+   "method": "a",
+   "added": "-",
+   "n": 2000,
+   "pass": 693,
+   "passRate": 34.65,
+   "passByClass": {
+    "S": 30.13,
+    "M": 32.53,
+    "L": 41.29
+   },
+   "ship": 685,
+   "meanLen": 2.991,
+   "hist": {
+    "1": 67,
+    "2": 178,
+    "3": 238,
+    "4": 140,
+    "5": 48,
+    "6": 18,
+    "7": 4
+   },
+   "ge3": 442,
+   "ge5": 66,
+   "attemptsMean": 1.004,
+   "discardedPct": 0.35,
+   "statesTotal": 25136,
+   "statesUnsolvable": 11493,
+   "statesMax": 584,
+   "capped": 0,
+   "failCauses": {
+    "A 岸から岸へつながらない": 881,
+    "C 要る長さの板に手が届かない": 172,
+    "D 板を先へ運べない (1枚ずつ見ても)": 90,
+    "B 最初の1手が打てない": 157,
+    "E 1枚ずつなら運べるが、同時にそろえられない": 7
+   },
+   "rejectedChecked": null,
+   "rejectedSolvable": null,
+   "genMs": 748.7,
+   "verMs": 952.6
+  },
+  {
+   "name": "1 元の3制約 (C1 C2 C3)",
+   "method": "a",
+   "added": "目安",
+   "n": 2000,
+   "pass": 854,
+   "passRate": 42.7,
+   "passByClass": {
+    "S": 46.48,
+    "M": 41.08,
+    "L": 40.54
+   },
+   "ship": 835,
+   "meanLen": 2.795,
+   "hist": {
+    "1": 97,
+    "2": 280,
+    "3": 283,
+    "4": 128,
+    "5": 42,
+    "6": 15,
+    "7": 7,
+    "10": 2
+   },
+   "ge3": 470,
+   "ge5": 64,
+   "attemptsMean": 5.099,
+   "discardedPct": 80.39,
+   "statesTotal": 31696,
+   "statesUnsolvable": 15115,
+   "statesMax": 853,
+   "capped": 0,
+   "failCauses": {
+    "A 岸から岸へつながらない": 623,
+    "B 最初の1手が打てない": 186,
+    "C 要る長さの板に手が届かない": 232,
+    "D 板を先へ運べない (1枚ずつ見ても)": 101,
+    "E 1枚ずつなら運べるが、同時にそろえられない": 4
+   },
+   "rejectedChecked": null,
+   "rejectedSolvable": null,
+   "genMs": 448,
+   "verMs": 298.5
+  },
+  {
+   "name": "2 1＋全体の連結",
+   "method": "a",
+   "added": "必要",
+   "n": 2000,
+   "pass": 1248,
+   "passRate": 62.4,
+   "passByClass": {
+    "S": 61.62,
+    "M": 65.82,
+    "L": 59.76
+   },
+   "ship": 1199,
+   "meanLen": 3.032,
+   "hist": {
+    "1": 114,
+    "2": 372,
+    "3": 369,
+    "4": 221,
+    "5": 119,
+    "6": 34,
+    "7": 16,
+    "8": 3
+   },
+   "ge3": 732,
+   "ge5": 160,
+   "attemptsMean": 11.696,
+   "discardedPct": 91.45,
+   "statesTotal": 29864,
+   "statesUnsolvable": 6510,
+   "statesMax": 1139,
+   "capped": 0,
+   "failCauses": {
+    "B 最初の1手が打てない": 246,
+    "C 要る長さの板に手が届かない": 357,
+    "D 板を先へ運べない (1枚ずつ見ても)": 143,
+    "E 1枚ずつなら運べるが、同時にそろえられない": 6
+   },
+   "rejectedChecked": 3026,
+   "rejectedSolvable": 0,
+   "genMs": 641.1,
+   "verMs": 244.4
+  },
+  {
+   "name": "3 2＋最初の1手が打てる",
+   "method": "a",
+   "added": "必要",
+   "n": 2000,
+   "pass": 1414,
+   "passRate": 70.7,
+   "passByClass": {
+    "S": 72.41,
+    "M": 75.26,
+    "L": 64.41
+   },
+   "ship": 1361,
+   "meanLen": 2.941,
+   "hist": {
+    "1": 147,
+    "2": 434,
+    "3": 435,
+    "4": 231,
+    "5": 115,
+    "6": 34,
+    "7": 12,
+    "8": 3,
+    "9": 2,
+    "10": 1
+   },
+   "ge3": 808,
+   "ge5": 154,
+   "attemptsMean": 12.037,
+   "discardedPct": 91.69,
+   "statesTotal": 31765,
+   "statesUnsolvable": 6893,
+   "statesMax": 417,
+   "capped": 0,
+   "failCauses": {
+    "C 要る長さの板に手が届かない": 391,
+    "D 板を先へ運べない (1枚ずつ見ても)": 185,
+    "E 1枚ずつなら運べるが、同時にそろえられない": 10
+   },
+   "rejectedChecked": 3631,
+   "rejectedSolvable": 0,
+   "genMs": 745.5,
+   "verMs": 242
+  },
+  {
+   "name": "4 3＋置きっぱなしの緩和",
+   "method": "a",
+   "added": "必要",
+   "n": 2000,
+   "pass": 1792,
+   "passRate": 89.6,
+   "passByClass": {
+    "S": 91.15,
+    "M": 91.6,
+    "L": 86.04
+   },
+   "ship": 1702,
+   "meanLen": 2.947,
+   "hist": {
+    "1": 176,
+    "2": 551,
+    "3": 566,
+    "4": 289,
+    "5": 139,
+    "6": 50,
+    "7": 17,
+    "8": 3,
+    "11": 1
+   },
+   "ge3": 1026,
+   "ge5": 198,
+   "attemptsMean": 13.93,
+   "discardedPct": 92.82,
+   "statesTotal": 43164,
+   "statesUnsolvable": 6755,
+   "statesMax": 1035,
+   "capped": 0,
+   "failCauses": {
+    "D 板を先へ運べない (1枚ずつ見ても)": 202,
+    "E 1枚ずつなら運べるが、同時にそろえられない": 6
+   },
+   "rejectedChecked": 4491,
+   "rejectedSolvable": 0,
+   "genMs": 1085.9,
+   "verMs": 404.5
+  },
+  {
+   "name": "5 4＋運びの緩和",
+   "method": "a",
+   "added": "必要",
+   "n": 2000,
+   "pass": 1991,
+   "passRate": 99.55,
+   "passByClass": {
+    "S": 99.1,
+    "M": 99.85,
+    "L": 99.7
+   },
+   "ship": 1882,
+   "meanLen": 2.982,
+   "hist": {
+    "1": 186,
+    "2": 599,
+    "3": 626,
+    "4": 347,
+    "5": 154,
+    "6": 52,
+    "7": 19,
+    "8": 4,
+    "9": 2,
+    "11": 1,
+    "12": 1
+   },
+   "ge3": 1161,
+   "ge5": 217,
+   "attemptsMean": 13.576,
+   "discardedPct": 92.63,
+   "statesTotal": 37655,
+   "statesUnsolvable": 130,
+   "statesMax": 447,
+   "capped": 0,
+   "failCauses": {
+    "E 1枚ずつなら運べるが、同時にそろえられない": 9
+   },
+   "rejectedChecked": 4816,
+   "rejectedSolvable": 0,
+   "genMs": 1035.7,
+   "verMs": 273.4
+  },
+  {
+   "name": "5b 必要条件だけ (C1 C2 を外す)",
+   "method": "a",
+   "added": "必要",
+   "n": 2000,
+   "pass": 1992,
+   "passRate": 99.6,
+   "passByClass": {
+    "S": 99.4,
+    "M": 100,
+    "L": 99.4
+   },
+   "ship": 1935,
+   "meanLen": 3.045,
+   "hist": {
+    "1": 181,
+    "2": 546,
+    "3": 637,
+    "4": 374,
+    "5": 172,
+    "6": 57,
+    "7": 18,
+    "8": 5,
+    "9": 2
+   },
+   "ge3": 1226,
+   "ge5": 243,
+   "attemptsMean": 6.746,
+   "discardedPct": 85.18,
+   "statesTotal": 37256,
+   "statesUnsolvable": 125,
+   "statesMax": 779,
+   "capped": 0,
+   "failCauses": {
+    "E 1枚ずつなら運べるが、同時にそろえられない": 8
+   },
+   "rejectedChecked": 11461,
+   "rejectedSolvable": 0,
+   "genMs": 666.3,
+   "verMs": 338.5
+  },
+  {
+   "name": "3x 3＋使い回しを忘れた枚数の下限",
+   "method": "a",
+   "added": "目安",
+   "n": 2000,
+   "pass": 1562,
+   "passRate": 78.1,
+   "passByClass": {
+    "S": 76.46,
+    "M": 88.61,
+    "L": 69.22
+   },
+   "ship": 1292,
+   "meanLen": 2.229,
+   "hist": {
+    "1": 355,
+    "2": 684,
+    "3": 389,
+    "4": 105,
+    "5": 15,
+    "6": 9,
+    "7": 2,
+    "8": 2,
+    "12": 1
+   },
+   "ge3": 522,
+   "ge5": 28,
+   "attemptsMean": 97.481,
+   "discardedPct": 98.97,
+   "statesTotal": 26602,
+   "statesUnsolvable": 3974,
+   "statesMax": 311,
+   "capped": 0,
+   "failCauses": {
+    "C 要る長さの板に手が届かない": 390,
+    "D 板を先へ運べない (1枚ずつ見ても)": 45,
+    "E 1枚ずつなら運べるが、同時にそろえられない": 3
+   },
+   "rejectedChecked": null,
+   "rejectedSolvable": null,
+   "genMs": 4902.3,
+   "verMs": 285.8
+  },
+  {
+   "name": "3z 3＋2枚で岸から2つ先へ進める",
+   "method": "a",
+   "added": "目安",
+   "n": 2000,
+   "pass": 1781,
+   "passRate": 89.05,
+   "passByClass": {
+    "S": 97.3,
+    "M": 88.16,
+    "L": 81.68
+   },
+   "ship": 1634,
+   "meanLen": 3.049,
+   "hist": {
+    "1": 146,
+    "2": 472,
+    "3": 630,
+    "4": 310,
+    "5": 150,
+    "6": 57,
+    "7": 11,
+    "8": 4,
+    "10": 1
+   },
+   "ge3": 1080,
+   "ge5": 201,
+   "attemptsMean": 17.316,
+   "discardedPct": 94.22,
+   "statesTotal": 41867,
+   "statesUnsolvable": 6173,
+   "statesMax": 620,
+   "capped": 0,
+   "failCauses": {
+    "D 板を先へ運べない (1枚ずつ見ても)": 138,
+    "C 要る長さの板に手が届かない": 78,
+    "E 1枚ずつなら運べるが、同時にそろえられない": 3
+   },
+   "rejectedChecked": null,
+   "rejectedSolvable": null,
+   "genMs": 1318,
+   "verMs": 397.4
+  },
+  {
+   "name": "6 3＋1枚運びで届く",
+   "method": "a",
+   "added": "十分",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 100,
+   "passByClass": {
+    "S": 100,
+    "M": 100,
+    "L": 100
+   },
+   "ship": 1879,
+   "meanLen": 2.808,
+   "hist": {
+    "1": 204,
+    "2": 656,
+    "3": 698,
+    "4": 269,
+    "5": 120,
+    "6": 42,
+    "7": 11
+   },
+   "ge3": 1076,
+   "ge5": 160,
+   "attemptsMean": 17.067,
+   "discardedPct": 94.14,
+   "statesTotal": 30752,
+   "statesUnsolvable": 0,
+   "statesMax": 626,
+   "capped": 0,
+   "failCauses": {},
+   "rejectedChecked": null,
+   "rejectedSolvable": null,
+   "genMs": 1602.9,
+   "verMs": 308.6
+  },
+  {
+   "name": "6s 3＋一気がけで届く",
+   "method": "a",
+   "added": "十分",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 100,
+   "passByClass": {
+    "S": 100,
+    "M": 100,
+    "L": 100
+   },
+   "ship": 1605,
+   "meanLen": 1.946,
+   "hist": {
+    "1": 622,
+    "2": 922,
+    "3": 398,
+    "4": 58
+   },
+   "ge3": 456,
+   "ge5": 0,
+   "attemptsMean": 226.958,
+   "discardedPct": 99.56,
+   "statesTotal": 25540,
+   "statesUnsolvable": 0,
+   "statesMax": 329,
+   "capped": 0,
+   "failCauses": {},
+   "rejectedChecked": null,
+   "rejectedSolvable": null,
+   "genMs": 16700.7,
+   "verMs": 153.9
+  },
+  {
+   "name": "(b) 逆向き生成 (比較用、判定なし)",
+   "method": "b",
+   "added": "b",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 100,
+   "passByClass": {
+    "S": 100,
+    "M": 100,
+    "L": 100
+   },
+   "ship": 1777,
+   "meanLen": 2.519,
+   "hist": {
+    "1": 316,
+    "2": 843,
+    "3": 470,
+    "4": 265,
+    "5": 75,
+    "6": 26,
+    "7": 4,
+    "8": 1
+   },
+   "ge3": 762,
+   "ge5": 105,
+   "attemptsMean": 2.231,
+   "discardedPct": 55.17,
+   "statesTotal": 24884,
+   "statesUnsolvable": 0,
+   "statesMax": 350,
+   "capped": 0,
+   "failCauses": {},
+   "rejectedChecked": null,
+   "rejectedSolvable": null,
+   "genMs": 1225.9,
+   "verMs": 123,
+   "stepsMean": 5.096,
+   "boundViolations": 0,
+   "tight": 234
+  }
+ ],
+ "pool": {
+  "drawn": 21000,
+  "alreadyWon": 81,
+  "boards": 20919,
+  "solvable": 7026,
+  "solvableRate": 33.59,
+  "capped": 0,
+  "undecidedByCarryAndSuffWalk": 2312,
+  "undecidedPct": 11.05
+ },
+ "predicates": [
+  {
+   "name": "C1〜C3 (元の3制約)",
+   "kind": "目安",
+   "pass": 10317,
+   "discardedPct": 50.68,
+   "passRateAfter": 45.29,
+   "solvableLost": 2353,
+   "solvableLostPct": 33.49,
+   "lostGe5": 167,
+   "unsolvableLeft": 5644,
+   "unsolvableCaughtPct": 59.38,
+   "meanLenKept": 3.135
+  },
+  {
+   "name": "全体の連結",
+   "kind": "必要",
+   "pass": 11485,
+   "discardedPct": 45.1,
+   "passRateAfter": 61.18,
+   "solvableLost": 0,
+   "solvableLostPct": 0,
+   "lostGe5": 0,
+   "unsolvableLeft": 4459,
+   "unsolvableCaughtPct": 67.9,
+   "meanLenKept": 2.938
+  },
+  {
+   "name": "最初の1手が打てる",
+   "kind": "必要",
+   "pass": 16484,
+   "discardedPct": 21.2,
+   "passRateAfter": 42.62,
+   "solvableLost": 0,
+   "solvableLostPct": 0,
+   "lostGe5": 0,
+   "unsolvableLeft": 9458,
+   "unsolvableCaughtPct": 31.92,
+   "meanLenKept": 2.938
+  },
+  {
+   "name": "置きっぱなしの緩和",
+   "kind": "必要",
+   "pass": 7948,
+   "discardedPct": 62.01,
+   "passRateAfter": 88.4,
+   "solvableLost": 0,
+   "solvableLostPct": 0,
+   "lostGe5": 0,
+   "unsolvableLeft": 922,
+   "unsolvableCaughtPct": 93.36,
+   "meanLenKept": 2.938
+  },
+  {
+   "name": "運びの緩和",
+   "kind": "必要",
+   "pass": 7054,
+   "discardedPct": 66.28,
+   "passRateAfter": 99.6,
+   "solvableLost": 0,
+   "solvableLostPct": 0,
+   "lostGe5": 0,
+   "unsolvableLeft": 28,
+   "unsolvableCaughtPct": 99.8,
+   "meanLenKept": 2.938
+  },
+  {
+   "name": "使い回しを忘れた枚数の下限",
+   "kind": "目安",
+   "pass": 4766,
+   "discardedPct": 77.22,
+   "passRateAfter": 72.74,
+   "solvableLost": 3559,
+   "solvableLostPct": 50.65,
+   "lostGe5": 622,
+   "unsolvableLeft": 1299,
+   "unsolvableCaughtPct": 90.65,
+   "meanLenKept": 2.41
+  },
+  {
+   "name": "板の長さの合計 >= 川幅",
+   "kind": "目安",
+   "pass": 6970,
+   "discardedPct": 66.68,
+   "passRateAfter": 41.91,
+   "solvableLost": 4105,
+   "solvableLostPct": 58.43,
+   "lostGe5": 558,
+   "unsolvableLeft": 4049,
+   "unsolvableCaughtPct": 70.86,
+   "meanLenKept": 2.5
+  },
+  {
+   "name": "2枚で岸から2つ先へ",
+   "kind": "目安",
+   "pass": 7882,
+   "discardedPct": 62.32,
+   "passRateAfter": 63.65,
+   "solvableLost": 2009,
+   "solvableLostPct": 28.59,
+   "lostGe5": 172,
+   "unsolvableLeft": 2865,
+   "unsolvableCaughtPct": 79.38,
+   "meanLenKept": 3.027
+  },
+  {
+   "name": "1枚運びで届く",
+   "kind": "十分",
+   "pass": 4742,
+   "discardedPct": 77.33,
+   "passRateAfter": 100,
+   "solvableLost": 2284,
+   "solvableLostPct": 32.51,
+   "lostGe5": 497,
+   "unsolvableLeft": 0,
+   "unsolvableCaughtPct": 100,
+   "meanLenKept": 2.57
+  },
+  {
+   "name": "一気がけで届く",
+   "kind": "十分",
+   "pass": 1407,
+   "discardedPct": 93.27,
+   "passRateAfter": 100,
+   "solvableLost": 5619,
+   "solvableLostPct": 79.97,
+   "lostGe5": 723,
+   "unsolvableLeft": 0,
+   "unsolvableCaughtPct": 100,
+   "meanLenKept": 1.873
+  }
+ ],
+ "necessaryCheckInStages": {
+  "rejectedBoardsSolvedByBFS": 27425,
+  "solvableAmongThem": 0
+ },
+ "residualPool": {
+  "n": 28,
+  "ofPool": 20919,
+  "byClass": {
+   "M": 4,
+   "S": 16,
+   "L": 8
+  },
+  "byPlanks": {
+   "3枚": 8,
+   "2枚": 19,
+   "4枚": 1
+  },
+  "solvedByOneMorePlank": 28,
+  "solvedIfAllPlanksInHand": 6,
+  "solvedIfCrossingAllowed": 1
+ },
+ "residualExamples": [
+  {
+   "stage": "5 4＋運びの緩和",
+   "rocks": [
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ],
+   "planks": [
+    {
+     "len": 1,
+     "at": "S"
+    },
+    {
+     "len": 2,
+     "at": "S"
+    }
+   ],
+   "w": 4,
+   "h": 3,
+   "states": 10,
+   "k": 2,
+   "plusOne": [
+    1,
+    2
+   ],
+   "allInHand": false,
+   "noCross": false
+  },
+  {
+   "stage": "5 4＋運びの緩和",
+   "rocks": [
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "planks": [
+    {
+     "len": 1,
+     "at": "S"
+    },
+    {
+     "len": 2,
+     "at": [
+      2,
+      0,
+      2,
+      2
+     ]
+    },
+    {
+     "len": 3,
+     "at": [
+      1,
+      0,
+      1,
+      3
+     ]
+    }
+   ],
+   "w": 5,
+   "h": 4,
+   "states": 24,
+   "k": 3,
+   "plusOne": [
+    1,
+    2
+   ],
+   "allInHand": true,
+   "noCross": true
+  },
+  {
+   "stage": "5b 必要条件だけ (C1 C2 を外す)",
+   "rocks": [
+    [
+     4,
+     3
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     6,
+     2
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     0
+    ]
+   ],
+   "planks": [
+    {
+     "len": 1,
+     "at": [
+      4,
+      0,
+      4,
+      1
+     ]
+    },
+    {
+     "len": 1,
+     "at": "S"
+    },
+    {
+     "len": 1,
+     "at": "S"
+    },
+    {
+     "len": 2,
+     "at": "S"
+    }
+   ],
+   "w": 6,
+   "h": 5,
+   "states": 22,
+   "k": 4,
+   "plusOne": [
+    2
+   ],
+   "allInHand": false,
+   "noCross": false
+  }
+ ],
+ "trialRecheck": {
+  "n": 1000,
+  "bfsDisagrees": 0,
+  "solvable": 371,
+  "unsolvable": 629,
+  "causes": {
+   "A 岸から岸へつながらない": 365,
+   "C 要る長さの板に手が届かない": 119,
+   "B 最初の1手が打てない": 91,
+   "D 板を先へ運べない (1枚ずつ見ても)": 54
+  },
+  "carryFalseReject": 0,
+  "passRateWithCarry": 100
+ },
+ "reverse": {
+  "n": 2000,
+  "necessaryRejects": 0,
+  "localRejects": 554
+ },
+ "scale": [
+  {
+   "size": "4x3",
+   "n": 1500,
+   "pass": 676,
+   "carryPass": 681,
+   "carryPassSolvable": 676,
+   "falseReject": 0,
+   "suffPass": 499,
+   "suffWrong": 0,
+   "capped": 0,
+   "bfsLook": 129.1,
+   "bfsLookUnsolvable": 97996,
+   "carryLook": 56.7,
+   "relaxLook": 13.8,
+   "bfsMax": 1524,
+   "carryMax": 267,
+   "states": 7586,
+   "statesUnsolvable": 3192,
+   "rate": 45.07,
+   "rateAfterCarry": 99.27,
+   "unsolvableStatesPct": 42.08,
+   "reverseN": 300,
+   "reverseRejected": 0
+  },
+  {
+   "size": "5x4",
+   "n": 1000,
+   "pass": 407,
+   "carryPass": 409,
+   "carryPassSolvable": 407,
+   "falseReject": 0,
+   "suffPass": 328,
+   "suffWrong": 0,
+   "capped": 0,
+   "bfsLook": 436.3,
+   "bfsLookUnsolvable": 254617,
+   "carryLook": 104.9,
+   "relaxLook": 21.5,
+   "bfsMax": 14103,
+   "carryMax": 713,
+   "states": 9590,
+   "statesUnsolvable": 4461,
+   "rate": 40.7,
+   "rateAfterCarry": 99.51,
+   "unsolvableStatesPct": 46.52,
+   "reverseN": 300,
+   "reverseRejected": 0
+  },
+  {
+   "size": "6x5",
+   "n": 600,
+   "pass": 277,
+   "carryPass": 278,
+   "carryPassSolvable": 277,
+   "falseReject": 0,
+   "suffPass": 158,
+   "suffWrong": 0,
+   "capped": 0,
+   "bfsLook": 2699.6,
+   "bfsLookUnsolvable": 882291,
+   "carryLook": 249.3,
+   "relaxLook": 30.5,
+   "bfsMax": 103361,
+   "carryMax": 2011,
+   "states": 21227,
+   "statesUnsolvable": 9485,
+   "rate": 46.17,
+   "rateAfterCarry": 99.64,
+   "unsolvableStatesPct": 44.68,
+   "reverseN": 300,
+   "reverseRejected": 0
+  },
+  {
+   "size": "7x6",
+   "n": 300,
+   "pass": 137,
+   "carryPass": 138,
+   "carryPassSolvable": 137,
+   "falseReject": 0,
+   "suffPass": 76,
+   "suffWrong": 0,
+   "capped": 0,
+   "bfsLook": 14260.1,
+   "bfsLookUnsolvable": 2664966,
+   "carryLook": 561.5,
+   "relaxLook": 42.8,
+   "bfsMax": 300810,
+   "carryMax": 3708,
+   "states": 35496,
+   "statesUnsolvable": 18485,
+   "rate": 45.67,
+   "rateAfterCarry": 99.28,
+   "unsolvableStatesPct": 52.08,
+   "reverseN": 300,
+   "reverseRejected": 0
+  },
+  {
+   "size": "8x7",
+   "n": 80,
+   "pass": 45,
+   "carryPass": 45,
+   "carryPassSolvable": 45,
+   "falseReject": 0,
+   "suffPass": 21,
+   "suffWrong": 0,
+   "capped": 0,
+   "bfsLook": 57823,
+   "bfsLookUnsolvable": 3100494,
+   "carryLook": 1081.6,
+   "relaxLook": 56.3,
+   "bfsMax": 938693,
+   "carryMax": 9745,
+   "states": 27108,
+   "statesUnsolvable": 15265,
+   "rate": 56.25,
+   "rateAfterCarry": 100,
+   "unsolvableStatesPct": 56.31,
+   "reverseN": 80,
+   "reverseRejected": 0
+  }
+ ],
+ "totalMs": 50241
+}

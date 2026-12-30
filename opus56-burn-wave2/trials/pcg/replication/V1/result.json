@@ -1,0 +1,1636 @@
+{
+ "id": "V1",
+ "title": "戻せないルールの追試その1: 置いたら動かせない板",
+ "seed": 556001,
+ "rows": [
+  {
+   "name": "a 全体",
+   "method": "a",
+   "n": 2000,
+   "pass": 1096,
+   "ship": 1079,
+   "meanLen": 2.5611,
+   "hist": {
+    "1": 103,
+    "2": 446,
+    "3": 396,
+    "4": 132,
+    "5": 18,
+    "6": 1
+   },
+   "ge3": 547,
+   "ge5": 19,
+   "attemptsMean": 5.0685,
+   "statesTotal": 28105,
+   "statesMax": 486,
+   "capped": 0,
+   "genMs": 729.2,
+   "verMs": 121.2,
+   "fullExploreMs": 101,
+   "statesFullTotal": 46900,
+   "statesFullMax": 984,
+   "handMean": 3.6815,
+   "fixedMean": 0.8455,
+   "rocksMean": 7.029,
+   "connectedOK": 1573,
+   "dead": {
+    "boards": 1096,
+    "deadBoards": 893,
+    "deadBoardRate": 0.8148,
+    "pDeadMean": 0.5775,
+    "pDeadMeanPlankFirst": 0.571,
+    "pDeadOver50": 0.5958,
+    "deadStateRatePooled": 0.4693,
+    "deadStateRateBoardMean": 0.363,
+    "deadAmongUnfinishedPooled": 0.5969,
+    "deadStillMovableShare": 0.6049,
+    "fatalFirstMoveBoards": 0.4142
+   },
+   "criteria": [
+    {
+     "label": "解けるだけ",
+     "ship": 1079,
+     "shipRate": 0.5395,
+     "meanLen": 2.5709,
+     "ge3": 547,
+     "ge4": 151,
+     "ge5": 19,
+     "attemptsPerShip": 9.4,
+     "boardsPerShip": 1.85,
+     "statesPerShip": 26,
+     "pDeadMean": 0.5798
+    },
+    {
+     "label": "手詰まり確率50%以下",
+     "ship": 434,
+     "shipRate": 0.217,
+     "meanLen": 2.0622,
+     "ge3": 107,
+     "ge4": 12,
+     "ge5": 2,
+     "attemptsPerShip": 23.4,
+     "boardsPerShip": 4.61,
+     "statesPerShip": 172.8,
+     "pDeadMean": 0.2017
+    },
+    {
+     "label": "25%以下",
+     "ship": 250,
+     "shipRate": 0.125,
+     "meanLen": 2.016,
+     "ge3": 60,
+     "ge4": 9,
+     "ge5": 0,
+     "attemptsPerShip": 40.5,
+     "boardsPerShip": 8,
+     "statesPerShip": 300,
+     "pDeadMean": 0.038
+    },
+    {
+     "label": "10%以下",
+     "ship": 204,
+     "shipRate": 0.102,
+     "meanLen": 2.0049,
+     "ge3": 47,
+     "ge4": 5,
+     "ge5": 0,
+     "attemptsPerShip": 49.7,
+     "boardsPerShip": 9.8,
+     "statesPerShip": 367.7,
+     "pDeadMean": 0.0017
+    },
+    {
+     "label": "手詰まりなし",
+     "ship": 199,
+     "shipRate": 0.0995,
+     "meanLen": 1.995,
+     "ge3": 44,
+     "ge4": 5,
+     "ge5": 0,
+     "attemptsPerShip": 50.9,
+     "boardsPerShip": 10.05,
+     "statesPerShip": 376.9,
+     "pDeadMean": 0
+    }
+   ]
+  },
+  {
+   "name": "a S",
+   "method": "a",
+   "n": 667,
+   "pass": 360,
+   "ship": 343,
+   "meanLen": 1.9972,
+   "hist": {
+    "1": 57,
+    "2": 247,
+    "3": 56
+   },
+   "ge3": 56,
+   "ge5": 0,
+   "attemptsMean": 7.7361,
+   "statesTotal": 3291,
+   "statesMax": 21,
+   "capped": 0,
+   "statesFullTotal": 3269,
+   "statesFullMax": 42,
+   "handMean": 2.5067,
+   "fixedMean": 0.5172,
+   "rocksMean": 4.4918,
+   "connectedOK": 520,
+   "dead": {
+    "boards": 360,
+    "deadBoards": 239,
+    "deadBoardRate": 0.6639,
+    "pDeadMean": 0.4053,
+    "pDeadMeanPlankFirst": 0.4077,
+    "pDeadOver50": 0.3833,
+    "deadStateRatePooled": 0.3013,
+    "deadStateRateBoardMean": 0.2462,
+    "deadAmongUnfinishedPooled": 0.4246,
+    "deadStillMovableShare": 0.4132,
+    "fatalFirstMoveBoards": 0.3972
+   },
+   "criteria": [
+    {
+     "label": "解けるだけ",
+     "ship": 343,
+     "shipRate": 0.5142,
+     "meanLen": 2,
+     "ge3": 56,
+     "ge4": 0,
+     "ge5": 0,
+     "attemptsPerShip": 15,
+     "boardsPerShip": 1.94,
+     "statesPerShip": 9.6,
+     "pDeadMean": 0.4039
+    },
+    {
+     "label": "手詰まり確率50%以下",
+     "ship": 213,
+     "shipRate": 0.3193,
+     "meanLen": 1.8498,
+     "ge3": 20,
+     "ge4": 0,
+     "ge5": 0,
+     "attemptsPerShip": 24.2,
+     "boardsPerShip": 3.13,
+     "statesPerShip": 30.8,
+     "pDeadMean": 0.1809
+    },
+    {
+     "label": "25%以下",
+     "ship": 133,
+     "shipRate": 0.1994,
+     "meanLen": 1.8195,
+     "ge3": 14,
+     "ge4": 0,
+     "ge5": 0,
+     "attemptsPerShip": 38.8,
+     "boardsPerShip": 5.02,
+     "statesPerShip": 49.3,
+     "pDeadMean": 0.0238
+    },
+    {
+     "label": "10%以下",
+     "ship": 118,
+     "shipRate": 0.1769,
+     "meanLen": 1.8644,
+     "ge3": 14,
+     "ge4": 0,
+     "ge5": 0,
+     "attemptsPerShip": 43.7,
+     "boardsPerShip": 5.65,
+     "statesPerShip": 55.6,
+     "pDeadMean": 0.0004
+    },
+    {
+     "label": "手詰まりなし",
+     "ship": 117,
+     "shipRate": 0.1754,
+     "meanLen": 1.8718,
+     "ge3": 14,
+     "ge4": 0,
+     "ge5": 0,
+     "attemptsPerShip": 44.1,
+     "boardsPerShip": 5.7,
+     "statesPerShip": 56.1,
+     "pDeadMean": 0
+    }
+   ]
+  },
+  {
+   "name": "a M",
+   "method": "a",
+   "n": 667,
+   "pass": 357,
+   "ship": 357,
+   "meanLen": 2.479,
+   "hist": {
+    "1": 41,
+    "2": 127,
+    "3": 166,
+    "4": 23
+   },
+   "ge3": 189,
+   "ge5": 0,
+   "attemptsMean": 4.925,
+   "statesTotal": 6747,
+   "statesMax": 105,
+   "capped": 0,
+   "statesFullTotal": 8483,
+   "statesFullMax": 141,
+   "handMean": 3.5067,
+   "fixedMean": 1.0285,
+   "rocksMean": 7.051,
+   "connectedOK": 502,
+   "dead": {
+    "boards": 357,
+    "deadBoards": 310,
+    "deadBoardRate": 0.8683,
+    "pDeadMean": 0.629,
+    "pDeadMeanPlankFirst": 0.6257,
+    "pDeadOver50": 0.6695,
+    "deadStateRatePooled": 0.4432,
+    "deadStateRateBoardMean": 0.4016,
+    "deadAmongUnfinishedPooled": 0.5714,
+    "deadStillMovableShare": 0.5106,
+    "fatalFirstMoveBoards": 0.4706
+   },
+   "criteria": [
+    {
+     "label": "解けるだけ",
+     "ship": 357,
+     "shipRate": 0.5352,
+     "meanLen": 2.479,
+     "ge3": 189,
+     "ge4": 23,
+     "ge5": 0,
+     "attemptsPerShip": 9.2,
+     "boardsPerShip": 1.87,
+     "statesPerShip": 18.9,
+     "pDeadMean": 0.629
+    },
+    {
+     "label": "手詰まり確率50%以下",
+     "ship": 118,
+     "shipRate": 0.1769,
+     "meanLen": 1.9068,
+     "ge3": 25,
+     "ge4": 1,
+     "ge5": 0,
+     "attemptsPerShip": 27.8,
+     "boardsPerShip": 5.65,
+     "statesPerShip": 129.1,
+     "pDeadMean": 0.2267
+    },
+    {
+     "label": "25%以下",
+     "ship": 59,
+     "shipRate": 0.0885,
+     "meanLen": 1.8305,
+     "ge3": 11,
+     "ge4": 1,
+     "ge5": 0,
+     "attemptsPerShip": 55.7,
+     "boardsPerShip": 11.31,
+     "statesPerShip": 258.1,
+     "pDeadMean": 0.035
+    },
+    {
+     "label": "10%以下",
+     "ship": 48,
+     "shipRate": 0.072,
+     "meanLen": 1.8333,
+     "ge3": 9,
+     "ge4": 1,
+     "ge5": 0,
+     "attemptsPerShip": 68.4,
+     "boardsPerShip": 13.9,
+     "statesPerShip": 317.3,
+     "pDeadMean": 0.0017
+    },
+    {
+     "label": "手詰まりなし",
+     "ship": 47,
+     "shipRate": 0.0705,
+     "meanLen": 1.8298,
+     "ge3": 9,
+     "ge4": 1,
+     "ge5": 0,
+     "attemptsPerShip": 69.9,
+     "boardsPerShip": 14.19,
+     "statesPerShip": 324,
+     "pDeadMean": 0
+    }
+   ]
+  },
+  {
+   "name": "a L",
+   "method": "a",
+   "n": 666,
+   "pass": 379,
+   "ship": 379,
+   "meanLen": 3.1741,
+   "hist": {
+    "1": 5,
+    "2": 72,
+    "3": 174,
+    "4": 109,
+    "5": 18,
+    "6": 1
+   },
+   "ge3": 302,
+   "ge5": 19,
+   "attemptsMean": 2.5405,
+   "statesTotal": 18067,
+   "statesMax": 486,
+   "capped": 0,
+   "statesFullTotal": 35148,
+   "statesFullMax": 984,
+   "handMean": 5.033,
+   "fixedMean": 0.991,
+   "rocksMean": 9.548,
+   "connectedOK": 551,
+   "dead": {
+    "boards": 379,
+    "deadBoards": 344,
+    "deadBoardRate": 0.9077,
+    "pDeadMean": 0.6926,
+    "pDeadMeanPlankFirst": 0.6746,
+    "pDeadOver50": 0.7282,
+    "deadStateRatePooled": 0.4913,
+    "deadStateRateBoardMean": 0.4376,
+    "deadAmongUnfinishedPooled": 0.6171,
+    "deadStillMovableShare": 0.6364,
+    "fatalFirstMoveBoards": 0.3773
+   },
+   "criteria": [
+    {
+     "label": "解けるだけ",
+     "ship": 379,
+     "shipRate": 0.5691,
+     "meanLen": 3.1741,
+     "ge3": 302,
+     "ge4": 128,
+     "ge5": 19,
+     "attemptsPerShip": 4.5,
+     "boardsPerShip": 1.76,
+     "statesPerShip": 47.7,
+     "pDeadMean": 0.6926
+    },
+    {
+     "label": "手詰まり確率50%以下",
+     "ship": 103,
+     "shipRate": 0.1547,
+     "meanLen": 2.6796,
+     "ge3": 62,
+     "ge4": 11,
+     "ge5": 2,
+     "attemptsPerShip": 16.4,
+     "boardsPerShip": 6.47,
+     "statesPerShip": 516.7,
+     "pDeadMean": 0.2161
+    },
+    {
+     "label": "25%以下",
+     "ship": 58,
+     "shipRate": 0.0871,
+     "meanLen": 2.6552,
+     "ge3": 35,
+     "ge4": 8,
+     "ge5": 0,
+     "attemptsPerShip": 29.2,
+     "boardsPerShip": 11.48,
+     "statesPerShip": 917.5,
+     "pDeadMean": 0.0738
+    },
+    {
+     "label": "10%以下",
+     "ship": 38,
+     "shipRate": 0.0571,
+     "meanLen": 2.6579,
+     "ge3": 24,
+     "ge4": 4,
+     "ge5": 0,
+     "attemptsPerShip": 44.5,
+     "boardsPerShip": 17.53,
+     "statesPerShip": 1400.4,
+     "pDeadMean": 0.0055
+    },
+    {
+     "label": "手詰まりなし",
+     "ship": 35,
+     "shipRate": 0.0526,
+     "meanLen": 2.6286,
+     "ge3": 21,
+     "ge4": 4,
+     "ge5": 0,
+     "attemptsPerShip": 48.3,
+     "boardsPerShip": 19.03,
+     "statesPerShip": 1520.4,
+     "pDeadMean": 0
+    }
+   ]
+  },
+  {
+   "name": "b 全体",
+   "method": "b",
+   "n": 2000,
+   "pass": 2000,
+   "ship": 1976,
+   "meanLen": 2.4875,
+   "hist": {
+    "1": 201,
+    "2": 850,
+    "3": 742,
+    "4": 188,
+    "5": 18,
+    "6": 1
+   },
+   "ge3": 944,
+   "ge5": 19,
+   "attemptsMean": 21.356,
+   "statesTotal": 26606,
+   "statesMax": 278,
+   "capped": 0,
+   "genMs": 736.2,
+   "verMs": 61.4,
+   "fullExploreMs": 142.2,
+   "statesFullTotal": 124210,
+   "statesFullMax": 1422,
+   "handMean": 3.7645,
+   "fixedMean": 0.945,
+   "rocksMean": 6.9875,
+   "connectedOK": 2000,
+   "dead": {
+    "boards": 2000,
+    "deadBoards": 1595,
+    "deadBoardRate": 0.7975,
+    "pDeadMean": 0.5484,
+    "pDeadMeanPlankFirst": 0.5443,
+    "pDeadOver50": 0.5815,
+    "deadStateRatePooled": 0.3837,
+    "deadStateRateBoardMean": 0.3164,
+    "deadAmongUnfinishedPooled": 0.534,
+    "deadStillMovableShare": 0.5508,
+    "fatalFirstMoveBoards": 0.3385
+   },
+   "stepsMean": 3.7645,
+   "boundViolations": 0,
+   "tight": 479,
+   "criteria": [
+    {
+     "label": "解けるだけ",
+     "ship": 1976,
+     "shipRate": 0.988,
+     "meanLen": 2.4914,
+     "ge3": 944,
+     "ge4": 207,
+     "ge5": 19,
+     "attemptsPerShip": 21.6,
+     "boardsPerShip": 1.01,
+     "statesPerShip": 13.5,
+     "pDeadMean": 0.5509
+    },
+    {
+     "label": "手詰まり確率50%以下",
+     "ship": 821,
+     "shipRate": 0.4105,
+     "meanLen": 1.9951,
+     "ge3": 170,
+     "ge4": 18,
+     "ge5": 1,
+     "attemptsPerShip": 52,
+     "boardsPerShip": 2.44,
+     "statesPerShip": 183.7,
+     "pDeadMean": 0.1823
+    },
+    {
+     "label": "25%以下",
+     "ship": 505,
+     "shipRate": 0.2525,
+     "meanLen": 1.9208,
+     "ge3": 94,
+     "ge4": 10,
+     "ge5": 1,
+     "attemptsPerShip": 84.6,
+     "boardsPerShip": 3.96,
+     "statesPerShip": 298.6,
+     "pDeadMean": 0.036
+    },
+    {
+     "label": "10%以下",
+     "ship": 414,
+     "shipRate": 0.207,
+     "meanLen": 1.9662,
+     "ge3": 82,
+     "ge4": 10,
+     "ge5": 1,
+     "attemptsPerShip": 103.2,
+     "boardsPerShip": 4.83,
+     "statesPerShip": 364.3,
+     "pDeadMean": 0.0022
+    },
+    {
+     "label": "手詰まりなし",
+     "ship": 396,
+     "shipRate": 0.198,
+     "meanLen": 1.9747,
+     "ge3": 79,
+     "ge4": 10,
+     "ge5": 1,
+     "attemptsPerShip": 107.9,
+     "boardsPerShip": 5.05,
+     "statesPerShip": 380.8,
+     "pDeadMean": 0
+    }
+   ]
+  },
+  {
+   "name": "b S",
+   "method": "b",
+   "n": 667,
+   "pass": 667,
+   "ship": 643,
+   "meanLen": 1.9985,
+   "hist": {
+    "1": 127,
+    "2": 414,
+    "3": 126
+   },
+   "ge3": 121,
+   "ge5": 0,
+   "attemptsMean": 42.913,
+   "statesTotal": 3409,
+   "statesMax": 19,
+   "capped": 0,
+   "statesFullTotal": 6524,
+   "statesFullMax": 32,
+   "handMean": 2.6567,
+   "fixedMean": 0.6627,
+   "rocksMean": 4.4918,
+   "connectedOK": 667,
+   "dead": {
+    "boards": 667,
+    "deadBoards": 424,
+    "deadBoardRate": 0.6357,
+    "pDeadMean": 0.3909,
+    "pDeadMeanPlankFirst": 0.3901,
+    "pDeadOver50": 0.3778,
+    "deadStateRatePooled": 0.2656,
+    "deadStateRateBoardMean": 0.227,
+    "deadAmongUnfinishedPooled": 0.3876,
+    "deadStillMovableShare": 0.4028,
+    "fatalFirstMoveBoards": 0.3433
+   },
+   "stepsMean": 2.6567,
+   "boundViolations": 0,
+   "tight": 289,
+   "criteria": [
+    {
+     "label": "解けるだけ",
+     "ship": 643,
+     "shipRate": 0.964,
+     "meanLen": 1.9922,
+     "ge3": 121,
+     "ge4": 0,
+     "ge5": 0,
+     "attemptsPerShip": 44.5,
+     "boardsPerShip": 1.04,
+     "statesPerShip": 5.3,
+     "pDeadMean": 0.3928
+    },
+    {
+     "label": "手詰まり確率50%以下",
+     "ship": 399,
+     "shipRate": 0.5982,
+     "meanLen": 1.7744,
+     "ge3": 34,
+     "ge4": 0,
+     "ge5": 0,
+     "attemptsPerShip": 71.7,
+     "boardsPerShip": 1.67,
+     "statesPerShip": 24.9,
+     "pDeadMean": 0.1557
+    },
+    {
+     "label": "25%以下",
+     "ship": 268,
+     "shipRate": 0.4018,
+     "meanLen": 1.7164,
+     "ge3": 19,
+     "ge4": 0,
+     "ge5": 0,
+     "attemptsPerShip": 106.8,
+     "boardsPerShip": 2.49,
+     "statesPerShip": 37.1,
+     "pDeadMean": 0.0228
+    },
+    {
+     "label": "10%以下",
+     "ship": 236,
+     "shipRate": 0.3538,
+     "meanLen": 1.7754,
+     "ge3": 19,
+     "ge4": 0,
+     "ge5": 0,
+     "attemptsPerShip": 121.3,
+     "boardsPerShip": 2.83,
+     "statesPerShip": 42.1,
+     "pDeadMean": 0.0004
+    },
+    {
+     "label": "手詰まりなし",
+     "ship": 234,
+     "shipRate": 0.3508,
+     "meanLen": 1.7821,
+     "ge3": 19,
+     "ge4": 0,
+     "ge5": 0,
+     "attemptsPerShip": 122.3,
+     "boardsPerShip": 2.85,
+     "statesPerShip": 42.4,
+     "pDeadMean": 0
+    }
+   ]
+  },
+  {
+   "name": "b M",
+   "method": "b",
+   "n": 667,
+   "pass": 667,
+   "ship": 667,
+   "meanLen": 2.4123,
+   "hist": {
+    "1": 68,
+    "2": 293,
+    "3": 269,
+    "4": 37
+   },
+   "ge3": 306,
+   "ge5": 0,
+   "attemptsMean": 12.7346,
+   "statesTotal": 6242,
+   "statesMax": 46,
+   "capped": 0,
+   "statesFullTotal": 18130,
+   "statesFullMax": 115,
+   "handMean": 3.5622,
+   "fixedMean": 1.1334,
+   "rocksMean": 6.982,
+   "connectedOK": 667,
+   "dead": {
+    "boards": 667,
+    "deadBoards": 551,
+    "deadBoardRate": 0.8261,
+    "pDeadMean": 0.5593,
+    "pDeadMeanPlankFirst": 0.5559,
+    "pDeadOver50": 0.5922,
+    "deadStateRatePooled": 0.3657,
+    "deadStateRateBoardMean": 0.3282,
+    "deadAmongUnfinishedPooled": 0.5112,
+    "deadStillMovableShare": 0.479,
+    "fatalFirstMoveBoards": 0.3628
+   },
+   "stepsMean": 3.5622,
+   "boundViolations": 0,
+   "tight": 146,
+   "criteria": [
+    {
+     "label": "解けるだけ",
+     "ship": 667,
+     "shipRate": 1,
+     "meanLen": 2.4123,
+     "ge3": 306,
+     "ge4": 37,
+     "ge5": 0,
+     "attemptsPerShip": 12.7,
+     "boardsPerShip": 1,
+     "statesPerShip": 9.4,
+     "pDeadMean": 0.5593
+    },
+    {
+     "label": "手詰まり確率50%以下",
+     "ship": 272,
+     "shipRate": 0.4078,
+     "meanLen": 2.0184,
+     "ge3": 63,
+     "ge4": 5,
+     "ge5": 0,
+     "attemptsPerShip": 31.2,
+     "boardsPerShip": 2.45,
+     "statesPerShip": 89.6,
+     "pDeadMean": 0.2017
+    },
+    {
+     "label": "25%以下",
+     "ship": 158,
+     "shipRate": 0.2369,
+     "meanLen": 1.962,
+     "ge3": 35,
+     "ge4": 4,
+     "ge5": 0,
+     "attemptsPerShip": 53.8,
+     "boardsPerShip": 4.22,
+     "statesPerShip": 154.3,
+     "pDeadMean": 0.0458
+    },
+    {
+     "label": "10%以下",
+     "ship": 124,
+     "shipRate": 0.1859,
+     "meanLen": 2.0323,
+     "ge3": 32,
+     "ge4": 4,
+     "ge5": 0,
+     "attemptsPerShip": 68.5,
+     "boardsPerShip": 5.38,
+     "statesPerShip": 196.5,
+     "pDeadMean": 0.0028
+    },
+    {
+     "label": "手詰まりなし",
+     "ship": 116,
+     "shipRate": 0.1739,
+     "meanLen": 2.069,
+     "ge3": 32,
+     "ge4": 4,
+     "ge5": 0,
+     "attemptsPerShip": 73.2,
+     "boardsPerShip": 5.75,
+     "statesPerShip": 210.1,
+     "pDeadMean": 0
+    }
+   ]
+  },
+  {
+   "name": "b L",
+   "method": "b",
+   "n": 666,
+   "pass": 666,
+   "ship": 666,
+   "meanLen": 3.0526,
+   "hist": {
+    "1": 6,
+    "2": 143,
+    "3": 347,
+    "4": 151,
+    "5": 18,
+    "6": 1
+   },
+   "ge3": 517,
+   "ge5": 19,
+   "attemptsMean": 8.4009,
+   "statesTotal": 16955,
+   "statesMax": 278,
+   "capped": 0,
+   "statesFullTotal": 99556,
+   "statesFullMax": 1422,
+   "handMean": 5.0766,
+   "fixedMean": 1.039,
+   "rocksMean": 9.4925,
+   "connectedOK": 666,
+   "dead": {
+    "boards": 666,
+    "deadBoards": 620,
+    "deadBoardRate": 0.9309,
+    "pDeadMean": 0.6953,
+    "pDeadMeanPlankFirst": 0.6871,
+    "pDeadOver50": 0.7748,
+    "deadStateRatePooled": 0.3948,
+    "deadStateRateBoardMean": 0.3941,
+    "deadAmongUnfinishedPooled": 0.5472,
+    "deadStillMovableShare": 0.5695,
+    "fatalFirstMoveBoards": 0.3093
+   },
+   "stepsMean": 5.0766,
+   "boundViolations": 0,
+   "tight": 44,
+   "criteria": [
+    {
+     "label": "解けるだけ",
+     "ship": 666,
+     "shipRate": 1,
+     "meanLen": 3.0526,
+     "ge3": 517,
+     "ge4": 170,
+     "ge5": 19,
+     "attemptsPerShip": 8.4,
+     "boardsPerShip": 1,
+     "statesPerShip": 25.5,
+     "pDeadMean": 0.6953
+    },
+    {
+     "label": "手詰まり確率50%以下",
+     "ship": 150,
+     "shipRate": 0.2252,
+     "meanLen": 2.54,
+     "ge3": 73,
+     "ge4": 13,
+     "ge5": 1,
+     "attemptsPerShip": 37.3,
+     "boardsPerShip": 4.44,
+     "statesPerShip": 776.7,
+     "pDeadMean": 0.2179
+    },
+    {
+     "label": "25%以下",
+     "ship": 79,
+     "shipRate": 0.1186,
+     "meanLen": 2.5316,
+     "ge3": 40,
+     "ge4": 6,
+     "ge5": 1,
+     "attemptsPerShip": 70.8,
+     "boardsPerShip": 8.43,
+     "statesPerShip": 1474.8,
+     "pDeadMean": 0.0612
+    },
+    {
+     "label": "10%以下",
+     "ship": 54,
+     "shipRate": 0.0811,
+     "meanLen": 2.6481,
+     "ge3": 31,
+     "ge4": 6,
+     "ge5": 1,
+     "attemptsPerShip": 103.6,
+     "boardsPerShip": 12.33,
+     "statesPerShip": 2157.6,
+     "pDeadMean": 0.0089
+    },
+    {
+     "label": "手詰まりなし",
+     "ship": 46,
+     "shipRate": 0.0691,
+     "meanLen": 2.7174,
+     "ge3": 28,
+     "ge4": 6,
+     "ge5": 1,
+     "attemptsPerShip": 121.6,
+     "boardsPerShip": 14.48,
+     "statesPerShip": 2532.8,
+     "pDeadMean": 0
+    }
+   ]
+  },
+  {
+   "name": "a 渡れない組を除く",
+   "method": "a",
+   "n": 2000,
+   "pass": 1132,
+   "ship": 1104,
+   "meanLen": 2.5159,
+   "hist": {
+    "1": 123,
+    "2": 467,
+    "3": 394,
+    "4": 133,
+    "5": 13,
+    "6": 2
+   },
+   "ge3": 541,
+   "ge5": 15,
+   "attemptsMean": 4.385,
+   "statesTotal": 27275,
+   "statesMax": 486,
+   "capped": 0,
+   "genMs": 270,
+   "verMs": 245,
+   "fullExploreMs": 137.1,
+   "statesFullTotal": 47273,
+   "statesFullMax": 984,
+   "handMean": 3.684,
+   "fixedMean": 0.835,
+   "rocksMean": 7.005,
+   "connectedOK": 1654,
+   "dead": {
+    "boards": 1132,
+    "deadBoards": 942,
+    "deadBoardRate": 0.8322,
+    "pDeadMean": 0.5859,
+    "pDeadMeanPlankFirst": 0.5795,
+    "pDeadOver50": 0.6078,
+    "deadStateRatePooled": 0.4561,
+    "deadStateRateBoardMean": 0.3674,
+    "deadAmongUnfinishedPooled": 0.5839,
+    "deadStillMovableShare": 0.6029,
+    "fatalFirstMoveBoards": 0.4558
+   },
+   "criteria": [
+    {
+     "label": "解けるだけ",
+     "ship": 1104,
+     "shipRate": 0.552,
+     "meanLen": 2.5326,
+     "ge3": 541,
+     "ge4": 148,
+     "ge5": 15,
+     "attemptsPerShip": 7.9,
+     "boardsPerShip": 1.81,
+     "statesPerShip": 24.7,
+     "pDeadMean": 0.5906
+    },
+    {
+     "label": "手詰まり確率50%以下",
+     "ship": 426,
+     "shipRate": 0.213,
+     "meanLen": 1.9836,
+     "ge3": 89,
+     "ge4": 11,
+     "ge5": 0,
+     "attemptsPerShip": 20.6,
+     "boardsPerShip": 4.69,
+     "statesPerShip": 175,
+     "pDeadMean": 0.2144
+    },
+    {
+     "label": "25%以下",
+     "ship": 237,
+     "shipRate": 0.1185,
+     "meanLen": 1.9072,
+     "ge3": 45,
+     "ge4": 7,
+     "ge5": 0,
+     "attemptsPerShip": 37,
+     "boardsPerShip": 8.44,
+     "statesPerShip": 314.5,
+     "pDeadMean": 0.0398
+    },
+    {
+     "label": "10%以下",
+     "ship": 191,
+     "shipRate": 0.0955,
+     "meanLen": 1.8796,
+     "ge3": 32,
+     "ge4": 4,
+     "ge5": 0,
+     "attemptsPerShip": 45.9,
+     "boardsPerShip": 10.47,
+     "statesPerShip": 390.3,
+     "pDeadMean": 0.0031
+    },
+    {
+     "label": "手詰まりなし",
+     "ship": 180,
+     "shipRate": 0.09,
+     "meanLen": 1.8722,
+     "ge3": 29,
+     "ge4": 4,
+     "ge5": 0,
+     "attemptsPerShip": 48.7,
+     "boardsPerShip": 11.11,
+     "statesPerShip": 414.2,
+     "pDeadMean": 0
+    }
+   ]
+  },
+  {
+   "name": "b 渡れない組を除く",
+   "method": "b",
+   "n": 2000,
+   "pass": 2000,
+   "ship": 1968,
+   "meanLen": 2.4855,
+   "hist": {
+    "1": 176,
+    "2": 905,
+    "3": 713,
+    "4": 185,
+    "5": 20,
+    "6": 1
+   },
+   "ge3": 915,
+   "ge5": 21,
+   "attemptsMean": 14.6845,
+   "statesTotal": 26267,
+   "statesMax": 162,
+   "capped": 0,
+   "genMs": 837.4,
+   "verMs": 50.5,
+   "fullExploreMs": 226.7,
+   "statesFullTotal": 118846,
+   "statesFullMax": 1426,
+   "handMean": 3.7765,
+   "fixedMean": 0.97,
+   "rocksMean": 6.9985,
+   "connectedOK": 2000,
+   "dead": {
+    "boards": 2000,
+    "deadBoards": 1604,
+    "deadBoardRate": 0.802,
+    "pDeadMean": 0.5378,
+    "pDeadMeanPlankFirst": 0.5343,
+    "pDeadOver50": 0.5565,
+    "deadStateRatePooled": 0.3654,
+    "deadStateRateBoardMean": 0.3088,
+    "deadAmongUnfinishedPooled": 0.5154,
+    "deadStillMovableShare": 0.5395,
+    "fatalFirstMoveBoards": 0.3175
+   },
+   "stepsMean": 3.7765,
+   "boundViolations": 0,
+   "tight": 462,
+   "criteria": [
+    {
+     "label": "解けるだけ",
+     "ship": 1968,
+     "shipRate": 0.984,
+     "meanLen": 2.4919,
+     "ge3": 915,
+     "ge4": 206,
+     "ge5": 21,
+     "attemptsPerShip": 14.9,
+     "boardsPerShip": 1.02,
+     "statesPerShip": 13.3,
+     "pDeadMean": 0.5396
+    },
+    {
+     "label": "手詰まり確率50%以下",
+     "ship": 868,
+     "shipRate": 0.434,
+     "meanLen": 2.0518,
+     "ge3": 193,
+     "ge4": 22,
+     "ge5": 2,
+     "attemptsPerShip": 33.8,
+     "boardsPerShip": 2.3,
+     "statesPerShip": 167.2,
+     "pDeadMean": 0.1947
+    },
+    {
+     "label": "25%以下",
+     "ship": 506,
+     "shipRate": 0.253,
+     "meanLen": 1.9545,
+     "ge3": 98,
+     "ge4": 13,
+     "ge5": 2,
+     "attemptsPerShip": 58,
+     "boardsPerShip": 3.95,
+     "statesPerShip": 286.8,
+     "pDeadMean": 0.0404
+    },
+    {
+     "label": "10%以下",
+     "ship": 406,
+     "shipRate": 0.203,
+     "meanLen": 1.9655,
+     "ge3": 81,
+     "ge4": 10,
+     "ge5": 1,
+     "attemptsPerShip": 72.3,
+     "boardsPerShip": 4.93,
+     "statesPerShip": 357.4,
+     "pDeadMean": 0.0026
+    },
+    {
+     "label": "手詰まりなし",
+     "ship": 387,
+     "shipRate": 0.1935,
+     "meanLen": 1.9587,
+     "ge3": 76,
+     "ge4": 10,
+     "ge5": 1,
+     "attemptsPerShip": 75.9,
+     "boardsPerShip": 5.17,
+     "statesPerShip": 375,
+     "pDeadMean": 0
+    }
+   ]
+  }
+ ],
+ "conditions": {
+  "rule": "手持ちの板を1枚、手前の岸から歩いて行ける範囲に接する長さの合う置き場にかける。かけた板と固定の橋は動かせない。向こう岸に届いたら勝ち",
+  "classes": {
+   "S": {
+    "w": 4,
+    "h": 3,
+    "rocks": [
+     4,
+     5
+    ],
+    "hand": [
+     2,
+     3
+    ],
+    "fixed": [
+     0,
+     1
+    ]
+   },
+   "M": {
+    "w": 5,
+    "h": 4,
+    "rocks": [
+     6,
+     8
+    ],
+    "hand": [
+     3,
+     4
+    ],
+    "fixed": [
+     0,
+     2
+    ]
+   },
+   "L": {
+    "w": 6,
+    "h": 5,
+    "rocks": [
+     8,
+     11
+    ],
+    "hand": [
+     4,
+     6
+    ],
+    "fixed": [
+     0,
+     2
+    ]
+   }
+  },
+  "lens": "元と同じ (1:35% 2:45% 3:20%)",
+  "retry": 60,
+  "changed": "岩の数は元と同じ。板の枚数だけ S 2 / M 2-3 / L 3-4 枚 → 手持ち S 2-3 / M 3-4 / L 4-6 枚 + 固定の橋 S 0-1 / M 0-2 / L 0-2 枚 に変更。(a)(b) 共通",
+  "randomPlay": "合法な置き場から等確率 (pDeadMean)。板を先に等確率で選ぶ場合は pDeadMeanPlankFirst",
+  "deadState": "到達可能な全状態 (勝ちの状態を終点として含む) のうち、そこからどう打っても勝てない状態"
+ },
+ "checks": {
+  "a": {
+   "replayOK": 1096,
+   "replayN": 1096,
+   "pathMinAgree": 2000,
+   "pathMinN": 2000,
+   "exploreAgree": 1096,
+   "mcBoards": 110,
+   "mcRuns": 11000,
+   "mcLoseRate": 0.5674,
+   "exactLoseRate": 0.5681,
+   "z": -0.23,
+   "safeBoards": 199,
+   "safeRuns": 5970,
+   "safeLosses": 0,
+   "deadIffPDead": true
+  },
+  "b": {
+   "replayOK": 2000,
+   "replayN": 2000,
+   "pathMinAgree": 2000,
+   "pathMinN": 2000,
+   "exploreAgree": 2000,
+   "plannedReplayOK": 2000,
+   "mcBoards": 200,
+   "mcRuns": 20000,
+   "mcLoseRate": 0.5727,
+   "exactLoseRate": 0.5692,
+   "z": 1.44,
+   "safeBoards": 396,
+   "safeRuns": 11880,
+   "safeLosses": 0,
+   "deadIffPDead": true
+  }
+ },
+ "bySlack": {
+  "a": {
+   "0": {
+    "n": 280,
+    "deadBoardRate": 0.8286,
+    "pDead": 0.6782
+   },
+   "1": {
+    "n": 428,
+    "deadBoardRate": 0.8178,
+    "pDead": 0.5771
+   },
+   "2": {
+    "n": 239,
+    "deadBoardRate": 0.7992,
+    "pDead": 0.5378
+   },
+   "3": {
+    "n": 118,
+    "deadBoardRate": 0.8136,
+    "pDead": 0.4791
+   },
+   "4": {
+    "n": 29,
+    "deadBoardRate": 0.7931,
+    "pDead": 0.3761
+   },
+   "5": {
+    "n": 2,
+    "deadBoardRate": 0.5,
+    "pDead": 0.0558
+   }
+  },
+  "b": {
+   "0": {
+    "n": 479,
+    "deadBoardRate": 0.81,
+    "pDead": 0.6644
+   },
+   "1": {
+    "n": 802,
+    "deadBoardRate": 0.7693,
+    "pDead": 0.5314
+   },
+   "2": {
+    "n": 462,
+    "deadBoardRate": 0.7922,
+    "pDead": 0.4824
+   },
+   "3": {
+    "n": 201,
+    "deadBoardRate": 0.8806,
+    "pDead": 0.5414
+   },
+   "4": {
+    "n": 55,
+    "deadBoardRate": 0.8545,
+    "pDead": 0.376
+   },
+   "5": {
+    "n": 1,
+    "deadBoardRate": 0,
+    "pDead": 0
+   }
+  }
+ },
+ "byLen": {
+  "a": {
+   "1": {
+    "n": 103,
+    "deadBoardRate": 0.5146,
+    "pDead": 0.1859
+   },
+   "2": {
+    "n": 446,
+    "deadBoardRate": 0.7556,
+    "pDead": 0.4551
+   },
+   "3": {
+    "n": 396,
+    "deadBoardRate": 0.9015,
+    "pDead": 0.6995
+   },
+   "4": {
+    "n": 132,
+    "deadBoardRate": 0.9621,
+    "pDead": 0.8819
+   },
+   "5": {
+    "n": 18,
+    "deadBoardRate": 1,
+    "pDead": 0.9122
+   },
+   "6": {
+    "n": 1,
+    "deadBoardRate": 1,
+    "pDead": 0.9999
+   }
+  },
+  "b": {
+   "1": {
+    "n": 201,
+    "deadBoardRate": 0.5025,
+    "pDead": 0.1546
+   },
+   "2": {
+    "n": 850,
+    "deadBoardRate": 0.7341,
+    "pDead": 0.4284
+   },
+   "3": {
+    "n": 742,
+    "deadBoardRate": 0.907,
+    "pDead": 0.7058
+   },
+   "4": {
+    "n": 188,
+    "deadBoardRate": 0.9521,
+    "pDead": 0.8533
+   },
+   "5": {
+    "n": 18,
+    "deadBoardRate": 0.9444,
+    "pDead": 0.9138
+   },
+   "6": {
+    "n": 1,
+    "deadBoardRate": 1,
+    "pDead": 0.9979
+   }
+  }
+ },
+ "remedies": {
+  "a": {
+   "base": {
+    "boards": 1079,
+    "deadBoards": 880,
+    "deadBoardRate": 0.8156,
+    "pDeadMean": 0.5798,
+    "pDeadMeanPlankFirst": 0.5728,
+    "pDeadOver50": 0.5987,
+    "deadStateRatePooled": 0.4701,
+    "deadStateRateBoardMean": 0.3649,
+    "deadAmongUnfinishedPooled": 0.5975,
+    "deadStillMovableShare": 0.6054,
+    "fatalFirstMoveBoards": 0.4133
+   },
+   "noWaste": {
+    "boards": 1079,
+    "deadBoards": 873,
+    "deadBoardRate": 0.8091,
+    "pDeadMean": 0.5573,
+    "pDeadMeanPlankFirst": 0.5481,
+    "pDeadOver50": 0.5737,
+    "deadStateRatePooled": 0.4476,
+    "deadStateRateBoardMean": 0.3518,
+    "deadAmongUnfinishedPooled": 0.5748,
+    "deadStillMovableShare": 0.5855,
+    "fatalFirstMoveBoards": 0.4124
+   },
+   "spare1": {
+    "boards": 1079,
+    "deadBoards": 772,
+    "deadBoardRate": 0.7155,
+    "pDeadMean": 0.4471,
+    "pDeadMeanPlankFirst": 0.4323,
+    "pDeadOver50": 0.4671,
+    "deadStateRatePooled": 0.3452,
+    "deadStateRateBoardMean": 0.2463,
+    "deadAmongUnfinishedPooled": 0.4835,
+    "deadStillMovableShare": 0.6602,
+    "fatalFirstMoveBoards": 0.215,
+    "meanLenBefore": 2.5709,
+    "meanLenAfter": 2.5524,
+    "statesFullMax": 2157
+   },
+   "spare2": {
+    "boards": 1079,
+    "deadBoards": 658,
+    "deadBoardRate": 0.6098,
+    "pDeadMean": 0.3413,
+    "pDeadMeanPlankFirst": 0.3234,
+    "pDeadOver50": 0.3466,
+    "deadStateRatePooled": 0.2576,
+    "deadStateRateBoardMean": 0.1665,
+    "deadAmongUnfinishedPooled": 0.3945,
+    "deadStillMovableShare": 0.7011,
+    "fatalFirstMoveBoards": 0.1372,
+    "meanLenBefore": 2.5709,
+    "meanLenAfter": 2.5348,
+    "statesFullMax": 4075
+   }
+  },
+  "b": {
+   "base": {
+    "boards": 1976,
+    "deadBoards": 1580,
+    "deadBoardRate": 0.7996,
+    "pDeadMean": 0.5509,
+    "pDeadMeanPlankFirst": 0.5467,
+    "pDeadOver50": 0.5845,
+    "deadStateRatePooled": 0.3842,
+    "deadStateRateBoardMean": 0.318,
+    "deadAmongUnfinishedPooled": 0.5345,
+    "deadStillMovableShare": 0.551,
+    "fatalFirstMoveBoards": 0.3406
+   },
+   "noWaste": {
+    "boards": 1976,
+    "deadBoards": 1531,
+    "deadBoardRate": 0.7748,
+    "pDeadMean": 0.515,
+    "pDeadMeanPlankFirst": 0.5086,
+    "pDeadOver50": 0.5369,
+    "deadStateRatePooled": 0.3559,
+    "deadStateRateBoardMean": 0.3,
+    "deadAmongUnfinishedPooled": 0.5033,
+    "deadStillMovableShare": 0.5414,
+    "fatalFirstMoveBoards": 0.3365
+   },
+   "spare1": {
+    "boards": 1976,
+    "deadBoards": 1317,
+    "deadBoardRate": 0.6665,
+    "pDeadMean": 0.4079,
+    "pDeadMeanPlankFirst": 0.397,
+    "pDeadOver50": 0.4307,
+    "deadStateRatePooled": 0.2848,
+    "deadStateRateBoardMean": 0.2043,
+    "deadAmongUnfinishedPooled": 0.4362,
+    "deadStillMovableShare": 0.6142,
+    "fatalFirstMoveBoards": 0.1736,
+    "meanLenBefore": 2.4914,
+    "meanLenAfter": 2.4823,
+    "statesFullMax": 3498
+   },
+   "spare2": {
+    "boards": 1976,
+    "deadBoards": 1097,
+    "deadBoardRate": 0.5552,
+    "pDeadMean": 0.297,
+    "pDeadMeanPlankFirst": 0.2836,
+    "pDeadOver50": 0.2955,
+    "deadStateRatePooled": 0.2046,
+    "deadStateRateBoardMean": 0.1338,
+    "deadAmongUnfinishedPooled": 0.3494,
+    "deadStillMovableShare": 0.6644,
+    "fatalFirstMoveBoards": 0.1053,
+    "meanLenBefore": 2.4914,
+    "meanLenAfter": 2.4752,
+    "statesFullMax": 7412
+   }
+  }
+ },
+ "spread": {
+  "a": {
+   "pass": {
+    "mean": 0.5305,
+    "min": 0.517,
+    "max": 0.5495
+   },
+   "ship": {
+    "mean": 1041.875,
+    "min": 1020,
+    "max": 1079
+   },
+   "deadBoardRate": {
+    "mean": 0.8071,
+    "min": 0.795,
+    "max": 0.8216
+   },
+   "pDead": {
+    "mean": 0.5738,
+    "min": 0.5599,
+    "max": 0.5855
+   },
+   "safe": {
+    "mean": 198.75,
+    "min": 182,
+    "max": 206
+   },
+   "safe3": {
+    "mean": 40.75,
+    "min": 30,
+    "max": 53
+   },
+   "le25_3": {
+    "mean": 50.375,
+    "min": 39,
+    "max": 62
+   },
+   "viol": {
+    "mean": 0,
+    "min": 0,
+    "max": 0
+   }
+  },
+  "b": {
+   "pass": {
+    "mean": 1,
+    "min": 1,
+    "max": 1
+   },
+   "ship": {
+    "mean": 1966.75,
+    "min": 1960,
+    "max": 1974
+   },
+   "deadBoardRate": {
+    "mean": 0.8046,
+    "min": 0.793,
+    "max": 0.82
+   },
+   "pDead": {
+    "mean": 0.5497,
+    "min": 0.5358,
+    "max": 0.5612
+   },
+   "safe": {
+    "mean": 379.75,
+    "min": 353,
+    "max": 402
+   },
+   "safe3": {
+    "mean": 70.875,
+    "min": 56,
+    "max": 79
+   },
+   "le25_3": {
+    "mean": 94.875,
+    "min": 79,
+    "max": 102
+   },
+   "viol": {
+    "mean": 0,
+    "min": 0,
+    "max": 0
+   }
+  }
+ },
+ "worstExample": {
+  "board": {
+   "w": 6,
+   "h": 5,
+   "rocks": [
+    [
+     3,
+     1
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     0
+    ]
+   ],
+   "planks": [
+    {
+     "len": 1,
+     "at": "S"
+    },
+    {
+     "len": 2,
+     "at": "S"
+    },
+    {
+     "len": 2,
+     "at": "S"
+    },
+    {
+     "len": 2,
+     "at": "S"
+    },
+    {
+     "len": 2,
+     "at": "S"
+    }
+   ]
+  },
+  "solution": [
+   [
+    0,
+    3,
+    2,
+    3
+   ],
+   [
+    2,
+    3,
+    4,
+    3
+   ],
+   [
+    4,
+    1,
+    4,
+    3
+   ],
+   [
+    4,
+    1,
+    5,
+    1
+   ],
+   [
+    5,
+    1,
+    7,
+    1
+   ]
+  ],
+  "pDead": 0.9994,
+  "states": 92,
+  "deadStates": 86,
+  "winStates": 1
+ },
+ "totalMs": 21371
+}

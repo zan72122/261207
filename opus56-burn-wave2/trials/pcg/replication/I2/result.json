@@ -1,0 +1,704 @@
+{
+ "id": "I2",
+ "title": "生成器2方式の独立再実装（ビット盤で同じ土俵）",
+ "conditions": {
+  "n": 3000,
+  "seed": 555002,
+  "feasible": true,
+  "classes": "classOf(i)",
+  "warmup": "300面×3回×2方式（結果に入れない）",
+  "timing": "5回の中央値。gen=整数配列への生成, conv=rules.mjsの形への変換, ver=compile+BFS",
+  "node": "v22.24.0"
+ },
+ "rows": [
+  {
+   "name": "(a) ランダム＋制約チェック（ビット盤）",
+   "method": "a",
+   "n": 3000,
+   "pass": 1324,
+   "ship": 1273,
+   "meanLen": 2.8225075528700905,
+   "hist": {
+    "1": 133,
+    "2": 433,
+    "3": 450,
+    "4": 199,
+    "5": 79,
+    "6": 20,
+    "7": 6,
+    "8": 2,
+    "9": 1,
+    "10": 1
+   },
+   "ge3": 742,
+   "ge5": 107,
+   "attemptsMean": 4.855666666666667,
+   "attemptsMax": 94,
+   "statesTotal": 46936,
+   "statesMax": 1086,
+   "capped": 0,
+   "genMs": 11.984222999999929,
+   "convMs": 5.294585999999981,
+   "verMs": 547.083846,
+   "passRate": 0.44133333333333336,
+   "duplicates": 49,
+   "zeroLen": 0,
+   "laidMean": 1.338,
+   "specsMean": 1.0126666666666666,
+   "redrawnBoards": 38,
+   "finalSpecAttemptsMean": 4.095666666666666,
+   "failReasons": {
+    "C1": 7088,
+    "C2": 4462,
+    "C3": 14,
+    "placing": 3
+   },
+   "workPerBoard": {
+    "attempts": 4.855666666666667,
+    "rocks": 32.56633333333333,
+    "planks": 2.683666666666667,
+    "rand": 42.90133333333333,
+    "slotScans": 7.488666666666667,
+    "floods": 1.0046666666666666,
+    "verStates": 15.645333333333333
+   },
+   "workPerShip": {
+    "attempts": 11.44304791830322,
+    "rocks": 76.74705420267085,
+    "planks": 6.324430479183032,
+    "rand": 101.10290652003142,
+    "slotScans": 17.648075412411625,
+    "floods": 2.3676355066771406,
+    "verStates": 36.870384917517676
+   },
+   "workPerGe3": {
+    "attempts": 19.632075471698112,
+    "rocks": 131.66981132075472,
+    "planks": 10.850404312668463,
+    "rand": 173.455525606469,
+    "slotScans": 30.277628032345014,
+    "floods": 4.061994609164421,
+    "verStates": 63.25606469002695
+   },
+   "workPerGe5": {
+    "attempts": 136.14018691588785,
+    "rocks": 913.0747663551402,
+    "planks": 75.24299065420561,
+    "rand": 1202.8411214953271,
+    "slotScans": 209.9626168224299,
+    "floods": 28.16822429906542,
+    "verStates": 438.6542056074766
+   },
+   "byClass": {
+    "S": {
+     "n": 1000,
+     "pass": 454,
+     "attempts": 4164,
+     "ship": 405,
+     "ge3": 196,
+     "ge5": 9,
+     "states": 5154,
+     "passRate": 0.454,
+     "meanLen": 2.4140969162995596,
+     "attemptsMean": 4.164
+    },
+    "M": {
+     "n": 1000,
+     "pass": 415,
+     "attempts": 7741,
+     "ship": 415,
+     "ge3": 223,
+     "ge5": 34,
+     "states": 10723,
+     "passRate": 0.415,
+     "meanLen": 2.7686746987951807,
+     "attemptsMean": 7.741
+    },
+    "L": {
+     "n": 1000,
+     "pass": 455,
+     "attempts": 2662,
+     "ship": 453,
+     "ge3": 323,
+     "ge5": 64,
+     "states": 31059,
+     "passRate": 0.455,
+     "meanLen": 3.279120879120879,
+     "attemptsMean": 2.662
+    }
+   },
+   "genMsReps": [
+    36.82,
+    11.98,
+    10.91,
+    10.89,
+    14.97
+   ],
+   "convMsReps": [
+    15.53,
+    8.71,
+    5.29,
+    5.29,
+    1.29
+   ],
+   "verMsReps": [
+    579.89,
+    510.11,
+    547.08,
+    551.55,
+    511.09
+   ],
+   "msPerShip": {
+    "gen": 0.009414157894736786,
+    "genVer": 0.4391736598586017
+   },
+   "audit": {
+    "violateC1": 0,
+    "violateC2": 0,
+    "violateC3": 0,
+    "rocksOutOfRange": 0,
+    "failStaticDisconnected": 848,
+    "failOnlySearchFinds": 828
+   }
+  },
+  {
+   "name": "(b) 逆向き生成（ビット盤）",
+   "method": "b",
+   "n": 3000,
+   "pass": 3000,
+   "ship": 2536,
+   "meanLen": 2.7003333333333335,
+   "hist": {
+    "1": 472,
+    "2": 1171,
+    "3": 599,
+    "4": 445,
+    "5": 191,
+    "6": 103,
+    "7": 16,
+    "8": 2,
+    "9": 1
+   },
+   "ge3": 1128,
+   "ge5": 298,
+   "attemptsMean": 3.421333333333333,
+   "attemptsMax": 65,
+   "statesTotal": 55360,
+   "statesMax": 569,
+   "capped": 0,
+   "genMs": 56.113470000000234,
+   "convMs": 1.248164000000088,
+   "verMs": 435.0810180000003,
+   "passRate": 1,
+   "duplicates": 463,
+   "zeroLen": 0,
+   "laidMean": 2.1266666666666665,
+   "specsMean": 1.0003333333333333,
+   "redrawnBoards": 1,
+   "finalSpecAttemptsMean": 3.4013333333333335,
+   "failReasons": {
+    "noMove": 6777,
+    "notBackToBank": 487,
+    "noRoomForRocks": 0
+   },
+   "workPerBoard": {
+    "attempts": 3.421333333333333,
+    "rocks": 19.782333333333334,
+    "planks": 25.166666666666668,
+    "rand": 95.962,
+    "slotScans": 31.007,
+    "floods": 50.74766666666667,
+    "verStates": 18.453333333333333
+   },
+   "workPerShip": {
+    "attempts": 4.047318611987381,
+    "rocks": 23.401813880126184,
+    "planks": 29.771293375394322,
+    "rand": 113.51971608832808,
+    "slotScans": 36.68020504731861,
+    "floods": 60.0327287066246,
+    "verStates": 21.829652996845425
+   },
+   "workPerGe3": {
+    "attempts": 9.099290780141844,
+    "rocks": 52.612588652482266,
+    "planks": 66.93262411347517,
+    "rand": 255.21808510638297,
+    "slotScans": 82.46542553191489,
+    "floods": 134.9671985815603,
+    "verStates": 49.07801418439716
+   },
+   "workPerGe5": {
+    "attempts": 34.442953020134226,
+    "rocks": 199.1510067114094,
+    "planks": 253.35570469798657,
+    "rand": 966.0604026845638,
+    "slotScans": 312.1510067114094,
+    "floods": 510.88255033557044,
+    "verStates": 185.7718120805369
+   },
+   "byClass": {
+    "S": {
+     "n": 1000,
+     "pass": 1000,
+     "attempts": 3708,
+     "ship": 547,
+     "ge3": 165,
+     "ge5": 7,
+     "states": 7130,
+     "passRate": 1,
+     "meanLen": 2.427,
+     "attemptsMean": 3.708
+    },
+    "M": {
+     "n": 1000,
+     "pass": 1000,
+     "attempts": 2399,
+     "ship": 990,
+     "ge3": 375,
+     "ge5": 115,
+     "states": 13772,
+     "passRate": 1,
+     "meanLen": 2.554,
+     "attemptsMean": 2.399
+    },
+    "L": {
+     "n": 1000,
+     "pass": 1000,
+     "attempts": 4157,
+     "ship": 999,
+     "ge3": 588,
+     "ge5": 176,
+     "states": 34458,
+     "passRate": 1,
+     "meanLen": 3.12,
+     "attemptsMean": 4.157
+    }
+   },
+   "stepsMean": 5.057666666666667,
+   "stepsMax": 11,
+   "boundViolations": 0,
+   "tight": 453,
+   "tightRate": 0.151,
+   "genMsReps": [
+    57.37,
+    54.56,
+    60.81,
+    56.11,
+    35.66
+   ],
+   "convMsReps": [
+    1.25,
+    32.33,
+    1.23,
+    0.89,
+    4.98
+   ],
+   "verMsReps": [
+    479.25,
+    449.21,
+    435.08,
+    374.34,
+    318.66
+   ],
+   "msPerShip": {
+    "gen": 0.022126762618296623,
+    "genVer": 0.1936886782334387
+   },
+   "audit": {
+    "violateC1": 614,
+    "violateC2": 447,
+    "violateC3": 0,
+    "rocksOutOfRange": 0,
+    "failStaticDisconnected": 0,
+    "failOnlySearchFinds": 0
+   }
+  }
+ ],
+ "spread": {
+  "a": {
+   "byClassTotal": {
+    "S": {
+     "n": 10000,
+     "pass": 4553,
+     "ship": 3994,
+     "ge3": 1789,
+     "ge5": 57,
+     "attempts": 43688,
+     "states": 50778,
+     "passRate": 0.4553,
+     "statesPerShip": 12.7135703555333,
+     "statesPerGe5": 890.8421052631579,
+     "boardsPerGe5": 175.43859649122808,
+     "attemptsPerGe5": 766.4561403508771
+    },
+    "M": {
+     "n": 10000,
+     "pass": 4052,
+     "ship": 4051,
+     "ge3": 2148,
+     "ge5": 268,
+     "attempts": 82651,
+     "states": 100221,
+     "passRate": 0.4052,
+     "statesPerShip": 24.739817329054553,
+     "statesPerGe5": 373.9589552238806,
+     "boardsPerGe5": 37.3134328358209,
+     "attemptsPerGe5": 308.39925373134326
+    },
+    "L": {
+     "n": 10000,
+     "pass": 4204,
+     "ship": 4195,
+     "ge3": 3205,
+     "ge5": 696,
+     "attempts": 28606,
+     "states": 324648,
+     "passRate": 0.4204,
+     "statesPerShip": 77.38927294398093,
+     "statesPerGe5": 466.44827586206895,
+     "boardsPerGe5": 14.367816091954023,
+     "attemptsPerGe5": 41.10057471264368
+    }
+   },
+   "seeds": 10,
+   "n": 3000,
+   "passRate": {
+    "mean": 0.42696666666666666,
+    "min": 0.416,
+    "max": 0.44366666666666665
+   },
+   "meanLen": {
+    "mean": 2.794768595093961,
+    "min": 2.7418326693227093,
+    "max": 2.864100549882168
+   },
+   "attemptsMean": {
+    "mean": 5.164833333333333,
+    "min": 4.973333333333334,
+    "max": 5.346333333333333
+   },
+   "ship": {
+    "mean": 1224,
+    "min": 1185,
+    "max": 1288
+   },
+   "attemptsPerShip": {
+    "mean": 12.665555857870938,
+    "min": 11.967391304347826,
+    "max": 13.354704412989175
+   },
+   "rocksPerShip": {
+    "mean": 86.2559668758122,
+    "min": 82.4472049689441,
+    "max": 91.15070774354704
+   },
+   "planksPerShip": {
+    "mean": 6.6015895535914995,
+    "min": 6.28416149068323,
+    "max": 6.821097046413502
+   },
+   "randPerShip": {
+    "mean": 113.25180842197128,
+    "min": 108.31909937888199,
+    "max": 119.35720233139051
+   },
+   "attemptsPerGe3": {
+    "mean": 21.714885752520082,
+    "min": 20.189445196211096,
+    "max": 22.769117647058824
+   },
+   "attemptsPerGe5": {
+    "mean": 153.47656749980348,
+    "min": 128.45,
+    "max": 177.20689655172413
+   },
+   "verStatesPerShip": {
+    "mean": 38.86819312202203,
+    "min": 35.471729957805906,
+    "max": 40.7187244480785
+   },
+   "ge3OfPass": {
+    "mean": 0.5835121080457046,
+    "min": 0.5645569620253165,
+    "max": 0.6082304526748972
+   },
+   "statesMax": {
+    "mean": 1274.7,
+    "min": 624,
+    "max": 2010
+   }
+  },
+  "b": {
+   "byClassTotal": {
+    "S": {
+     "n": 10000,
+     "pass": 10000,
+     "ship": 5640,
+     "ge3": 1650,
+     "ge5": 50,
+     "attempts": 36357,
+     "states": 71622,
+     "passRate": 1,
+     "statesPerShip": 12.698936170212766,
+     "statesPerGe5": 1432.44,
+     "boardsPerGe5": 200,
+     "attemptsPerGe5": 727.14
+    },
+    "M": {
+     "n": 10000,
+     "pass": 10000,
+     "ship": 9894,
+     "ge3": 3726,
+     "ge5": 1136,
+     "attempts": 23912,
+     "states": 140638,
+     "passRate": 1,
+     "statesPerShip": 14.214473418233272,
+     "statesPerGe5": 123.80105633802818,
+     "boardsPerGe5": 8.80281690140845,
+     "attemptsPerGe5": 21.049295774647888
+    },
+    "L": {
+     "n": 10000,
+     "pass": 10000,
+     "ship": 9997,
+     "ge3": 5966,
+     "ge5": 1804,
+     "attempts": 40895,
+     "states": 351142,
+     "passRate": 1,
+     "statesPerShip": 35.12473742122637,
+     "statesPerGe5": 194.64634146341464,
+     "boardsPerGe5": 5.5432372505543235,
+     "attemptsPerGe5": 22.669068736141906
+    }
+   },
+   "seeds": 10,
+   "n": 3000,
+   "passRate": {
+    "mean": 1,
+    "min": 1,
+    "max": 1
+   },
+   "meanLen": {
+    "mean": 2.6907000000000005,
+    "min": 2.6703333333333332,
+    "max": 2.736666666666667
+   },
+   "attemptsMean": {
+    "mean": 3.372133333333333,
+    "min": 3.267333333333333,
+    "max": 3.5083333333333333
+   },
+   "ship": {
+    "mean": 2553.1,
+    "min": 2530,
+    "max": 2578
+   },
+   "attemptsPerShip": {
+    "mean": 3.9626727888300173,
+    "min": 3.815492409497859,
+    "max": 4.160079051383399
+   },
+   "rocksPerShip": {
+    "mean": 23.119421641528817,
+    "min": 22.201634877384198,
+    "max": 24.104743083003953
+   },
+   "planksPerShip": {
+    "mean": 29.281853624708315,
+    "min": 28.078629817049436,
+    "max": 30.53399209486166
+   },
+   "randPerShip": {
+    "mean": 111.4260081861589,
+    "min": 106.33047878551966,
+    "max": 117.20474308300395
+   },
+   "attemptsPerGe3": {
+    "mean": 8.920746446650071,
+    "min": 8.615317667536988,
+    "max": 9.16021602160216
+   },
+   "attemptsPerGe5": {
+    "mean": 33.94492625173927,
+    "min": 31.080246913580247,
+    "max": 37.661764705882355
+   },
+   "verStatesPerShip": {
+    "mean": 22.069481246768508,
+    "min": 20.695054945054945,
+    "max": 22.87792511700468
+   },
+   "ge3OfPass": {
+    "mean": 0.44425992397685093,
+    "min": 0.4332939787485242,
+    "max": 0.4560504532912889
+   },
+   "statesMax": {
+    "mean": 896.6,
+    "min": 351,
+    "max": 1660
+   },
+   "boundViolations": 0,
+   "tightRate": {
+    "mean": 0.15636666666666665,
+    "min": 0.14633333333333334,
+    "max": 0.166
+   },
+   "stepsMean": {
+    "mean": 5.038266666666667,
+    "min": 5.01,
+    "max": 5.075333333333333
+   }
+  }
+ },
+ "variants": [
+  {
+   "name": "(a) C1 で岸を足場に数えない",
+   "method": "a",
+   "passRate": 0.41,
+   "meanLen": 2.8739837398373984,
+   "ship": 1189,
+   "ge3": 711,
+   "ge5": 123,
+   "attemptsMean": 4.107333333333333,
+   "laidMean": 1.3263333333333334,
+   "workPerShip": {
+    "attempts": 10.363330529857024,
+    "rocks": 69.71572750210261,
+    "planks": 6.807401177460051,
+    "rand": 93.68629100084104,
+    "slotScans": 17.0067283431455,
+    "floods": 2.5349032800672835,
+    "verStates": 41.157275021026074
+   }
+  },
+  {
+   "name": "(a) 板を川に置く確率 0.8",
+   "method": "a",
+   "passRate": 0.31166666666666665,
+   "meanLen": 2.3689839572192515,
+   "ship": 913,
+   "ge3": 380,
+   "ge5": 39,
+   "attemptsMean": 5.219666666666667,
+   "laidMean": 2.1266666666666665,
+   "workPerShip": {
+    "attempts": 17.151150054764514,
+    "rocks": 114.57940854326397,
+    "planks": 8.92552026286966,
+    "rand": 153.8751369112815,
+    "slotScans": 26.43263964950712,
+    "floods": 3.3362541073384446,
+    "verStates": 34.89813800657174
+   }
+  },
+  {
+   "name": "(a) 板を川に置く確率 0.2",
+   "method": "a",
+   "passRate": 0.5293333333333333,
+   "meanLen": 3.1309823677581865,
+   "ship": 1447,
+   "ge3": 1048,
+   "ge5": 178,
+   "attemptsMean": 4.582333333333334,
+   "laidMean": 0.5456666666666666,
+   "workPerShip": {
+    "attempts": 9.500345542501728,
+    "rocks": 64.96475466482377,
+    "planks": 5.5259156876295785,
+    "rand": 84.36005528680028,
+    "slotScans": 15.002764340013822,
+    "floods": 2.0739460953697306,
+    "verStates": 41.73393227366966
+   }
+  },
+  {
+   "name": "(b) 手前へ寄せる重みなし",
+   "method": "b",
+   "passRate": 1,
+   "meanLen": 2.575,
+   "ship": 2551,
+   "ge3": 1081,
+   "ge5": 247,
+   "attemptsMean": 5.788666666666667,
+   "laidMean": 2.1613333333333333,
+   "workPerShip": {
+    "attempts": 6.807526460211681,
+    "rocks": 39.63857310858487,
+    "planks": 51.62916503332027,
+    "rand": 173.25441003528027,
+    "slotScans": 65.687573500588,
+    "floods": 110.32928263426108,
+    "verStates": 18.905919247353978
+   },
+   "boundViolations": 0,
+   "tightRate": 0.121,
+   "stepsMean": 4.962
+  },
+  {
+   "name": "(b) ほかの板を後ろにつなぐ確率 0.8",
+   "method": "b",
+   "passRate": 1,
+   "meanLen": 2.5833333333333335,
+   "ship": 2577,
+   "ge3": 1137,
+   "ge5": 239,
+   "attemptsMean": 2.9306666666666668,
+   "laidMean": 2.3296666666666668,
+   "workPerShip": {
+    "attempts": 3.4117190531625923,
+    "rocks": 21.11408614668219,
+    "planks": 25.504462553356618,
+    "rand": 99.02871556072954,
+    "slotScans": 32.85525805199845,
+    "floods": 50.39736127279782,
+    "verStates": 17.873884361660846
+   },
+   "boundViolations": 0,
+   "tightRate": 0.14566666666666667,
+   "stepsMean": 5.025333333333333
+  },
+  {
+   "name": "(b) ほかの板を後ろにつなぐ確率 0.2",
+   "method": "b",
+   "passRate": 1,
+   "meanLen": 2.953666666666667,
+   "ship": 2467,
+   "ge3": 1124,
+   "ge5": 455,
+   "attemptsMean": 5.362666666666667,
+   "laidMean": 1.8776666666666666,
+   "workPerShip": {
+    "attempts": 6.521280907985408,
+    "rocks": 33.88447507093636,
+    "planks": 46.64450749898662,
+    "rand": 174.85488447507095,
+    "slotScans": 56.01661937576003,
+    "floods": 97.5342521280908,
+    "verStates": 28.41062018646129
+   },
+   "boundViolations": 0,
+   "tightRate": 0.17333333333333334,
+   "stepsMean": 5.171
+  }
+ ],
+ "original": {
+  "a": {
+   "n": 1000,
+   "attemptsMean": 7.268,
+   "finalSpecAttemptsMean": 4.928,
+   "redrawnBoards": 38,
+   "laidMean": 1.33
+  },
+  "b": {
+   "n": 1000,
+   "attemptsMean": 11.398,
+   "finalSpecAttemptsMean": 2.218,
+   "redrawnBoards": 124,
+   "laidMean": 2.388
+  }
+ }
+}

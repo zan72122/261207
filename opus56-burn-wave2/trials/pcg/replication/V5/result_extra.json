@@ -1,0 +1,198 @@
+{
+ "rowModeSensitivity": {
+  "center/A/a": {
+   "passRate": 0.403,
+   "trapRate": 0.3251,
+   "deadStateRate": 0.0758,
+   "meanLen": 2.7543
+  },
+  "center/A/b": {
+   "passRate": 1,
+   "trapRate": 0.397,
+   "deadStateRate": 0.0688,
+   "meanLen": 2.787
+  },
+  "center/B/a": {
+   "passRate": 0.364,
+   "trapRate": 0.4918,
+   "deadStateRate": 0.22,
+   "meanLen": 2.5934
+  },
+  "center/B/b": {
+   "passRate": 1,
+   "trapRate": 0.475,
+   "deadStateRate": 0.128,
+   "meanLen": 2.709
+  },
+  "top/A/a": {
+   "passRate": 0.412,
+   "trapRate": 0.216,
+   "deadStateRate": 0.0394,
+   "meanLen": 2.7646
+  },
+  "top/A/b": {
+   "passRate": 1,
+   "trapRate": 0.284,
+   "deadStateRate": 0.0362,
+   "meanLen": 2.637
+  },
+  "top/B/a": {
+   "passRate": 0.376,
+   "trapRate": 0.484,
+   "deadStateRate": 0.159,
+   "meanLen": 2.641
+  },
+  "top/B/b": {
+   "passRate": 1,
+   "trapRate": 0.509,
+   "deadStateRate": 0.1023,
+   "meanLen": 2.676
+  },
+  "bottom/A/a": {
+   "passRate": 0.413,
+   "trapRate": 0.2615,
+   "deadStateRate": 0.0516,
+   "meanLen": 2.7966
+  },
+  "bottom/A/b": {
+   "passRate": 1,
+   "trapRate": 0.313,
+   "deadStateRate": 0.0522,
+   "meanLen": 2.723
+  },
+  "bottom/B/a": {
+   "passRate": 0.374,
+   "trapRate": 0.4412,
+   "deadStateRate": 0.181,
+   "meanLen": 2.631
+  },
+  "bottom/B/b": {
+   "passRate": 1,
+   "trapRate": 0.344,
+   "deadStateRate": 0.1036,
+   "meanLen": 2.702
+  }
+ },
+ "spread": {
+  "O/a": {
+   "seeds": 5,
+   "n": 600,
+   "passRate": [
+    0.415,
+    0.44
+   ],
+   "trapRate": [
+    0,
+    0
+   ],
+   "deadStateRate": [
+    0,
+    0
+   ],
+   "meanLen": [
+    2.7269,
+    2.8498
+   ]
+  },
+  "O/b": {
+   "seeds": 5,
+   "n": 600,
+   "passRate": [
+    1,
+    1
+   ],
+   "trapRate": [
+    0,
+    0
+   ],
+   "deadStateRate": [
+    0,
+    0
+   ],
+   "meanLen": [
+    2.5033,
+    2.58
+   ]
+  },
+  "A/a": {
+   "seeds": 5,
+   "n": 600,
+   "passRate": [
+    0.3867,
+    0.4217
+   ],
+   "trapRate": [
+    0.2964,
+    0.3291
+   ],
+   "deadStateRate": [
+    0.0708,
+    0.0892
+   ],
+   "meanLen": [
+    2.694,
+    2.917
+   ]
+  },
+  "A/b": {
+   "seeds": 5,
+   "n": 600,
+   "passRate": [
+    1,
+    1
+   ],
+   "trapRate": [
+    0.3617,
+    0.4333
+   ],
+   "deadStateRate": [
+    0.0621,
+    0.0804
+   ],
+   "meanLen": [
+    2.6383,
+    2.8117
+   ]
+  },
+  "B/a": {
+   "seeds": 5,
+   "n": 600,
+   "passRate": [
+    0.36,
+    0.3917
+   ],
+   "trapRate": [
+    0.4681,
+    0.5091
+   ],
+   "deadStateRate": [
+    0.1828,
+    0.2564
+   ],
+   "meanLen": [
+    2.6091,
+    2.7393
+   ]
+  },
+  "B/b": {
+   "seeds": 5,
+   "n": 600,
+   "passRate": [
+    1,
+    1
+   ],
+   "trapRate": [
+    0.47,
+    0.5333
+   ],
+   "deadStateRate": [
+    0.1233,
+    0.1713
+   ],
+   "meanLen": [
+    2.6717,
+    2.7883
+   ]
+  }
+ }
+}

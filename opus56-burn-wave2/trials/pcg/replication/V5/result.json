@@ -1,0 +1,1191 @@
+{
+ "id": "V5",
+ "title": "渡ると流される板 — 可逆性だけを壊した追試",
+ "conditions": {
+  "n": 2000,
+  "seed": 556005,
+  "classes": "classOf(i) の順 (S/M/L)",
+  "feasible": true,
+  "cap": 300000,
+  "rule": "板は川の上では下流側(中心の y が大きい)か同じ行にだけ置き直せる。岸の板はどこへでも置ける。A=岸へ戻せる B=岸へ戻せない",
+  "aBoards": "(a) は3ルールとも同じ2,000盤面",
+  "meanLenHist": "meanLen と hist は pass 全体、ge3/ge5 は ship",
+  "randomModel": "合法手 (板,行き先) を一様に選ぶ。pDeadRandom は渡りきる前に「もう勝てない状態」へ入る確率の厳密値を盤面平均したもの",
+  "dead": "もう勝てない状態 = そこから何をしても渡れない状態。deadInvisible はそのうち、まだ動かせる板が残っている割合",
+  "boundViolations": "最短が戻した手数を超えた数と、解けなかった数 (boundViolationsUnsolvable) の合計",
+  "ship": "上下反転は同一視 (共通の定義)。流れがあると上下反転は別の問題なので、同一視しない数を shipNoFlip に出した",
+  "independent": "indepChecked = 先頭150盤面を別実装 indep.mjs の総当たりで照合 (解けるか・最短手数・手詰まりに入れるか)。replayOK = 解答を別実装で再生できた数"
+ },
+ "rows": [
+  {
+   "name": "元のルール(可逆) / (a)",
+   "method": "a",
+   "variant": "O",
+   "n": 2000,
+   "pass": 877,
+   "passRate": 0.4385,
+   "ship": 857,
+   "shipNoFlip": 867,
+   "meanLen": 2.7754,
+   "hist": {
+    "1": 105,
+    "2": 285,
+    "3": 296,
+    "4": 118,
+    "5": 50,
+    "6": 14,
+    "7": 7,
+    "8": 2
+   },
+   "ge3": 480,
+   "ge5": 72,
+   "attemptsMean": 5.008,
+   "statesTotal": 32204,
+   "statesMax": 1278,
+   "capped": 0,
+   "trapBoards": 0,
+   "trapRate": 0,
+   "shipTrapFree": 857,
+   "shipTrapFreeGe3": 480,
+   "shipTrapFreeGe5": 72,
+   "meanLenTrapFree": 2.7888,
+   "fullStatesTotal": 78488,
+   "fullStatesMax": 4221,
+   "passStatesTotal": 15763,
+   "deadStates": 0,
+   "deadStateRate": 0,
+   "deadStateRateNonWin": 0,
+   "deadStateRatePerBoard": 0,
+   "deadInvisible": 0,
+   "firstMoveKill": 0,
+   "pDeadRandom": 0,
+   "pDeadRandomTrapOnly": null,
+   "pDeadRandomMedian": 0,
+   "pDeadOver10pct": 0,
+   "pDeadOver50pct": 0,
+   "pDeadMonteCarlo10": 0,
+   "monteCarloUnfinished": 0,
+   "absorbResidualMax": 0,
+   "pDeadWithin8": 0,
+   "pWinWithin8": 0.3532,
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 301,
+     "meanLen": 2.3123,
+     "trapBoards": 0,
+     "trapRate": 0,
+     "pDeadRandom": 0
+    },
+    "M": {
+     "n": 667,
+     "pass": 289,
+     "meanLen": 2.6471,
+     "trapBoards": 0,
+     "trapRate": 0,
+     "pDeadRandom": 0
+    },
+    "L": {
+     "n": 666,
+     "pass": 287,
+     "meanLen": 3.3902,
+     "trapBoards": 0,
+     "trapRate": 0,
+     "pDeadRandom": 0
+    }
+   },
+   "byLen": {
+    "1": {
+     "n": 105,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    },
+    "2": {
+     "n": 285,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    },
+    "3": {
+     "n": 296,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    },
+    "4": {
+     "n": 118,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    },
+    "5": {
+     "n": 50,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    },
+    "6": {
+     "n": 23,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    }
+   },
+   "genMs": 713.1,
+   "verMs": 218.8,
+   "trapCheckMs": 699.5,
+   "statesStrictTotal": 32204,
+   "statesPerShipTrapFree": 37.6,
+   "statesPerShipTrapFreeGe3": 67.1,
+   "statesPerShipTrapFreeGe5": 447.3,
+   "attemptsPerShipTrapFree": 11.69,
+   "replayOK": 877,
+   "indepChecked": 150,
+   "indepMismatch": 0,
+   "indepTrapBoards": 0,
+   "matchesOriginalSolver": 2000
+  },
+  {
+   "name": "変種A 下流だけ・岸へ戻せる / (a)",
+   "method": "a",
+   "variant": "A",
+   "n": 2000,
+   "pass": 816,
+   "passRate": 0.408,
+   "ship": 796,
+   "shipNoFlip": 806,
+   "meanLen": 2.7892,
+   "hist": {
+    "1": 103,
+    "2": 259,
+    "3": 275,
+    "4": 106,
+    "5": 46,
+    "6": 17,
+    "7": 8,
+    "8": 1,
+    "10": 1
+   },
+   "ge3": 447,
+   "ge5": 72,
+   "attemptsMean": 5.008,
+   "statesTotal": 29354,
+   "statesMax": 1207,
+   "capped": 0,
+   "trapBoards": 265,
+   "trapRate": 0.3248,
+   "shipTrapFree": 535,
+   "shipTrapFreeGe3": 257,
+   "shipTrapFreeGe5": 31,
+   "meanLenTrapFree": 2.557,
+   "fullStatesTotal": 56042,
+   "fullStatesMax": 3948,
+   "passStatesTotal": 12722,
+   "deadStates": 5296,
+   "deadStateRate": 0.0945,
+   "deadStateRateNonWin": 0.1076,
+   "deadStateRatePerBoard": 0.0403,
+   "deadInvisible": 0.4335,
+   "firstMoveKill": 0.0019,
+   "pDeadRandom": 0.1316,
+   "pDeadRandomTrapOnly": 0.4053,
+   "pDeadRandomMedian": 0,
+   "pDeadOver10pct": 211,
+   "pDeadOver50pct": 98,
+   "pDeadMonteCarlo10": 0.1355,
+   "monteCarloUnfinished": 0,
+   "absorbResidualMax": 9.995893002212597e-13,
+   "pDeadWithin8": 0.0416,
+   "pWinWithin8": 0.386,
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 284,
+     "meanLen": 2.3521,
+     "trapBoards": 38,
+     "trapRate": 0.1338,
+     "pDeadRandom": 0.0516
+    },
+    "M": {
+     "n": 667,
+     "pass": 273,
+     "meanLen": 2.6703,
+     "trapBoards": 68,
+     "trapRate": 0.2491,
+     "pDeadRandom": 0.0914
+    },
+    "L": {
+     "n": 666,
+     "pass": 259,
+     "meanLen": 3.3938,
+     "trapBoards": 159,
+     "trapRate": 0.6139,
+     "pDeadRandom": 0.2618
+    }
+   },
+   "byLen": {
+    "1": {
+     "n": 103,
+     "trap": 11,
+     "p": 0.0216,
+     "trapRate": 0.1068
+    },
+    "2": {
+     "n": 259,
+     "trap": 62,
+     "p": 0.0561,
+     "trapRate": 0.2394
+    },
+    "3": {
+     "n": 275,
+     "trap": 99,
+     "p": 0.1396,
+     "trapRate": 0.36
+    },
+    "4": {
+     "n": 106,
+     "trap": 51,
+     "p": 0.2429,
+     "trapRate": 0.4811
+    },
+    "5": {
+     "n": 46,
+     "trap": 25,
+     "p": 0.3173,
+     "trapRate": 0.5435
+    },
+    "6": {
+     "n": 27,
+     "trap": 17,
+     "p": 0.4409,
+     "trapRate": 0.6296
+    }
+   },
+   "genMs": 713.1,
+   "verMs": 220.3,
+   "trapCheckMs": 401.5,
+   "statesStrictTotal": 72674,
+   "statesPerShipTrapFree": 135.8,
+   "statesPerShipTrapFreeGe3": 282.8,
+   "statesPerShipTrapFreeGe5": 2344.3,
+   "attemptsPerShipTrapFree": 18.72,
+   "replayOK": 816,
+   "indepChecked": 150,
+   "indepMismatch": 0,
+   "indepTrapBoards": 21
+  },
+  {
+   "name": "変種B 下流だけ・岸へも戻せない / (a)",
+   "method": "a",
+   "variant": "B",
+   "n": 2000,
+   "pass": 744,
+   "passRate": 0.372,
+   "ship": 725,
+   "shipNoFlip": 735,
+   "meanLen": 2.6317,
+   "hist": {
+    "1": 103,
+    "2": 258,
+    "3": 255,
+    "4": 82,
+    "5": 34,
+    "6": 8,
+    "7": 4
+   },
+   "ge3": 377,
+   "ge5": 46,
+   "attemptsMean": 5.008,
+   "statesTotal": 16788,
+   "statesMax": 617,
+   "capped": 0,
+   "trapBoards": 360,
+   "trapRate": 0.4839,
+   "shipTrapFree": 372,
+   "shipTrapFreeGe3": 148,
+   "shipTrapFreeGe5": 15,
+   "meanLenTrapFree": 2.379,
+   "fullStatesTotal": 18960,
+   "fullStatesMax": 1106,
+   "passStatesTotal": 8300,
+   "deadStates": 5007,
+   "deadStateRate": 0.2641,
+   "deadStateRateNonWin": 0.3262,
+   "deadStateRatePerBoard": 0.1503,
+   "deadInvisible": 0.6523,
+   "firstMoveKill": 0.1069,
+   "pDeadRandom": 0.2904,
+   "pDeadRandomTrapOnly": 0.6001,
+   "pDeadRandomMedian": 0,
+   "pDeadOver10pct": 313,
+   "pDeadOver50pct": 213,
+   "pDeadMonteCarlo10": 0.2894,
+   "monteCarloUnfinished": 0,
+   "absorbResidualMax": 0,
+   "pDeadWithin8": 0.2826,
+   "pWinWithin8": 0.6364,
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 256,
+     "meanLen": 2.1797,
+     "trapBoards": 88,
+     "trapRate": 0.3438,
+     "pDeadRandom": 0.2049
+    },
+    "M": {
+     "n": 667,
+     "pass": 255,
+     "meanLen": 2.5451,
+     "trapBoards": 103,
+     "trapRate": 0.4039,
+     "pDeadRandom": 0.2262
+    },
+    "L": {
+     "n": 666,
+     "pass": 233,
+     "meanLen": 3.2232,
+     "trapBoards": 169,
+     "trapRate": 0.7253,
+     "pDeadRandom": 0.4546
+    }
+   },
+   "byLen": {
+    "1": {
+     "n": 103,
+     "trap": 33,
+     "p": 0.1634,
+     "trapRate": 0.3204
+    },
+    "2": {
+     "n": 258,
+     "trap": 95,
+     "p": 0.2012,
+     "trapRate": 0.3682
+    },
+    "3": {
+     "n": 255,
+     "trap": 144,
+     "p": 0.3468,
+     "trapRate": 0.5647
+    },
+    "4": {
+     "n": 82,
+     "trap": 57,
+     "p": 0.4767,
+     "trapRate": 0.6951
+    },
+    "5": {
+     "n": 34,
+     "trap": 22,
+     "p": 0.4018,
+     "trapRate": 0.6471
+    },
+    "6": {
+     "n": 12,
+     "trap": 9,
+     "p": 0.5104,
+     "trapRate": 0.75
+    }
+   },
+   "genMs": 713.1,
+   "verMs": 88,
+   "trapCheckMs": 77.6,
+   "statesStrictTotal": 27448,
+   "statesPerShipTrapFree": 73.8,
+   "statesPerShipTrapFreeGe3": 185.5,
+   "statesPerShipTrapFreeGe5": 1829.9,
+   "attemptsPerShipTrapFree": 26.92,
+   "replayOK": 744,
+   "indepChecked": 150,
+   "indepMismatch": 0,
+   "indepTrapBoards": 27
+  },
+  {
+   "name": "元のルール(可逆) / (b)",
+   "method": "b",
+   "variant": "O",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 1,
+   "ship": 1750,
+   "shipNoFlip": 1822,
+   "meanLen": 2.5135,
+   "hist": {
+    "1": 325,
+    "2": 819,
+    "3": 505,
+    "4": 247,
+    "5": 73,
+    "6": 22,
+    "7": 8,
+    "8": 1
+   },
+   "ge3": 750,
+   "ge5": 102,
+   "attemptsMean": 2.4475,
+   "statesTotal": 24370,
+   "statesMax": 214,
+   "capped": 0,
+   "trapBoards": 0,
+   "trapRate": 0,
+   "shipTrapFree": 1750,
+   "shipTrapFreeGe3": 750,
+   "shipTrapFreeGe5": 102,
+   "meanLenTrapFree": 2.5251,
+   "fullStatesTotal": 361073,
+   "fullStatesMax": 3660,
+   "passStatesTotal": 24370,
+   "deadStates": 0,
+   "deadStateRate": 0,
+   "deadStateRateNonWin": 0,
+   "deadStateRatePerBoard": 0,
+   "deadInvisible": 0,
+   "firstMoveKill": 0,
+   "pDeadRandom": 0,
+   "pDeadRandomTrapOnly": null,
+   "pDeadRandomMedian": 0,
+   "pDeadOver10pct": 0,
+   "pDeadOver50pct": 0,
+   "pDeadMonteCarlo10": 0,
+   "monteCarloUnfinished": 0,
+   "absorbResidualMax": 0,
+   "pDeadWithin8": 0,
+   "pWinWithin8": 0.3479,
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 667,
+     "meanLen": 2.2384,
+     "trapBoards": 0,
+     "trapRate": 0,
+     "pDeadRandom": 0
+    },
+    "M": {
+     "n": 667,
+     "pass": 667,
+     "meanLen": 2.4783,
+     "trapBoards": 0,
+     "trapRate": 0,
+     "pDeadRandom": 0
+    },
+    "L": {
+     "n": 666,
+     "pass": 666,
+     "meanLen": 2.8243,
+     "trapBoards": 0,
+     "trapRate": 0,
+     "pDeadRandom": 0
+    }
+   },
+   "byLen": {
+    "1": {
+     "n": 325,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    },
+    "2": {
+     "n": 819,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    },
+    "3": {
+     "n": 505,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    },
+    "4": {
+     "n": 247,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    },
+    "5": {
+     "n": 73,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    },
+    "6": {
+     "n": 31,
+     "trap": 0,
+     "p": 0,
+     "trapRate": 0
+    }
+   },
+   "genMs": 1352.1,
+   "verMs": 132.2,
+   "trapCheckMs": 3437.6,
+   "statesStrictTotal": 24370,
+   "statesPerShipTrapFree": 13.9,
+   "statesPerShipTrapFreeGe3": 32.5,
+   "statesPerShipTrapFreeGe5": 238.9,
+   "attemptsPerShipTrapFree": 2.8,
+   "stepsMean": 5.061,
+   "boundViolations": 0,
+   "boundViolationsUnsolvable": 0,
+   "tight": 267,
+   "replayOK": 2000,
+   "traceOK": 2000,
+   "indepChecked": 150,
+   "indepMismatch": 0,
+   "indepTrapBoards": 0,
+   "matchesOriginalSolver": 2000
+  },
+  {
+   "name": "変種A 下流だけ・岸へ戻せる / (b)",
+   "method": "b",
+   "variant": "A",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 1,
+   "ship": 1776,
+   "shipNoFlip": 1799,
+   "meanLen": 2.7765,
+   "hist": {
+    "1": 305,
+    "2": 634,
+    "3": 557,
+    "4": 297,
+    "5": 137,
+    "6": 57,
+    "7": 10,
+    "8": 3
+   },
+   "ge3": 947,
+   "ge5": 203,
+   "attemptsMean": 2.027,
+   "statesTotal": 21934,
+   "statesMax": 180,
+   "capped": 0,
+   "trapBoards": 781,
+   "trapRate": 0.3905,
+   "shipTrapFree": 1021,
+   "shipTrapFreeGe3": 514,
+   "shipTrapFreeGe5": 111,
+   "meanLenTrapFree": 2.7649,
+   "fullStatesTotal": 236623,
+   "fullStatesMax": 3184,
+   "passStatesTotal": 21934,
+   "deadStates": 16275,
+   "deadStateRate": 0.0688,
+   "deadStateRateNonWin": 0.0834,
+   "deadStateRatePerBoard": 0.0513,
+   "deadInvisible": 0.4579,
+   "firstMoveKill": 0.0048,
+   "pDeadRandom": 0.1155,
+   "pDeadRandomTrapOnly": 0.2958,
+   "pDeadRandomMedian": 0,
+   "pDeadOver10pct": 552,
+   "pDeadOver50pct": 166,
+   "pDeadMonteCarlo10": 0.1132,
+   "monteCarloUnfinished": 0,
+   "absorbResidualMax": 2.1744078759766694e-11,
+   "pDeadWithin8": 0.0462,
+   "pWinWithin8": 0.3684,
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 667,
+     "meanLen": 2.3388,
+     "trapBoards": 112,
+     "trapRate": 0.1679,
+     "pDeadRandom": 0.0527
+    },
+    "M": {
+     "n": 667,
+     "pass": 667,
+     "meanLen": 2.7316,
+     "trapBoards": 247,
+     "trapRate": 0.3703,
+     "pDeadRandom": 0.1059
+    },
+    "L": {
+     "n": 666,
+     "pass": 666,
+     "meanLen": 3.2598,
+     "trapBoards": 422,
+     "trapRate": 0.6336,
+     "pDeadRandom": 0.188
+    }
+   },
+   "byLen": {
+    "1": {
+     "n": 305,
+     "trap": 100,
+     "p": 0.0637,
+     "trapRate": 0.3279
+    },
+    "2": {
+     "n": 634,
+     "trap": 240,
+     "p": 0.0921,
+     "trapRate": 0.3785
+    },
+    "3": {
+     "n": 557,
+     "trap": 237,
+     "p": 0.1287,
+     "trapRate": 0.4255
+    },
+    "4": {
+     "n": 297,
+     "trap": 112,
+     "p": 0.15,
+     "trapRate": 0.3771
+    },
+    "5": {
+     "n": 137,
+     "trap": 68,
+     "p": 0.188,
+     "trapRate": 0.4964
+    },
+    "6": {
+     "n": 70,
+     "trap": 24,
+     "p": 0.1597,
+     "trapRate": 0.3429
+    }
+   },
+   "genMs": 775.5,
+   "verMs": 66.3,
+   "trapCheckMs": 1103.5,
+   "statesStrictTotal": 236623,
+   "statesPerShipTrapFree": 231.8,
+   "statesPerShipTrapFreeGe3": 460.4,
+   "statesPerShipTrapFreeGe5": 2131.7,
+   "attemptsPerShipTrapFree": 3.97,
+   "stepsMean": 4.871,
+   "boundViolations": 0,
+   "boundViolationsUnsolvable": 0,
+   "tight": 430,
+   "replayOK": 2000,
+   "traceOK": 2000,
+   "indepChecked": 150,
+   "indepMismatch": 0,
+   "indepTrapBoards": 59
+  },
+  {
+   "name": "変種B 下流だけ・岸へも戻せない / (b)",
+   "method": "b",
+   "variant": "B",
+   "n": 2000,
+   "pass": 2000,
+   "passRate": 1,
+   "ship": 1729,
+   "shipNoFlip": 1750,
+   "meanLen": 2.741,
+   "hist": {
+    "1": 186,
+    "2": 766,
+    "3": 625,
+    "4": 277,
+    "5": 103,
+    "6": 36,
+    "7": 6,
+    "8": 1
+   },
+   "ge3": 925,
+   "ge5": 140,
+   "attemptsMean": 4.829,
+   "statesTotal": 19243,
+   "statesMax": 163,
+   "capped": 0,
+   "trapBoards": 941,
+   "trapRate": 0.4705,
+   "shipTrapFree": 864,
+   "shipTrapFreeGe3": 432,
+   "shipTrapFreeGe5": 95,
+   "meanLenTrapFree": 2.8021,
+   "fullStatesTotal": 93547,
+   "fullStatesMax": 1995,
+   "passStatesTotal": 19243,
+   "deadStates": 12945,
+   "deadStateRate": 0.1384,
+   "deadStateRateNonWin": 0.1945,
+   "deadStateRatePerBoard": 0.0969,
+   "deadInvisible": 0.5869,
+   "firstMoveKill": 0.1001,
+   "pDeadRandom": 0.2478,
+   "pDeadRandomTrapOnly": 0.5266,
+   "pDeadRandomMedian": 0,
+   "pDeadOver10pct": 824,
+   "pDeadOver50pct": 509,
+   "pDeadMonteCarlo10": 0.2471,
+   "monteCarloUnfinished": 0,
+   "absorbResidualMax": 9.227063557659676e-13,
+   "pDeadWithin8": 0.2379,
+   "pWinWithin8": 0.6064,
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 667,
+     "meanLen": 2.3448,
+     "trapBoards": 231,
+     "trapRate": 0.3463,
+     "pDeadRandom": 0.1985
+    },
+    "M": {
+     "n": 667,
+     "pass": 667,
+     "meanLen": 2.7751,
+     "trapBoards": 280,
+     "trapRate": 0.4198,
+     "pDeadRandom": 0.2148
+    },
+    "L": {
+     "n": 666,
+     "pass": 666,
+     "meanLen": 3.1036,
+     "trapBoards": 430,
+     "trapRate": 0.6456,
+     "pDeadRandom": 0.3301
+    }
+   },
+   "byLen": {
+    "1": {
+     "n": 186,
+     "trap": 112,
+     "p": 0.2267,
+     "trapRate": 0.6022
+    },
+    "2": {
+     "n": 766,
+     "trap": 330,
+     "p": 0.2086,
+     "trapRate": 0.4308
+    },
+    "3": {
+     "n": 625,
+     "trap": 324,
+     "p": 0.2889,
+     "trapRate": 0.5184
+    },
+    "4": {
+     "n": 277,
+     "trap": 130,
+     "p": 0.2941,
+     "trapRate": 0.4693
+    },
+    "5": {
+     "n": 103,
+     "trap": 33,
+     "p": 0.2179,
+     "trapRate": 0.3204
+    },
+    "6": {
+     "n": 43,
+     "trap": 12,
+     "p": 0.2107,
+     "trapRate": 0.2791
+    }
+   },
+   "genMs": 1465.1,
+   "verMs": 153.8,
+   "trapCheckMs": 733.1,
+   "statesStrictTotal": 93547,
+   "statesPerShipTrapFree": 108.3,
+   "statesPerShipTrapFreeGe3": 216.5,
+   "statesPerShipTrapFreeGe5": 984.7,
+   "attemptsPerShipTrapFree": 11.18,
+   "stepsMean": 4.9155,
+   "boundViolations": 0,
+   "boundViolationsUnsolvable": 0,
+   "tight": 401,
+   "replayOK": 2000,
+   "traceOK": 2000,
+   "indepChecked": 150,
+   "indepMismatch": 0,
+   "indepTrapBoards": 68
+  },
+  {
+   "name": "変種A 下流だけ・岸へ戻せる / (b) 逆の手を元のままにした場合",
+   "method": "b",
+   "variant": "A",
+   "n": 2000,
+   "pass": 1866,
+   "passRate": 0.933,
+   "ship": 1625,
+   "shipNoFlip": 1690,
+   "meanLen": 2.6886,
+   "hist": {
+    "1": 291,
+    "2": 645,
+    "3": 504,
+    "4": 272,
+    "5": 111,
+    "6": 30,
+    "7": 7,
+    "8": 4,
+    "9": 1,
+    "11": 1
+   },
+   "ge3": 793,
+   "ge5": 146,
+   "attemptsMean": 2.4475,
+   "statesTotal": 24544,
+   "statesMax": 1238,
+   "capped": 0,
+   "trapBoards": 622,
+   "trapRate": 0.3333,
+   "shipTrapFree": 1014,
+   "shipTrapFreeGe3": 490,
+   "shipTrapFreeGe5": 79,
+   "meanLenTrapFree": 2.6341,
+   "fullStatesTotal": 232551,
+   "fullStatesMax": 3054,
+   "passStatesTotal": 20430,
+   "deadStates": 14064,
+   "deadStateRate": 0.0605,
+   "deadStateRateNonWin": 0.0716,
+   "deadStateRatePerBoard": 0.037,
+   "deadInvisible": 0.5099,
+   "firstMoveKill": 0.0058,
+   "pDeadRandom": 0.0937,
+   "pDeadRandomTrapOnly": 0.281,
+   "pDeadRandomMedian": 0,
+   "pDeadOver10pct": 389,
+   "pDeadOver50pct": 126,
+   "pDeadMonteCarlo10": 0.092,
+   "monteCarloUnfinished": 0,
+   "absorbResidualMax": 9.990896998601784e-13,
+   "pDeadWithin8": 0.0346,
+   "pWinWithin8": 0.3688,
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 642,
+     "meanLen": 2.4595,
+     "trapBoards": 77,
+     "trapRate": 0.1199,
+     "pDeadRandom": 0.0374
+    },
+    "M": {
+     "n": 667,
+     "pass": 623,
+     "meanLen": 2.5955,
+     "trapBoards": 203,
+     "trapRate": 0.3258,
+     "pDeadRandom": 0.0763
+    },
+    "L": {
+     "n": 666,
+     "pass": 601,
+     "meanLen": 3.03,
+     "trapBoards": 342,
+     "trapRate": 0.5691,
+     "pDeadRandom": 0.1718
+    }
+   },
+   "byLen": {
+    "1": {
+     "n": 291,
+     "trap": 80,
+     "p": 0.0481,
+     "trapRate": 0.2749
+    },
+    "2": {
+     "n": 645,
+     "trap": 232,
+     "p": 0.0734,
+     "trapRate": 0.3597
+    },
+    "3": {
+     "n": 504,
+     "trap": 149,
+     "p": 0.0906,
+     "trapRate": 0.2956
+    },
+    "4": {
+     "n": 272,
+     "trap": 92,
+     "p": 0.1201,
+     "trapRate": 0.3382
+    },
+    "5": {
+     "n": 111,
+     "trap": 46,
+     "p": 0.185,
+     "trapRate": 0.4144
+    },
+    "6": {
+     "n": 43,
+     "trap": 23,
+     "p": 0.3392,
+     "trapRate": 0.5349
+    }
+   },
+   "genMs": 1573.6,
+   "verMs": 229.7,
+   "trapCheckMs": 2986.6,
+   "statesStrictTotal": 236665,
+   "statesPerShipTrapFree": 233.4,
+   "statesPerShipTrapFreeGe3": 483,
+   "statesPerShipTrapFreeGe5": 2995.8,
+   "attemptsPerShipTrapFree": 4.83,
+   "stepsMean": 5.061,
+   "boundViolations": 192,
+   "boundViolationsUnsolvable": 134,
+   "tight": 274,
+   "extra": "参考"
+  },
+  {
+   "name": "変種B 下流だけ・岸へも戻せない / (b) 逆の手を元のままにした場合",
+   "method": "b",
+   "variant": "B",
+   "n": 2000,
+   "pass": 1510,
+   "passRate": 0.755,
+   "ship": 1332,
+   "shipNoFlip": 1368,
+   "meanLen": 2.4007,
+   "hist": {
+    "1": 291,
+    "2": 635,
+    "3": 351,
+    "4": 169,
+    "5": 52,
+    "6": 10,
+    "7": 1,
+    "8": 1
+   },
+   "ge3": 498,
+   "ge5": 62,
+   "attemptsMean": 2.4475,
+   "statesTotal": 12041,
+   "statesMax": 134,
+   "capped": 0,
+   "trapBoards": 600,
+   "trapRate": 0.3974,
+   "shipTrapFree": 772,
+   "shipTrapFreeGe3": 288,
+   "shipTrapFreeGe5": 39,
+   "meanLenTrapFree": 2.3938,
+   "fullStatesTotal": 35639,
+   "fullStatesMax": 1122,
+   "passStatesTotal": 10364,
+   "deadStates": 5529,
+   "deadStateRate": 0.1551,
+   "deadStateRateNonWin": 0.2138,
+   "deadStateRatePerBoard": 0.1054,
+   "deadInvisible": 0.6969,
+   "firstMoveKill": 0.1145,
+   "pDeadRandom": 0.2355,
+   "pDeadRandomTrapOnly": 0.5927,
+   "pDeadRandomMedian": 0,
+   "pDeadOver10pct": 546,
+   "pDeadOver50pct": 378,
+   "pDeadMonteCarlo10": 0.2341,
+   "monteCarloUnfinished": 0,
+   "absorbResidualMax": 0,
+   "pDeadWithin8": 0.2297,
+   "pWinWithin8": 0.6459,
+   "byClass": {
+    "S": {
+     "n": 667,
+     "pass": 506,
+     "meanLen": 2.2352,
+     "trapBoards": 141,
+     "trapRate": 0.2787,
+     "pDeadRandom": 0.1669
+    },
+    "M": {
+     "n": 667,
+     "pass": 546,
+     "meanLen": 2.3645,
+     "trapBoards": 196,
+     "trapRate": 0.359,
+     "pDeadRandom": 0.2005
+    },
+    "L": {
+     "n": 666,
+     "pass": 458,
+     "meanLen": 2.6266,
+     "trapBoards": 263,
+     "trapRate": 0.5742,
+     "pDeadRandom": 0.3531
+    }
+   },
+   "byLen": {
+    "1": {
+     "n": 291,
+     "trap": 126,
+     "p": 0.1908,
+     "trapRate": 0.433
+    },
+    "2": {
+     "n": 635,
+     "trap": 262,
+     "p": 0.2432,
+     "trapRate": 0.4126
+    },
+    "3": {
+     "n": 351,
+     "trap": 133,
+     "p": 0.2574,
+     "trapRate": 0.3789
+    },
+    "4": {
+     "n": 169,
+     "trap": 56,
+     "p": 0.2186,
+     "trapRate": 0.3314
+    },
+    "5": {
+     "n": 52,
+     "trap": 19,
+     "p": 0.283,
+     "trapRate": 0.3654
+    },
+    "6": {
+     "n": 12,
+     "trap": 4,
+     "p": 0.3054,
+     "trapRate": 0.3333
+    }
+   },
+   "genMs": 1573.6,
+   "verMs": 130.5,
+   "trapCheckMs": 346.3,
+   "statesStrictTotal": 37316,
+   "statesPerShipTrapFree": 48.3,
+   "statesPerShipTrapFreeGe3": 129.6,
+   "statesPerShipTrapFreeGe5": 956.8,
+   "attemptsPerShipTrapFree": 6.34,
+   "stepsMean": 5.061,
+   "boundViolations": 492,
+   "boundViolationsUnsolvable": 490,
+   "tight": 201,
+   "extra": "参考"
+  }
+ ],
+ "paired": {
+  "a/A": {
+   "solvableOriginal": 877,
+   "stillSolvable": 816,
+   "lost": 61,
+   "gained": 0,
+   "sameLen": 735,
+   "longer": 81,
+   "shorter": 0,
+   "meanLenOriginal": 2.6556,
+   "meanLenVariant": 2.7892,
+   "lostByOriginalLen": {
+    "2": 4,
+    "3": 10,
+    "4": 23,
+    "5": 13,
+    "6": 6,
+    "7": 4,
+    "8": 1
+   },
+   "solvableByOriginalLen": {
+    "1": 105,
+    "2": 285,
+    "3": 296,
+    "4": 118,
+    "5": 50,
+    "6": 14,
+    "7": 7,
+    "8": 2
+   }
+  },
+  "a/B": {
+   "solvableOriginal": 877,
+   "stillSolvable": 744,
+   "lost": 133,
+   "gained": 0,
+   "sameLen": 735,
+   "longer": 9,
+   "shorter": 0,
+   "meanLenOriginal": 2.6169,
+   "meanLenVariant": 2.6317,
+   "lostByOriginalLen": {
+    "1": 2,
+    "2": 27,
+    "3": 36,
+    "4": 37,
+    "5": 19,
+    "6": 6,
+    "7": 4,
+    "8": 2
+   },
+   "solvableByOriginalLen": {
+    "1": 105,
+    "2": 285,
+    "3": 296,
+    "4": 118,
+    "5": 50,
+    "6": 14,
+    "7": 7,
+    "8": 2
+   }
+  },
+  "b_original_boards/A": {
+   "solvableOriginal": 2000,
+   "stillSolvable": 1866,
+   "lost": 134,
+   "gained": 0,
+   "sameLen": 1447,
+   "longer": 419,
+   "shorter": 0,
+   "meanLenOriginal": 2.4121,
+   "meanLenVariant": 2.6886,
+   "lostByOriginalLen": {
+    "2": 11,
+    "3": 49,
+    "4": 36,
+    "5": 21,
+    "6": 11,
+    "7": 6
+   },
+   "solvableByOriginalLen": {
+    "1": 325,
+    "2": 819,
+    "3": 505,
+    "4": 247,
+    "5": 73,
+    "6": 22,
+    "7": 8,
+    "8": 1
+   }
+  },
+  "b_original_boards/B": {
+   "solvableOriginal": 2000,
+   "stillSolvable": 1510,
+   "lost": 490,
+   "gained": 0,
+   "sameLen": 1447,
+   "longer": 63,
+   "shorter": 0,
+   "meanLenOriginal": 2.3477,
+   "meanLenVariant": 2.4007,
+   "lostByOriginalLen": {
+    "1": 17,
+    "2": 172,
+    "3": 159,
+    "4": 93,
+    "5": 29,
+    "6": 13,
+    "7": 7
+   },
+   "solvableByOriginalLen": {
+    "1": 325,
+    "2": 819,
+    "3": 505,
+    "4": 247,
+    "5": 73,
+    "6": 22,
+    "7": 8,
+    "8": 1
+   }
+  }
+ },
+ "sameAsOriginalB": 2000,
+ "node": "v22.24.0",
+ "totalSec": 29.5
+}
