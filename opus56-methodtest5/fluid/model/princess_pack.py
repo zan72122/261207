@@ -3,7 +3,7 @@ import sys,os; from princess import *; from packio import srgb
 wd=sys.argv[1]; sk=sys.argv[2] if len(sys.argv)>2 else wd+'/skirt.npy'; P=Princess(); P.wd=wd; G=P.mats(1.)
 if os.path.exists(sk): X=np.load(sk)
 else: X,_=simulate_skirt(P,G); np.save(sk,X)
-parts=assemble(P,X,G,nclump=int(os.environ.get('CLUMP',230)),per=int(os.environ.get('PER',20))); J=P.J
+parts=assemble(P,X,G,nclump=int(os.environ.get('CLUMP',230)),per=int(os.environ.get('PER',27))); J=P.J
 jp=lambda n:P.place(P.apply(P.J[n][:1],P.near(P.J[n][:1]),G))[0]
 br,sp,nk=jp('breast.L')[2],jp('spine04')[2],jp('neck01')[2]; bx=P.place(P.apply(P.v0[P.body],P.W[P.body],G)); axis=bx[(bx[:,2]>br-.05)&(bx[:,2]<br+.05)].mean(0); fw=np.array([HEAD[0],HEAD[1],0]); tb=cKDTree(bx)
 def breath(w): # spatial weight so skin, cloth and hair move together
@@ -11,7 +11,7 @@ def breath(w): # spatial weight so skin, cloth and hair move together
 out={}; order=[]
 for i,p in enumerate(parts):
     v=P.place(p['v']); n=P.place(p['n'],True) if p.get('n') is not None else normals(M(v,p['f'])); f=p['f']; N=len(v); m=np.zeros((N,4)); m[:,0]=breath(v); mat=p['mat']; col=p['col']; uv=p.get('uv'); tan=P.place(p['tan'],True) if p.get('tan') is not None else None
-    if mat=='eye': m[:,0]=np.clip(p['th']/113,0,1)
+    if mat=='eye': m[:,0]=np.clip(p['th']/113,0,1); m[:,1:4]=P.place(p['gaze'][None],True)*.5+.5
     if mat=='skin' and p.get('lip') is not None: m[:,2]=p['lip']
     if mat=='hair':
         d=tb.query(v)[0]; m[:,1]=ss(.35,1.,p['t'])*ss(.004,.05,d); m[:,3]=np.repeat(np.random.default_rng(3).random(N//3+1),3)[:N] if p['name']!='hair' else np.repeat(np.random.default_rng(3).random(N//((SEG+1)*3)+1),(SEG+1)*3)[:N]

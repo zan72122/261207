@@ -50,7 +50,7 @@ float hv=max(vP.z-bp.z,0.);float thv=max(max(d2-zw,0.)*dist/zw,min(th,.12)*.6);f
  vec3 sig=vec3(1.50,.42,.40);vec3 tr=exp(-sig*(path+hv*.7*flat_));vec3 amb=textureLod(uEnv,vec3(0,0,1),6.).rgb*uEnvK;vec3 scat=${v3('waterScatter',.40)}*(uSunCol*.30*sh*max(uSun.z,0.)+amb*.9);
  float body=flat_;vec3 refr=bg*tr+scat*(1.-exp(-1.05*path))*mix(.45,1.,body);
  vec3 r=reflect(-v,N);if(r.z<-.05&&flat_>.5)r.z=abs(r.z);vec3 env=textureLod(uEnv,r,.6).rgb*uEnvK;float jit=h12(gl_FragCoord.xy);if(flat_>.25)env=ssr(vP+n*.01,r,env,jit);
- float nv=max(dot(N,v),0.);float F=.02+.98*pow(1.-nv,5.);vec3 h=normalize(uSun+v);float nh=max(dot(N,h),0.);float vh=max(dot(v,h),0.);float spc=ggx(nh,.075)*.25*(.02+.98*pow(1.-vh,5.));
+ float nv=clamp(dot(N,v),0.,1.);float F=.02+.98*pow(1.-nv,5.);vec3 h=normalize(uSun+v);float nh=clamp(dot(N,h),0.,1.);float vh=clamp(dot(v,h),0.,1.);float spc=ggx(nh,.075)*.25*(.02+.98*pow(1.-vh,5.));
  vec3 colr=mix(refr,env,F)+uSunCol*sh*min(spc*3.1416,24.);
  // whitewater: amount comes from the air content that the particles carry (plus thinning of fast free sheets), the pattern rides on their velocity
  float steep=1.-smoothstep(.25,.75,n.z);float fl=steep*smoothstep(.25,1.3,-vV.z)*smoothstep(.10,.34,vP.z); // falling water only, not the backs of waves in the pool
@@ -69,7 +69,7 @@ float a=vA;float fallw=steep*smoothstep(.55,3.3,sp);
  // a falling sheet moves while the shutter is open: its rim is only partly covered and frays into threads
  {float g=abs(dot(normalize(vN),v));float fr=fl;float cv=smoothstep(.0,.95,g*1.05+(st-.5)*1.1);fa*=mix(1.,cv,fr*.92);float lg=steep*smoothstep(.5,.7,vP.z)*(1.-fr)*smoothstep(2.9,2.6,vP.z);fa*=mix(1.,smoothstep(.02,.70,g*.9+(st-.5)*.7),lg*.85);}
  float edge=smoothstep(0.,.018,th);fa*=max(edge,m*.6);fa*=mix(1.,.10+.45*smoothstep(.30,.85,m),aer);/* below the first metre the threads (drops.js) carry the picture, the surface is only their body */if(fa<.02)discard;
- o=vec4(max(colr,0.),fa);}
+ if(!(colr.r+colr.g+colr.b<1e4))colr=fo;/* guards against a single bad pixel */if(!(colr.r+colr.g+colr.b<1e4))discard;o=vec4(max(colr,0.),fa);}
 `;
 export class WaterStream{
   constructor(meta,bin,U){this.meta=meta;this.bin=bin;this.U=U;this.N=meta.frames.length;this.raw=new Array(this.N);this.cache=new Map();this.fps=meta.fps||15;this.T=this.N/this.fps;let mv=0,mi=0;for(const f of meta.frames){mv=Math.max(mv,f.nv);mi=Math.max(mi,f.ni);}

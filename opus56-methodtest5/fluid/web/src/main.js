@@ -31,7 +31,7 @@ async function setWater(m){if(m==='particles'&&!tracks){tracks=await Tracks.load
 let shDirty=2,envDone=false;const hairs=[],HEAD_=V([1.16,-1.4,1.2]);
 // small plants far from the camera are thinned out (their order is random, so the thinning is even)
 function plantLod(){const k0=1-Math.min(1,(1-S.q)*2.0);for(const g of insts){const u=g.userData;if(!u.drop)continue;const d=cam.position.distanceTo(g.boundingSphere.center)*Math.tan(cam.fov*Math.PI/360)/.325;const k=1-Math.min(1,Math.max(0,(d-4.5)/6))*.85;const n=Math.max(1,Math.round(u.n*(1-u.drop*(1-k*k0))));g.instanceCount=n;}}
-function hairLod(){const d=cam.position.distanceTo(HEAD_)*Math.tan(cam.fov*Math.PI/360)/.268;const k=Math.min(1,Math.max(0,(5.2-d)/3.2));const tot=.34+.66*k;for(const h of hairs){if(h.b)h.g.setDrawRange(0,Math.floor(h.n*k/h.s)*h.s);h.u.uHW.value=.00042*(Math.pow(1/tot,.85)-1)*(1+.5*(1-k));}}
+function hairLod(){const d=cam.position.distanceTo(HEAD_)*Math.tan(cam.fov*Math.PI/360)/.268;const k=Math.min(1,Math.max(0,(5.2-d)/3.2));const tot=.34+.66*k;const ka=1-.55*Math.min(1,Math.max(0,(d-4)/4));for(const h of hairs){h.g.setDrawRange(0,Math.floor(h.n*(h.b?k:ka)/h.s)*h.s);h.u.uHW.value=.00042*(Math.pow(1/(tot*ka),.85)-1)*(1+.5*(1-k));}}
 function frame(dt){const t=S.t;U.uTime.value=t;R.info.reset();
   if(S.water==='particles')tracks.update(t,water.T);if(S.water!=='fake'){water.update(t);for(const w of wheel)w.rotation.z=water.wheelAngle;}else{const a=water.meta.frames[0].a+(water.meta.wheelTurn||0)/water.T*t;for(const w of wheel)w.rotation.z=a;}
   orbit.update(dt);camU();const px=2*Math.tan(cam.fov*Math.PI/360)/U.uRes.value.y;drops.update(t,water.T,px);threads.update(t,water.T,px);post&&post.phase(t/water.T);hairLod();plantLod();mats&&mats.update&&mats.update(t);
@@ -64,5 +64,5 @@ async function boot(){await ready;const bar=document.getElementById('bar');const
   S.t=num('t',0);S.ready=true;document.body.classList.add('ready');if(!Q.has('noui'))buildUI({S,setWater,orbit,Q});
   let last=performance.now(),acc=0,n=0;const loop=now=>{const dt=Math.min((now-last)/1000,.1);last=now;if(S.play)S.t+=dt;frame(dt);acc+=dt;n++;if(acc>1){S.fps=n/acc;acc=0;n=0;adapt(S.fps);}requestAnimationFrame(loop);};
   if(Q.has('manual')){frame(0);window.__shotReady=true;}else requestAnimationFrame(loop);}
-window.__scene={S,U,R,rtMap,rtCau,get info(){return{fps:S.fps,render:{...R.info.render},frames:water&&water.N,T:water&&water.T}},async render(t,c,w){if(w)await setWater(w);if(c)Array.isArray(c)?orbit.set(c,true):orbit.preset(c,true);S.t=t;frame(0);frame(0);},setWater:m=>setWater(m),insts,orbit,parts,THREE};
+window.__scene={S,U,R,get water(){return water},get drops(){return drops},get threads(){return threads},get post(){return post},rtMap,rtCau,get info(){return{fps:S.fps,render:{...R.info.render},frames:water&&water.N,T:water&&water.T}},async render(t,c,w){if(w)await setWater(w);if(c)Array.isArray(c)?orbit.set(c,true):orbit.preset(c,true);S.t=t;frame(0);frame(0);},setWater:m=>setWater(m),insts,orbit,parts,THREE};
 boot().catch(e=>{console.error(e);document.body.classList.add('err');document.getElementById('msg').textContent=String(e.message||e);});

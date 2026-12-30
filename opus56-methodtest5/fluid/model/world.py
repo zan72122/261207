@@ -79,6 +79,7 @@ add('flume_floor','flume',fb((0,0,-tk),(fw+2*tk,ln/2,tk)));
 for s in (-1,1): add(f'flume_side{s}','flume',fb((s*(fw+tk),0,.10),(tk,ln/2,.13)))
 add('flume_gate','flume',fb((0,ln/2-.30,.14),(fw+2*tk,.03,.17)))
 # boulders below the simulated reach: the brook disappears between them (not part of the collision field)
+for i,(x,y,z,a_,b_,c_) in enumerate([(-2.95,4.20,3.12,.46,.40,.40),(-2.30,4.36,3.10,.50,.38,.42),(-1.66,4.22,3.02,.40,.26,.32),(-1.08,4.38,3.12,.42,.36,.42),(-.45,4.22,3.10,.38,.38,.38),(-1.95,5.10,3.25,.62,.45,.50),(-.75,5.20,3.22,.58,.45,.48)]): add(f'top{i}','stone',rock((x,y,z),(a_,b_,c_),840+i,5,.35,10,.075,.10,smooth=.022,cut=(.66,.95)),False) # bank behind the spring, outside the simulated box
 for i,(x,y,z,a_,b_,c_) in enumerate([(-2.35,-6.05,-.10,.62,.50,.62),(-1.38,-6.28,-.22,.66,.52,.60),(-.42,-6.10,-.14,.58,.48,.60),(-1.95,-6.95,-.05,.60,.55,.55),(-.85,-6.95,-.08,.62,.50,.58),(.25,-6.55,.10,.42,.40,.42)]): add(f'end{i}','stone',rock((x,y,z),(a_,b_,c_),820+i,5,.35,10,.075,.10,smooth=.022,cut=(.66,.95)),False)
 col=[o for o in objs if o[3]]; write_tri(out+'/collision.tri',[o[2] for o in col])
 np.savez_compressed(out+'/world.npz',names=np.array([o[0] for o in objs]),groups=np.array([o[1] for o in objs]),**{f'v{i}':o[2]['v'].astype('f4') for i,o in enumerate(objs)},**{f'f{i}':o[2]['f'].astype('i4') for i,o in enumerate(objs)})

@@ -75,7 +75,7 @@ def make_lashes(h,v,seed=2):
     for s in 'lr':
         sg=1 if s=='l' else -1
         for k,cnt,ln,wd,up in (('2',74,.0082,.00024,1.),('1',30,.0034,.00011,-1.)):
-            (rt,tp),c=lid_curves(h,v,s,k); t=np.linspace(.01,.99,cnt)+r.normal(0,.004,cnt); t=np.clip(t,0,1); idx=t*(len(rt)-1); f=lambda q:np.stack([np.interp(idx,np.arange(len(q)),q[:,a]) for a in range(3)],1); a=f(rt); out=(t if sg>0 else 1-t); d=np.stack([sg*(out-.38)*1.25,-np.full(cnt,1.),up*np.full(cnt,.02)],1); d/=np.linalg.norm(d,axis=1,keepdims=True); d+=r.normal(0,.05,(cnt,3)); l=ln*(.62+.55*np.sin(np.pi*np.clip(out*.86+.10,0,1))**.8)*r.uniform(.82,1.12,cnt); R.append(a);D.append(d);L.append(l);W.append(np.full(cnt,wd));C.append(np.stack([sg*(out-.4)*.15,np.full(cnt,.12),up*np.full(cnt,.58)],1))
+            (rt,tp),c=lid_curves(h,v,s,k); t=np.linspace(.02,.90 if up>0 else .84,cnt)+r.normal(0,.004,cnt); t=np.clip(t,0,1); t=t if sg>0 else 1-t; idx=t*(len(rt)-1); f=lambda q:np.stack([np.interp(idx,np.arange(len(q)),q[:,a]) for a in range(3)],1); a=f(rt); out=(t if sg>0 else 1-t); d=np.stack([sg*(out-.38)*1.25,-np.full(cnt,1.),up*np.full(cnt,.02)],1); d/=np.linalg.norm(d,axis=1,keepdims=True); d+=r.normal(0,.05,(cnt,3)); l=ln*(.62+.55*np.sin(np.pi*np.clip(out*.86+.10,0,1))**.8)*r.uniform(.82,1.12,cnt); R.append(a);D.append(d);L.append(l);W.append(np.full(cnt,wd));C.append(np.stack([sg*(out-.4)*.15,np.full(cnt,.12),up*np.full(cnt,.58)],1))
     R,D,L,W,C=map(np.concatenate,(R,D,L,W,C)); return hairs(R,D,L,W,C,7,4)
 def make_liner(h,v):
     """thin dark lid margin line"""
@@ -86,7 +86,7 @@ def make_liner(h,v):
 def make_brows(eyes,v,F,seed=3):
     r=np.random.default_rng(seed); R=[];D=[];L=[];W=[];C=[]; j=np.unique(F); near=F[(v[F].mean(1)[:,1]<eyes[0][0][1]+.03)]
     for (c,rad),sg in zip(eyes,(1,-1)):
-        cnt=430; t=r.beta(1.05,1.25,cnt); hw=.0031*np.interp(t,[0,.15,.55,1],[.75,1.,.85,.12]); x=c[0]+sg*np.interp(t,[0,1],[-.0175,.0245]); z=c[2]+np.interp(t,[0,.3,.66,1],[.0182,.0204,.0222,.0166])+r.uniform(-1,1,cnt)*hw
+        cnt=430; t=r.beta(1.05,1.25,cnt); hw=.0031*np.interp(t,[0,.15,.55,1],[.75,1.,.85,.12]); x=c[0]+sg*np.interp(t,[0,1],[-.0175,.0245]); z=c[2]+np.interp(t,[0,.3,.66,1],[.0170,.0199,.0224,.0174])+r.uniform(-1,1,cnt)*hw
         for i in range(cnt):
             p,n=surface_y(v,near,x[i],z[i]); up=np.interp(t[i],[0,.12,.5,1],[1.5,.75,.25,-.35]); d=np.array([sg*1.,0,up+ (c[2]+.0199-z[i])*60*.35]); d=d-n*(d@n); d/=np.linalg.norm(d); d=d+n*.22; R.append(p-n*.0004);D.append(d);L.append(.0066*r.uniform(.75,1.15)*np.interp(t[i],[0,.2,1],[.75,1,.8]));W.append(.00026);C.append(-n*.20+np.array([0,0,-.12]))
     return hairs(np.array(R),np.array(D),np.array(L),np.array(W),np.array(C),5,3)

@@ -51,7 +51,7 @@ def flume():
     zg=-1.75
     for y in (1.62,):
         for s in (-1,1): o.append((plank([s*(fw+.02),y,f(y)-.12],[s*(fw+.26),y+.02,zg],.10,.10,[1,0,0],31+s,.006,.3,6),'woodDark',31+s))
-        o.append((plank([-(fw+.05),y+.06,f(y)-.45],[fw+.2,y+.06,-.75],.075,.04,[0,1,0],35,.004),'woodDark',35)); o.append((plank([-(fw+.18),y-.05,-.72],[fw+.18,y-.05,-.72],.08,.05,[0,1,0],36,.004),'woodDark',36))
+        o.append((plank([-fw-.17,y+.01,f(y)-.165],[fw+.21,y+.01,f(y)-.165],.13,.10,[0,0,1],37,.005),'woodDark',37)); o.append((plank([-(fw+.05),y+.06,f(y)-.45],[fw+.2,y+.06,-.75],.075,.04,[0,1,0],35,.004),'woodDark',35)); o.append((plank([-(fw+.18),y-.05,-.72],[fw+.18,y-.05,-.72],.08,.05,[0,1,0],36,.004),'woodDark',36))
     return [(place(m,c),p,s) for m,p,s in o]
 def house():
     c=WHEEL['c'].copy(); c[2]=0; o=[]; r=np.random.default_rng(9); u0,u1=.84,3.25; t0,t1=-1.55,1.65; zb,zs,zw=.05,1.18,2.62

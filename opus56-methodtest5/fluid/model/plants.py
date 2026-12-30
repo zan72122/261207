@@ -27,10 +27,10 @@ def cover(seed,n=9):
         a=r.uniform(0,6.28);d=.055*np.sqrt(r.random()); b=np.array([d*np.cos(a),d*np.sin(a),0]); h=r.uniform(.018,.05); top=b+[r.normal()*.008,r.normal()*.008,h]; stem(P,b,top,.0007,C(.5,.09,128),n=3); s=r.uniform(.010,.017); a0=r.uniform(0,6.28)
         for k in range(3): P.add(leaf(s,s*1.02,3,.25,.35,lambda t:np.sin(np.pi*np.clip(t*.80+.10,0,1))**.7,top,a0+k*2.094,r.uniform(.05,.4)),C(.44,.10,133),C(.60,.125,126),vein=.18,rough=.5)
     return P.get(.06)
-def fern(seed,nf=9,L=.34):
+def fern(seed,nf=9,L=.34,lean=0.,up=0.):
     r=np.random.default_rng(seed); P=Plant()
     for i in range(nf):
-        az=2*np.pi*(i+r.uniform(-.3,.3))/nf; l=L*r.uniform(.7,1.1); el=r.uniform(1.0,1.32); cu=r.uniform(1.0,1.6); n=15; t=np.linspace(0,1,n+1); a=el-cu*t**1.2; ds=l/n; x=np.concatenate([[0],np.cumsum(np.cos(a[1:])*ds)]);z=np.concatenate([[0],np.cumsum(np.sin(a[1:])*ds)]); ca,sa=np.cos(az),np.sin(az); c=np.stack([x*ca,x*sa,z],1); P.add(tube(c,np.linspace(.0016,.0004,n+1),3,False),C(.42,.07,105),C(.5,.09,118)); hue=r.normal()*4
+        az=2*np.pi*(i+r.uniform(-.3,.3))/nf; l=L*r.uniform(.55,1.15)*(1+lean*np.cos(az-1.)); el=r.uniform(.85,1.32)+up; cu=r.uniform(.7,1.7); n=15; t=np.linspace(0,1,n+1); a=el-cu*t**1.2; ds=l/n; x=np.concatenate([[0],np.cumsum(np.cos(a[1:])*ds)]);z=np.concatenate([[0],np.cumsum(np.sin(a[1:])*ds)]); ca,sa=np.cos(az),np.sin(az); c=np.stack([x*ca,x*sa,z],1); P.add(tube(c,np.linspace(.0016,.0004,n+1),3,False),C(.42,.07,105),C(.5,.09,118)); hue=r.normal()*4
         for k in range(2,n+1):
             w=l*.30*np.sin(np.pi*np.clip(t[k]*.86+.13,0,1))**.9+.004
             for s in (-1,1): P.add(leaf(w,w*.30+.004,2,.2,.5,lambda q:np.array([.75,.9,.0]) if len(q)==3 else q,c[k],az+s*(1.25-.35*t[k]),a[k]*.45+.05),C(.40,.10,134+hue),C(.60,.13,124+hue),vein=.12,rough=.5)
@@ -126,7 +126,7 @@ def plant_world(P,W,ex_meshes,ck,wd):
     p,n=scatter(r,420,lambda x,y:vis(x,y)*ss(.5,.72,nz(x,y,.9,11))*ss(3.4,.4,D(x,y)),bed,hm,free,(-5,5),(-6,2.6),.2); w=r.integers(0,2,len(p))
     for k in range(2): inst(f'bell{k}',bell(k),p[w==k],n[w==k],.8,1.25,.2,.05,.004,1.,drop=.8)
     p,n=scatter(r,170,lambda x,y:vis(x,y)*ss(3.0,.4,D(x,y))*ss(.35,.6,nz(x,y,1.1,23)),bed,hm,free,(-5,5),(-6,2.7),.38); w=r.integers(0,2,len(p))
-    for k in range(2): inst(f'fern{k}',fern(k,(9,8)[k],(.36,.30)[k]),p[w==k],n[w==k],.75,1.4,.4,.08,.01,.8)
+    for k in range(2): inst(f'fern{k}',fern(k,(8,12)[k],(.38,.27)[k],(.45,.15)[k],(0.,.16)[k]),p[w==k],n[w==k],.65,1.5,.4,.13,.01,.8)
     p,n=scatter(r,1500,lambda x,y:ss(.02,.06,D(x,y))*ss(.34,.16,D(x,y))*ss(.5,.62,nz(x,y,1.0,31))*np.where(np.hypot(x-1.2,y+1.3)<1.0,0,1),bed,hm,lambda x,y,z:free(x,y,z)|((D(x,y)<.06)&(D(x,y)>.01)&(y<0)),(-4,4),(-5.6,1.2),.16); inst('iris',iris(1),p,n,.62,1.05,.1,.08,.03,1.)
     # ledges of the cliff and tops of boulders: ferns, tufts and hanging ivy away from the water
     cl=[m for nm,g,m,c in W.objs if g=='cliff']; V=np.concatenate([m['v'] for m in cl]);N=np.concatenate([normals(m) for m in cl]); wet3=__import__('scipy.spatial',fromlist=['cKDTree']).cKDTree(np.stack(ck,1)); u=(N[:,2]>.72)&(N[:,1]<.3)&(V[:,1]<3.5)&(V[:,2]>.35); I=np.where(u)[0]; I=I[r.permutation(len(I))[:9000]]; dd=wet3.query(V[I])[0]; I=I[(dd>.16)]; 
@@ -137,7 +137,7 @@ def plant_world(P,W,ex_meshes,ck,wd):
             if not rm[i]: rm[j]=True
         return I[~rm]
     clear=lambda I:I[(np.abs(V[I][:,0]-1.6)>.0)&~((V[I][:,0]>.55)&(V[I][:,2]>1.2)&(V[I][:,1]<2.75))]
-    J=clear(thinp(I,.24)); J=J[r.random(len(J))<.75]; k2=len(J)//2; inst('fernc',fern(5,6,.24),V[J[:k2]],N[J[:k2]],.55,1.15,.4,.1,.012,.8); J2=clear(thinp(I,.085)); J2=J2[r.random(len(J2))<.7]; inst('grassc',tuft(9,11,.10,.028,.0055,3),V[J2],N[J2],.6,1.5,.3,.12,.004,1.2,shadow=False,drop=.6); J3=clear(thinp(I[::-1],.32)); inst('bellc',bell(4),V[J3],N[J3],.5,.85,.2,.05,.004,1.)
+    J=clear(thinp(I,.24)); J=J[r.random(len(J))<.75]; k2=len(J)//2; inst('fernc',fern(5,5,.24,.6,-.15),V[J[:k2]],N[J[:k2]],.55,1.15,.4,.1,.012,.8); J2=clear(thinp(I,.085)); J2=J2[r.random(len(J2))<.7]; inst('grassc',tuft(9,11,.10,.028,.0055,3),V[J2],N[J2],.6,1.5,.3,.12,.004,1.2,shadow=False,drop=.6); J3=clear(thinp(I[::-1],.32)); inst('bellc',bell(4),V[J3],N[J3],.5,.85,.2,.05,.004,1.)
     e=(N[:,1]<-.55)&(np.abs(N[:,2])<.5)&(V[:,2]>1.3)&(V[:,1]<3.3); I=np.where(e)[0]; dd=wet3.query(V[I])[0]; I=I[dd>.22]; I=thinp(I[r.permutation(len(I))[:6000]],.17); I=I[nz(V[I][:,0],V[I][:,2],1.1,77)>.44]; I=clear(I)
     if len(I): az=np.arctan2(N[I][:,1],N[I][:,0]); up=np.tile([0,0,1.],(len(I),1)); inst('ivyc',ivy(3,17,.44),V[I]+N[I]*.01,up,.7,1.3,0.,.12,0.,.5,az=az,probe=(V[I]+N[I]*.09,N[I]))
     # window box of the mill
@@ -155,21 +155,23 @@ def plant_world(P,W,ex_meshes,ck,wd):
     return sets,hm,free,dW
 def crown(seed,sub=2):
     """far tree crown: closed blob built from many overlapping leaf clumps (one displaced sphere, sharp creases between clumps)"""
-    v,f=ico(sub); d1=worley(v*2.1+seed,seed); d2=worley(v*4.6+seed,seed+5); d1=d1[...,0] if d1.ndim>1 else d1; d2=d2[...,0] if d2.ndim>1 else d2; r=.86+.34*(.55-d1)+.17*(.5-d2)+.10*fbm(v*7.+seed,3,seed); lo=ss(-.95,-.1,v[:,2]); r*=.55+.45*lo; p=v*r[:,None]*np.array([1,1,[1.25,1.7][seed%2]]); m=M(p,f); nn=normals(m); h=np.clip(p[:,2]*.4+.5,0,1)[:,None]; c=(C(.36,.075,140) if seed%2 else C(.40,.085,130))*(1-h)+(C(.52,.095,130) if seed%2 else C(.60,.115,118))*h; c=c*np.clip(1.45-1.1*d1-.7*d2,.25,1.3)[:,None]; return dict(v=p,f=f,n=nn,c=np.concatenate([srgb(c),np.full((len(p),1),.9)],1),m=np.stack([0*r,np.clip(1.2-d1-.5*d2,0,1),0*r,0*r],1))
-def leafclump(seed,n=15,R=.30):
-    """tuft of large folded leaves, axis +z: gives the nearer far crowns a leafy outline"""
-    r=np.random.default_rng(seed); P=Plant()
+    v,f=ico(sub); d1=worley(v*2.1+seed,seed); d2=worley(v*4.6+seed,seed+5); d1=d1[...,0] if d1.ndim>1 else d1; d2=d2[...,0] if d2.ndim>1 else d2; r=.88+(.30 if sub>2 else .24)*(.55-d1)+(.15 if sub>2 else .05)*(.5-d2)+(.10 if sub>2 else .04)*fbm(v*7.+seed,3,seed); lo=ss(-.95,-.1,v[:,2]); r*=.55+.45*lo; p=v*r[:,None]*np.array([1,1,[1.25,1.7][seed%2]]); m=M(p,f); nn=normals(m); h=np.clip(p[:,2]*.4+.5,0,1)[:,None]; c=(C(.36,.075,140) if seed%2 else C(.40,.085,130))*(1-h)+(C(.52,.095,130) if seed%2 else C(.60,.115,118))*h; c=c*np.clip(1.25-.6*d1-.3*d2,.5,1.2)[:,None]; return dict(v=p,f=f,n=nn,c=np.concatenate([srgb(c),np.full((len(p),1),.9)],1),m=np.stack([0*r,np.clip(1.2-d1-.5*d2,0,1),0*r,0*r],1))
+def leafclump(seed,n=28,R=.36):
+    """tuft of small leaves for the nearer far crowns, axis +z. every leaf is a diamond folded along its midrib (2 triangles): it is 12 m away or more"""
+    r=np.random.default_rng(seed); v=[];nn=[];c=[]
     for i in range(n):
-        a=r.uniform(0,6.283); e=np.arccos(r.uniform(.05,1.)); d=np.array([np.sin(e)*np.cos(a),np.sin(e)*np.sin(a),np.cos(e)*.7]); s=r.uniform(.15,.23); m=leaf(s,s*.60,2,.25,.5,lambda t:np.array([.35,1.,0.]) if len(t)==3 else t,d*R*r.uniform(.45,1.),a+r.normal(0,.7),r.uniform(-.5,.7)); h=r.normal()*5; k=r.uniform(.85,1.12); P.add(m,C(.42*k,.095,130+h),C(.58*k,.120,121+h),vein=.10,rough=.5)
-    g=P.get(); g['m'][:,0]=.35; g['m'][:,1]=1; return g
-def clumps_on(hp,az,cr,r,per=14):
+        a=r.uniform(0,6.283); e=np.arccos(r.uniform(-.10,1.)); d=np.array([np.sin(e)*np.cos(a),np.sin(e)*np.sin(a),np.cos(e)*.8]); p=d*R*r.uniform(.45,1.05); L=r.uniform(.09,.15); u=d+r.normal(0,.55,3)+[0,0,-.25]; u/=np.linalg.norm(u); s_=np.cross(u,[0,0,1.]+r.normal(0,.5,3)); s_/=np.linalg.norm(s_); up=np.cross(s_,u); up*=np.sign(up@(d+[0,0,.6])+1e-9); w=L*.32
+        v.append(np.array([p,p+u*L*.45+s_*w+up*w*.35,p+u*L,p+u*L*.45-s_*w+up*w*.35])); m_=up*.7+d*.5; m_/=np.linalg.norm(m_); nn.append(np.tile(m_,(4,1))); h=r.normal()*6; k=r.uniform(.82,1.14)*(.70+.34*np.clip(np.linalg.norm(p)/R,0,1)); c.append(np.array([C(.40*k,.085,130+h),C(.50*k,.105,125+h),C(.58*k,.115,120+h),C(.50*k,.105,125+h)]))
+    v,nn,c=map(np.concatenate,(v,nn,c)); f=np.concatenate([[[4*i,4*i+1,4*i+2],[4*i,4*i+2,4*i+3]] for i in range(n)]); t=np.linalg.norm(v,axis=1)/R; return dict(v=v,f=f,n=nn,c=np.concatenate([srgb(c),np.full((len(v),1),.5)],1),m=np.stack([0*t+.35,np.clip(.25+.75*t,0,1),0*t,0*t],1))
+def clumps_on(hp,az,cr,r,per=40):
     """leaf tufts on the surface of crowns: hp = (x,y,z,scale) of the crowns, az = their turn, cr = crown mesh"""
-    ok=np.where((cr['v'][:,2]>-.35))[0]; k=np.repeat(np.arange(len(hp)),per); j=r.choice(ok,len(k)); v=cr['v'][j]; n=cr['n'][j]+r.normal(0,.25,(len(k),3)); a=az[k]; c,s=np.cos(a),np.sin(a); rot=lambda q:np.stack([c*q[:,0]-s*q[:,1],s*q[:,0]+c*q[:,1],q[:,2]],1); v,n=rot(v),rot(n); n/=np.linalg.norm(n,axis=1,keepdims=True); S=hp[k,3]; return np.concatenate([hp[k,:3]+v*S[:,None]*.97,(S*r.uniform(.8,1.25,len(k)))[:,None]],1),n,k
+    ok=np.where((cr['v'][:,2]>-.55))[0]; k=np.repeat(np.arange(len(hp)),per*2); j=r.choice(ok,len(k)); a=az[k]; fc=cr['n'][j]; fx=np.cos(a)*fc[:,0]-np.sin(a)*fc[:,1]; fy=np.sin(a)*fc[:,0]+np.cos(a)*fc[:,1]; q0=hp[k,:2]/np.linalg.norm(hp[k,:2],axis=1,keepdims=True); see=(fx*q0[:,0]+fy*q0[:,1])<.30 # the side that faces the scene
+    k=k[see];j=j[see];a=a[see]; v=cr['v'][j]; n=cr['n'][j]+r.normal(0,.25,(len(k),3)); c,s=np.cos(a),np.sin(a); rot=lambda q:np.stack([c*q[:,0]-s*q[:,1],s*q[:,0]+c*q[:,1],q[:,2]],1); v,n=rot(v),rot(n); n/=np.linalg.norm(n,axis=1,keepdims=True); S=hp[k,3]; return np.concatenate([hp[k,:3]+v*S[:,None]*.97,(S*r.uniform(.75,1.2,len(k)))[:,None]],1),n,k
 def conifer(seed):
     """far conifer: stacked drooping skirts, closed at the top"""
-    r=np.random.default_rng(seed); ms=[];col=[]; T=7
+    r=np.random.default_rng(seed); ms=[];col=[]; T=11
     for i in range(T):
-        k=i/(T-1); z0=-.75+1.95*k; R=.62*(1-k*.86)*r.uniform(.9,1.1); n=11; a=np.linspace(0,2*np.pi,n*2,endpoint=False)+r.random(); rr=R*np.where(np.arange(n*2)%2==0,1.,.66)*r.uniform(.88,1.12,n*2); lo=np.stack([np.cos(a)*rr,np.sin(a)*rr,np.full(2*n,z0-.16*R)+r.normal(0,.02,2*n)],1); hi=np.array([[0,0,z0+.52*(1-.45*k)]]); v=np.concatenate([lo,hi]); j=np.arange(2*n); f=np.stack([j,np.roll(j,-1),np.full(2*n,2*n)],1); ms.append(M(v,f)); c0=C(.34,.055,150); c1=C(.52,.075,142); col.append(np.concatenate([np.tile(c1*(.75+.35*k),(2*n,1)),(c0*.55)[None]]))
+        k=i/(T-1); z0=-.75+2.35*k; R=.56*(1-k*.88)*r.uniform(.88,1.12); n=9; a=np.linspace(0,2*np.pi,n*2,endpoint=False)+r.random(); rr=R*np.where(np.arange(n*2)%2==0,1.,.58)*r.uniform(.88,1.12,n*2); lo=np.stack([np.cos(a)*rr,np.sin(a)*rr,np.full(2*n,z0-.22*R)+r.normal(0,.03,2*n)],1); hi=np.array([[0,0,z0+.40*(1-.45*k)]]); v=np.concatenate([lo,hi]); j=np.arange(2*n); f=np.stack([j,np.roll(j,-1),np.full(2*n,2*n)],1); ms.append(M(v,f)); c0=C(.34,.055,150); c1=C(.52,.075,142); col.append(np.concatenate([np.tile(c1*(.75+.35*k),(2*n,1)),(c0*.55)[None]]))
     m=merge(ms); c=np.concatenate(col); N=len(c); return dict(v=m['v'],f=m['f'],n=normals(m),c=np.concatenate([srgb(c),np.full((N,1),.9)],1),m=np.stack([np.zeros(N),np.ones(N)*.9,np.zeros(N),np.zeros(N)],1))
 def tree(r,base,H,R,lean=(0,0),nspray=330):
     """trunk and branches as tapered tubes, twigs as instanced sprays"""
@@ -197,8 +199,8 @@ def trees(P,W,r,defs,hm=None):
     return merge(tr)
 def hills(r,bed):
     """far wooded hills: ground sheet + crowns, low enough to leave the sky open"""
-    a=np.radians(np.linspace(-118,118,150)); rd=np.concatenate([[7.6,8.4,9.2,10],np.linspace(11,95,54)]); A,Rd=np.meshgrid(a,rd,indexing='ij'); X=np.sin(A)*Rd;Yy=np.cos(A)*Rd+1.
+    a=np.radians(np.linspace(-150,150,190)); rd=np.concatenate([[7.6,8.4,9.2,10],np.linspace(11,95,54)]); A,Rd=np.meshgrid(a,rd,indexing='ij'); X=np.sin(A)*Rd;Yy=np.cos(A)*Rd+1.
     def h(x,y,q): az=np.arctan2(x,y); return 2.7*ss(1.75,.95,np.abs(az))-.3+ss(11,17,q)*.4+ss(22,44,q)*(3.2+3.4*fbm(np.stack([az*2.2,0*az,0*az+3],-1),3,4))+ss(52,92,q)*(7.5+9.*fbm(np.stack([az*1.7,0*az+5,0*az],-1),3,8))+1.6*ss(.5,1.25,np.abs(az))*ss(11,20,q)
     h1=h; h=lambda x,y,q:h1(x,y,q)*ss(9.,14.,q)+(bed(np.clip(x,-7.8,7.8),np.clip(y,-7.8,8.8))-.06)*(1-ss(9.,14.,q)); Z=h(X,Yy,Rd); v=np.stack([X,Yy,Z],-1).reshape(-1,3); id=np.arange(len(v)).reshape(A.shape); q=np.stack([id[:-1,:-1],id[:-1,1:],id[1:,1:],id[1:,:-1]],-1).reshape(-1,4); m=M(v,np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]))
     if normals(m)[:,2].mean()<0: m['f']=m['f'][:,::-1]
-    n=1300; aa=np.radians(r.uniform(-112,112,n)); u=r.random(n); q=np.where(u<.30,r.uniform(12.5,21,n),np.where(u<.68,r.uniform(24,46,n),r.uniform(56,93,n))); x=np.sin(aa)*q;y=np.cos(aa)*q+1.; s=r.uniform(.7,1.3,n)*np.interp(q,[12,30,60,93],[.95,1.5,2.6,3.6]); return m,np.stack([x,y,h(x,y,q)+s*.75,s],1)
+    n=1650; aa=np.radians(r.uniform(-146,146,n)); u=r.random(n); q=np.where(u<.30,r.uniform(12.5,21,n),np.where(u<.68,r.uniform(24,46,n),r.uniform(56,93,n))); x=np.sin(aa)*q;y=np.cos(aa)*q+1.; s=r.uniform(.7,1.3,n)*np.interp(q,[12,30,60,93],[.95,1.5,2.6,3.6]); return m,np.stack([x,y,h(x,y,q)+s*.75,s],1),h
