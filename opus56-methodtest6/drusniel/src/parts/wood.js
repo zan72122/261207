@@ -27,7 +27,7 @@ function board(S, L, col, F, { x0, x1, ends, lift, thick, tint, bevel, shift, la
   const sec = plain ? [[x0, 0, 0], [x1, 0, 0]] : [[x0, -thick, -1], [x0, -bv, -1], [x0 + bv, 0, 0], [x1 - bv, 0, 0], [x1, -bv, 1], [x1, -thick, 1]];
   const mid = ends((x0 + x1) / 2); if (!(mid[1] - mid[0] > 0.01)) return; const n = Math.max(1, Math.round((mid[1] - mid[0]) / step)), first = S.n, k = sec.length;
   const P = (c, y, h) => (L.across ? F.p(y, c, h) : F.p(c, y, h)), D = (s, h) => (L.across ? F.d(0, s, h) : F.d(s, 0, h));
-  const uv = (c, y, h = 0) => { const deep = Math.max(0, -h - bv), cc = clamp((c - x0 + (c < (x0 + x1) / 2 ? deep : -deep)) / w, m / w, 1 - m / w) * w; /* a flank borrows the strip just inside the edge, so its grain is not one smeared column */ const u = (a + Math.min(e - a, (cc + (full - w) * 0.5 * (w < full * 0.9 ? 1 : 0)) / L.cw)) / L.C, v = y / L.T + shift; return L.across ? [v, u] : [u, v]; };
+  const uv = (c, y, h = 0) => { const deep = Math.max(0, -h - bv), cc = clamp(m + (c - x0) * (1 - 2 * m / w) + (c < (x0 + x1) / 2 ? deep : -deep), m, w - m); /* a flank borrows the strip just inside the edge, so its grain is not one smeared column */ const u = (a + Math.min(e - a, (cc + (full - w) * 0.5 * (w < full * 0.9 ? 1 : 0)) / L.cw)) / L.C, v = y / L.T + shift; return L.across ? [v, u] : [u, v]; };
   const nf = unit([lap / w, 1, 0]);
   for (let j = 0; j <= n; j++) for (const [c, h, s] of sec) { const [y0, y1] = ends(c), y = mix(y0, y1, j / n), [u, v] = uv(c, y, h); S.v(P(c, y, slope(c) + h), s ? D(s, 0) : D(nf[0], nf[1]), u, v, typeof tint === 'function' ? tint(P(c, y, 0)) : tint); }
   const q = (A, B, C, Dd) => (L.across ? S.quad(A, Dd, C, B) : S.quad(A, B, C, Dd));

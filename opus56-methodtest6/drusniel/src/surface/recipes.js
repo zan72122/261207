@@ -40,7 +40,7 @@ export const FAMILIES = {
     sand: 0.0007, sandScale: 260, pits: 0.0009,
     cracks: 0.45, crackCells: 5, crackWidth: 0.0012, crackDepth: 0.002,
     spall: 0, spallScale: 3, coat: 0.005,
-    speckle: 0, base: '0.91 0.026 86', shade: '0.86 0.034 80', pale: '0.95 0.016 90', under: '0.66 0.045 70',
+    facets: 0, facetScale: 9, speckle: 0, base: '0.91 0.026 86', shade: '0.86 0.034 80', pale: '0.95 0.016 90', under: '0.66 0.045 70',
     mottle: 0.4, brush: 0.55, roughness: 0.9
   }
 };
@@ -70,7 +70,7 @@ export const PRESETS = {
   'board-beam': { label: '手斧仕上げの梁', family: 'board', seed: 79, tileMetres: 1.2,
     shape: { columns: 5, widthJitter: 0.1, joint: 0.0015, jointDepth: 0.002, ringWidth: 0.010, silvering: 0.25, early: '0.50 0.065 62', late: '0.33 0.052 50', cracks: 0.7, crackDepth: 0.006, nails: 0, tilt: 0, cup: 0, boardVariation: 0.3 }, weather: { edgeWear: 0.35, edgeColour: '0.60 0.05 65' } },
   'board-trim': { label: '白塗りの建具材', family: 'board', seed: 83, tileMetres: 1.0,
-    shape: { columns: 6, widthJitter: 0, joint: 0.0008, jointDepth: 0.0008, silvering: 0.3, paint: 1, paintColour: '0.93 0.012 90', paintBody: 0.8, peel: 0.09, nails: 0, tilt: 0, cup: 0, grainRelief: 0.0006, knots: 0.12, cracks: 0.25, crackDepth: 0.002, boardVariation: 0.15, roughness: 0.55 }, weather: { edgeWear: 0.18, edgeColour: '0.70 0.04 70', dirt: 0.25, streak: 0.1 } },
+    shape: { columns: 6, widthJitter: 0, joint: 0.0008, jointDepth: 0.0008, silvering: 0.3, paint: 1, paintColour: '0.93 0.012 90', paintBody: 0.8, peel: 0.09, nails: 0, tilt: 0, cup: 0, grainRelief: 0.0006, knots: 0, cracks: 0.25, crackDepth: 0.002, boardVariation: 0.15, roughness: 0.55 }, weather: { edgeWear: 0.18, edgeColour: '0.70 0.04 70', dirt: 0.25, streak: 0.1 } },
   // Lime
   'plaster-lime': { label: '石灰漆喰（生成り）', family: 'plaster', seed: 97, tileMetres: 2.4, weather: { dirt: 0.30, dirtColour: '0.50 0.03 75', edgeColour: '0.95 0.015 90', streak: 0.15 } },
   'plaster-ochre': { label: '黄土の漆喰（港町）', family: 'plaster', seed: 101, tileMetres: 2.4,
@@ -78,7 +78,7 @@ export const PRESETS = {
   'plaster-pearl': { label: '桜貝の漆喰（宮殿）', family: 'plaster', seed: 103, tileMetres: 2.4,
     shape: { base: '0.87 0.040 20', shade: '0.78 0.055 350', pale: '0.94 0.022 60', trowel: 0.0016, sand: 0.0003, cracks: 0.2, mottle: 0.24, roughness: 0.62 }, weather: { dirt: 0.25, dirtColour: '0.46 0.05 320', streak: 0.12 } },
   'plaster-stone': { label: '腰石の面（漆喰系統の流用）', family: 'plaster', seed: 107, tileMetres: 1.6,
-    shape: { reliefMetres: 0.02, swell: 0.006, swellScale: 7, trowel: 0.002, trowelCells: 11, trowelLip: 0.0014, sand: 0.0022, sandScale: 150, pits: 0.0034, speckle: 0.6, cracks: 0.5, crackDepth: 0.003, base: '0.62 0.022 80', shade: '0.50 0.022 70', pale: '0.72 0.018 90', under: '0.5 0.03 65', mottle: 0.9 },
+    shape: { reliefMetres: 0.024, swell: 0.004, swellScale: 7, trowel: 0, trowelLip: 0, striation: 0, facets: 0.016, facetScale: 10, sand: 0.0010, sandScale: 230, pits: 0.0022, speckle: 0.8, brush: 0, cracks: 0.35, crackDepth: 0.003, base: '0.62 0.022 80', shade: '0.50 0.022 70', pale: '0.72 0.018 90', under: '0.5 0.03 65', mottle: 0.62 },
     weather: { lichen: 0.25, dirt: 0.5, edgeWear: 0.3, edgeColour: '0.78 0.015 90' } },
   'plaster-earth': { label: '踏み固めた土', family: 'plaster', seed: 109, tileMetres: 3.0,
     shape: { reliefMetres: 0.03, swell: 0.010, swellScale: 6, trowel: 0.0015, trowelCells: 9, trowelLip: 0, sand: 0.0022, sandScale: 170, pits: 0.003, cracks: 0.1, base: '0.62 0.045 75', shade: '0.53 0.045 70', pale: '0.71 0.040 82', under: '0.4 0.04 60', mottle: 1, roughness: 0.97 },

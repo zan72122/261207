@@ -8,7 +8,7 @@ import { makeSurfaces, mount } from './stage.js';
 import { weather } from './materials.js';
 import { SHOTS } from './shots.js';
 
-const q = new URLSearchParams(location.search), shot = SHOTS[q.get('shot') || 'mid-front'], name = q.get('house') || shot.house || 'cottage', house = HOUSES[name], lod = q.get('lod') || 'near', size = +(q.get('size') || 1024);
+const q = new URLSearchParams(location.search), three = (k) => q.get(k)?.split(',').map(Number), base = SHOTS[q.get('shot') || 'mid-front'], shot = { ...base, eye: three('eye') || base.eye, look: three('look') || base.look, fov: +(q.get('fov') || base.fov) }, name = q.get('house') || shot.house || 'cottage', house = HOUSES[name], lod = q.get('lod') || 'near', size = +(q.get('size') || 1024);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; document.body.append(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(shot.fov || 32, innerWidth / innerHeight, 0.05, 1000); const set = surfaceSet(house.surfaces);
 weather.snow.value = +(q.get('snow') || shot.snow || 0); makeLight(renderer, scene, q.get('time') || shot.time || 'afternoon', { shadow: shot.shadow || 4096, reach: shot.reach || 9 });

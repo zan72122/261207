@@ -18,6 +18,11 @@ float fbm(vec2 uv, ivec2 per, int oct, int k){
   float s = 0., a = .5; for(int i = 0; i < oct; i++){ s += a*gn(uv*vec2(per), per, k + i*13); per *= 2; a *= .5; } return s;
 }
 // Nearest and second nearest cell point; z, w: the cell's own numbers.
+float scoop(vec2 uv, int n, int k, out float id){
+  vec2 p = uv*float(n); ivec2 i = ivec2(floor(p)); vec2 f = p - vec2(i); float best = 1e9; id = .5;
+  for(int y = -2; y <= 2; y++) for(int x = -2; x <= 2; x++){ ivec2 c = ivec2(x, y); vec3 h = h3(imod(i + c, ivec2(n)), k), t = h3(imod(i + c, ivec2(n)), k + 1); vec2 q = vec2(c) + .1 + .8*h.xy - f; float v = dot(q, q)*.8 + h.z*.8 + dot(q, t.xy - .5)*.9; if(v < best){ best = v; id = t.z; } }
+  return best;
+}
 vec4 cells(vec2 uv, ivec2 per, int k, float jitter){
   vec2 p = uv*vec2(per); ivec2 i = ivec2(floor(p)); vec2 f = p - vec2(i); float a = 9., b = 9.; vec2 own = vec2(0.);
   for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){
@@ -169,6 +174,8 @@ void main(){
   float hair = (1. - smoothstep(wd*.3, max(wd, tx*1.3), dm))*min(1., wd/tx*1.4 + .15)*smoothstep(.86 - cracks*.52, .95 - cracks*.48, mk); z -= hair*crackDepth;
   float sp = fbm(uv, ivec2(int(spallScale)), 6, 271)*.5 + .5 + hair*.02; float lim = .80 - spall*.5; float bare = spall > 0. ? smoothstep(lim - .006, lim + .006, sp) : 0.; float curl = spall > 0. ? exp(-pow((sp - lim + .012)/.010, 2.))*.0009 : 0.;
   z = mix(z + curl, -coat + .0016*fbm(uv, ivec2(60), 4, 273) + swell*fbm(uv, ivec2(int(swellScale)), 3, 211), bare);
+  // Dressed stone: shallow scoops left by the chisel, meeting in sharp ridges.
+  if(facets > 0.){ float i1, i2; vec2 fu = uv + warp*.02; float f1 = scoop(fu, int(facetScale), 281, i1), f2 = scoop(fu, int(facetScale)*3, 283, i2); z += facets*(f1 - .55) + facets*.24*(f2 - .55); tone = sat(.5 + (i1 - .5)*.9 + (i2 - .5)*.5); }
   oA = vec4(z/reliefMetres, 1., tone, best);
   oB = vec4(max(hair, pit*.6), bare, drag, sat(.5 + stri*.5));
 }`;
@@ -181,7 +188,7 @@ void main(){
   vec3 c = k < .5 ? mix(shade, base, k*2.) : mix(base, pale, k*2. - 1.);
   // Limewash goes on with a broad brush, so its thin places run in crossed strokes.
   float br = gn(uv*vec2(150., 9.), ivec2(150, 9), 311)*.5 + gn(uv*vec2(11., 170.), ivec2(11, 170), 313)*.5; c *= 1. + br*brush*.085; c *= 1. + (b.w - .5)*.05;
-  if(speckle > 0.){ int G = int(sandScale); c *= 1. + speckle*.6*(gn(uv*float(G), ivec2(G), 321)*.6 + gn(uv*float(G*2), ivec2(G*2), 323)*.5); }
+  if(speckle > 0.){ vec4 g = cells(uv, ivec2(int(sandScale)), 321, 1.); c *= 1. + speckle*(g.z < .10 ? -.42 : g.z > .88 ? .26 : (g.z - .5)*.14)*smoothstep(.70, .35, g.x); }
   c = mix(c, under*(1. + .35*fbm(uv, ivec2(50), 3, 317)), b.y); float grit = smoothstep(.4, .7, fbm(uv, ivec2(130), 2, 319)); c = mix(c, under*mix(.7, 1.35, a.z), grit*b.y*.6);
   c *= mix(1., .42, sat(b.x)*(1. - b.y*.5));
   oA = vec4(max(c, 0.), roughness + n*.06 + b.y*.05 - (1. - b.z)*.10);
