@@ -18,6 +18,7 @@ node tools/walktest.mjs data/walktest.json     # 足のずれ・めり込み・1
 node tools/bundle.mjs                          # dist/（外への通信なし。合計およそ 6.5 MB）
 if [ "${1:-}" = "--check" ]; then
   node tools/meaning_check.cjs                 # 意味マップと実装の一致 → MEANING_MAP.md, data/meaning_check.json
+  node tools/kidtest.cjs                       # 子どもの触り方（割り込み・でたらめ・見える物だけ）
   node tools/save_check.cjs                    # 保存と再開
   node tools/playtest.cjs .tmp 1500            # 朝から次の朝まで、指の操作だけで一周
 fi

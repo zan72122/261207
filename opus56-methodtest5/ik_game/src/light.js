@@ -1,12 +1,13 @@
 // 4つの時刻の光。段階が進むと、数秒かけて次の光へうつる
 import * as THREE from 'three'; import { U } from './gfx.js'; import { okv } from './oklch.js'; import { lerp, ss } from './core/terrain.js';
 const S = (az, el) => new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
+export const MOON = [-1.20, .50], moonDir = S(...MOON);   // 夜の光は月から来る
 // az/el 太陽の向き, sun/sky/gnd, fogA(太陽側) fogB(反対側), fog 濃さ
 export const LIGHTS = [
   { sun: S(-2.15, .66), sc: okv(.955, .050, 85, 3.3), sky: okv(.84, .038, 215, 1.05), gnd: okv(.66, .060, 112, .60), fA: okv(.95, .045, 90, 1.05), fB: okv(.80, .045, 175, .72), fog: .0135, top: okv(.80, .070, 232), hor: okv(.95, .035, 95, 1.05), vol: .50, exp: .98, sat: 1.14, glow: 0, night: 0, pl: 0, shad: [.002, -.014], hi: [.002, .012], bloom: .055 },
   { sun: S(-2.45, .92), sc: okv(.965, .058, 86, 3.55), sky: okv(.84, .050, 232, 1.10), gnd: okv(.68, .075, 116, .66), fA: okv(.94, .055, 96, 1.0), fB: okv(.78, .055, 205, .70), fog: .0095, top: okv(.72, .105, 242), hor: okv(.93, .040, 215, 1.0), vol: .42, exp: .92, sat: 1.15, glow: 0, night: 0, pl: 0, shad: [.002, -.018], hi: [.002, .012], bloom: .05 },
   { sun: S(-2.60, .44), sc: okv(.88, .098, 62, 4.3), sky: okv(.80, .055, 322, 1.18), gnd: okv(.66, .066, 62, .68), fA: okv(.90, .095, 58, 1.18), fB: okv(.76, .070, 340, .80), fog: .0105, top: okv(.66, .095, 300), hor: okv(.88, .105, 45, 1.05), vol: .50, exp: 1.02, sat: 1.12, glow: .30, night: .12, pl: .55, shad: [.010, -.022], hi: [.006, .014], bloom: .075 },
-  { sun: S(-1.35, .80), sc: okv(.84, .050, 250, 1.65), sky: okv(.66, .080, 266, .82), gnd: okv(.48, .060, 268, .44), fA: okv(.62, .080, 262, .52), fB: okv(.44, .080, 280, .34), fog: .014, top: okv(.36, .105, 274, .90), hor: okv(.58, .095, 262, .80), vol: .40, exp: 1.30, sat: 1.10, glow: 1, night: 1, pl: 1, shad: [.0, -.020], hi: [.004, .018], bloom: .12 },
+  { sun: S(...MOON), sc: okv(.84, .070, 254, 1.42), sky: okv(.62, .085, 268, .56), gnd: okv(.45, .060, 272, .30), fA: okv(.60, .080, 262, .36), fB: okv(.42, .080, 280, .22), fog: .015, top: okv(.33, .105, 274, .80), hor: okv(.55, .100, 264, .62), vol: .42, exp: 1.22, sat: .98, glow: 2.1, night: 1, pl: 1.25, shad: [.0, -.020], hi: [.006, .014], bloom: .19 },
 ];
 export class Light {
   constructor(world, post) { this.w = world; this.p = post; this.cur = 0; this.from = 0; this.k = 1; this.glow = 0; this.pl = 0; this.apply(0, 0, 1); }

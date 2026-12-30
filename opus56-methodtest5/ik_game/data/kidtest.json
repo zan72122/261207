@@ -1,0 +1,282 @@
+{
+ "trail0": {
+  "pass": true,
+  "swipe": 22,
+  "trail": 22,
+  "rub": 0,
+  "pet": 0,
+  "bad": [],
+  "onDeer": 4,
+  "sec": 5
+ },
+ "trail1": {
+  "pass": true,
+  "swipe": 0,
+  "trail": 0,
+  "rub": 26,
+  "pet": 26,
+  "bad": [],
+  "sec": 16
+ },
+ "sky": {
+  "pass": true,
+  "o": [
+   [
+    false,
+    true,
+    0.1
+   ],
+   [
+    "down",
+    true,
+    0.72
+   ],
+   [
+    true,
+    true,
+    0.46
+   ],
+   [
+    "down",
+    true,
+    0.72
+   ],
+   [
+    false,
+    true,
+    0.1
+   ],
+   [
+    "down",
+    true,
+    0.72
+   ],
+   [
+    false,
+    true,
+    0.1
+   ],
+   [
+    "down",
+    true,
+    0.72
+   ],
+   [
+    false,
+    true,
+    0.1
+   ],
+   [
+    "down",
+    true,
+    0.72
+   ],
+   [
+    false,
+    true,
+    0.1
+   ],
+   [
+    "down",
+    true,
+    0.72
+   ]
+  ],
+  "sec": 20
+ },
+ "mount1": {
+  "pass": true,
+  "n": 9,
+  "locked": 0,
+  "rode": 9,
+  "taps": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0
+  ],
+  "sec": 52
+ },
+ "antler": {
+  "pass": true,
+  "min": 0.31,
+  "all": [
+   0.32,
+   0.32,
+   0.32,
+   0.32,
+   0.32,
+   0.31,
+   0.32,
+   0.32,
+   0.32,
+   0.32
+  ],
+  "sec": 38
+ },
+ "hint0": {
+  "pass": true,
+  "0bush": {
+   "n": 16,
+   "はじめ": 6,
+   "四秒後": 16
+  },
+  "1trail": {
+   "n": 16,
+   "はじめ": 15,
+   "四秒後": 16
+  },
+  "1bush": {
+   "n": 16,
+   "はじめ": 7,
+   "四秒後": 16
+  },
+  "sec": 36
+ },
+ "hint1": {
+  "pass": true,
+  "2noride": {
+   "n": 16,
+   "はじめ": 16,
+   "四秒後": 16
+  },
+  "2light": {
+   "n": 16,
+   "はじめ": 11,
+   "四秒後": 16
+  },
+  "2root": {
+   "n": 16,
+   "はじめ": 2,
+   "四秒後": 16
+  },
+  "sec": 33
+ },
+ "eyes": {
+  "pass": true,
+  "taps": 47,
+  "drags": 26,
+  "wait": 631,
+  "tl": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    102
+   ],
+   [
+    2,
+    582
+   ],
+   [
+    3,
+    905
+   ],
+   [
+    0,
+    931
+   ],
+   [
+    1,
+    938
+   ]
+  ],
+  "t": 938,
+  "day": 1,
+  "friend": 17,
+  "fl": 900,
+  "fed": 20,
+  "grown": 367,
+  "sec": 69
+ },
+ "random1": {
+  "pass": true,
+  "n": 420,
+  "on": 0.89,
+  "ride": 0,
+  "stage": 2,
+  "maxMount": 0,
+  "friend": 18,
+  "after": true,
+  "sec": 51
+ },
+ "random0": {
+  "pass": true,
+  "n": 420,
+  "on": 0.86,
+  "ride": 0,
+  "stage": 2,
+  "maxMount": 3,
+  "friend": 24,
+  "after": true,
+  "sec": 61
+ },
+ "mount2": {
+  "pass": true,
+  "n": 9,
+  "locked": 0,
+  "rode": 9,
+  "taps": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "sec": 43
+ },
+ "mount0": {
+  "pass": true,
+  "n": 9,
+  "locked": 0,
+  "rode": 9,
+  "taps": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "sec": 45
+ },
+ "mount3": {
+  "pass": true,
+  "n": 9,
+  "locked": 0,
+  "rode": 9,
+  "taps": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "sec": 59
+ },
+ "air": {
+  "pass": true,
+  "jump": 0.059,
+  "inside": 0,
+  "minGap": 0.284,
+  "sec": 7
+ }
+}
