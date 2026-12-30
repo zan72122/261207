@@ -5,6 +5,7 @@ import { letterTexture, makeLetter, TINTS } from './letters.js';
 import { beach, swell, coast } from './sim.js';
 import { U } from './gfx.js';
 import { clamp, lerp, ss, damp, rnd, outBack, inOut } from './util.js';
+import { X } from './x/index.js';
 const V3 = THREE.Vector3, DT = 1 / 60, v1 = new V3(), v2 = new V3(), GR = 8.2, E1 = new THREE.Euler(), Q1 = new THREE.Quaternion();
 const CAM = { intro: [[-1.6, 3.0, 9.8], [-2.0, 1.55, -10], 40], beach: [[-.7, 7.7, 10.7], [-.7, -.35, -.75], 40], pools: [[2.5, 6.9, 9.4], [3.95, .55, -1.05], 38], sea: [[.6, 5.6, 7.4], [.2, -.2, -3.6], 42], final: [[-1.2, 3.6, -5.2], [-2.2, 2.15, -17], 44], letter: [[-1.6, 3.7, -6.2], [-.35, 2.5, -17], 40] };
 const BOT0 = [-1.35, 2.42], SEATS = [0, 0, 0];
@@ -20,6 +21,7 @@ export class Game {
     this.t = 0; this.round = 0; this.power = 0; this.idle = 0; this.waves = 0; this.lastWave = -9; this.treas = []; this.bucket = []; this.hung = []; this.pending = []; this.ptr = new Map(); this.sw = 0; this.assist = 0; this.stats = { waves: 0, shells: 0, bucket: 0, letters: 0, pours: 0, landed: 0, chain: 0 }; this.poolMax = [0, 0, 0]; this.mood = 0; this.moodT = 0; this.maxF = -1; this.queue = [];
     this.W.mood(0); this.newLetter(); this.setStage('intro'); this.footprints(); for (let i = 0; i < 260; i++) this.W.sea.step(DT); this.vol0 = this.W.sea.volume();
     for (const [x, z, k] of [[-4.7, 2.0, 1], [.9, 2.75, 0], [2.7, 3.3, 2]]) this.addTreasure(x, z, k, true);
+    for (const m of X) m.build(this);
   }
   setStage(s) { this.stage = s; this.st = 0; this.prog = this.t; this.idle = 0; this.f = {}; const v = { intro: 'intro', beach: 'beach', carry: 'pools', pools: 'pools', slide: 'pools', sea: 'sea', leap: 'final', finale: 'final', back: 'beach' }[s]; this.view = v; this.moodT = Math.floor(this.round) * 3 + { intro: 0, beach: 0, carry: .35, pools: .8, slide: 1, sea: 1.25, leap: 1.75, finale: 2, back: 0 }[s]; this.snd.mode = s === 'finale' || s === 'leap' ? 2 : s === 'sea' || s === 'slide' ? 1 : 0; }
   newLetter() { const k = this.round; this.W.setTint(TINTS[k % TINTS.length]); this.letter = null; this.bury = 1; this.bot = 'sand'; this.bv = new V3(); this.spin = 0; this.W.bottle.scale.setScalar(1.0); this.W.bottle.visible = true; this.W.cork.visible = this.W.rollG.visible = true; this.W.glassU.uK.value = 1; }
@@ -76,6 +78,7 @@ export class Game {
     let bt = null, bd = 48; const r = this.canvas.getBoundingClientRect(); for (const q of this.treas) if (q.st === 1) { v2.set(q.x, q.y + .08, q.z).project(this.cam); const dx = (v2.x + 1) / 2 * r.width + r.left - sx, dy = (1 - v2.y) / 2 * r.height + r.top - sy, e = Math.hypot(dx, dy) / (r.width / 1194); if (e < bd) { bd = e; bt = q; } } if (bt) { this.collect(bt); P.actor = bt; return; }
     { const pl = this.W.pail.position; if (this.ray(h.d, new V3(pl.x, pl.y + .34, pl.z), .46)) { this.pailSq = 1; this.pailB = 1; P.actor = this.W.pail; const n = Math.min(5, this.bucket.length); this.snd.play('pop', .6); for (let i = 0; i < n; i++) this.after(.08 + i * .07, () => this.snd.play('shell', i * 2)); if (n) this.heart(pl.x, pl.y + .9, pl.z); return; } }
     if (this.letterM && this.f.pop && !this.f.out && this.ray(h.d, this.letterM.position.clone(), .72)) { P.actor = this.letterM; this.f.lw = 1; this.whale.joy = 1; this.snd.play('up', 5); this.after(.15, () => this.snd.play('up', 7)); for (let i = 0; i < 3; i++) this.after(i * .14, () => this.heart(this.whale.p.x + rnd(-1.2, 1.2), 2.6 + rnd(.6), this.whale.p.z + 2.2)); return; }
+    for (const m of X) if (m.touch(h.d, this)) { P.actor = m; return; }
     for (const L of this.hung) if (this.ray(h.d, L.L.position.clone(), .52)) { L.sw = 1; P.actor = L; this.snd.play('up', L.n * 2); this.after(.16, () => this.snd.play('up', L.n * 2 + 2)); this.heart(L.L.position.x, L.L.position.y + .5, L.L.position.z + .2); return; }
     if (h.rock && !h.pool) { this.splash(h.x, h.y + .05, h.z, .20, { src: false, mist: false, n: 18 }); this.snd.play('drip', .25 + rnd() * .5); }
     if (this.bot === 'sand' && this.stage === 'beach' && this.ray(h.d, this.W.bottle.position.clone(), .5)) { this.scratch(.10); P.dig = 1; }
@@ -132,6 +135,7 @@ export class Game {
     this.power = Math.max(0, this.power - dt * .035); S.swellK = damp(S.swellK, 1 + this.power * .9, 1.2, dt); U.uSwell.value = S.swellK; this.sw *= Math.exp(-dt * 5);
     S.step(dt); W.rip.step(dt); W.drops.step(dt, this.hit); W.updateShore(dt); this.strand(dt); this.plumes(dt); this.tickPools(dt); this.tickTreasures(dt);
     this['s_' + this.stage](dt); this.tickBottle(dt); this.tickActors(dt); this.tickCam(dt); this.tickHand(dt); this.mood = damp(this.mood, this.moodT, .55, dt); W.mood(this.mood); for (const c of W.clouds) c.position.x += dt * .12;
+    for (const m of X) m.tick(dt, this);
     const [u, w] = S.vel(-1.5, .4); this.snd.tick(clamp(Math.hypot(u, w) * .55 + Math.max(0, this.front) * .08, 0, 1), this.sw);
   }
   tickPools(dt) {
