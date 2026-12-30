@@ -92,7 +92,7 @@ export function snowMaterial(uniforms = {}, cap = true) {
     frag: (cap ? `if (uClr.w > 0.0 && distance(vCq, uClr.xyz) < uClr.w * 0.66 + 0.10) discard; // 顔の額縁の前は、雪がよけて流れる
     { float th = smoothstep(0.02, 0.34, uDepth); vec2 cu = vec2(vCap.x + vCap.y * 0.55, vCap.z - vCap.y * 0.45); float qh = texture2D(uNoise, cu * 0.17 + 0.13).r * 0.62 + texture2D(uNoise, cu * 0.47).r * 0.38;
       if (qh > th * 0.80 + 0.16 || th <= 0.0) discard; // 薄いあいだは島のように積もる
-      if (uSlide > 0.0) { float br = texture2D(uNoise, vec2(cu.x * 0.42 + cu.y * 0.31, cu.y * 0.42)).r; if (br < smoothstep(0.02, 0.95, vCap.w) * 0.92) discard; } } // 軒を出た雪は、ちぎれて落ちる\n` : '') + SNOWF, fragPars: cap ? 'uniform float uDepth, uSlide; uniform vec4 uClr; varying vec4 vCap; varying vec3 vCq;' : '',
+      if (uSlide > 0.0) { float br = texture2D(uNoise, vec2(cu.x * 0.42 + cu.y * 0.31, cu.y * 0.42)).r; float tr = texture2D(uNoise, cu * 0.23 + 0.41).r * 0.7 + texture2D(uNoise, cu * 0.71 + 0.2).r * 0.3; if (br < smoothstep(0.02, 0.95, vCap.w) * 0.92 || tr < smoothstep(0.55, 2.1, uSlide) * 0.85) discard; } } // 軒を出た雪は、ちぎれて落ちる\n` : '') + SNOWF, fragPars: cap ? 'uniform float uDepth, uSlide; uniform vec4 uClr; varying vec4 vCap; varying vec3 vCq;' : '',
   });
 }
 export const SNOWF = `
@@ -267,7 +267,7 @@ const MAKE = {
     B.push(T(0, 0, R - 0.02)); B.add(G.rbox(1.24, 1.42, 0.26, 0.06), CREAM, T(0, 0.70, -0.02)); B.pop(); door(H, B, W, 0, 0.12, R + 0.10, { col: HUE.pig });
     for (const s of [-1, 1]) windowAt(B, W, s * Math.sin(0.82) * (R + 0.03), 0.64, Math.cos(0.82) * (R + 0.03), s * 0.82, { w: 0.46, h: 0.62, shutter: HUE.pig, seed: 5 + s, v: s > 0 ? 1 : 0 });
     { const a = 0.52, p = S(0, 0.60); B.push(T(0, 1.92, 1.20)); B.add(G.rbox(0.94, 0.84, 0.66, 0.08), CREAM, T(0, 0.02, -0.06)); B.pop(); hood(B, 2.34, 1.16, 0.80, HUE.pig); face(H, 0, 1.96, 1.49, 0.32); }
-    lantern(H, B, 0.66, 1.04, R + 0.30); H.chim = chimney(B, 0.72, 2.0, -0.62, 1.05); H.caps.push(snowCap([S], { wrap: true, thick: 0.40, nu: 48, nv: 15, seed: 6, clear: [0, 2.04, 1.45, 0.84] })); H.top = h + 1.9; H.slides = [[-R - 0.42, 0.45], [R + 0.42, 0.45]]; H.zf = R; H.w = 2.7;
+    lantern(H, B, 0.66, 1.04, R + 0.30); H.chim = chimney(B, 0.72, 2.0, -0.62, 1.05); H.caps.push(snowCap([S], { wrap: true, thick: 0.40, nu: 48, nv: 15, seed: 6, clear: [0, 2.04, 1.52, 0.62] })); H.top = h + 1.9; H.slides = [[-R - 0.42, 0.45], [R + 0.42, 0.45]]; H.zf = R; H.w = 2.7;
     const gp = []; for (let i = 0; i <= 16; i++) { const a = lerp(-1.35, 1.35, i / 16), p = S(0, 0.985); gp.push(V(Math.sin(a) * (R + 0.45), p.y - 0.10 - 0.05 * Math.abs(Math.sin(i * 1.57)), Math.cos(a) * (R + 0.45))); } garland(H, gp, 15, 0.56);
   },
   fox(H) { // 大きな三角屋根
@@ -319,7 +319,7 @@ const MAKE = {
     const S = revolve(v => Math.sin(Math.min(v, 1) * 1.50) * 1.62, v => 1.62 + Math.cos(v * 1.50) * 1.22); B.add(slab(S, 40, 10, 0.14, true), WOODD); shingles(B, S, HUE.squirrel, { wrap: true, rows: 8, w: 0.25, h: 0.34, seed: 31, vary: 0.10, cut: [0.46, 1.00, 2.36] }); B.add(G.tube([[0, 2.75, 0], [0.03, 3.05, 0], [0.16, 3.30, 0.05]], 0.095, 12, 10), WOOD); B.add(G.sph(0.115, 12, 8), WOODD, T(0.165, 3.31, 0.05));
     const lf = new THREE.Shape(); lf.moveTo(0, 0); lf.bezierCurveTo(0.26, 0.10, 0.30, 0.36, 0, 0.62); lf.bezierCurveTo(-0.30, 0.36, -0.26, 0.10, 0, 0); B.add(G.ext(lf, 0.03, 0.02, 1), C(0.62, 0.14, 130), T(0.08, 3.08, 0.05, 0.2, 0, -1.1));
     B.add(G.rbox(1.14, 1.42, 0.45, 0.12), nut, T(0, 0.69, 1.18), { rough: 0.5 }); door(H, B, W, 0, 0.12, 1.41, { col: C(0.52, 0.13, 40), trim: CREAM }); for (const s of [-1, 1]) windowAt(B, W, s * Math.sin(0.84) * 1.34, 0.95, Math.cos(0.84) * 1.34, s * 0.84, { round: true, w: 0.46, v: s > 0 ? 1 : 0 });
-    B.add(G.rbox(0.92, 0.80, 0.56, 0.10), CREAM, T(0, 1.93, 1.46)); hood(B, 2.31, 1.40, 0.80, HUE.squirrel); face(H, 0, 1.93, 1.76, 0.32); lantern(H, B, 0.64, 1.02, 1.60); H.chim = chimney(B, -0.70, 2.15, -0.55, 0.95); H.caps.push(snowCap([S], { wrap: true, thick: 0.36, nu: 48, nv: 14, seed: 18, drip: 0.03, clear: [0, 2.00, 1.66, 0.84] })); H.top = 2.9; H.slides = [[-1.62, 0.4], [1.62, 0.4]]; H.zf = 1.41; H.w = 2.8;
+    B.add(G.rbox(0.92, 0.80, 0.56, 0.10), CREAM, T(0, 1.93, 1.46)); hood(B, 2.31, 1.40, 0.80, HUE.squirrel); face(H, 0, 1.93, 1.76, 0.32); lantern(H, B, 0.64, 1.02, 1.60); H.chim = chimney(B, -0.70, 2.15, -0.55, 0.95); H.caps.push(snowCap([S], { wrap: true, thick: 0.36, nu: 48, nv: 14, seed: 18, drip: 0.03, clear: [0, 2.00, 1.74, 0.62] })); H.top = 2.9; H.slides = [[-1.62, 0.4], [1.62, 0.4]]; H.zf = 1.41; H.w = 2.8;
     const gp = []; for (let i = 0; i <= 16; i++) { const a = lerp(-1.4, 1.4, i / 16); gp.push(V(Math.sin(a) * 1.68, 1.60 - 0.05 * Math.abs(Math.sin(i * 1.57)), Math.cos(a) * 1.68)); } garland(H, gp, 15); const r = rng(1); for (let i = 0; i < 5; i++) { const x = -1.45 - r() * 0.3, z = 1.0 + r() * 0.5; B.add(G.ell(0.085, 0.11, 0.085, 12, 8), nut, T(x, 0.10, z, r(), 0, r()), { rough: 0.4 }); B.add(new THREE.SphereGeometry(0.10, 12, 6, 0, TAU, 0, 1.5), HUE.squirrel, T(x, 0.13, z, r() * .4, 0, r() * .4)); }
   },
   sheep(H) { // もこもこの丸い家
@@ -329,7 +329,7 @@ const MAKE = {
     for (const s of [-1, 1]) { const hp = []; for (let i = 0; i <= 20; i++) { const t = i / 20 * 5.0 + 1.2; hp.push([s * (0.62 + Math.cos(t) * 0.20 * (1 - i / 30)), 1.80 + Math.sin(t) * 0.20 * (1 - i / 30), R + 0.46 + i * 0.006]); } B.add(G.tube(hp, 0.070, 30, 8), C(0.80, 0.06, 70)); }
     B.add(G.rbox(1.22, 1.42, 0.45, 0.08), wl, T(0, 0.69, R - 0.08)); door(H, B, W, 0, 0.12, R + 0.16, { col: HUE.sheep }); for (const s of [-1, 1]) windowAt(B, W, s * Math.sin(0.84) * (R + 0.10), 0.80, Math.cos(0.84) * (R + 0.10), s * 0.84, { round: true, w: 0.48, v: s > 0 ? 1 : 0 });
     B.add(G.rbox(0.92, 0.80, 0.56, 0.10), wl, T(0, 1.78, R + 0.16)); hood(B, 2.16, R + 0.10, 0.80, HUE.sheep); face(H, 0, 1.78, R + 0.46, 0.32); lantern(H, B, 0.66, 1.02, R + 0.36); H.chim = chimney(B, 0.70, 1.8, -0.6, 1.0);
-    H.caps.push(snowCap([S], { wrap: true, thick: 0.40, nu: 48, nv: 14, seed: 23, clear: [0, 1.78, 1.74, 0.98] })); H.top = h + 1.6; H.slides = [[-R - 0.45, 0.4], [R + 0.45, 0.4]]; H.zf = R + 0.16; H.w = 2.7; const gp = []; for (let i = 0; i <= 16; i++) { const a = lerp(-1.35, 1.35, i / 16); gp.push(V(Math.sin(a) * (R + 0.50), h - 0.17 - 0.05 * Math.abs(Math.sin(i * 1.57)), Math.cos(a) * (R + 0.50))); } garland(H, gp, 15, 0.56);
+    H.caps.push(snowCap([S], { wrap: true, thick: 0.40, nu: 48, nv: 14, seed: 23, clear: [0, 1.86, 1.84, 0.66] })); H.top = h + 1.6; H.slides = [[-R - 0.45, 0.4], [R + 0.45, 0.4]]; H.zf = R + 0.16; H.w = 2.7; const gp = []; for (let i = 0; i <= 16; i++) { const a = lerp(-1.35, 1.35, i / 16); gp.push(V(Math.sin(a) * (R + 0.50), h - 0.17 - 0.05 * Math.abs(Math.sin(i * 1.57)), Math.cos(a) * (R + 0.50))); } garland(H, gp, 15, 0.56);
   },
 };
 

@@ -50,6 +50,11 @@ function bil(arr, x, z) {
 export const snowAt = (x, z) => bil(F.snow, x, z);
 export const heightAt = (x, z) => h0(x, z) + bil(F.snow, x, z);
 
+// 長方形のところを、まわりと同じ高さに平らにならす（そりの置き場所）
+export function level(x, z, hx, hz) {
+  let s = 0, n = 0; for (let a = -1; a <= 1; a += .25) for (const b of [-1.5, -1, 1, 1.5]) { s += heightAt(x + a * hx, z + b * hz); n++; } const L = s / n;
+  eachIn(x, z, hx + .5, (k, wx, wz, dx, dz) => { const q = Math.max(Math.abs(dx) - hx, Math.abs(dz) - hz), t = 1 - smooth(-.1, .5, q); if (t > 0) { const v = Math.max(.02, L - h0(wx, wz)); F.snow[k] = lerp(F.snow[k], v, t); F.target[k] = lerp(F.target[k], v, t); } });
+}
 export function eachIn(x, z, r, fn) {
   const i0 = Math.max(0, Math.floor(ix(x - r))), i1 = Math.min(W.NX - 1, Math.ceil(ix(x + r)));
   const j0 = Math.max(0, Math.floor(iz(z - r))), j1 = Math.min(W.NZ - 1, Math.ceil(iz(z + r)));

@@ -129,6 +129,8 @@ export const mats = {
   // 人物・毛並み：積雪なし、縁の光を強め
   toy: (p = {}) => patch(std({ vertexColors: true, ...p }), { dust: 0, rim: 1.7, surf: true }),
   sled: () => patch(std({ vertexColors: true }), { dust: 0, rim: 1.2, surf: true, key: 'sled' }),
+  // まわりの明るさに左右されない材質（誘導の手と太陽。夜でも白く明るい）
+  bright: (p = {}) => { if (!mats.cap) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(52, 42, 4, 64, 64, 66); g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#f3f2f4'); g.addColorStop(.8, '#cfcbdc'); g.addColorStop(1, '#a29dbd'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); mats.cap = new THREE.CanvasTexture(c); mats.cap.colorSpace = THREE.SRGBColorSpace; } return new THREE.MeshMatcapMaterial({ matcap: mats.cap, ...p }); },
   plain: (p = {}, o = {}) => patch(std(p), { dust: 0, ...o }),
 };
 
