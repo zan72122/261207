@@ -1,0 +1,85 @@
+[
+ {
+  "style": "lamp3",
+  "version": "元の版",
+  "taps": 271,
+  "sounds": 270,
+  "close": 180,
+  "maxVoices": 75,
+  "meanVoices": 64.3,
+  "I": -22.9,
+  "M": -22.5,
+  "peak": -16.3,
+  "hush": null,
+  "phase": "play",
+  "stat": null,
+  "bgm": false,
+  "errs": []
+ },
+ {
+  "style": "lamp3",
+  "version": "改良版",
+  "taps": 271,
+  "sounds": 90,
+  "close": 0,
+  "maxVoices": 6,
+  "meanVoices": 4.7,
+  "I": -29.1,
+  "M": -24.4,
+  "peak": -16,
+  "hush": null,
+  "phase": "play",
+  "stat": {
+   "play": 93,
+   "skip": 180,
+   "steal": 86,
+   "late": 0
+  },
+  "bgm": false,
+  "errs": []
+ },
+ {
+  "style": "lamp3",
+  "version": "改良版",
+  "taps": 271,
+  "sounds": 90,
+  "close": 0,
+  "maxVoices": 6,
+  "meanVoices": 4.7,
+  "I": -28.2,
+  "M": -25.3,
+  "peak": -15.4,
+  "hush": null,
+  "phase": "play",
+  "stat": {
+   "play": 132,
+   "skip": 180,
+   "steal": 86,
+   "late": 0
+  },
+  "bgm": true,
+  "errs": []
+ },
+ {
+  "style": "lamp3",
+  "version": "改良版（抑制なし）",
+  "taps": 271,
+  "sounds": 270,
+  "close": 180,
+  "maxVoices": 59,
+  "meanVoices": 50,
+  "I": -15.2,
+  "M": -13.6,
+  "peak": -9,
+  "hush": null,
+  "phase": "play",
+  "stat": {
+   "play": 273,
+   "skip": 0,
+   "steal": 0,
+   "late": 0
+  },
+  "bgm": false,
+  "errs": []
+ }
+]

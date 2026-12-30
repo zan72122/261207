@@ -16,12 +16,12 @@
 
   // 指（同時に3本まで）
   const pt = new Set(), opt = { passive: false };
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); Sound.start(); if (pt.size >= 3) return; pt.add(e.pointerId); try { cv.setPointerCapture(e.pointerId); } catch (x) {} S.down(e.pointerId, e.clientX, e.clientY); title.classList.add('off'); }, opt);
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); if (pt.size >= 3) return; pt.add(e.pointerId); try { cv.setPointerCapture(e.pointerId); } catch (x) {} S.down(e.pointerId, e.clientX, e.clientY); title.classList.add('off'); }, opt);
   cv.addEventListener('pointermove', e => { if (pt.has(e.pointerId)) S.move(e.pointerId, e.clientX, e.clientY); }, opt);
-  const end = e => { if (pt.delete(e.pointerId)) S.up(e.pointerId); Sound.start(); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, end, opt);
+  const end = e => { if (pt.delete(e.pointerId)) S.up(e.pointerId); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, end, opt);
   for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(n, e => e.preventDefault(), opt);
 
-  for (const n of ['touchend', 'click', 'keydown']) document.addEventListener(n, () => Sound.start(), { passive: true }); // iOS の音の解錠
+  Core.arm(); // 音は、最初の操作で始まる（js/snd/core.js）
 
   function frame(now) {
     if (!running) return; requestAnimationFrame(frame); const raw = now - last; last = now; const dt = Math.min(.05, Math.max(.001, raw / 1000)); S.update(dt); Render.draw();

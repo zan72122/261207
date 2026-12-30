@@ -68,7 +68,7 @@ const Game = (() => {
     }
     // 結晶は 12 粒を使い回す
     for (let i = 0; i < 12; i++) S.crystals.push({ on: false, v: i % 8, x: 0, y: 0, z: 0, r: 0, s: .2, a: 0, spin: 0, st: 'off', t: 0 });
-    makeCells(); updateCurtain(0); ev('night', 'micro', night);
+    makeCells(); updateCurtain(0); ev('night', 'micro', night); Sound.night(seed);
   }
   function makeCells() {
     S.cells = []; if (!World.pond) return; const L = S.lift; S.lift = 0; updateCam();
@@ -147,7 +147,7 @@ const Game = (() => {
     }
     const near = S.lamps.find(q => q.kind !== 2 && Math.hypot(q.x - g.x, q.z - g.z) < 1.1);
     if (near) { P.mode = 'lamp'; P.lamp = near; touchLamp(near, true); return P.mode; }
-    if (S.lamps.length >= MAXL) { burst(g.x, World.ground(g.x, g.z) + .1, g.z, 4, [.5, .6, .8], .5); ev('snow', 'input'); return P.mode; }
+    if (S.lamps.length >= MAXL) { burst(g.x, World.ground(g.x, g.z) + .1, g.z, 4, [.5, .6, .8], .5); ev('snow', 'input'); Sound.snow(panOf(g.x)); return P.mode; }
     const [x, z] = clearSpot(g.x, g.z); const L = addLamp(x, z); P.mode = 'lamp'; P.lamp = L; P.fresh = true; ev('ember', 'input'); Sound.tick(panOf(x)); return P.mode;
   }
   function move(id, px, py) {
@@ -155,10 +155,10 @@ const Game = (() => {
     if (P.mode === 'lamp' && !P.lamp.held && Math.hypot(px - P.sx, py - P.sy) > 13) lift(P);
     if (P.mode === 'sky') touchSky(px, py, 1);
     if (P.mode === 'crystal' || P.mode === 'sky' || P.lamp) { const c = hitCrystal(px, py); if (c) catchCrystal(c); }
-    if (P.mode === 'pet') { const a = P.animal; if (P.moved > 20) { if (a.pet <= .01) { S.count.pets++; ev('pet', 'input', a.sp); } a.pet = 1; } }
+    if (P.mode === 'pet') { const a = P.animal; if (P.moved > 20) { if (a.pet <= .01) { S.count.pets++; ev('pet', 'input', a.sp); Sound.pet(a.sp, panOf(a.x)); } a.pet = 1; } }
   }
   function lift(P) {
-    const l = P.lamp; if (l.held || !S.lamps.includes(l)) return; l.held = true; l.wasLit = l.lit; l.st = 'held'; if (l.tree) { l.tree = null; } S.count.drags++; if (l.lit) { S.count.moved++; l.touch = (l.touch || 0) + 1; } ev('lift', 'input'); Sound.lamp(l.f, panOf(l.x), l.kind, .4);
+    const l = P.lamp; if (l.held || !S.lamps.includes(l)) return; l.held = true; l.wasLit = l.lit; l.st = 'held'; if (l.tree) { l.tree = null; } S.count.drags++; if (l.lit) { S.count.moved++; l.touch = (l.touch || 0) + 1; } ev('lift', 'input'); Sound.lift(panOf(l.x));
   }
   function up(id) {
     const P = S.pointers.get(id); if (!P) return; S.pointers.delete(id); S.lastInput = S.t; const l = P.lamp;
@@ -174,7 +174,7 @@ const Game = (() => {
     if (S.aur > .3 && S.t - (S.skyNote || 0) > .42) { S.skyNote = S.t; Sound.aurora(px / cam.w); ev('ripple', 'input'); }
     T.az = s.az; T.el = s.el; T.w = 1;
   }
-  function tapMoon() { if (S.phase === 'after' && S.moonAsk > .5 && S.hush > .5) { ev('sleep'); S.phase = 'sleep'; S.phaseT = 0; Sound.sleep(); } else { S.moon = 1; ev('moon', 'input'); Sound.star(.5); } }
+  function tapMoon() { if (S.phase === 'after' && S.moonAsk > .5 && S.hush > .5) { ev('sleep'); S.phase = 'sleep'; S.phaseT = 0; Sound.sleep(); } else { S.moon = 1; ev('moon', 'input'); Sound.moon(); } }
   function shed(p) { // 枝の雪が そっと落ちる
     if (S.t - (p.shedT || -9) < 1.5) return; p.shedT = S.t; p.shed = 1; Sound.fusa(panOf(p.x)); const h = p.kind === 'bare' ? 1.8 : 1.7;
     for (let i = 0; i < 9; i++) { const a = rnd() * TAU, r = rnd.range(.3, .8) * p.s; puff(p.x + Math.cos(a) * r, p.y + h * p.s * rnd.range(.5, 1.1), p.z + Math.abs(Math.sin(a)) * r + .2, 0, -.35, 0, rnd.range(.14, .32), rnd.range(1.4, 2.4), [.45, .52, .68], .20, 1); }
@@ -340,7 +340,7 @@ const Game = (() => {
   }
   function coverage() {
     let n = 0, dk = null, dv = 9; const L = S.lamps.filter(l => l.lit && !l.held); for (const c of S.cells) { let s = 0; for (const l of L) s += win(Math.hypot(l.x - c.x, l.z - c.z), 4.9); c.l = s; if (s > .26) n++; else { const v = s + Math.hypot(c.x, c.z + 3) * .012; if (v < dv) { dv = v; dk = c; } } }
-    S.cov = S.cells.length ? n / S.cells.length : 0; S.dark = dk; S.warmth = clamp(S.cov);
+    S.cov = S.cells.length ? n / S.cells.length : 0; S.dark = dk; S.warmth = clamp(S.cov); if (S.phase === 'play') Sound.mood(S.warmth);
     if (S.phase === 'play' && (S.cov >= .955 || (S.lamps.length >= MAXL - 2 && S.cov > .7))) {
       // 全部灯っても、すぐには始めない。手を止めて待つと、みんなが出てきて空がひらく。さわがしいままでも、いずれ必ずひらく
       S.allLit = S.allLit || S.t; const w = S.t - S.allLit; if (S.lamps.some(l => l.st === 'ember' || (l.st === 'kindle' && l.t < 2.2)) && w < 60) return;

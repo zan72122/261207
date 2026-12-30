@@ -1,0 +1,69 @@
+[
+ {
+  "style": "gentle",
+  "version": "元の版",
+  "taps": 28,
+  "sounds": 266,
+  "close": 59,
+  "maxVoices": 18,
+  "meanVoices": 7,
+  "I": -32.4,
+  "M": -24.2,
+  "peak": -16.2,
+  "hush": -109,
+  "hushAt": 40.1,
+  "auroraAt": 55.07,
+  "phase": "after",
+  "stat": null,
+  "bgm": false,
+  "errs": []
+ },
+ {
+  "style": "gentle",
+  "version": "改良版",
+  "taps": 28,
+  "sounds": 223,
+  "close": 25,
+  "maxVoices": 11,
+  "meanVoices": 3.3,
+  "I": -30.9,
+  "M": -24.5,
+  "peak": -12.4,
+  "hush": -121,
+  "hushAt": 40.1,
+  "auroraAt": 55.07,
+  "phase": "after",
+  "stat": {
+   "play": 510,
+   "skip": 11,
+   "steal": 50,
+   "late": 0
+  },
+  "bgm": true,
+  "errs": []
+ },
+ {
+  "style": "gentle",
+  "version": "改良版",
+  "taps": 28,
+  "sounds": 223,
+  "close": 25,
+  "maxVoices": 11,
+  "meanVoices": 3.3,
+  "I": -32,
+  "M": -25.1,
+  "peak": -13.4,
+  "hush": -121,
+  "hushAt": 40.1,
+  "auroraAt": 55.07,
+  "phase": "after",
+  "stat": {
+   "play": 223,
+   "skip": 11,
+   "steal": 49,
+   "late": 0
+  },
+  "bgm": false,
+  "errs": []
+ }
+]
