@@ -11,12 +11,12 @@ LIB=glob.glob('/tmp/claude-0/s/536156171213/scratchpad/oidn/pyoidn/oidn/lib/libO
 def oidn():
     L=ctypes.CDLL(sorted(LIB)[0]); vp=ctypes.c_void_p; cs=ctypes.c_char_p; sz=ctypes.c_size_t
     L.oidnNewDevice.restype=vp; L.oidnNewDevice.argtypes=[ctypes.c_int]; L.oidnCommitDevice.argtypes=[vp]; L.oidnNewFilter.restype=vp; L.oidnNewFilter.argtypes=[vp,cs]
-    L.oidnSetSharedFilterImage.argtypes=[vp,cs,vp,ctypes.c_int,sz,sz,sz,sz,sz]; L.oidnSetFilterBool.argtypes=[vp,cs,ctypes.c_bool]; L.oidnCommitFilter.argtypes=[vp]; L.oidnExecuteFilter.argtypes=[vp]; L.oidnGetDeviceError.argtypes=[vp,ctypes.POINTER(cs)]; L.oidnGetDeviceError.restype=ctypes.c_int
+    L.oidnSetSharedFilterImage.argtypes=[vp,cs,vp,ctypes.c_int,sz,sz,sz,sz,sz]; L.oidnSetFilterBool.argtypes=[vp,cs,ctypes.c_bool]; L.oidnSetFilterFloat.argtypes=[vp,cs,ctypes.c_float]; L.oidnCommitFilter.argtypes=[vp]; L.oidnExecuteFilter.argtypes=[vp]; L.oidnGetDeviceError.argtypes=[vp,ctypes.POINTER(cs)]; L.oidnGetDeviceError.restype=ctypes.c_int
     dev=L.oidnNewDevice(1); L.oidnCommitDevice(dev)
-    def den(img):
+    def den(img,sc=0.):   # sc: 明るさの基準（0なら自動）
         img=np.ascontiguousarray(img,np.float32); out=np.zeros_like(img); h,w,_=img.shape; f=L.oidnNewFilter(dev,b'RTLightmap')
         for n,a in((b'color',img),(b'output',out)): L.oidnSetSharedFilterImage(f,n,a.ctypes.data,3,w,h,0,0,0)
-        L.oidnSetFilterBool(f,b'hdr',True); L.oidnCommitFilter(f); L.oidnExecuteFilter(f); e=cs(); c=L.oidnGetDeviceError(dev,ctypes.byref(e))
+        L.oidnSetFilterBool(f,b'hdr',True); sc and L.oidnSetFilterFloat(f,b'inputScale',sc); L.oidnCommitFilter(f); L.oidnExecuteFilter(f); e=cs(); c=L.oidnGetDeviceError(dev,ctypes.byref(e))
         if c: raise RuntimeError(e.value)
         return out
     return den
@@ -41,13 +41,19 @@ def lightmaps():
     den=oidn(); rep={}
     for at,nm in((1,'t'),(2,'w')):
         S=int(round((os.path.getsize(W+f'/b_lm{at}.f32')/64)**.5)); a=np.fromfile(W+f'/b_lm{at}.f32',np.float32).reshape(S,S,16); m=np.fromfile(W+f'/b_m{at}.u8',np.uint8).reshape(S,S); ok=m==255; t=time.time()
-        a=fill(a,ok)
-        day=fill(den(a[...,:3]),ok); ngt=fill(den(a[...,4:7]*8)/8,ok); L=[fill(den(a[...,8+i:11+i] if i+3<=8 else np.concatenate([a[...,8+i:16],a[...,8:8+i+3-8]],-1)),ok) for i in(0,3,6)]
-        lam=np.concatenate([L[0],L[1],L[2][...,:2]],-1); vis=a[...,[3,7]]
+        key=lambda x:(lambda l:.18/float(np.exp(np.log(l[l>1e-8]).mean())))((x[:S//16*16,:S//16*16]@np.float32([.2126,.7152,.0722])).reshape(S//16,16,S//16,16).mean((1,3)))
+        pick=lambda a:[a[...,:3],a[...,4:7]*8]+[a[...,8+i:11+i] if i+3<=8 else np.concatenate([a[...,8+i:16],a[...,8:8+i+3-8]],-1) for i in(0,3,6)]
+        ks=[key(x) for x in pick(fill(a,ok))]   # 明るさの基準は全体で一つ。室内だけで決めると粒が残る
+        def layers(a,ok):
+            a=fill(a,ok); L=[fill(den(x,k),ok) for x,k in zip(pick(a),ks)]
+            return np.concatenate([L[0],L[1]/8,L[2],L[3],L[4][...,:2],a[...,[3,7]]],-1)
+        if nm=='t': r=layers(a,ok)
+        else: g=inner(S); r=np.where(g[...,None],layers(a,ok&g),layers(a,ok&~g))   # 室内と屋外は明るさが50倍ちがう。混ぜて均すと、つぎ目の余白から外の光が室内へにじむ
+        day,ngt,lam,vis=r[...,:3],r[...,3:6],r[...,6:14],r[...,14:16]
         if nm=='t': u=np.linspace(-34,34,S)[None,:]; mixw=(u<0).astype(np.float32); pair=lam[...,4]*mixw+lam[...,7]*(1-mixw)
         else: pair=np.maximum(lam[...,4],lam[...,7])
         half=lambda x:x if nm=='t' else x.reshape(S//2,2,S//2,2,-1).mean((1,3))
-        if nm=='w': g=inner(S)[...,None]; day=np.where(g,day*KD,day); ngt=np.where(g,ngt*KN,ngt)
+        if nm=='w': g=g[...,None]; day=np.where(g,day*KD,day); ngt=np.where(g,ngt*KN,ngt)
         ims=dict(day=enc(day,SD),ngt=enc(ngt,SN),m0=np.stack([(np.clip(vis[...,0],0,1)*255+.5).astype(np.uint8),(np.clip(vis[...,1],0,1)*255+.5).astype(np.uint8),enc(lam[...,0],SL)],-1),m1=enc(half(lam[...,1:4]),SL),m2=enc(half(np.stack([pair,lam[...,5],lam[...,6]],-1)),SL))
         for k,v in ims.items():
             f=D+f'/lm/{nm}_{k}.webp'; q=94 if nm+k=='wday' else 92 if nm+k=='wngt' else 90

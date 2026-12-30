@@ -43,7 +43,7 @@ float hh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x),mix(hh(i+vec2(0.,1.)),hh(i+vec2(1.,1.)),f.x),f.y);}
 vec3 envD(vec3 r,float ro){vec3 c=vec3(0.);float o=1.-uZn.x-uZn.y;if(o>.01)c+=envS(r,ro,0.)*o;if(uZn.x>.01)c+=envS(r,ro,1.)*uZn.x;if(uZn.y>.01)c+=envS(r,ro,2.)*uZn.y;return c;}
 void main(){
- vec3 n=normalize(vN);vec3 v=normalize(cameraPosition-vW);if(!gl_FrontFacing)n=-n;vec3 al=vC;float rough=.75,metal=0.,wrap=0.,ao=1.;vec3 sss=vec3(0.);float spk=1.;
+ vec3 n=normalize(vN);vec3 v=normalize(cameraPosition-vW);if(!gl_FrontFacing)n=-n;vec3 al=vC;float rough=.75,metal=0.,wrap=0.,ao=1.,cov=1.;vec3 sss=vec3(0.);float spk=1.;
  int K=vK;
  if(K==3){vec4 a=texture2D(uAtlas,vU);al=a.rgb*a.rgb*1.2*vC;metal=a.a*.85;rough=mix(.82,.34,a.a);vec3 m=texture(uAN,vec3(vU*vec2(34.,30.),11.)).rgb;vec3 T=normalize(cross(vec3(0.,1.,0.),n)+1e-4);n=normalize(n+(T*(m.r*2.-1.)+cross(n,T)*(m.g*2.-1.))*.30*(1.-a.a));}
  else if(K==7){vec3 m=texture(uAN,vec3(vU*1.6,11.)).rgb;vec3 T=normalize(cross(vec3(0.,1.,0.),n)+1e-4);n=normalize(n+(T*(m.r*2.-1.)+cross(n,T)*(m.g*2.-1.))*.28);rough=.82;}
@@ -55,7 +55,9 @@ void main(){
  else if(K==8){rough=.32;al*=.55;}
  else if(K==9){rough=.10;}
  else if(K==12){vec2 p=vec2(abs(vO.x)-.074,vO.z);float r=length(p);float ink=ss(.0016,.0006,abs(r-.056))+.7*ss(.0012,.0004,abs(r-.041))+.6*ss(.0010,.0003,abs(p.x*.8+p.y*.6))*step(r,.056);vec2 g=floor(p*62.),f=fract(p*62.)-.5;float h=hh(g+step(0.,vO.x)*7.);ink+=ss(.28,.12,length(f))*step(.78,h)*step(r,.054);if(dFdx(vO.x)==dFdx(vO.x))al=mix(al,vec3(.10,.10,.26),clamp(ink,0.,1.)*.8*step(.5,abs(n.y)));rough=.9;}
- else if(K==13){rough=.55;sss=al*vec3(1.6,1.9,.7);}
+ else if(K==13){ // 星の木の葉：丘の老木と同じ葉形の切りぬき、中肋と葉脈
+  float w=.94*pow(max(1.-vU.x*vU.x,0.),.62)*(1.-.34*vU.x)-.02,ed=w-abs(vU.y);cov=clamp(ed/max(fwidth(ed),1e-4)+.5,0.,1.);if(cov<.04)discard;
+  float px=fwidth(vU.y),rib=ss(.05+px,.015,abs(vU.y)),vq=abs(fract((vU.x-abs(vU.y)*.55)*4.5)-.5),vn=ss(.10,.02,.5-vq)*ss(.5,.12,px);al*=mix(1.,1.55,max(rib,vn*.35))*(.86+.24*n2(vU*vec2(7.,5.)+vO.xz*40.));rough=.50;sss=al*vec3(1.6,1.9,.7);}
  vec3 T=normalize(vT-n*dot(vT,n)+1e-5);float str=0.;
  if(K==2){float a=n2(vec2(vU.x*46.,vU.y*3.)),b=n2(vec2(vU.x*130.,vU.y*5.));str=a*.6+b*.4;al*=.52+.95*str;rough=.42;T=normalize(T+n*(str-.5)*.42);wrap=.15;ao=.72+.5*str;}
  if(K==6){ // 瞳：白目・虹彩・瞳孔・縁の影を式で描く
@@ -79,7 +81,7 @@ void main(){
  if(K==9){vec3 tr=refract(-v,n,.72);c=al*(shE(-n)*.55+amb*.35)+envD(tr,.35)*al*1.25+env*2.2+sp*1.4;float e=ss(.55,1.,vU.x);c+=al*(amb+sun*.4)*e*.35;{vec3 q=tr*7.+vec3(vU.y*13.,vU.x*2.,0.);float f=pow(.5+.5*sin(q.x*1.9+q.y*2.7),4.)+.7*pow(.5+.5*sin(q.z*2.3-q.y*3.1+1.),5.);c+=al*(amb*1.6+sun*.25+vec3(.05,.045,.07))*(.30+1.2*f);}}
  if(K==1){float rim=pow(1.-nv,4.);c+=al*amb*rim*.5;}
  c+=uGlow.rgb*(uGlow.a+(1.-uGlow.a)*pow(1.-nv,2.));
- gl_FragColor=vec4(haze(c,vW),uAlpha);}`;
+ gl_FragColor=vec4(haze(c,vW),uAlpha*cov);}`;
 const BO = LIB.SURF.slice(LIB.SURF.indexOf('float bodyOcc'), LIB.SURF.indexOf('vec3 shade')).replace('bodyOcc', 'bodyO').replace('i=0;i<6', 'i=2;i<6');
 const frag = COMMON + SHADOW + BRDF + BO + HZ + FRAG;
 export function dynMat(rig, o = {}) { return new THREE.ShaderMaterial({ uniforms: { ...G, ...rig.u, ...shared, uAlpha: { value: 1 } }, vertexShader: C0 + VERT, fragmentShader: frag, side: o.side ?? THREE.FrontSide }); }
