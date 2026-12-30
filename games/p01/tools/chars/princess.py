@@ -19,7 +19,7 @@ def sd(a, b, k): h = np.clip(.5-.5*(a+b)/k, 0, 1); return a*(1-h)-b*h+k*h*(1-h) 
 EYE = A([3.55, -.55, 5.25]); ER = 2.55
 def lid_up(u): return 1.40*(1-np.clip(np.abs(u-.06)/2.08, 0, 1)**2.2)+.09*u
 def lid_lo(u): return -1.30*(1-np.clip(np.abs(u+.02)/2.04, 0, 1)**2.6)+.10*u
-MW = 1.62
+MW = 1.92
 def m_up(x): return -5.72+.40*np.clip(np.abs(x)/MW, 0, 1.4)**2
 def m_op(x): return 1.18*np.clip(1-(x/MW)**2, 0, 1)**1.5
 def m_lo(x): return m_up(x)-m_op(x)
@@ -111,7 +111,7 @@ def hair_weights(V, root):
 SKIN = ok(.885, .060, 52); BLUSH = ok(.76, .115, 28); LIP = ok(.66, .135, 20); LINE = ok(.33, .055, 40)
 def head_color(V, N):
     x, y, z = V.T; ax = np.abs(x); C = np.tile(SKIN, (len(V), 1)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .50*np.exp(-(((ax-4.7)/1.9)**2+((y+3.5)/1.35)**2))*(z > 3)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .20*np.exp(-((x/.9)**2+((y+3.2)/.7)**2))*(z > 8)); C = lerp(C, np.tile(BLUSH, (len(V), 1)), .30*(ax > 8.0)*(y < 2)*(y > -4))
-    up = np.exp(-((y-(m_up(x)+.20))/.24)**4)*(ax < MW*.98); lo = np.exp(-((y-(m_lo(x)-.25))/.28)**4)*(ax < MW*.90); C = lerp(C, np.tile(LIP, (len(V), 1)), np.clip((up*ss(MW, MW*.75, ax)+lo*ss(MW*.95, MW*.6, ax)), 0, 1)*.62*(z > 6.9)); ins = (y < m_up(x)+.02) & (y > m_lo(x)-.02) & (ax < MW*1.02) & (z > 5.6) & (z < 7.75); C[ins] = ok(.42, .11, 18)
+    up = np.exp(-((y-(m_up(x)+.20))/.24)**4)*(ax < MW*.98); lo = np.exp(-((y-(m_lo(x)-.25))/.28)**4)*(ax < MW*.90); C = lerp(C, np.tile(LIP, (len(V), 1)), np.clip((up*ss(MW, MW*.75, ax)+lo*ss(MW*.95, MW*.6, ax)), 0, 1)*.62*(z > 6.6)); C = lerp(C, np.tile(ok(.47, .125, 20), (len(V), 1)), np.clip(np.exp(-((y-m_up(x)-.02)/.085)**2)+np.exp(-((y-m_lo(x)+.02)/.085)**2), 0, 1)*ss(MW*1.10, MW*.98, ax)*.80*(z > 6.0)); ins = (y < m_up(x)+.02) & (y > m_lo(x)-.02) & (ax < MW*1.02) & (z > 5.6) & (z < 7.75); C[ins] = ok(.42, .11, 18)
     u = ax-EYE[0]; v = y-EYE[1]; r = L(V*A([0, 1, 1])+np.stack([ax, y*0, z*0], -1)-EYE); near = (r < ER+.55)*(z > 5.3); e = np.abs(v-lid_up(u)); lw = np.exp(-(e/.20)**2)*(np.abs(u) < 2.15)*(v > -.4); C = lerp(C, np.tile(LINE, (len(V), 1)), np.clip(lw*near*1.1, 0, 1)); e = np.abs(v-lid_lo(u)); C = lerp(C, np.tile(ok(.62, .08, 35), (len(V), 1)), np.exp(-(e/.13)**2)*near*(np.abs(u) < 2.05)*.55); C = lerp(C, np.tile(ok(.80, .075, 35), (len(V), 1)), np.exp(-((v-lid_up(u)-.55)/.45)**2)*near*.45); return C
 def lerp1(a, b, t): return a*(1-t)+b*t
 def head_morphs(V):

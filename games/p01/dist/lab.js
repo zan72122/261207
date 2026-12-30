@@ -31222,6 +31222,7 @@ var World = class {
     const matOf = (n) => n.startsWith("stag") || n.startsWith("fan") || n.startsWith("plate") ? P.coral : n.startsWith("flower") ? P.flower : n.startsWith("grass") ? P.grass : n.startsWith("kelp") ? P.kelp : n.startsWith("star") ? P.star : P.shell;
     const grp = {};
     for (const d of L.decor) (grp[d[0] + "|" + (Math.abs(d[1]) > 13.3 || d[3] > 19.5 ? "o" + Math.sign(d[1]) + Math.floor(d[3] / 40) : areaOf(d[3]))] ??= []).push(d);
+    this.lods = [];
     this.flowers = [];
     const q2 = new Quaternion(), Y = new Vector3(0, 1, 0), m4 = new Matrix4();
     for (const k in grp) {
@@ -31231,6 +31232,19 @@ var World = class {
       im2.computeBoundingSphere();
       im2.name = k;
       O.add(im2);
+      const L2 = M["p_" + n + "_lo"];
+      if (L2) {
+        const lo = new InstancedMesh(L2.g, im2.material, a.length);
+        lo.boundingSphere = im2.boundingSphere;
+        lo.name = k + "~";
+        O.add(lo);
+        const ms = a.map((d, i) => {
+          const m = new Matrix4();
+          im2.getMatrixAt(i, m);
+          return m;
+        });
+        this.lods.push({ a, ms, im: im2, lo, key: -1 });
+      }
       if (n.startsWith("flower")) {
         const op = new Float32Array(a.length).fill(0.12);
         g2.setAttribute("open", new InstancedBufferAttribute(op, 1).setUsage(DynamicDrawUsage));
@@ -31354,6 +31368,26 @@ var World = class {
     pipe2.trans.add(this.halo);
     this.pearls = im(SG, pearlMat({ hue: 0.2 }), L.pearls.length + L.floatpearls.length);
     this.crabs = [];
+  }
+  // 近い飾りは細かい形、遠い飾りは軽い形で描く
+  lod(c) {
+    for (const g2 of this.lods) {
+      let h = 0, l = 0, key = 0;
+      const near = g2.a.map((d, i) => {
+        const r = Math.hypot(d[1] - c.x, d[2] - c.y, d[3] - c.z) / Math.max(d[5], 0.4) < (g2.near?.[i] ? 14.5 : 12);
+        if (r) key += 2 ** (i % 30);
+        return r;
+      });
+      if (key === g2.key) continue;
+      g2.key = key;
+      g2.near = near;
+      near.forEach((r, i) => r ? g2.im.setMatrixAt(h++, g2.ms[i]) : g2.lo.setMatrixAt(l++, g2.ms[i]));
+      g2.im.count = h;
+      g2.lo.count = l;
+      g2.im.visible = h > 0;
+      g2.lo.visible = l > 0;
+      g2.im.instanceMatrix.needsUpdate = g2.lo.instanceMatrix.needsUpdate = true;
+    }
   }
   setDoor(k) {
     for (const b of this.blades) {
@@ -32531,7 +32565,7 @@ vec4 v=vec4(position,1.);vec4 s=boneMatX*v*skinWeight.x+boneMatY*v*skinWeight.y+
       m.matrix.identity();
       this.meshes[k] = m;
       if (["pr_hair", "pr_dress", "pr_skin", "pr_head"].includes(k)) {
-        const s = new SkinnedMesh(C[k].g, cast);
+        const s = new SkinnedMesh((C[k + "_lo"] ?? C[k]).g, cast);
         s.bind(sk, new Matrix4());
         s.bindMode = "detached";
         s.bindMatrixInverse.identity();
@@ -32660,6 +32694,15 @@ vec4 v=vec4(position,1.);vec4 s=boneMatX*v*skinWeight.x+boneMatY*v*skinWeight.y+
         const f = [Math.sin(this.yaw), Math.cos(this.yaw)], r = [Math.cos(this.yaw), -Math.sin(this.yaw)];
         for (const [k, o] of [["L", 0.13], ["R", -0.13]]) this.arm[k].t.set(this.x + f[0] * 0.34 + r[0] * o, this.y + 0.82 + 0.12 * u, this.z + f[1] * 0.34 + r[1] * o);
         hx = -0.1 * e;
+      }
+      if (A3.n === "raise") {
+        const k = sm(0.02, 0.2, u) * sm(1, 0.86, u);
+        gl = gr = k;
+        const f = [Math.sin(this.yaw), Math.cos(this.yaw)], r = [Math.cos(this.yaw), -Math.sin(this.yaw)];
+        for (const [q2, o] of [["L", 0.15], ["R", -0.15]]) this.arm[q2].t.set(this.x + f[0] * 0.1 + r[0] * o, this.y + 1.11, this.z + f[1] * 0.1 + r[1] * o);
+        hx = -0.1 * k;
+        this.happy = Math.max(this.happy, 0.9 * k);
+        open = 0.6 * k;
       }
       if (A3.n === "cheer") {
         const k = e;
@@ -32950,7 +32993,15 @@ var Beasts = class {
     const g2 = this.pgo;
     const hd = [Math.sin(H.yaw), Math.cos(H.yaw)];
     let orbit = 0;
-    if (o.guide) {
+    if (this.pose) {
+      const q3 = this.pose;
+      g2.set(q3[0], q3[1] + 0.05 * Math.sin(t * 1.4), q3[2]);
+      if (this.pp.distanceTo(g2) > 1.2) {
+        this.pp.copy(g2);
+        this.pv.set(0, 0, 0);
+        this.pyaw = Math.atan2(q3[3] - q3[0], q3[4] - q3[2]) + 0.7;
+      }
+    } else if (o.guide) {
       const dx = o.guide[0] - H.x, dz = o.guide[2] - H.z, d = Math.hypot(dx, dz);
       if (d < 6.5) {
         orbit = 1;
@@ -32972,7 +33023,7 @@ var Beasts = class {
     const fl = o.floor(this.pp.x, this.pp.z);
     if (this.pp.y < fl + 0.55) this.pp.y = damp3(this.pp.y, fl + 0.55, 8, dt);
     const sp = this.pv.length();
-    let want = sp > 0.35 ? Math.atan2(this.pv.x, this.pv.z) : Math.atan2(H.x - this.pp.x, H.z - this.pp.z);
+    let want = sp > 0.35 ? Math.atan2(this.pv.x, this.pv.z) : this.pose ? Math.atan2(this.pose[3] - this.pose[0], this.pose[4] - this.pose[2]) + 0.6 : Math.atan2(H.x - this.pp.x, H.z - this.pp.z);
     let dy = want - this.pyaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     this.pyaw += dy * (1 - Math.exp(-4 * dt));
@@ -33001,7 +33052,16 @@ var Beasts = class {
     for (const f of this.bf) {
       f.boost = Math.max(0, f.boost - dt * 0.5);
       f.a += dt * (0.35 + f.boost * 2.4);
-      const x = f.c[0] + Math.cos(f.a) * f.r, z = f.c[2] + Math.sin(f.a) * f.r, y = f.c[1] + Math.sin(f.a * 1.7) * 0.25 + f.boost * 0.3;
+      let x = f.c[0] + Math.cos(f.a) * f.r, z = f.c[2] + Math.sin(f.a) * f.r, y = f.c[1] + Math.sin(f.a * 1.7) * 0.25 + f.boost * 0.3;
+      {
+        const c = this.pipe.cam.position, X = x - c.x, Y2 = y - c.y, Z = z - c.z, d = Math.hypot(X, Y2, Z), k2 = Math.max(0, 3.4 - d);
+        f.av = damp3(f.av ?? 0, k2, 3, dt);
+        if (f.av > 0.01) {
+          x += X / d * f.av * 0.6;
+          y += 0.7 * f.av;
+          z += Z / d * f.av * 0.6;
+        }
+      }
       f.x = x;
       f.y = y;
       f.z = z;
@@ -33893,7 +33953,7 @@ var Game = class {
         add({ x: c[0] + Math.cos(f.a) * f.r, z: c[1] + Math.sin(f.a) * f.r, y: 0, pool: 1, on: () => this.water.lv[1] > 1.15 + i * 0.3, r: 2 });
       } else add({ x: f.p[0], z: f.p[1], y: 0, pool: 2, on: () => this.water.lv[2] > 3, r: 2 });
     });
-    const g2 = this.A.M.p_shell.g.clone();
+    const g2 = this.A.M.p_shell_lo.g.clone();
     this.dish = new InstancedMesh(g2, W2.mats.shell, this.P.length);
     this.dish.frustumCulled = false;
     this.pipe.opaque.add(this.dish);
@@ -33905,6 +33965,7 @@ var Game = class {
   start(user = true) {
     if (this.started) return;
     this.started = true;
+    this.beasts.pose = null;
     this.ui.begin();
     if (user) this.sound.start();
     this.cam.endShot();
@@ -34568,8 +34629,10 @@ var Game = class {
     this.sound.sfx("done");
     this.lampsOn(1, 1);
     yield 1;
-    this.cam.show([2.6, 5, -31], (t) => t < 2.4 ? [0, 1.9, -35.4] : [0, 3, -40.6], 9.5, { drift: [-1.6, -0.2, -0.6], fov: 48 });
+    this.cam.show([2.6, 5, -31], (t) => t < 2.4 ? [0, 1.9, -35.4] : [0, 3, -40.6], 15, { drift: [-2.4, -0.2, -0.9], fov: 48 });
     yield () => this.doorK > 0.92;
+    yield 0.9;
+    this.cam.endShot();
     this.sound.stage(3);
     this.refresh();
     this.save();
@@ -34635,7 +34698,7 @@ var Game = class {
     const W2 = this.water, L = this.L, H = this.hero;
     this.sound.stage(5);
     this.sound.sfx("oyster");
-    this.cam.show([3.4, 9.6, -78.6], [0, 7.9, -87], 7.5, { drift: [-3.4, 0.5, -0.4], fov: 46 });
+    this.cam.show([3.2, 9.3, -80.3], [0, 7.9, -87], 7.5, { drift: [-3.2, 0.5, -0.2], fov: 50 });
     this.lampsOn(3, 0);
     yield 0.7;
     this.oyT = 1;
@@ -34652,12 +34715,12 @@ var Game = class {
     this.sound.sfx("done");
     this.beasts.callWhale(Math.PI, 46);
     this.sound.sfx("whale");
-    this.cam.show([0, 9.8, -92.6], (t) => t < 2.5 ? [0, 6.4, -78] : [0, 4.6, -66], 7, { drift: [0, 1.2, 1], fov: 52 });
+    this.cam.show([2.6, 7.4, -62.4], [0, 5.7, -74], 7, { drift: [-1.2, -0.9, 2.2], fov: 48 });
     yield () => W2.falls.chute.open;
     yield 1.6;
-    this.cam.show([H.x + 0.5, H.y + 1.25, H.z - 2.4], () => [H.x, H.y + 1, H.z], 6.2, { drift: [-1, 0.1, 0.1], fov: 34 });
+    this.cam.show([H.x + 0.5, H.y + 1.15, H.z + 2.5], () => [H.x, H.y + 1.05, H.z], 6.2, { drift: [-1, 0.1, -0.1], fov: 36 });
     H.look = null;
-    this.faceTo([H.x, 0, H.z - 9]);
+    this.faceTo([H.x, 0, H.z + 9]);
     yield 0.8;
     this.crownFly = 0;
     yield 1.5;
@@ -34667,7 +34730,7 @@ var Game = class {
     H.play("spin", 2.8);
     yield 3;
     H.play("cheer", 2.2);
-    this.cam.show([7.6, 12.6, -77.2], [0, 8.4, -88], 6, { drift: [-6, 2, -1], fov: 54 });
+    this.cam.show([4.4, 10.4, -72.6], [0, 8.7, -87], 6.5, { drift: [-4.4, 0.9, 2.6], fov: 46 });
     this.S.end = true;
     this.save();
     yield 4.5;
@@ -34716,12 +34779,12 @@ var Game = class {
     this.S.tr.add(T2.id);
     T2.st = "hold";
     this.save();
-    H.play("offer", 2.7);
+    H.play("raise", 3);
     this.sound.sfx("treasure");
     this.fx.sparkle([H.x, H.y + 1.2, H.z], 26, 0.5);
     const f = [Math.sin(H.yaw), Math.cos(H.yaw)];
-    this.cam.show([H.x + f[0] * 2.7 + f[1] * 0.5, H.y + 1.35, H.z + f[1] * 2.7 - f[0] * 0.5], () => [H.x, H.y + 0.98, H.z], 2.7, { fov: 38, in: 0.7, out: 0.9, drift: [-f[1] * 0.5, 0, f[0] * 0.5] });
-    yield 2.1;
+    this.cam.show([H.x + f[0] * 2.9 + f[1] * 0.6, H.y + 1.15, H.z + f[1] * 2.9 - f[0] * 0.6], () => [H.x, H.y + 1.02, H.z], 3, { fov: 40, in: 0.7, out: 0.9, drift: [-f[1] * 0.5, 0, f[0] * 0.5] });
+    yield 2.4;
     T2.st = "toUI";
     T2.k = 0;
     yield 0.5;
@@ -34865,7 +34928,7 @@ var Game = class {
       w.raft.position.set(R.x, R.y, R.z);
       w.raft.rotation.set(Math.sin(this.t * 0.7) * 0.018, 0, Math.cos(this.t * 0.8) * 0.018);
     }
-    if (W2.bucketFlow > 0.5) this.bfill = Math.min(1, this.bfill + dt / 3);
+    if (W2.bucketFlow > 0.5) this.bfill = Math.min(1, this.bfill + dt / 2.2);
     const bd = sm2(0.12, 1, this.bfill);
     W2.bucketY = 1.55 - bd * 1.55 + 0.1;
     w.buckets.forEach((o, i) => {
@@ -34931,6 +34994,10 @@ var Game = class {
     this.pearlsTick(dt);
     this.treasTick(dt);
     this.casterSync();
+    if ((this.lodT = (this.lodT ?? 0) - dt) < 0) {
+      this.lodT = 0.2;
+      this.world.lod(this.pipe.cam.position);
+    }
     const nx = this.next();
     this.nx = nx;
     let way = null;
@@ -34978,7 +35045,11 @@ var Game = class {
     const a = this.t * 0.035, c = this.pipe.cam;
     const H = this.hero;
     c.position.set(H.x + Math.sin(a + 2.75) * 3.1, 1.02, H.z + Math.cos(a + 2.75) * 3.1);
-    this.cam.lastL = new V33(H.x - 0.35, 1.02, H.z);
+    {
+      const f = [H.x - c.position.x, H.z - c.position.z], n = Math.hypot(...f), r = [-f[1] / n, f[0] / n];
+      this.cam.lastL = new V33(H.x + r[0] * 0.42, 1.06, H.z + r[1] * 0.42);
+      this.beasts.pose = [H.x + r[0] * 1.25 + f[0] / n * 0.5, 1.28, H.z + r[1] * 1.25 + f[1] / n * 0.5, c.position.x, c.position.z];
+    }
     c.lookAt(this.cam.lastL);
     if (c.fov !== 40) {
       c.fov = 40;
@@ -35051,7 +35122,7 @@ var Game = class {
       } else if (T2.st === "hold") {
         const a = H.handPos("L"), b = H.handPos("R");
         a.add(b).multiplyScalar(0.5);
-        o.position.set(a.x, a.y + { conch: 0.22, coral: 0.02, star: 0.2 }[T2.id], a.z);
+        o.position.set(a.x, a.y + { conch: 0.3, coral: 0.06, star: 0.32 }[T2.id] * sm2(0, 0.7, T2.k) + 0.015 * Math.sin(this.t * 3), a.z);
         o.rotation.set(T2.id === "star" ? 1.35 : 0, H.yaw + Math.sin(this.t * 1.2) * 0.5, 0, "YXZ");
         o.scale.setScalar(damp4(o.scale.x, T2.s * 0.72, 6, dt));
       } else if (T2.st === "toUI") {
