@@ -4,7 +4,7 @@ const $=q=>document.querySelector(q),Q=new URLSearchParams(location.search),cv=$
 const touch=matchMedia('(pointer:coarse)').matches,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 setLoader((f,n)=>{bar.style.transform=`scaleX(${f})`;if(n)msg.textContent=n});
 const TIER={low:{density:.34,n:3000,max:1.15,min:.7,hair:.8,every:[2,8]},mid:{density:.5,n:4500,max:1.6,min:.8,hair:1,every:[2,6]},high:{density:1,n:7000,max:2,min:1,hair:1.4,every:[1,3]}};
-let tier=Q.get('q')||(touch?'mid':'high');const N0=+(Q.get('n')||TIER[tier].n);
+let geo0=1;let tier=Q.get('q')||(touch?'mid':'high');const N0=+(Q.get('n')||TIER[tier].n);
 const VIEWS={
   丘:{p:[2.2,1.05,5.4],t:[-2.6,6.7,-21.8],fov:62,tall:{p:[2.2,1.2,7.4],t:[-2.6,7.4,-21.8],fov:78},o:[0,1.2,0]},
   風車:{p:[-3.5,.95,8.6],t:[3.75,6.85,-20],fov:54,o:[0,1.4,0]},
@@ -14,11 +14,11 @@ const VIEWS={
   群れの中:{ride:true,fov:62},
   谷:{p:[7,13,13],t:[-25,11.5,-70],fov:48,o:[4,3,-20]}};
 build(cv,{keep:false,msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].density}).then(S=>{const{eng,F,W,P,B,show}=S;
-  if(Q.has('bench'))return bench(S);
+  if(Q.has('bench'))return bench(S);if(Q.has('geo'))geo0=+Q.get('geo');
   let scale=Math.min(devicePixelRatio||1,TIER[tier].max*.8),paused=false,speed=1,acc=0,last=0,photo=false,ui=true;
   const fit=()=>eng.resize(innerWidth,innerHeight,scale);fit();addEventListener('resize',()=>{fit();stopPhoto()});
   F.reset(N0,7);S.run(9,20);
-  let geo=1;const apply=()=>{const t=TIER[tier],g=1/Math.sqrt(geo);W.density=t.density*geo;P.hairQ=t.hair*geo;eng.every=geo<.7?[t.every[0]+1,t.every[1]+4]:t.every;B.th=(tier==='high'?[190,54,13]:[220,66,16]).map(x=>x*g)};apply();
+  let geo=geo0;const apply=()=>{const t=TIER[tier],g=1/Math.sqrt(geo);W.density=t.density*geo;W.treeK=geo>.7?1:.5+.5*geo/.7;P.hairQ=t.hair*geo;eng.every=geo<.7?[t.every[0]+1,t.every[1]+4]:t.every;B.th=(tier==='high'?[190,54,13]:[220,66,16]).map(x=>x*g)};apply();
   // ---- カメラ：注視点のまわりを回る。姫・一羽・群れの中・風車・谷 ----
   const C={o:new T.Vector3(),yaw:0,pit:0,d:1,fov:50,to:null,mode:'丘',cruise:!Q.has('still')};const pos=new T.Vector3(),tgt=new T.Vector3();
   const off=new T.Vector3();
@@ -57,9 +57,10 @@ build(cv,{keep:false,msaa:4,shadow:tier==='low'?1536:2048,density:TIER[tier].den
     if(!paused){acc+=dt*speed;let n=0;while(acc>=DT&&n<4){S.step();acc-=DT;n++}if(n===4)acc=0}
     camera(dt);S.update(acc,dt);eng.r.info.reset();eng.frame();
     // 品質：一枚の時間をならし、遅ければ画素を減らし、余れば増やす
-    ft+=(dt*1000-ft)*.06;cool-=dt;const t=TIER[tier],mx=Math.min(devicePixelRatio||1,t.max);if(cool<0&&!document.hidden){if(ft>30&&scale>t.min){scale=Math.max(t.min,scale*.88);cool=1.6;fit()}
+    ft+=(dt*1000-ft)*.06;cool-=dt;const t=TIER[tier],mx=Math.min(devicePixelRatio||1,t.max);if(cool<0&&!document.hidden){if(ft>46&&(scale>t.min||geo>.22)){scale=Math.max(t.min,scale*.8);geo=Math.max(.22,geo*.62);cool=1.1;ft=33;apply();fit()} // ひどく遅い時は、画素と細かさをまとめて落とす
+      else if(ft>30&&scale>t.min){scale=Math.max(t.min,scale*.88);cool=1.6;fit()}
       // 画素を減らしきってもまだ遅い時は、草・毛・鳥の細かさを一段ずつ落とす（戻さない：行き来のちらつきを避ける）
-      else if(ft>36&&geo>.36){geo*=.78;cool=3;apply()}else if(ft<19&&scale<mx){scale=Math.min(mx,scale*1.08);cool=2.5;fit()}}
+      else if(ft>34&&geo>.22){geo=Math.max(.22,geo*.78);cool=3;apply()}else if(ft<19&&scale<mx){scale=Math.min(mx,scale*1.08);cool=2.5;fit()}}
     if(++it%30===0&&!$('#panel').hidden)info.textContent=`${(1000/ft).toFixed(0)} fps ／ 三角形 ${(eng.r.info.render.triangles/1e4).toFixed(0)} 万 ／ ${eng.w}×${eng.h}`};
   S.api={C,setView,VIEWS,tick,camera};globalThis.S=S;$('#load').classList.add('done');setTimeout(()=>$('#load').remove(),1400);wake();requestAnimationFrame(tick);
 }).catch(e=>{console.error(e);msg.textContent='読み込めませんでした。'+(location.protocol==='file:'?'フォルダをウェブサーバーで開いてください。':e.message);globalThis.S={fail:1}});
