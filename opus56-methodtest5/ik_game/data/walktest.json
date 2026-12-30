@@ -6,8 +6,8 @@
   "reach_gap_mm": 0,
   "swing_max_mm": 126,
   "step_m": 0.55,
-  "min_chest_m": 0.82,
-  "ms_per_frame": 0.0323
+  "min_chest_m": 0.84,
+  "ms_per_frame": 0.0409
  },
  "deer@1.1": {
   "drift_mm": 0,
@@ -17,7 +17,7 @@
   "swing_max_mm": 145,
   "step_m": 0.75,
   "min_chest_m": 0.77,
-  "ms_per_frame": 0.0256
+  "ms_per_frame": 0.0298
  },
  "deer@2.2": {
   "drift_mm": 0,
@@ -27,7 +27,7 @@
   "swing_max_mm": 182,
   "step_m": 1.13,
   "min_chest_m": 0.77,
-  "ms_per_frame": 0.0158
+  "ms_per_frame": 0.0181
  },
  "fawn@0.6": {
   "drift_mm": 0,
@@ -37,7 +37,7 @@
   "swing_max_mm": 75,
   "step_m": 0.35,
   "min_chest_m": 0.39,
-  "ms_per_frame": 0.0206
+  "ms_per_frame": 0.0221
  },
  "fawn@1.1": {
   "drift_mm": 0,
@@ -47,7 +47,7 @@
   "swing_max_mm": 89,
   "step_m": 0.44,
   "min_chest_m": 0.36,
-  "ms_per_frame": 0.0211
+  "ms_per_frame": 0.0227
  },
  "fawn@2.2": {
   "drift_mm": 0,
@@ -57,6 +57,6 @@
   "swing_max_mm": 110,
   "step_m": 0.62,
   "min_chest_m": 0.36,
-  "ms_per_frame": 0.0155
+  "ms_per_frame": 0.0169
  }
 }

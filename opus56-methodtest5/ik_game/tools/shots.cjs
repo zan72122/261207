@@ -1,7 +1,7 @@
 // 納品用の静止画：遊びの各段階を本物の状態で作り、画面そのまま（iPad 横 1366x1024 の2倍）で撮る
 // node tools/shots.cjs [出力フォルダ] [倍率] [番号,番号…]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), out = process.argv[2] || 'shots', D = +(process.argv[3] || 2), only = process.argv[4]?.split(',');
-const pre = `const g=G,S=G.S,V=G.V;S.berry=5;const meadow=(n,k,r0=2,r1=17)=>{for(let i=0;i<n;i++){const a=i*2.39996,r=r0+(r1-r0)*Math.sqrt(i/n);g.fl.add(Math.cos(a)*r,Math.sin(a)*r,{k:i%k,silent:true})}};const friends=()=>{g.comp=[true,true,true];g.bird.group.visible=g.rabbit.group.visible=true;g.bs={m:'deer',t:0};g.bird.p.copy(g.deer.pose.P.head);const p=g.pr.pose.r;g.rabbit.p.set(p.x+1.2,0,p.z+.8);};const cam=(y,p=.25)=>{const c=g.cam3;c.yaw=y;c.pitch=p;c.y1=y;c.p1=p;c.manual=0;};const light=k=>{S.stage=k;g.lt.go(k,.05);g.au.stage=k;};`;
+const pre = `const g=G,S=G.S,V=G.V;S.berry=5;for(const q of [g.deer,g.fawn])q.pose.nextBlink=99;g.pr.pose.nb=99;const meadow=(n,k,r0=2,r1=17)=>{for(let i=0;i<n;i++){const a=i*2.39996,r=r0+(r1-r0)*Math.sqrt(i/n);g.fl.add(Math.cos(a)*r,Math.sin(a)*r,{k:i%k,silent:true})}};const friends=()=>{g.comp=[true,true,true];g.bird.group.visible=g.rabbit.group.visible=true;g.bs={m:'deer',t:0};g.bird.p.copy(g.deer.pose.P.head);const p=g.pr.pose.r;g.rabbit.p.set(p.x+1.2,0,p.z+.8);};const cam=(y,p=.25)=>{const c=g.cam3;c.yaw=y;c.pitch=p;c.y1=y;c.p1=p;c.manual=0;};const light=k=>{S.stage=k;g.lt.go(k,.05);g.au.stage=k;};`;
 const SH = {
   '01_はじめての朝': `S.berry=0;cam(1.02,.24);g.step(.5);cam(1.02,.24);g.step(1.2);`,
   '02_どうぞ': `S.friend=3;S.berry=4;g.deer.pose.place(-1.6,.2,.5);g.pr.pose.place(.6,1.4,3.6);g.offer();for(let i=0;i<200&&g.ds.st!==1;i++)g.step(.05);g.step(1.1);`,
