@@ -115,7 +115,7 @@ int main(int argc,char**argv){std::string dst=argc>1?argv[1]:"princess.bin",png=
   // --- hair
   RMesh hair;{std::vector<Curves*> C;for(size_t i=gO;i<gH;i++)if(w.s.geos[i]->type==1)C.push_back(&w.s.geos[i]->cur);printf("hair sets %zu\n",C.size());// main, braids, front locks, wisps, crown layer
     clusterHair(hair,strands(*C[0],5),560,36,5,1.55f,.0011f,.0105f,.30f,3);
-    {auto b=strands(*C[1],6);int per=b.size()/6;for(int k=0;k<6;k++){std::vector<Strand> s;for(int i=0;i<per;i++)s.push_back(resampleS(b[k*per+i].first,84));std::vector<const Strand*> p;for(auto&q:s)p.push_back(&q);lock(hair,p,90,7,.5f,1.9f,.0012f,.012f,.03f,.2f+.1f*k);}}
+    {auto b=strands(*C[1],6);int per=b.size()/6;for(int k=0;k<6;k++){std::vector<Strand> s;for(int i=0;i<per;i++)s.push_back(resampleS(b[k*per+i].first,84));std::vector<const Strand*> p;for(auto&q:s)p.push_back(&q);lock(hair,p,84,7,.5f,1.9f,.0012f,.012f,.03f,.2f+.1f*k);}}
     clusterHair(hair,strands(*C[2],2),150,38,5,1.60f,.0010f,.0080f,.30f,4);
     clusterHair(hair,strands(*C[4],3),110,12,5,1.8f,.0014f,.0110f,.12f,6);
     {auto f=strands(*C[0],97);std::vector<std::pair<Strand,float>> g;for(auto&s:f)if(lenS(s.first)>.2f&&g.size()<170)g.push_back(s);for(auto&s:g){Strand q=resampleS(s.first,10);std::vector<const Strand*> p={&q};lock(hair,p,10,3,sat(s.second+.15f),1.f,.00045f,.0005f,.5f,.5f);}}

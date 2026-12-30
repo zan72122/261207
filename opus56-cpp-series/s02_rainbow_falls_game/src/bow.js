@@ -1,0 +1,16 @@
+// bow.js — the double rainbow: a real torus band in the air (not a card); its spine is also the slide
+import * as THREE from 'three';
+import {U,GLSL,V,ok,g3,gok,mix,clamp,smooth,layer,SEVEN,PI} from './core.js';
+// spine: from the spring above the falls, over the inlet, down to the lagoon in front
+const PTS=[[4.4,11.15,-21.4],[4.9,13.0,-19.6],[6.2,14.6,-15.6],[7.2,14.3,-11.0],[7.3,11.9,-6.4],[6.4,8.2,-2.6],[4.9,4.2,.2],[3.2,1.2,2.4],[1.9,-.30,3.9]];
+export const SPINE=new THREE.CatmullRomCurve3(PTS.map(p=>V(...p)),false,'centripetal');SPINE.arcLengthDivisions=400;
+export function buildBow(scene,pipe){const g=new THREE.Group(),u={uDraw:{value:0},uPulse:{value:0}};
+  const mk=(off,w,al,rev)=>{const N=160,M=20,P=[],T=[],I=[];const fr=SPINE.computeFrenetFrames(N);for(let i=0;i<=N;i++){const t=i/N,p=SPINE.getPointAt(t),tg=SPINE.getTangentAt(t),up=V(0,1,0);let side=tg.clone().cross(up).normalize();if(side.x>0)side.negate();const n=side.clone().cross(tg).normalize();if(n.y<0)n.negate();
+      for(let j=0;j<=M;j++){const v=j/M*2-1,x=v*w,y=off-.16*(v*v)*w+.03;const q=p.clone().addScaledVector(side,x).addScaledVector(n,y);P.push(q.x,q.y,q.z);T.push(t,j/M);}}
+    for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j;I.push(a,a+1,a+M+2,a,a+M+2,a+M+1);}const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(T,2));G.setIndex(I);G.computeVertexNormals();
+    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{...U,...pipe.shared,...u},vertexShader:`varying vec2 vU;varying vec3 vW,vN;uniform float uPulse;void main(){vU=uv;vN=normal;vec3 p=position;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      fragmentShader:`precision highp float;varying vec2 vU;varying vec3 vW,vN;uniform highp sampler2D tDep;uniform vec2 uRes,uNF;uniform float uDraw,uPulse;${GLSL}vec3 bd(float x){x=clamp(x,0.,1.)*6.;float i=floor(x),f=x-i;f=smoothstep(.15,.85,f);vec3 a,b;vec3 c[7]=vec3[7](${SEVEN.map(s=>g3(ok(s[0]+.02,s[1]*1.12,s[2]))).join(',')});int k=int(min(i,5.));return mix(c[k],c[k+1],f);}
+       float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}void main(){float s=vU.y;${rev?'s=1.-s;':''}vec3 c=bd(s);float e=smoothstep(0.,.10,vU.y)*smoothstep(1.,.90,vU.y);float dr=smoothstep(uDraw,uDraw-.05,vU.x);float sp=n3(vec3(vW*2.2+vec3(0.,-uT*.3,uT*.5)));float f=1.-abs(dot(normalize(vN),normalize(cameraPosition-vW)));
+        float a=e*dr*(${al.toFixed(2)}+.12*sp+.18*f);a*=mix(.55,1.,smoothstep(0.,.10,vU.x))*smoothstep(1.,.93,vU.x);float d0=lin(texture2D(tDep,gl_FragCoord.xy/uRes).r),dz=d0-lin(gl_FragCoord.z);a*=smoothstep(0.,.25,dz);a*=smoothstep(.3,1.6,lin(gl_FragCoord.z));float hd=exp(-pow((vU.x-uDraw)*26.,2.))*step(uDraw,.999);float gl=pow(max(0.,n3(vec3(vU*vec2(160.,9.),uT*1.2))),3.)*2.;vec3 L=c*(2.15+uPulse*1.2+hd*5.+gl);gl_FragColor=vec4(L*a,a*.62);}`});
+    const q=new THREE.Mesh(G,m);q.frustumCulled=false;q.renderOrder=6;layer(q,true,false);g.add(q);return q;};
+  mk(0,.92,.70,false);mk(1.9,.62,.26,true);scene.add(g);g.visible=false;return {g,u,at:t=>SPINE.getPointAt(clamp(t)),tan:t=>SPINE.getTangentAt(clamp(t))};}
