@@ -19,7 +19,8 @@ export class Skirt {
     const pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3), nor = new THREE.BufferAttribute(new Float32Array(n * 3), 3); pos.usage = nor.usage = THREE.DynamicDrawUsage; g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
     const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; return { mesh, cols, rows, W, idx: g.index.array };
   }
-  goals(P, wp, up) {
+  goals(P, wp, PL) {
+    const G = PL ? Math.hypot(PL[0], PL[1]) : 0, ux = G > .02 ? PL[0] / G : 0, uz = G > .02 ? PL[1] / G : 0, hill = smooth(.05, .6, G);
     const s = this.s, HQ = P.q[J.hips], hp = wp[J.hips], g = this.sim.g, pitch = t => { const d = Q.rot(P.q[J[t]], [0, -1, 0]); return Math.atan2(d[2], -d[1]); }, aL = pitch('thighL'), aR = pitch('thighR'), avg = (aL + aR) / 2;
     const sit = this.sit = smooth(.55, 1.25, avg), kL = V.sub(wp[J.shinL], hp), kR = V.sub(wp[J.shinR], hp), inv = Q.conj(HQ), KL = Q.rot(inv, kL), KR = Q.rot(inv, kR), AL = Q.rot(inv, V.sub(wp[J.footL], hp)), AR = Q.rot(inv, V.sub(wp[J.footR], hp)), legY = (K, A, D) => D < K[2] ? lerp(0, K[1], D / K[2]) : lerp(K[1], A[1], clamp((D - K[2]) / (A[2] - K[2] || 1))); this.dbg = { KL, KR };
     for (let c = 0; c < NC; c++) {
@@ -32,18 +33,22 @@ export class Skirt {
         if (sit > 0) { // 座り姿：放射状にふわりと広げる
           const D = .1 + L * u * lerp(.86, 1, Math.max(0, cz)), fr = smooth(.25, .8, cz), ly = lerp(legY(KR, AR, D * cz), legY(KL, AL, D * cz), side) + .098 + .05 * smooth(.26, .4, D), y0 = lerp(.068, -.098, smooth(0, .42, u)), lap = fr * Math.max(0, ly - y0) * smooth(.0, .12, D), dome = Math.sin(Math.PI * clamp(u * 1.05)) * (s.puff ?? .05), q = [sx * D * .98, y0 + lap + dome * (1 - fr * .6), cz * D]; p = V.lerp(p, q, sit);
         }
-        const w = Q.rot(HQ, p); g[o] = hp[0] + w[0]; g[o + 1] = hp[1] + w[1]; g[o + 2] = hp[2] + w[2];
+        const w = Q.rot(HQ, p); if (hill > 0) { const f = w[0] * ux + w[2] * uz, m = smooth(.05, .7, u) * hill; if (f > 0) { const d = f * .42 * m; w[0] -= ux * d; w[2] -= uz * d; w[1] += G * (f - d) * .95 * m; } else w[1] += G * f * .3 * m; } // 坂や階段では、前は斜面に沿って引き寄せ、後ろは少し垂らす
+        g[o] = hp[0] + w[0]; g[o + 1] = hp[1] + w[1]; g[o + 2] = hp[2] + w[2];
       }
     }
   }
-  update(dt, P, wp, B, vel) {
-    this.time += dt; this.goals(P, wp); const s = this.s, wind = P.s[S.wind], T = P.support.t, N = P.support.n, t = this.time, sim = this.sim, fl = s.flutter ?? 1, sit = this.sit;
+  update(dt, P, wp, B) {
+    // 支えの面の傾きと高さを、なめらかに追う（平地⇄階段で布が跳ねないように）
+    const flat = P.support.r <= 0, PL = this.plane ??= [0, 0, -.6]; if (flat) { const q = P.support, h = wp[J.hips], gx = -q.n[0] / q.n[1], gz = -q.n[2] / q.n[1], k = this.was ? 1 - Math.exp(-dt * 9) : 1; PL[0] += (gx - PL[0]) * k; PL[1] += (gz - PL[1]) * k; PL[2] += (q.p[1] + gx * (h[0] - q.p[0]) + gz * (h[2] - q.p[2]) - h[1] - PL[2]) * k; } this.was = flat;
+    this.time += dt; this.goals(P, wp, flat ? PL : null); const s = this.s, wind = P.s[S.wind], T = P.support.t, N = P.support.n, t = this.time, sim = this.sim, fl = s.flutter ?? 1, sit = this.sit;
     const force = (i, f, o) => { const r = Math.floor(i / NC), u = r / (NR - 1), th = (i % NC) / NC * 6.283, e = u * u * wind * fl, n1 = Math.sin(th * 3 + t * 13 - u * 5) * .5 + Math.sin(th * 5 - t * 19) * .3, bk = .5 - .5 * Math.cos(th), Tk = -6 - 16 * bk, Nk = (2 + 9 * bk) + (8 + 20 * bk) * n1; f[0] = (T[0] * Tk + N[0] * Nk) * e; f[1] = (T[1] * Tk + N[1] * Nk) * e - 2.2 * u; f[2] = (T[2] * Tk + N[2] * Nk) * e; };
-    const ax = wp[J.hips], sup = P.support, collide = (i, x, o) => {
+    const ax = wp[J.hips], sup = P.support;
+    const collide = (i, x, o) => {
       if (i < NC) return; const lr = .058 + .012;
       pushCapsule(x, o, B.thighL[0], B.thighL[1], lr); pushCapsule(x, o, B.thighR[0], B.thighR[1], lr); if (i > NC * 3) { pushCapsule(x, o, B.shinL[0], B.shinL[1], .056); pushCapsule(x, o, B.shinR[0], B.shinR[1], .056); }
       for (const h of [B.handL, B.handR]) { const dx = x[o] - h[0], dy = x[o + 1] - h[1] + .04, dz = x[o + 2] - h[2], d2 = dx * dx + dy * dy + dz * dz; if (d2 < .0072) { const ix = ax[0] - x[o], iz = ax[2] - x[o + 2], l = Math.hypot(ix, iz) || 1, k = .085 - Math.sqrt(d2); x[o] += ix / l * k; x[o + 2] += iz / l * k; } }
-      pushSupport(x, o, sup, .012);
+      if (flat) { const y = PL[2] + ax[1] + PL[0] * (x[o] - ax[0]) + PL[1] * (x[o + 2] - ax[2]) + .012; if (x[o + 1] < y) x[o + 1] = Math.min(y, x[o + 1] + .02); } else pushSupport(x, o, sup, .012);
     };
     sim.step(dt, force, collide); this.render(this.outer, false); if (this.inner) this.render(this.inner, true);
   }

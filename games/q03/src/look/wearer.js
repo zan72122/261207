@@ -28,18 +28,22 @@ function build(o, M) {
   return { skin: merge(skin), hair: merge(hair), cloth: merge(cloth), gold: merge(gold), shoes: merge(shoes) };
 }
 
+// 靴底の代表点（足首の座標）。方位ごとに、いちばん低い点を残す
+function soles(g, j) { const p = g.attributes.position, s = g.attributes.skinIndex, R = REST[j], best = {}; for (let i = 0; i < p.count; i++) if (s.getX(i) === j) { const x = p.getX(i) - R[0], y = p.getY(i) - R[1], z = p.getZ(i) - R[2], k = Math.round(x / .02) + ',' + Math.round(z / .02); if (!best[k] || y < best[k][1]) best[k] = [x, y, z]; } const L = Object.values(best), m = Math.min(...L.map(v => v[1])); return L.filter(v => v[1] < m + .045); }
+
 export class Wearer {
   constructor(parent) {
     this.group = new THREE.Group(); parent.add(this.group); this.group.matrixAutoUpdate = false;
     this.bones = JOINTS.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; return b; });
     this.skeleton = new THREE.Skeleton(this.bones, REST.map(r => new THREE.Matrix4().makeTranslation(-r[0], -r[1], -r[2])));
-    this.mats = { skin: skinMat(), hair: hairMat(), cloth: clothMat({ vertexColors: true, sheenK: .3 }), gold: goldMat(), shoes: shoeMat() }; this.face = new Face(); this.cache = {}; this.prev = null; this.lift = 0;
+    this.mats = { skin: skinMat(), hair: hairMat(), cloth: clothMat({ vertexColors: true, sheenK: .3 }), gold: goldMat(), shoes: shoeMat() }; this.face = new Face(); this.cache = {}; this.lift = 0; this.fit = [0, 0];
+    this.floor = null;                                       // 床の高さ (x,z)=>y。世界が渡す。動作側とは無関係に、靴だけが読む
   }
   skinned(g, m, shadow = true) { const x = new THREE.SkinnedMesh(g, m); x.bindMode = 'detached'; x.bind(this.skeleton, new THREE.Matrix4()); x.frustumCulled = false; x.castShadow = shadow; x.receiveShadow = true; return x; }
   prepare(i) {
     if (this.cache[i]) return this.cache[i]; const o = OUTFITS[i], g = build(o), meshes = Object.entries(g).map(([k, geo]) => this.skinned(geo, this.mats[k]));
     const map = o.skirtTex(), skirt = new Skirt(o.skirt, clothMat({ map, sheen: o.sheen, sheenK: .38, glitter: o.glitter }), clothMat({ color: o.inner, sheenK: .2, roughness: .85 })), locks = new Locks(o.locks(), PAL[o.hair], this.mats.hair), face = this.skinned(this.face.geometry, this.face.material, false); face.renderOrder = 2;
-    const group = new THREE.Group(); group.add(...meshes, face, ...skirt.meshes, locks.mesh); return this.cache[i] = { o, group, skirt, locks, lift: LIFT[o.shoe] };
+    const group = new THREE.Group(); group.add(...meshes, face, ...skirt.meshes, locks.mesh); return this.cache[i] = { o, group, skirt, locks, lift: LIFT[o.shoe], sole: [soles(g.shoes, J.footL), soles(g.shoes, J.footR)] };
   }
   // 差し替え。体の動きには触れない。揺れものだけ初期化する。
   wear(i) { const n = this.prepare(i); if (this.now) this.group.remove(this.now.group); this.now = n; this.index = i; this.group.add(n.group); n.skirt.sim.reset(); n.locks.sim.reset(); if (this.last) this.update(1 / 60, this.last); }
@@ -47,6 +51,8 @@ export class Wearer {
     this.last = P; const k = this.now; if (!k) return; const lift = k.lift * P.s[S.stand], N = P.s[S.stand] > .5 ? [0, 1, 0] : P.support.n; // 靴底の厚みぶんだけ、描く位置を持ち上げる
     const wp = this.wp = P.wp.map(p => V.mad(p, N, lift)), wq = P.wq; this.lift = lift;
     for (let i = 0; i < JOINTS.length; i++) { const b = this.bones[i], q = wq[i], p = wp[i]; TQ.set(q[0], q[1], q[2], q[3]); TP.set(p[0], p[1], p[2]); b.matrixWorld.compose(TP, TQ, ONE); }
+    // 靴の形は素足と違うので、かかとやつま先が床へ入ったぶんだけ、足首から先を描く位置で持ち上げる
+    if (this.floor) [J.footL, J.footR].forEach((j, i) => { let up = 0; if (P.s[S.stand] > .5 && P.s[i ? S.contactR : S.contactL] > .5) { const f = this.floor(wp[j][0], wp[j][2]), e = this.bones[j].matrixWorld.elements; let lo = 9; for (const v of k.sole[i]) { const y = e[1] * v[0] + e[5] * v[1] + e[9] * v[2] + e[13]; if (y < lo) lo = y; } up = Math.min(.04, Math.max(0, f - lo)); } this.fit[i] = up > this.fit[i] ? up : this.fit[i] + (up - this.fit[i]) * Math.min(1, dt * 14); if (this.fit[i] > 1e-4) { wp[j] = [wp[j][0], wp[j][1] + this.fit[i], wp[j][2]]; this.bones[j].matrixWorld.elements[13] = wp[j][1]; } });
     const B = limbs(wp); k.locks.update(dt, P, wp, wq, B); k.skirt.update(dt, P, wp, B); this.face.update(P, dt);
   }
 }

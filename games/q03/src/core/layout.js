@@ -6,7 +6,7 @@ export const VASE = [10.3, 0, 3.7];
 export const LAND = [7.95, 0, 3.75];
 export const POND = { x: 3.4, z: -10.2, rx: 7.2, rz: 3.6 };
 export const TROUGH = { r: .82, half: 1.16 };
-export const STEP = { rise: .3, run: .36, width: 1.7 };
+export const STEP = { rise: .2, run: .27, width: 1.7 };
 export const PLAT = { x: -6.2, z: -1.6, half: .95 };
 const HEIGHTS = [4.2, 6, 7.8];
 
@@ -51,7 +51,7 @@ export function groundY(st, x, z) {
 // 足の置き場。階段の上では踏面の中ほどへ寄せる。
 export function foothold(st, x, z) {
   if (onStairs(st, x, z)) { const i = clamp(Math.ceil((x - st.bx) / STEP.run), 1, st.n); return [st.bx + (i - .56) * STEP.run, i * STEP.rise, z]; }
-  if (Math.abs(z - st.z) < 1 && x > st.top - .02 && x < st.top + .14 && st.h) return [st.top + .14, st.h, z];
+  if (Math.abs(z - st.z) < 1 && x > st.top - .02 && x < st.top + .12 && st.h) return [st.top + .12, st.h, z];
   return [x, groundY(st, x, z), z];
 }
 

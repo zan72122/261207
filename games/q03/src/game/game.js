@@ -1,6 +1,6 @@
 // 遊びの流れ。すべる→しずくが器へ→色の波→花→友だち→（滑り台がのびる）→歩いて登って、もう一度。
 import * as THREE from 'three';
-import { STAGES, VASE, LAND, PLAT, TROUGH, FINALE, hill, groundY } from '../core/layout.js';
+import { STAGES, VASE, LAND, PLAT, STEP, TROUGH, FINALE, hill, groundY } from '../core/layout.js';
 import { v as V, clamp, lerp, smooth, damp } from '../core/m.js';
 import { U, HUE } from '../world/tint.js';
 import { terrain, pathway, pond, grass, pondD } from '../world/ground.js';
@@ -13,7 +13,7 @@ export class Game {
     this.r = renderer; const s = this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(36, 4 / 3, .15, 170); this.cam = new Cam(this.camera); this.sky = new Sky(s, renderer); this.arch = new Arch(s); terrain(s, TREES); this.paths = STAGES.map((st, i) => { const m = pathway(st); m.visible = !i; s.add(m); return m; }); this.pond = pond(s); this.grass = grass(s); trees(s); this.flowers = new Flowers(s); this.flowers.seed(26); smallThings(s); this.slides = new Slides(s); this.vase = new Vase(s); this.props = new Props(s); this.friends = new Friends(s); this.drops = new Drops(s); this.fx = new Fx(s);
     // 足もとの、やわらかい影
     const bg = new THREE.PlaneGeometry(1, 1); bg.rotateX(-Math.PI / 2); this.blob = new THREE.InstancedMesh(bg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, vertexShader: 'varying vec2 v; varying float a; void main(){ v=uv*2.-1.; a=instanceMatrix[3].w; mat4 m=instanceMatrix; m[3].w=1.; gl_Position=projectionMatrix*modelViewMatrix*m*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ float d=length(v); gl_FragColor=vec4(.20,.10,.30,.34*pow(max(0.,1.-d),1.6)); }' }), SPOTS); this.blob.frustumCulled = false; this.blob.renderOrder = 1; s.add(this.blob);
-    this.sound = new Sound(); this.hero = new Hero(7); this.look = new Wearer(s); this.look.wear(0); this.scratch = new THREE.Vector3(); this.input = { hold: false, steer: null, x: 0, y: 0, down: false }; this.timers = []; this.reset(true);
+    this.sound = new Sound(); this.hero = new Hero(7); this.look = new Wearer(s); this.look.floor = (x, z) => groundY(this.hero.st, x, z); this.look.wear(0); this.scratch = new THREE.Vector3(); this.input = { hold: false, steer: null, x: 0, y: 0, down: false }; this.timers = []; this.reset(true);
   }
   reset(first) { this.n = 0; this.free = 0; this.done = false; this.collected = 0; U.uWave.value.fill(-9, 0, 7); U.uWave.value[7] = 999; this.waveOn = -1; this.wv = 0; this.arch.fill.fill(0); this.arch.goal.fill(0); this.arch.u.uAll.value = 0; this.arch.u.uFade.value = 1; this.sky.target = 0; if (first) this.sky.t = 0; this.vase.goal = 0; this.vase.full = 0; this.flowers.reset(); this.flowers.seed(26); this.friends.reset(); this.slides.show(0, false); this.slides.fin.mesh.visible = false; this.slides.fin.u.uGrow.value = 0; this.paths.forEach((p, i) => p.visible = !i); this.sound.layers = 0; this.timers.length = 0; this.hero.setStage(0); this.hero.track = STAGES[0].slide; this.hero.pace = null; this.hero.ev.length = 0; this.hero.go('settle', 'sit', .3); this.sky.liftCloud.visible = false; this.lift = null; this.fire = 0; this.view = 'open'; this.t = 0; this.idle = 0; this.lay(); const c = this.camFor(0); this.cam.snap([2.8, 9.8, 28.4], [.6, 4.9, -1]); this.openT = 0; }
   after(t, f) { this.timers.push({ t, f }); }
@@ -45,7 +45,7 @@ export class Game {
   // ---- 出来事 ----
   event([e, a]) {
     const S1 = this.sound; if (e === 'start') { S1.whee(); this.view = 'slide'; } if (e === 'whee') { S1.whee(); this.fx.burst(this.hero.pose.wp[J.head], [GOLD, WHITE], 8, { speed: 1.6 }); } if (e === 'jump') S1.jump();
-    if (e === 'land') this.landed(); if (e === 'walk') this.view = 'walk'; if (e === 'stairs') { this.view = 'climb'; this.hero.track = this.hero.st.slide; this.lay(); } if (e === 'step') { S1.step(a); this.slides.stepOn(a); const st = this.hero.st; this.fx.burst([st.bx + (a - .5) * .36, a * .3 + .05, st.z + .5], HUE[(a - 1) % 7], 3, { speed: .8, size: .12, life: .5 }); } if (e === 'top') { this.view = 'top'; this.idle = 0; }
+    if (e === 'land') this.landed(); if (e === 'walk') this.view = 'walk'; if (e === 'stairs') { this.view = 'climb'; this.hero.track = this.hero.st.slide; this.lay(); } if (e === 'step') { S1.step(a); this.slides.stepOn(a); const st = this.hero.st; this.fx.burst([st.bx + (a - .5) * STEP.run, a * STEP.rise + .05, st.z + .5], HUE[(a - 1) % 7], 3, { speed: .8, size: .12, life: .5 }); } if (e === 'top') { this.view = 'top'; this.idle = 0; }
   }
   landed() {
     this.sound.land(); this.view = 'vase'; this.friends.mark(this.hero.p, this.hero.yaw, 'walk', null, .3); const p = this.hero.p; this.fx.burst([p[0], .1, p[2]], WHITE, 10, { kind: 2, speed: 1.6, size: .1, g: -2 }); this.friends.cheer(); const c = this.drops.pour(() => this.vase.mouth); this.poured = 0; this.poolN = c; this.base = this.vase.goal; this.collected += c; const T = c ? Math.min(.06, 1.5 / c) * c + 1.05 : .4; this.after(T, () => this.colour(c));

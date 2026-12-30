@@ -28,7 +28,7 @@ export class Hero {
     if (this.state === 'walk') {
       const sp = lerp(2.75, 5.3, k) * smooth(-.25, .35, this.t); this.speed = lerp(this.speed ?? 0, sp, damp(5, dt)); this.R += this.speed * dt; const L = this.st.path.length, c = this.route(this.R), last = this.stepI; const climbing = this.R > L - .12; this.p = c.p; this.yaw = c.yaw; if (climbing) { this.go('climb'); this.stepI = 0; this.ev.push(['stairs']); } d = this.drive(this.speed, 0);
     } else if (this.state === 'climb') {
-      const L = this.st.path.length, sp = lerp(1.2, 2.5, k); this.speed = lerp(this.speed, sp, damp(6, dt)); this.R += this.speed * dt; const c = this.route(this.R); this.p = c.p; this.yaw = c.yaw; const i = clamp(Math.ceil((c.p[0] - this.st.bx) / STEP.run), 0, this.st.n); if (i > this.stepI) { this.stepI = i; this.ev.push(['step', i]); } const flat = c.p[0] > this.st.top; d = this.drive(this.speed, flat ? 0 : 1);
+      const L = this.st.path.length, sp = lerp(1.12, 1.95, k); this.speed = lerp(this.speed, sp, damp(6, dt)); this.R += this.speed * dt; const c = this.route(this.R); this.p = c.p; this.yaw = c.yaw; const i = clamp(Math.ceil((c.p[0] - this.st.bx) / STEP.run), 0, this.st.n); if (i > this.stepI) { this.stepI = i; this.ev.push(['step', i]); } const flat = c.p[0] > this.st.top; d = this.drive(this.speed, flat ? 0 : 1);
       if (c.p[0] >= PLAT.x + .5) { this.track = this.st.slide; this.go('settle', 'sit', .55); this.ev.push(['top']); d = null; }
     }
     if (this.state === 'settle') { const f = this.track.at(SEAT); this.frame = f; this.p = f.p; this.s = SEAT; this.phi = this.dphi = 0; d = { ...f, r: TROUGH.r, slope: -f.t[1], look: this.look }; if (this.t > .5) this.go('ready'); }
@@ -37,6 +37,6 @@ export class Hero {
   }
   board() { this.go('ride', 'sit', .6); } // 雲に乗る
   release(track, pace) { this.track = track; this.pace = pace; this.s = .3; this.v = 1.2; this.phi = this.dphi = 0; this.go('slide', 'slide', .6); this.ev.push(['start']); }
-  drive(speed, climb) { const st = this.st, at = q => this.route(this.R + q), c = at(0); return { p: c.p, yaw: c.yaw, at, speed, climb, stepLen: speed > 1.75 ? STEP.run * 2 : STEP.run, rise: STEP.rise, run: STEP.run, foothold: (x, z) => foothold(st, x, z), look: this.look }; }
+  drive(speed, climb) { const st = this.st, at = q => this.route(this.R + q), c = at(0); return { p: c.p, yaw: c.yaw, at, speed, climb, stepLen: STEP.run, rise: STEP.rise, run: STEP.run, foothold: (x, z) => foothold(st, x, z), look: this.look }; }
   fallback() { const s = this.state; if (s === 'cheer') return { p: this.p, yaw: this.yaw, look: this.look }; const f = this.frame; return { ...f, r: TROUGH.r, phi: 0, slope: -f.t[1], look: this.look, v: 0, side: 0, cheer: 0 }; }
 }

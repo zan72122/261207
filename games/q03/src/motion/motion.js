@@ -61,7 +61,7 @@ export class Motion {
         const remain = (1 - u) * (1 - duty) / f, [g, y] = place(sp * remain + sp * duty / f * .5);
         F.to = g; F.toYaw = y;
         const e = ease(u), arc = sin(PI * min(1, u * 1.04)), up = max(0, F.to[1] - F.from[1]);
-        F.p = V.lerp(F.from, F.to, e); F.p[1] = lerp(F.from[1], F.to[1], smooth(0, .62, u)) + arc * (lift + up * .28) * move;
+        F.p = V.lerp(F.from, F.to, e); F.p[1] = lerp(F.from[1], F.to[1], smooth(0, lerp(.62, .7, climb), u)) + arc * lerp(lift, .045, climb) * move;
         F.yaw = F.fromYaw + angleDiff(F.toYaw, F.fromYaw) * e; F.contact = 0;
         F.pitch = lerp(F.fromPitch || 0, -.24 * (1 - climb), smooth(.05, .9, u)) * move;
       }
@@ -91,7 +91,7 @@ export class Motion {
     this.legs(P, targets, d);
     P.s[S.stand] = 1; P.s[S.speed] = sp; this.wantFace = [.25 + run * .6, run > .4 ? .55 : .12];
     // 支えの面：平地は地面、階段は段鼻を結ぶ斜面
-    P.support.p = [d.p[0], d.p[1] + climb * .17, d.p[2]]; P.support.n = climb ? V.norm(V.add(V.mul(fwd, -d.rise), [0, d.run, 0])) : [0, 1, 0];
+    P.support.p = [d.p[0], d.p[1] + climb * d.rise * .8, d.p[2]]; P.support.n = climb ? V.norm(V.add(V.mul(fwd, -d.rise), [0, d.run, 0])) : [0, 1, 0];
   }
 
   // 足首の目標から脚の3関節を解く。届かないときは腰を下げる。
@@ -199,7 +199,7 @@ export class Motion {
     this.twirl = min(1, this.twirl + dt / .95); const u = this.twirl, a = TAU * ease(u), w = sin(PI * u), R = Q.y(a), c = P.root;
     const spin = P.s[S.stand] > .5; if (spin) P.q[J.hips] = Q.mul(R, P.q[J.hips]);
     [['armL', 1], ['armR', -1]].forEach(([n, s]) => { P.q[J[n]] = Q.slerp(P.q[J[n]], Q.z(s * 1.45), w * .9); });
-    P.root = [c[0], c[1] + (spin ? w * .05 : 0), c[2]];
+    P.root = [c[0], c[1] + (spin ? w * .05 : 0), c[2]]; if (spin) P.s[S.contactL] = P.s[S.contactR] = 0; // 回っている間、足は地面をつかんでいない
   }
   face(dt, d, P) {
     const c = this.clock; let b = 0; if (c > this.blinkAt) { const u = (c - this.blinkAt) / .17; b = u < 1 ? sin(PI * u) : 0; if (u >= 1) this.blinkAt = c + (this.rand() < .2 ? .12 : 1.6 + this.rand() * 2.8); }
