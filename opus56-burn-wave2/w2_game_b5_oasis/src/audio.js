@@ -41,5 +41,11 @@ export class Audio {
     else if (n === 'moon') { this.bell(74, t, 0.04, 4); this.bell(81, t + 0.3, 0.025, 4); }
     else if (n === 'laugh') [74, 77, 81].forEach((q, i) => this.pluck(q, t + i * 0.1, 0.12));
     else if (n === 'yip') { this.tone(900, t, 0.11, 0.035, { to: 1500, at: 0.015, rev: 0.5, pan: o.pan || 0 }); this.tone(1050, t + 0.14, 0.09, 0.025, { to: 1650, at: 0.015, rev: 0.5, pan: o.pan || 0 }); }
+    else if (n === 'cloth') this.puff(1500, 0.7, 0.035, { at: 0.12, to: 700, q: 0.6 });
+    else if (n === 'clink') { const f = rnd(2300, 2700); this.tone(f, t, 0.22, 0.016 * (o.g || 1), { rev: 0.5, at: 0.002 }); this.tone(f * 1.52, t, 0.12, 0.007 * (o.g || 1), { rev: 0.5, at: 0.002 }); }
+    else if (n === 'pour') { this.puff(1200, 1.4, 0.05, { at: 0.10, to: 2300, q: 2.2 }); this.drops(10, 0.010, 0.05, 0.12); }
+    else if (n === 'fruit') this.puff(2100, 0.7, 0.07, { at: 0.08, to: 1100 });
+    else if (n === 'tap') { this.puff(520, 0.06, 0.07, { q: 1.4 }); this.tone(230, t, 0.06, 0.022, { to: 150, rev: 0.2 }); }
+    else if (n === 'munch') for (let i = 0; i < 3; i++) this.puff(rnd(900, 1300), 0.05, 0.035, { dl: i * 0.13, q: 1.6 });
     else if (n === 'walk') this.puff(1800, 0.25, 0.03, { at: 0.03, to: 1100 }); }
 }

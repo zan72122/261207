@@ -10,7 +10,7 @@ export class Camera {
     const k = snap ? 1 : 1 - Math.exp(-dt * 9); this.yaw += (this.tyaw - this.yaw) * k; this.pitch += (this.tpitch - this.pitch) * k; this.dist *= Math.pow(this.tdist / this.dist, k);
     const c = this.cine, m = c ? this.ck * this.ck * this.ck * (this.ck * (this.ck * 6 - 15) + 10) : 0; let yaw = this.yaw, pit = this.pitch, D = this.dist; if (m > 0) { yaw += wrapA(c.yaw - yaw) * m; pit = lerp(pit, c.pitch, m); D *= Math.pow(c.dist / D, m); } this.cm = m; this.ey = yaw; this.D = D;
     const nr = 1 - sstep(1.4, 7, D), far = sstep(11, 55, D), px = p[0] + this.pan[0], pz = p[2] + this.pan[1], cx = lerp(px, px * 0.35, far), cz = lerp(pz, pz * 0.35, far), pan = Math.hypot(...this.pan), own = 1 - sstep(0.3, 2.5, pan), gy = lerp(W.S(cx, cz), 0.3, far);
-    let want = [cx, lerp(gy, p[1], own * (1 - far)) + lerp(0.86, 1.13, nr) * (1 - far) + far * 1.2, cz]; if (m > 0) want = V.lerp(want, c.tgt, m); const s = snap ? 1 : 1 - Math.exp(-dt * 6.5); for (let i = 0; i < 3; i++) this.tgt[i] += (want[i] - this.tgt[i]) * s;
+    let want = [cx, lerp(gy, p[1], own * (1 - far)) + (lerp(0.86, 1.13, nr) - (this.low0 || 0)) * (1 - far) + far * 1.2, cz]; if (m > 0) want = V.lerp(want, c.tgt, m); const s = snap ? 1 : 1 - Math.exp(-dt * 6.5); for (let i = 0; i < 3; i++) this.tgt[i] += (want[i] - this.tgt[i]) * s;
     // 手前の斜面が姫を隠さない高さまで見下ろす
     let mn = -9; { const dx = Math.sin(yaw), dz = Math.cos(yaw), [x0, y0, z0] = this.tgt, yy = y0 - 0.45; for (let t = 0.7; t < D; t += 0.4 + t * 0.12) mn = Math.max(mn, Math.atan2(W.H(x0 + dx * t, z0 + dz * t) + 0.35 - yy, t) + 0.04); } const P = Math.max(pit, minPitch(D), mn); if (this.ep === undefined || snap) this.ep = P; this.ep += (P - this.ep) * (1 - Math.exp(-dt * 5)); this.solve(dt, snap);
   }

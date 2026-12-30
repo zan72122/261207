@@ -31,6 +31,8 @@ export const SIGNS = [
   { p: [[72, 26, 1.1], [75, 23, 1], [82, 23, 1], [85, 26, 1.1], [78.5, 26, 0.8], [78.5, 36, 1.5], [84, 28, 0.9]], l: [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6]] },
   { p: [[-72, 38, 1.6], [-76, 41, 1], [-72, 44, 1], [-68, 41, 1], [-68.5, 36, 1], [-75.5, 36, 1], [-72, 27, 1]], l: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6]] },
   { p: [[100, 34, 1.3], [105, 39, 1], [110, 34, 1.5], [115, 39, 1], [120, 34, 1.3]], l: [[0, 1], [1, 2], [2, 3], [3, 4]] }];
+// 星座のまん中の向き
+export const signDir = (k) => { const D = Math.PI / 180, s = SIGNS[k].p, a = s.reduce((v, p) => v + p[0], 0) / s.length, e = s.reduce((v, p) => v + p[1], 0) / s.length; return [Math.sin(a * D) * Math.cos(e * D), Math.sin(e * D), -Math.cos(a * D) * Math.cos(e * D)]; };
 export function makeSky(tx) {
   const pr = new Program('sky', VS, FS), pc = new Program('signs', VC, FC), va = gl.createVertexArray(), D = Math.PI / 180, dir = (a, e) => [Math.sin(a * D) * Math.cos(e * D), Math.sin(e * D), -Math.cos(a * D) * Math.cos(e * D)], v = []; SIGNS.forEach((s, k) => { for (const [a, b] of s.l) v.push(...dir(...s.p[a]), k, ...dir(...s.p[b]), 1); for (const p of s.p) v.push(...dir(p[0], p[1]), k, 0, 0, 0, -p[2]); }); const n = v.length / 8, B = buf(new Float32Array(v)), cv = vao([{ loc: 0, buf: B, size: 4, stride: 32, div: 1 }, { loc: 1, buf: B, size: 4, stride: 32, off: 16, div: 1 }]); void RNG; void TAU;
   return { moon: [0, 0, 1, 0], sun: [0, 0, 1, 1], signs: 0,
