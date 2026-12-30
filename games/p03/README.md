@@ -32,6 +32,7 @@ npx http-server . -p 8080
 | `bench.html` | 植生の描き方を実機で測るページ |
 | `shots/` | 納品用の静止画 |
 | `checkpoints/` | 世代ごとの公開物 |
+| `wip/` | 途中で止めた作業の差分。未検収で、ゲームには入っていない |
 | `src/` `tools/` `tests/` | 本体、素材と形を作る道具、検査 |
 | `LICENSES.md` | 使った物の権利表示 |
 
