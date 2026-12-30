@@ -1,0 +1,2 @@
+// 動いているゲームから「どの物に、どの暮らしの続きがあるか」を書き出す。使い方：node tools/life_map.mjs <出力 life.json>（先に dist/ を作っておく）
+import { open } from '../tests/page.mjs'; import { writeFileSync } from 'node:fs'; const { pg, close } = await open({ w: 320, h: 224 }); const m = await pg.evaluate(() => __game.game.life.map()); writeFileSync(process.argv[2], JSON.stringify(m)); console.log(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.length]))); await close();

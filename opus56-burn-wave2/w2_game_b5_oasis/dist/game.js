@@ -6210,6 +6210,10 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         f.s[k] = W.S(x, z);
       });
       f.wide();
+      for (let i = 0; i < o.n; i++) if (!o.par[i] && !g.far[i] && /^(bush|shrub)/.test(o.name(i))) {
+        const q = o.at(i), a = Math.round(q[0] * 2 + 128), b2 = Math.round(q[2] * 2 + 128);
+        if (a > 0 && b2 > 0 && a < N5 && b2 < N5) f.okW[b2 * N5 + a] = 0;
+      }
       this.reset();
     }
     // らくだの下の升
@@ -6310,10 +6314,10 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       this.call = 14;
       C4.lookT = null;
       const s = this.sd = this.side(), q = this.spot(s);
+      this.here = 0;
       L.go(q[0], q[1], () => {
         this.here = 1;
       });
-      this.here = 0;
       return true;
     }
     sit() {
@@ -6401,7 +6405,10 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     }
     // ---- 乗ったまま、触った所へ。広い道だけを通り、せまい所へは降りて歩く
     walk(x, z, o) {
-      const g = this.g, L = this.L, p = this.C.p, P2 = g.flow.walk([p[0], p[2]], [x, z], 0.28, true), e = P2 ? P2[P2.length - 1] : [p[0], p[2]], far = Math.hypot(e[0] - x, e[1] - z);
+      const g = this.g, L = this.L, p = this.C.p;
+      let P2 = g.flow.walk([p[0], p[2]], [x, z], 0.55, true);
+      P2 = this.direct(P2, x, z);
+      const e = P2 ? P2[P2.length - 1] : [p[0], p[2]], far = Math.hypot(e[0] - x, e[1] - z);
       if (far > (o.at ? 2.5 : 1.7)) {
         const f = () => L.leave(() => g.walkTo(x, z, o));
         if (!P2 || Math.hypot(e[0] - p[0], e[1] - p[2]) < 1.2 || Math.hypot(x - p[0], z - p[2]) < 7 && far > 3) f();
@@ -6417,6 +6424,32 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         if (g.act && g.act.n !== "joy") g.act = null;
       } else if (o.then) o.then();
       return true;
+    }
+    // 回り道が長すぎる時は、姫の歩く道にそって行ける所まで
+    direct(P2, x, z) {
+      const f = this.g.flow, p = this.C.p, len = (Q3) => {
+        let s = 0;
+        for (let i = 1; i < Q3.length; i++) s += Math.hypot(Q3[i][0] - Q3[i - 1][0], Q3[i][1] - Q3[i - 1][1]);
+        return s;
+      };
+      const R3 = f.walk([p[0], p[2]], [x, z], 0.42);
+      if (!P2 || !R3) return P2;
+      const l = len(R3);
+      if (len(P2) < l * 1.7 + 8) return P2;
+      for (let u = 0.9; u > 0.15; u -= 0.15) {
+        let d = l * u;
+        for (let i = 1; i < R3.length; i++) {
+          const s = Math.hypot(R3[i][0] - R3[i - 1][0], R3[i][1] - R3[i - 1][1]);
+          if (d > s) {
+            d -= s;
+            continue;
+          }
+          const q = [lerp(R3[i - 1][0], R3[i][0], d / s), lerp(R3[i - 1][1], R3[i][1], d / s)], T = f.walk([p[0], p[2]], q, 0.55, true);
+          if (T && len(T) < l * u * 1.5 + 4 && Math.hypot(T[T.length - 1][0] - q[0], T[T.length - 1][1] - q[1]) < 1.6) return T;
+          break;
+        }
+      }
+      return null;
     }
     get speed() {
       const C4 = this.C;
@@ -6517,7 +6550,21 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       }
       if (this.ridden) {
         const R3 = A.rig;
-        if (c2.out) {
+        if (c2.out && !c2.sh) {
+          c2.sh = 1;
+          if (W.pool - W.S(C4.p[0], C4.p[2]) > 0.12) {
+            c2.P = this.dry();
+            c2.pk = 1;
+            c2.pt = 0;
+          }
+        }
+        if (c2.out && c2.P) {
+          c2.busy = 1;
+          const q = c2.P[c2.pk], d = Math.hypot(q[0] - C4.p[0], q[1] - C4.p[2]);
+          if (d < 0.5) c2.pk++;
+          if (c2.pk >= c2.P.length || (c2.pt += dt) > 14) c2.P = null;
+          w = { yaw: Math.atan2(q[0] - C4.p[0], q[1] - C4.p[2]), v: 1.7 };
+        } else if (c2.out) {
           C4.kT = 1;
           C4.lookT = null;
           if (!C4.down) c2.busy = 1;
@@ -6666,7 +6713,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       }
     }
     goHome() {
-      const C4 = this.C, P2 = this.g.flow.walk([C4.p[0], C4.p[2]], [this.home[0], this.home[1]], 0.5, true);
+      const C4 = this.C, P2 = this.g.flow.walk([C4.p[0], C4.p[2]], [this.home[0], this.home[1]], 0.6, true);
       if (P2) {
         P2.push([this.home[0], this.home[1]]);
         this.path = P2;
@@ -6678,6 +6725,13 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         C4.kT = 1;
         this.set = 1;
       }
+    }
+    // いちばん近い、乾いた広い所
+    dry() {
+      const f = this.g.flow, p = this.C.p, t = f.snap(p[0], p[2], 40, (k) => f.s[k] - W.pool > -0.03, f.okW);
+      if (t < 0) return null;
+      const P2 = f.walk([p[0], p[2]], [at3(t % N5), at3(Math.floor(t / N5))], 0.9, true);
+      return P2 && P2.length > 1 ? P2 : null;
     }
     // 飲みに行く岸：口の先が水、足もとは砂
     shore() {
@@ -6800,6 +6854,12 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         this.teaIds = /* @__PURE__ */ new Set([ti, tb, cs, ...gs, ...this.near(T, 1.7).filter((i) => /cush|brazier|teaset/.test(o.name(i)))]);
       } else this.teaIds = /* @__PURE__ */ new Set();
     }
+    // 渡し舟を呼べる物：浮かぶ舟ぜんぶと、渡し舟の船頭
+    get boats() {
+      if (this.bts) return this.bts;
+      const F = this.A.floats.filter((f) => f.boat), r = F.filter((f) => f.ride.length).sort((a, b) => b.ride.length - a.ride.length)[0];
+      return this.bts = /* @__PURE__ */ new Set([...F.map((f) => f.g), ...r ? r.ride : []]);
+    }
     // 場面を置き直す時に、していた事を片づける
     drop0() {
       this.cur = this.next = null;
@@ -6834,26 +6894,41 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     get seated() {
       return !!this.A.rig.seat;
     }
+    // その物に、どの暮らしの続きがあるか（意味マップも、ここから件数を取り出す）
+    what(i) {
+      const o = this.o, root = o.root(i);
+      if (this.g.far[root]) return "";
+      if (root === this.mount.id) return "ride";
+      if (this.boats.has(root)) return "ferry";
+      if (this.tea && this.teaIds.has(root)) return "tea";
+      if (this.seats.has(root)) return root === this.picnic ? "stars" : "rest";
+      return o.type(root) === "tree" && DATES.test(o.name(i)) ? "dates" : "";
+    }
+    map() {
+      const m = {};
+      for (let i = 0; i < this.o.n; i++) {
+        const w = this.what(i);
+        if (w) (m[w] || (m[w] = [])).push(i);
+      }
+      return m;
+    }
     // ---- 触られた物に、暮らしの続きがあるか
     begin(i) {
-      const o = this.o, n = o.name(i), root = o.root(i), g = this.g, c2 = this.cur;
-      if (g.far[root]) return false;
-      if (root === this.mount.id) return this.mount.tap();
-      if (g.phase === "glow" && this.o.name(root).includes("boat") && this.A.floats.some((f) => f.g === root)) return this.ferry.call();
-      if (g.phase === "glow" && this._f && this.ferry.on && this.ferry.on.some((q) => q.i === root)) return this.ferry.call();
-      if (this.teaIds.has(root) && this.tea) {
+      const root = this.o.root(i), g = this.g, c2 = this.cur, w = this.what(i);
+      if (w === "ride") return this.mount.tap();
+      if (w === "ferry") return g.phase === "glow" && this.ferry.call();
+      if (w === "tea") {
         if (c2 && c2.n === "tea") {
           this.again();
           return true;
         }
         return this.start(this.seats.get(this.tea.seat), "tea");
       }
-      if (this.seats.has(root)) {
+      if (w === "rest" || w === "stars") {
         if (c2 && c2.spot === this.seats.get(root)) return true;
-        return this.start(this.seats.get(root), root === this.picnic ? "stars" : "rest");
+        return this.start(this.seats.get(root), w);
       }
-      if (o.type(root) === "tree" && DATES.test(n)) return this.harvest(root);
-      return false;
+      return w === "dates" && this.harvest(root);
     }
     // 席まで歩いて、すわる
     start(s, n) {
@@ -6891,7 +6966,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
           const q = Math.max(W.S(x * S, z * S), s.base) * u, d = Math.hypot(x - cx, z - cz);
           return lerp(top, q, sstep(r * 0.72, r * 1.08, d));
         };
-      }
+      } else if (!(s.ex || {}).side) fl = (x, z) => clamp(W.S(x * S, z * S), s.floor - 0.12, s.floor + 0.26) * u;
       R3.sit({ kind: s.kind, x: s.x * u, y: s.y * u, z: s.z * u, yaw: s.yaw, floor: s.floor * u, fx: s.fx * u, fz: s.fz * u, gx: s.x * u, gz: s.z * u, gy: s.floor * u, floorAt: fl, T: 1.35, ...s.ex || {} });
       R3.cols = s.cols || [];
       this.A.audio.on("cloth");

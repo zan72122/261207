@@ -19,6 +19,8 @@ export class Life {
     const ti = ids('teaset')[0], tb = ids('table').find((i) => ti !== undefined && V.dist(o.at(i), o.at(ti)) < 1), cs = ids('cush_s')[0]; if (ti !== undefined && tb !== undefined && this.seats.has(cs)) { const t = B.get(tb), T = [(t.lo[0] + t.hi[0]) / 2, t.hi[1], (t.lo[2] + t.hi[2]) / 2], c = this.seats.get(cs), yaw = Math.atan2(T[0] - c.x, T[2] - c.z), F = [Math.sin(yaw), 0, Math.cos(yaw)], L = [Math.cos(yaw), 0, -Math.sin(yaw)], at2 = (f, l, h = 0) => [T[0] + F[0] * f + L[0] * l, T[1] + h, T[2] + F[2] * f + L[2] * l]; c.yaw = yaw; c.x += F[0] * 0.10; c.z += F[2] * 0.10; for (const i of B.get(ti).inst) this.sink(i); const gs = this.near(T, 1.7).filter((i) => o.name(i).startsWith('p_sit')); this.guests = gs;
       this.tea = { i: ti, seat: cs, T, F, L, yaw, tray: at2(-0.15, 0, 0.001), pot: { p: at2(-0.24, -0.09, 0.009), q: qy(yaw) }, cup: { p: at2(-0.33, 0.01, 0.009), q: qy(yaw), fill: 0 }, dish: at2(-0.20, 0.12, 0.009), dates: 5, cups: gs.map((i) => { const a = o.at(i), d = V.norm([a[0] - T[0], 0, a[2] - T[2]]); return [T[0] + d[0] * 0.33, T[1], T[2] + d[2] * 0.33]; }) }; this.teaIds = new Set([ti, tb, cs, ...gs, ...this.near(T, 1.7).filter((i) => /cush|brazier|teaset/.test(o.name(i)))]); } else this.teaIds = new Set();
   }
+  // 渡し舟を呼べる物：浮かぶ舟ぜんぶと、渡し舟の船頭
+  get boats() { if (this.bts) return this.bts; const F = this.A.floats.filter((f) => f.boat), r = F.filter((f) => f.ride.length).sort((a, b) => b.ride.length - a.ride.length)[0]; return (this.bts = new Set([...F.map((f) => f.g), ...(r ? r.ride : [])])); }
   // 場面を置き直す時に、していた事を片づける
   drop0() { this.cur = this.next = null; this.free(); if (this.mount) this.mount.reset(); }
   get ferry() { return this._f || (this._f = new Ferry(this.g)); }
@@ -28,18 +30,24 @@ export class Life {
   kneelAt(x, y, z, yaw, r, base) { const k = this.g.flow.snap(x, z, 5), fx = k < 0 ? x : ((k % 256) - 128) * 0.5, fz = k < 0 ? z : (((k / 256) | 0) - 128) * 0.5; return { kind: 'kneel', x, y, z, yaw, floor: Math.max(base, y - 0.10), r, fx: W.free(x, z) ? x : fx, fz: W.free(x, z) ? z : fz, base }; }
   get night() { return this.g.day > 1.6 && this.g.day < 2.4; }
   get busy() { return !!this.cur; } get seated() { return !!this.A.rig.seat; }
+  // その物に、どの暮らしの続きがあるか（意味マップも、ここから件数を取り出す）
+  what(i) {
+    const o = this.o, root = o.root(i); if (this.g.far[root]) return ''; if (root === this.mount.id) return 'ride';
+    if (this.boats.has(root)) return 'ferry';
+    if (this.tea && this.teaIds.has(root)) return 'tea'; if (this.seats.has(root)) return root === this.picnic ? 'stars' : 'rest'; return o.type(root) === 'tree' && DATES.test(o.name(i)) ? 'dates' : '';
+  }
+  map() { const m = {}; for (let i = 0; i < this.o.n; i++) { const w = this.what(i); if (w) (m[w] || (m[w] = [])).push(i); } return m; }
   // ---- 触られた物に、暮らしの続きがあるか
   begin(i) {
-    const o = this.o, n = o.name(i), root = o.root(i), g = this.g, c = this.cur; if (g.far[root]) return false; if (root === this.mount.id) return this.mount.tap();
-    if (g.phase === 'glow' && this.o.name(root).includes('boat') && this.A.floats.some((f) => f.g === root)) return this.ferry.call(); if (g.phase === 'glow' && this._f && this.ferry.on && this.ferry.on.some((q) => q.i === root)) return this.ferry.call();
-    if (this.teaIds.has(root) && this.tea) { if (c && c.n === 'tea') { this.again(); return true; } return this.start(this.seats.get(this.tea.seat), 'tea'); }
-    if (this.seats.has(root)) { if (c && c.spot === this.seats.get(root)) return true; return this.start(this.seats.get(root), root === this.picnic ? 'stars' : 'rest'); }
-    if (o.type(root) === 'tree' && DATES.test(n)) return this.harvest(root); return false;
+    const root = this.o.root(i), g = this.g, c = this.cur, w = this.what(i); if (w === 'ride') return this.mount.tap(); if (w === 'ferry') return g.phase === 'glow' && this.ferry.call();
+    if (w === 'tea') { if (c && c.n === 'tea') { this.again(); return true; } return this.start(this.seats.get(this.tea.seat), 'tea'); }
+    if (w === 'rest' || w === 'stars') { if (c && c.spot === this.seats.get(root)) return true; return this.start(this.seats.get(root), w); }
+    return w === 'dates' && this.harvest(root);
   }
   // 席まで歩いて、すわる
   start(s, n) { const go = () => { if (this.cur) return; this.cur = { n, spot: s, t: 0, k: 0, obj: {} }; this.g.goal = null; this.g.act = null; this.sitDown(s); if (n === 'tea') this.teaView(); else if (n === 'stars') this.starView(); else this.restView(s); }; this.go(s.fx, s.fz, go); return true; }
   go(x, z, then) { const p = this.A.pos, g = this.g, f = () => { const q = this.A.pos; if (Math.hypot(q[0] - x, q[2] - z) < 1.6) then(); }; if (this.cur) return this.leave(() => this.go(x, z, then)); if (Math.hypot(p[0] - x, p[2] - z) < 0.45) { g.goal = null; return f(); } if (!g.walkTo(x, z, { then: f })) f(); }
-  sitDown(s) { const R = this.A.rig, u = 1 / S; let fl = null; if (s.kind === 'kneel') { const cx = s.x * u, cz = s.z * u, r = s.r * u, top = s.y * u; fl = (x, z) => { const q = Math.max(W.S(x * S, z * S), s.base) * u, d = Math.hypot(x - cx, z - cz); return lerp(top, q, sstep(r * 0.72, r * 1.08, d)); }; } R.sit({ kind: s.kind, x: s.x * u, y: s.y * u, z: s.z * u, yaw: s.yaw, floor: s.floor * u, fx: s.fx * u, fz: s.fz * u, gx: s.x * u, gz: s.z * u, gy: s.floor * u, floorAt: fl, T: 1.35, ...(s.ex || {}) }); R.cols = s.cols || []; this.A.audio.on('cloth'); }
+  sitDown(s) { const R = this.A.rig, u = 1 / S; let fl = null; if (s.kind === 'kneel') { const cx = s.x * u, cz = s.z * u, r = s.r * u, top = s.y * u; fl = (x, z) => { const q = Math.max(W.S(x * S, z * S), s.base) * u, d = Math.hypot(x - cx, z - cz); return lerp(top, q, sstep(r * 0.72, r * 1.08, d)); }; } else if (!(s.ex || {}).side) fl = (x, z) => clamp(W.S(x * S, z * S), s.floor - 0.12, s.floor + 0.26) * u; R.sit({ kind: s.kind, x: s.x * u, y: s.y * u, z: s.z * u, yaw: s.yaw, floor: s.floor * u, fx: s.fx * u, fz: s.fz * u, gx: s.x * u, gz: s.z * u, gy: s.floor * u, floorAt: fl, T: 1.35, ...(s.ex || {}) }); R.cols = s.cols || []; this.A.audio.on('cloth'); }
   // やめて立つ。終わったら f をする
   leave(f) { const c = this.cur; if (c && c.n === 'ferry' && !c.out) { this.ferry.ashore(...this.shore(), f); return; } this.next = f || null; if (!c) { const n = this.next; this.next = null; if (n) n(); return; } if (c.n === 'ride') this.g.goal = null; if (c.out) return; c.out = 1; c.ot = 0; c.busy = 0; for (const k in c.obj) { const q = c.obj[k]; if (q.held) { q.back = 0; q.b0 = { p: q.p.slice(), q: q.q.slice() }; c.busy = 0.6; } } if (this.cam) this.free(); }
   shore() { const p = this.A.pos; return [p[0], p[2]]; }
