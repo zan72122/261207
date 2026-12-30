@@ -1,0 +1,6 @@
+// 使い方: node tools/build.mjs … src/ を game.js に、data/*.bin を data/*.js（base64）にまとめる。index.html を開けば遊べる
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
+const root = path.resolve(import.meta.dirname, '..'), nm = [root + '/node_modules', root + '/../../opus56-icepalace/node_modules'].find(p => fs.existsSync(p + '/three')), esbuild = createRequire(nm + '/x.js')('esbuild');
+const r = await esbuild.build({ entryPoints: [root + '/src/main.js'], bundle: true, minify: true, format: 'iife', target: 'es2022', outfile: root + '/game.js', loader: { '.wasm': 'binary' }, legalComments: 'none', nodePaths: [nm], metafile: true });
+for (const f of fs.readdirSync(root + '/data').filter(f => f.endsWith('.bin'))) { const s = root + '/data/' + f, o = s.replace('.bin', '.js'); if (!fs.existsSync(o) || fs.statSync(o).mtimeMs < fs.statSync(s).mtimeMs) fs.writeFileSync(o, `(window.__PACK||={})[${JSON.stringify(f.slice(0, -4))}]="${fs.readFileSync(s).toString('base64')}"`); }
+const sz = fs.readdirSync(root + '/data').filter(f => f.endsWith('.js')).reduce((a, f) => a + fs.statSync(root + '/data/' + f).size, 0); console.log('game.js', (fs.statSync(root + '/game.js').size / 1024).toFixed(0), 'KB  data', (sz / 1048576).toFixed(2), 'MB');

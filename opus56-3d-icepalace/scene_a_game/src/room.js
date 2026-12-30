@@ -1,0 +1,46 @@
+// 閉じた広間: 焼き込んだ環境光を頂点に持つ雪の壁・氷の柱・氷のアーケード・氷れんがの大窓
+import * as T from 'three';
+import { mat, shadowMat, U } from './gl.js';
+import { ICE } from './ice.js';
+import { O } from './color.js';
+export const PIL = [];
+export function buildRoom(pk) {
+  const R = { group: new T.Group(), shadow: [], glow: { value: 0 }, wins: [], hit: { uWH: { value: new T.Vector4(0, 0, 0, 0) } } };
+  const VS = `in vec4 aL;out vec3 vP,vN;out vec4 vL;void main(){vP=position;vN=normal;vL=aL*aL;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
+  const wall = mat({ uniforms: R.hit, vs: VS, fs: /* glsl */`uniform vec4 uWH;in vec3 vP,vN;in vec4 vL;void main(){
+ vec3 gn=normalize(vN),v=cameraPosition-vP;float d=length(v);v/=d;if(dot(gn,v)<0.)gn=-gn;
+ vec4 a=n3(vP*.55),b=n3(vP*vec3(2.6,4.1,2.6)+a.xyz*.5),c=n3(vP*vec3(9.,15.,9.));float f1=smoothstep(16.,4.,d),f2=smoothstep(6.,1.2,d);
+ vec3 dn=(b.xyz-.5)*.34*f1+(c.xyz-.5)*.38*f2;vec3 n=normalize(gn+dn-gn*dot(gn,dn));
+ float ao=vL.a;vec3 E=aoTint(warm(vL.rgb),ao)*(1.+1.15*dot(n-gn,normalize(vec3(.72,.62,-.30))));
+ vec3 alb=mix(${O(.905, .026, 236)},${O(.965, .012, 95)},.35+.5*a.y);alb*=.95+.10*b.w;
+ vec3 sl=sunLight(vP+gn*.02,3.);float nl=dot(n,uSun);vec3 cc=alb*(E+sl*sat(nl*.85+.15)+lamps(vP,n)*.8);
+ cc+=${O(.72, .085, 218)}*sat(1.-ao)*lum(E)*.10;                                                   /* 奥まった雪の、透けた青 */
+ float h=length(vP-uWH.xyz);cc+=${O(.86, .11, 78)}*uWH.w*exp(-h*h*5.)*(.5+b.x);
+ {vec3 q=vP*70.,i=floor(q),z=hash33(i);if(z.x>.972){vec3 m=normalize(gn+(z-.5)*1.5);float s=pow(sat(dot(m,normalize(v+uSun))),90.)+.35*pow(sat(dot(m,normalize(v+vec3(0.,.4,-.9)))),60.);cc+=(sl*3.+E*2.2)*s*smoothstep(.34,.10,length(fract(q)-.5))*smoothstep(7.,2.,d);}}
+ cc+=rimW(n,v)*.10*ao;oC=vec4(cc,1.);}` });
+  const iceV = `in vec4 aL;in float aE;out vec3 vP,vN;out vec4 vL;out float vE;void main(){vP=position;vN=normal;vL=aL*aL;vE=aE;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
+  const iceM = (kind) => mat({ uniforms: { uGlow: R.glow, ...R.hit }, vs: iceV, fs: ICE + /* glsl */`uniform vec4 uWH;in vec3 vP,vN;in vec4 vL;in float vE;void main(){
+ vec3 gn=normalize(vN),v=cameraPosition-vP;float d=length(v);v/=d;vec4 a=n3(vP*vec3(1.7,.55,1.7)),b=n3(vP*vec3(7.,2.3,7.));float f=smoothstep(9.,2.,d);
+ vec3 n=normalize(gn+(a.xyz-.5)*.16+(b.xyz-.5)*.22*f);float ao=vL.a;vec3 E=aoTint(warm(vL.rgb),ao);
+ float fr=smoothstep(.55,.85,b.w*.5+a.w*.6)*.55+smoothstep(.45,.0,vP.y)*.55;                         /* 根元と所々に霜 */
+ ${kind ? 'float th=.55+.35*a.x,cv=0.;' : 'float th=.16+.12*a.x,cv=max(0.,vE-.62)*1.3;fr*=.7;'}
+ vec3 c=iceShade(vP,vP,n,gn,v,E,ao,th,sat(fr),cv,0.);vec3 sl=sunLight(vP+gn*.02,3.);c+=sl*sat(dot(n,uSun))*.28*(.4+fr);c+=lamps(vP,n)*.25;
+ float h=length(vP-uWH.xyz);c+=${O(.86, .11, 78)}*uWH.w*exp(-h*h*3.)*(.6+b.x)*1.4;oC=vec4(c,1.);}` });
+  const X = { l: 'aL', e: 'aE', a: 'aId' }, add = (n, m, mir) => { const g = pk.geo(n, X); if (!g.attributes.aE && m !== wall) g.setAttribute('aE', new T.BufferAttribute(new Float32Array(g.attributes.position.count), 1)); if (n == 'arcade') { /* 面の向きを持たせてあるので裏も描く */ } g.computeBoundingSphere(); g.computeBoundingBox(); const s = new T.Mesh(g, m); s.name = n; R.group.add(s); s.matrixAutoUpdate = false; return s; };
+  for (const n of ['wBack', 'wFront', 'wLeft', 'wRight', 'wCeil', 'caps', 'capsF', 'knots', 'knotsF']) add(n, wall);
+  const aM = iceM(0), arc = add('arcade', aM), pil = add('pillars', iceM(1)); aM.side = T.FrontSide;
+  const wn = mat({ uniforms: { uWarmW: { value: 0 }, uTap: { value: new T.Vector4(0, 0, -9, -1) } }, vs: `in vec4 aW;out vec3 vP,vN;out vec4 vW;void main(){vP=position;vN=normal;vW=aW;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, fs: /* glsl */`uniform vec4 uTap;in vec3 vP,vN;in vec4 vW;void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vP);float w=floor(vW.w+.02);bool sd=w<1.5;vec2 q=sd?vP.zy:vP.xy;
+ vec4 a=n3(vec3(q*vec2(.9,1.6)+vW.x*7.3,vW.x)),b=n3(vec3(q*vec2(5.,8.),vW.x*3.)),c=n3(vec3(q*.21,.4));
+ vec3 dir=-v;float s=sat(dot(dir,uSun));vec3 L=sd?${O(.90, .038, 236, 2.1)}*.8+${O(.90, .07, 74, 2.0)}*(.55*s*s*s+1.1*pow(s,14.)):w<2.5?${O(.905, .046, 236, 2.15)}:${O(.86, .046, 250, 1.12)};
+ L=mix(L,L*vec3(1.13,1.,.86),uWarm*.5);
+ float e=max(abs(vW.y),abs(vW.z)),rim=smoothstep(.80,1.,e),bub=smoothstep(.62,.85,b.x*.5+a.y*.55);                   /* れんがの縁と気泡 */
+ vec3 cc=L*(.56+.50*a.x+.20*c.x)*mix(vec3(1.),${O(.90, .05, 222)},.35+.35*rim);cc*=1.-.30*rim;cc+=L*bub*.22;cc+=L*pow(1.-sat(dot(n,v)),2.)*.25;
+ cc+=envR(vP,reflect(-v,n),.1)*.05;float d=length(vP-uTap.xyz),t=uTime-uTap.w;if(uTap.w>0.&&t<3.)cc+=${O(.90, .10, 80)}*exp(-sq((d-t*2.2)*2.4))*exp(-t*1.3)*2.2;oC=vec4(cc,1.);}` });
+  { const g = pk.geo('windows', { a: 'aW' }); const s = new T.Mesh(g, wn); s.name = 'windows'; s.frustumCulled = false; R.group.add(s); R.win = s; R.winU = wn.uniforms; }
+  for (const s of [pil, arc]) { const m = new T.Mesh(s.geometry, shadowMat(`void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, {}, 1)); m.frustumCulled = false; R.shadow.push(m); }
+  for (const n of ['caps', 'capsF']) { const m = new T.Mesh(R.group.children.find(c => c.name == n).geometry, shadowMat(`void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, {}, 0)); m.frustumCulled = false; R.shadow.push(m); }
+  R.pil = pil; R.arc = arc;
+  /* 柱の位置: 歩く時の当たりと、タップの判定に使う */
+  { const p = pil.geometry.attributes.position.array, id = pil.geometry.attributes.aId.array, B = {}; for (let i = 0; i < id.length; i++) { const b = B[id[i] | 0] ||= [9, -9, 9, -9, 0, 0]; const x = p[i * 3], z = p[i * 3 + 2]; if (p[i * 3 + 1] < 1.8) { b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], z); } } for (const k in B) { const b = B[k]; PIL.push({ id: +k, x: (b[0] + b[1]) / 2, z: (b[2] + b[3]) / 2, r: Math.max(b[1] - b[0], b[3] - b[2]) / 2 }); } R.pilB = PIL; }
+  return R;
+}
