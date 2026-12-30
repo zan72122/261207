@@ -6361,7 +6361,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       const [ex, ey, ez, o, r] = this.M, k = CS / PS, dx = x - o[0] / PS, dy = y - o[1] / PS, dz = z - o[2] / PS;
       let a = (dx * ex[0] + dy * ex[1] + dz * ex[2]) / k, b = (dx * ey[0] + dy * ey[1] + dz * ey[2]) / k + r[1], c2 = (dx * ez[0] + dy * ez[1] + dz * ez[2]) / k + r[2], h = 0;
       if (c2 < -0.8 || c2 > 1 || b < 0.95 || b > 2.2) return null;
-      const mm = m / k, e = 0.045 + mm;
+      const mm = m / k, e = 0.066 + mm;
       {
         const rx = 0.315 + e, ry = 0.355 + e, v = (b - 1.425) / ry, q = (a / rx) ** 2 + v * v;
         if (q < 1) {
@@ -6555,6 +6555,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
             if (this.here && C4.down) this.sit();
           }
           if (this.call <= 0) {
+            this.call = 0;
             this.here = 0;
             C4.lookT = null;
           }
