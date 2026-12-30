@@ -20,7 +20,8 @@ export class CamRig {
     this.idle += dt; this.di = (this.di ?? 9) + dt; const s = this.shot; this.tgt.x = damp(this.tgt.x, h.x, 7, dt); this.tgt.z = damp(this.tgt.z, h.z, 7, dt); this.tgt.y = damp(this.tgt.y, h.y + .92, 5, dt);
     if (this.sw) { const w = this.sw; w.t = Math.min(1, w.t + dt / w.s); const e = ease(w.t); this.yaw = w.a + w.d * e; this.pitch = w.p + (.20 - w.p) * e; if (w.t >= 1) this.sw = null; }
     else if (this.idle > 1.6 && h.speed > .3) { let d = h.yaw + Math.PI - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const away = Math.abs(d) > 2.5 ? .25 : 1; this.yaw += d * (1 - Math.exp(-.85 * away * Math.min(1, h.speed / 2) * dt)); this.pitch = damp(this.pitch, .20, .5, dt); }
-    const want = this.dist * this.zoom, cp = Math.cos(this.pitch); let D = want; const dx = Math.sin(this.yaw) * cp, dz = Math.cos(this.yaw) * cp, dy = Math.sin(this.pitch);
+    const fw = Math.max(0, Math.min(1, (-76.6 - this.tgt.z) / 1.6)) * Math.max(0, Math.min(1, (this.tgt.z + 82.4) / 1.4)) * Math.max(0, Math.min(1, (-Math.cos(this.yaw) - .1) / .5)) * Math.max(0, Math.min(1, (2.9 - Math.abs(this.tgt.x)) / 1.2)); this.lift = damp(this.lift ?? 0, fw, 4, dt); /* 祭壇ごしに見る時は、上から見おろす */
+    const want = this.dist * this.zoom * (1 - .12 * this.lift), pt = Math.max(this.pitch, this.pitch + (.46 - this.pitch) * this.lift), cp = Math.cos(pt); let D = want; const dx = Math.sin(this.yaw) * cp, dz = Math.cos(this.yaw) * cp, dy = Math.sin(pt);
     // 部屋の外へ出ない
     const lim = (a, b, lo, hi) => { if (b > 1e-4) return (hi - a) / b; if (b < -1e-4) return (lo - a) / b; return 99; }; const xl = this.tgt.z < -76 ? 9.6 : this.tgt.z < -48 && this.tgt.z > -69 ? 8.8 : 12.0; D = Math.min(D, Math.max(1.2, lim(this.tgt.x, dx, -xl, xl)), Math.max(1.2, lim(this.tgt.z, dz, -97.5, 19)));
     // 扉の壁（z=-41〜-42.1）ごしにならないよう、壁の手前で止める

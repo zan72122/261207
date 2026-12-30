@@ -83,7 +83,7 @@ float veil(float k,vec4 frag){
 float seeThrough(vec3 wp,vec4 frag,vec3 cam,float wall){ // 石
   if(uFocus.w<.5)return 1.; float k=0.,c=0.;
   for(int i=0;i<4;i++){vec4 A=uColA[i];if(A.z>0.&&length(wp.xz-A.xy)<A.z*1.12&&wp.y>uColB[i].x-.02&&wp.y<uColB[i].y){c=1.;k=min(A.w*1.03,1.)*step(uColB[i].x+.58,wp.y);}}
-  if(c<.5){float low=smoothstep(uFocus.y-.46,uFocus.y-.02,wp.y); /* 足もとの低い物は透かさない */ k=tube(wp,cam,0.)*low;}
+  if(c<.5){float low=smoothstep(uFocus.y-.46,uFocus.y-.02,wp.y); /* 足もとの低い物は透かさない */ k=tube(wp,cam,0.)*low; if(wp.z<-79.85&&wp.z>-82.3&&abs(wp.x)<1.9&&wp.y<9.)k=0.; /* 祭壇は透かさない（カメラが上を通る） */}
   k=max(k,wall*smoothstep(1.55,.85,length(wp-cam))); if(k>=.02&&!gl_FrontFacing)discard; /* 透かした石の中の面は見せない */ return veil(k,frag);
 }
 float seeThing(vec4 o,float top,vec4 frag,vec3 cam){ // 小物。o=中心と半径、top=てっぺんの高さ（足もとの低い物は透かさない）

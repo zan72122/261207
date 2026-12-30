@@ -227,7 +227,7 @@ def dress():
         elif k == 'body': V2 = V.copy(); V2[:, 0] = np.clip(V2[:, 0], -4.9, 4.9); b[i0:i1], w[i0:i1] = body_weights(V2)
         elif k == 'hips': b[i0:i1], w[i0:i1] = blend(V, [('hips', np.full(len(V), .45)), ('spine', np.full(len(V), .55))])
         elif k.startswith('sleeve'): s = k[-1]; b[i0:i1], w[i0:i1] = blend(V, [('arm'+s, np.full(len(V), .62)), ('chest', np.full(len(V), .38))])
-        elif k.startswith('bow'): t = np.clip((-36-V[:, 1])/11., 0, 3); b[i0:i1], w[i0:i1] = blend(V, [('hips', np.clip(1-t, 0, 1)*.9+.01), (f'bw{k[-1]}_0', np.clip(1-np.abs(t-.6), 0, 1)), (f'bw{k[-1]}_1', np.clip(1-np.abs(t-1.6), 0, 1)), (f'bw{k[-1]}_2', np.clip(t-1.7, 0, 1))])
+        elif k.startswith('bow'): b[i0:i1], w[i0:i1] = skirt_weights(V)  # すその動きにぴったりついていく（布にめりこまない）
         i0 = i1
     return d, (b, w)
 def _scales(u, v):   # うろこ（青海波）の段差 0..1

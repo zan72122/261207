@@ -39,7 +39,7 @@ void main(){
   float gl=max(dot(ng,uSunDir),.12); float ratio=clamp(max(dot(n,uSunDir),0.)/gl,0.,2.2); float sh=heroShadow(vW,ng); float ca=seaCaustic(vW);
   vec3 sun=uSunCol*LB.b*ratio*ca*sh/3.14159; 
   vec3 sky=LA*clamp(1.+(n.y-ng.y)*.75+dot(n-ng,vec3(-.1,0.,.25)),.35,1.7)*heroAO(vW,ng);
-  float lk=LB.r*uLamp.x+LB.g*uLamp.y; vec3 lamp=uLampCol*lk*clamp(1.+dot(n-ng,V)*.6,.5,1.5);
+  float lk=LB.r*uLamp.x+LB.g*uLamp.y; lk=min(lk,.45)+.50*(1.-exp(-max(lk-.45,0.)/.50)); /* 灯りのすぐそばの石が白く飛ばないように、なだらかに頭うち */ vec3 lamp=uLampCol*lk*clamp(1.+dot(n-ng,V)*.6,.5,1.5);
   vec3 col=alb*(sky+sun+lamp+wl);
   float f0=.04;float fr=f0+(1.-f0)*pow(1.-sat(dot(n,V)),5.)*(1.-rough)*(1.-rough*.6);
   vec3 R=reflect(-V,n); vec3 env=mix(seaBase(R.y*.8+.12),vec3(.16,.33,.36),rough*.8)*(.25+.75*occ)+uLampCol*lk*.35; col+=env*fr*(.4+occ*.8);
@@ -78,7 +78,7 @@ void main(){
 #endif
 #ifdef FLOWER
   float op=open; vA=op;
-  if(aux.w>.5){float br=.5+.5*sin(uTime*.9+o.x*2.+o.z);float th=mix(1.50,.24+.50*aux.z+.06*br,op)*(.62+.38*aux.y)+(1.-op)*aux.y*.35;float c=cos(th),s=sin(th);p=vec3(p.x*mix(.62,1.,op),p.y*c+p.z*s,p.z*c-p.y*s+.10*op+.05);n=vec3(n.x,n.y*c+n.z*s,n.z*c-n.y*s);float a=aux.x;float ca=cos(a),sa=sin(a);p=vec3(p.x*ca+p.z*sa,p.y+.23,p.z*ca-p.x*sa);n=vec3(n.x*ca+n.z*sa,n.y,n.z*ca-n.x*sa);}
+  if(aux.w>.5){float br=.5+.5*sin(uTime*.9+o.x*2.+o.z);float th=mix(1.50,.24+.50*aux.z+.06*br,op)*(.62+.38*aux.y)+(1.-op)*aux.y*.35;float c=cos(th),s=sin(th);float cl=1.-smoothstep(.18,.78,op),v=aux.y;vec3 bud=vec3(p.x*(.62-.34*v),p.z*(1.16-.16*aux.z),mix(.115,.004,v)+.135*sin(3.14159*pow(v,.80))*(1.-.22*aux.z)-p.x*p.x*2.2),bn=normalize(vec3(p.x*6.,.9*(v-.35),1.)); p=vec3(p.x*mix(.62,1.,op),p.y*c+p.z*s,p.z*c-p.y*s+.10*op+.05);n=vec3(n.x,n.y*c+n.z*s,n.z*c-n.y*s); p=mix(p,bud,cl);n=mix(n,bn,cl);float a=aux.x;float ca=cos(a),sa=sin(a);p=vec3(p.x*ca+p.z*sa,p.y+.23,p.z*ca-p.x*sa);n=vec3(n.x*ca+n.z*sa,n.y,n.z*ca-n.x*sa);}
   p*=mix(.72,1.,op);
 #endif
 #ifdef CRAB
@@ -131,6 +131,12 @@ export function propMat(o = {}) {
   const uniforms = shared({ ...u, ...(o.u ?? {}) }), mk = see => new THREE.ShaderMaterial({ uniforms, vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway, SEEON: see }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, DETALB: !!o.da, SEEON: see, PROBE_WIDE: o.wide, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : '') + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide, alphaToCoverage: see && CFG.a2c });
   return o.nosee ? mk(false) : pair(mk);
 }
+// 床に重ねる、やわらかい足もとの暗がり（かけ算）。a,b=だ円の半径、k=濃さ、far=姫から遠い所だけの日かげ
+export function contactMat(a, b, k, far = 0) {
+  const f = v => v.toFixed(3); return new THREE.ShaderMaterial({ uniforms: shared(), transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    vertexShader: COMMON + `varying vec2 q;varying vec3 vW;varying float vS;void main(){vec4 o=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);w.y=floor(o.y*5.+.05)/5.+.016;q=position.xz;vS=smoothstep(2.0,2.6,length(o.xz-uHero.xz))*step(.01,length(instanceMatrix[0].xyz));vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: COMMON + `varying vec2 q;varying vec3 vW;varying float vS;void main(){float sun=sat(probeB(vW.xz).z);float r=length(q/vec2(${f(a)},${f(b)}));float k=${f(k)}*smoothstep(1.25,.25,r)+${f(far)}*sun*vS*smoothstep(1.,.5,r*.71);k*=exp(-length(vW-cameraPosition)*.03);if(k<.004)discard;gl_FragColor=vec4(mix(vec3(1.),vec3(.26,.34,.42),k),1.);}` });
+}
 // ---------- 真珠と灯り ----------
 export function pearlMat(o = {}) {
   return new THREE.ShaderMaterial({ uniforms: shared({ uLampK: { value: o.lamp ?? 0 }, uHue: { value: o.hue ?? 0 }, uSel: { value: 1 } }), vertexShader: COMMON + `
@@ -148,6 +154,6 @@ export function pearlMat(o = {}) {
    vec3 ir=.5+.5*cos(6.2831*(nv*.9+uHue+vec3(0.,.30,.62)));vec3 alb=mix(vec3(.90,.86,.80),ir,.20);
    vec3 c=alb*(L.amb*mix(.55,1.1,n.y*.5+.5)+uSunCol*L.sun*max((dot(n,uSunDir)+.3)/1.3,0.)/3.14159+L.lamp);
    c+=seaBase(R.y*.9+.1)*(.10+.75*pow(1.-nv,4.)); c+=uSunCol*L.sun*(ggx(n,V,uSunDir,.18)*.07); vec3 h=normalize(V+vec3(-.2,.9,.4));c+=vec3(1.,.97,.9)*pow(sat(dot(n,h)),90.)*.9;
-   float g=uLampK*vG; vec3 em=uLampCol*(.62+.62*pow(nv,1.5))*mix(vec3(1.),.70+.60*ir,.35); c=mix(c,em*.95+c*.30,min(g,1.25));
+   float g=uLampK*vG; vec3 em=uLampCol*(.80+.85*pow(nv,1.5))*mix(vec3(1.),.70+.60*ir,.35); c=mix(c,em*.95+c*.30,min(g,1.25));
    gl_FragColor=vec4(applySea(c,vW,cameraPosition),1.);}` });
 }
