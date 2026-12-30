@@ -1,0 +1,10 @@
+// 林にさしこむ光の筋。朝と夕だけ、もやの中に見える
+import * as THREE from 'three';
+import { shader, U, rng, clamp, smooth } from '../engine/common.js';
+import * as L from './layout.js';
+export function shafts(scene) {
+  const N = 34, r = rng(31), g = new THREE.InstancedBufferGeometry(), a = new Float32Array(N * 4); let n = 0; for (let i = 0; i < 900 && n < N; i++) { const x = r.r(-45, 8), z = r.r(-33, 20); if (L.grove(x, z) < .25 && L.pathD(x, z) > .4 || L.groveAt(x, z) < .45) continue; let ok = 1; for (let k = 0; k < n; k++) if (Math.hypot(a[k * 4] - x, a[k * 4 + 2] - z) < 2.6) ok = 0; if (!ok) continue; a.set([x, L.H(x, z), z, r.r(.35, .95)], n++ * 4); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
+  const u = { uK: { value: 0 } }, m = new THREE.Mesh(g, shader({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: u, vs: `attribute vec4 iA; uniform vec3 uSunDir,uEye; varying vec2 q; varying vec3 wp; varying float s; void main(){ vec3 b=iA.xyz, d=uSunDir*(9./max(uSunDir.y,.25)); vec3 c=b+d*.5; vec3 R=normalize(cross(d,uEye-c)); wp=b+d*position.y+R*position.x*iA.w; q=vec2(position.x,position.y); s=iA.w; gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.); }`, fs: `varying vec2 q; varying vec3 wp; varying float s; uniform float uK; void main(){ float e=1.-q.x*q.x; float n=texture(uNoise,vec2(q.x*.12+s*3.,q.y*.10+uTime*.006)).r; float st=smoothstep(.35,.75,n+.12*e); float a=e*e*st*smoothstep(0.,.10,q.y)*smoothstep(1.,.45,q.y); float d=length(uEye-wp); a*=smoothstep(1.5,5.,d)*smoothstep(42.,18.,d); gl_FragColor=vec4(finish(uSunCol*.32)*a*uK,1.); }` })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 4; m.name = 'shafts'; scene.add(m);
+  return t => { const k = t < 1 ? .26 - .17 * t : t < 2 ? .09 + (t - 1) * .20 : .29 * (1 - smooth(2, 2.35, t)) + .08 * smooth(2.7, 3, t); u.uK.value = k; m.visible = k > .01; };
+}
