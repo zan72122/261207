@@ -1,3 +1,3 @@
 // 第2次で足したものに、一晩（灯しはじめ〜オーロラの30秒後）で何回出会うか。node verify/meet.js [夜の数]
-const run = require('./sim.js'), n = +process.argv[2] || 8, K = { fish: '氷の下の魚', climb: 'ももんがの わたり', shake: 'つもる雪（落とす）', cap: 'つもる雪（つもりきる）', nose: '鼻さきの結晶', wave: '風のとおり道', iceSong: '氷のうた', echo: '遠くのふくろう' };
+const run = require('./sim.js'), n = +process.argv[2] || 8, K = { fish: '氷の下の魚', glide: 'ももんがの わたり', shake: 'つもる雪（落とす）', cap: 'つもる雪（つもりきる）', nose: '鼻さきの結晶', wave: '風のとおり道', iceSong: '氷のうた', echo: '遠くのふくろう' };
 for (const st of (process.argv[3] || 'gentle,explore,mash').split(',')) { const c = {}, m = {}; for (let i = 0; i < n; i++) { const o = run(st, 11 + i * 17, 260); for (const k in K) { const v = (o.names || {})[k] || 0; c[k] = (c[k] || 0) + v; if (v) m[k] = (m[k] || 0) + 1; } } console.log(st, n + '夜'); for (const k in K) console.log('  ', K[k].padEnd(12, '　'), '出会えた夜', (m[k] || 0) + '/' + n, ' 1夜に', (c[k] / n).toFixed(1), '回'); }

@@ -45,7 +45,7 @@ const Creatures = (() => {
       const M = polygonise(ps, [-.30, -.03, -1.10], [.30, 1.16, .80], .0270, (x, y, z, nx, ny, nz, c, q) => {
         if (q.b0 >= 7) { if (nz > .45 && y > .92) return w.map((v, i) => lerp(c[i], v * .8, sstep(.45, .8, nz) * sstep(.92, .97, y))); if (nz < 0 && y > 1.0) return k; }
       });
-      eyes(M, .092, .825, .585, .033); M.ball([0, .757, .742], [.024, .02, .018], 1, k, 1, 8); return M;
+      eyes(M, .092, .825, .585, .033); M.ball([0, .757, .742], [.024, .02, .018], 1, k, 2, 8); return M;
     }
   };
 
@@ -68,7 +68,7 @@ const Creatures = (() => {
         if (q.b0 === 0 && ny > .05 && y > 1.08) { const u = z * 7.2, v = Math.atan2(x, y - 1.05) * 3.6, d = Math.hypot(u - Math.round(u), v - Math.round(v) - (Math.round(u) & 1) * .0); if (d < .30 && Math.abs(v) > .4) return w; }
         if (y < .10) return k;
       });
-      eyes(M, .098, 1.90, .775, .034); M.ball([0, 1.815, 1.045], [.032, .024, .02], 1, k, 1, 8);
+      eyes(M, .098, 1.90, .775, .034); M.ball([0, 1.815, 1.045], [.032, .024, .02], 1, k, 2, 8);
       for (const s of [1, -1]) {
         const q = (a1, b1, r1, r2) => M.tube([a1[0] * s, a1[1], a1[2]], [b1[0] * s, b1[1], b1[2]], r1, r2, 1, a);
         q([.055, 1.96, .66], [.14, 2.20, .54], .026, .023); q([.14, 2.20, .54], [.31, 2.42, .50], .023, .020); q([.31, 2.42, .50], [.33, 2.70, .56], .020, .009);
@@ -109,7 +109,7 @@ const Creatures = (() => {
         ...pair(s => el([.225 * s, .815, .84], [.088, .088, .055], s > 0 ? 7 : 8, o, .04)),
       ];
       const M = polygonise(ps, [-.92, -.03, -1.30], [.92, 1.08, 1.42], .056);
-      eyes(M, .128, .605, 1.165, .036); M.ball([0, .525, 1.335], [.055, .038, .03], 1, k, 1, 10); return M;
+      eyes(M, .128, .605, 1.165, .036); M.ball([0, .525, 1.335], [.055, .038, .03], 1, k, 2, 10); return M;
     }
   };
 
@@ -127,7 +127,7 @@ const Creatures = (() => {
       const M = polygonise(ps, [-.46, -.03, -1.10], [.46, .74, .60], .0290, (x, y, z, nx, ny, nz, c, q) => {
         if (q.b0 !== 1 && ny > -.2) { const n = vnoise(x * 13 + 40, z * 13 + y * 6); if (n > .38) return g; }
       });
-      eyes(M, .092, .525, .452, .046); M.ball([0, .468, .520], [.030, .020, .016], 1, k, 1, 8); return M;
+      eyes(M, .092, .525, .452, .046); M.ball([0, .468, .520], [.030, .020, .016], 1, k, 2, 8); return M;
     }
   };
 
@@ -141,7 +141,7 @@ const Creatures = (() => {
         ...pair(s => el([.185 * s, .235, -.06], [.040, .095, .145], s > 0 ? 2 : 3, b, .015, [.2, .15 * s, 0])), rc([0, .25, -.18], [0, .34, -.56], .040, .026, 6, k, .02),
       ];
       const M = polygonise(ps, [-.26, .02, -.62], [.26, .50, .26], .0185);
-      eyes(M, .078, .322, .186, .027); M.ball([0, .295, .212], [.016, .014, .022], 1, k, 1, 8);
+      eyes(M, .078, .322, .186, .027); M.ball([0, .295, .212], [.016, .014, .022], 1, k, 2, 8);
       for (const s of [1, -1]) M.tube([.05 * s, .07, .02], [.055 * s, 0, .04], .010, .010, 0, b); return M;
     }
   };
@@ -160,7 +160,10 @@ const Creatures = (() => {
         ...pair(s => el([.118 * s, .600, .0], [.050, .062, .024], s > 0 ? 7 : 8, o, .025, [0, 0, -.35 * s])),
       ];
       const M = polygonise(ps, [-.30, -.02, -.60], [.30, .70, .30], .0205);
-      eyes(M, .098, .485, .148, .056); M.ball([0, .452, .207], [.017, .013, .012], 1, k, 2, 8); return M;
+      eyes(M, .098, .485, .148, .056); M.ball([0, .452, .207], [.017, .013, .012], 1, k, 2, 8);
+      const v0 = M.p.length / 3; M.ball([0, .23, -.02], [.47, .33, .024], 4, w.map((v, i) => lerp(v, m[i], .55)), 0, 28); // 膜：四すみの丸い一枚。ふだんは体の中にたたんである
+      for (let i = v0; i < M.p.length / 3; i++) { const x = M.p[i * 3] / .47, y = (M.p[i * 3 + 1] - .23) / .33, r = Math.hypot(x, y); if (r < 1e-4) continue; const c = x / r, t = y / r, q = Math.pow(c ** 6 + t ** 6, -1 / 6) * (1 - .10 * (1 - Math.min(1, Math.abs(c * t) * 2.6))); M.p[i * 3] *= q; M.p[i * 3 + 1] = .23 + (M.p[i * 3 + 1] - .23) * q; }
+      for (const x of [1, -1]) for (const y of [.50, -.04]) M.ball([.43 * x, y, .0], [.045, .040, .040], 4, w, 0, 8); return M;
     }
   };
 
@@ -189,14 +192,14 @@ const Creatures = (() => {
       for (const [i, q] of [[2, 1], [3, -1]]) set(i, chain(body, M4.about(.085 * q, .25, .2, -.7 * h + .2 * e, 0, 0)));
       for (const [i, q] of [[4, 1], [5, -1]]) set(i, chain(body, M4.about(.16 * q, .18, -.16, .75 * h, 0, 0)));
     } else if (d.glide) { // 前足から後ろ足までの膜を、左右にひろげる
-      const f = d.wing, op = a.fly; for (const [i, q] of [[2, 1], [3, -1]]) set(i, chain(body, M4.about(f[0] * q, f[1], f[2], 0, 0, 0, 1 + op * 3.9, 1 + op * .62, 1 - op * .72))); set(4, body); set(5, body);
+      const f = d.wing, op = a.fly; for (const [i, q] of [[2, 1], [3, -1]]) set(i, chain(body, M4.about(f[0] * q, f[1], f[2], 0, 0, 0, 1 + op * .9, 1 + op * .15, 1 - op * .45))); set(4, chain(body, M4.about(0, .23, -.02, 0, 0, 0, .20 + .80 * op, .32 + .68 * op, .5 + .5 * op))); set(5, body);
     } else if (d.flyer) {
       const f = d.wing, op = a.fly, fl = Math.sin(a.flap) * .55 * op;
       for (const [i, q] of [[2, 1], [3, -1]]) set(i, chain(body, M4.about(f[0] * q, f[1], f[2], 0, 0, q * (1.35 * op + fl), 1 + op * .3, 1 + op * .75, 1 + op * .9)));
       set(4, body); set(5, body);
     } else if (d.slide) { const q = .5 * Math.sin(ph) * w + (a.clap || 0); set(2, chain(body, M4.about(.22, .16, .1, 0, q, .25 * (a.clap || 0)))); set(3, chain(body, M4.about(-.22, .16, .1, 0, -q, -.25 * (a.clap || 0)))); set(4, body); set(5, body); }
     else for (let i = 2; i < 6; i++) set(i, body);
-    const t = d.tail; set(6, chain(body, M4.about(t[0], t[1], t[2], (d.sitter ? .52 * a.sit + .18 * w : 0) + (d.slide ? .12 * Math.sin(ph + 1) * w : 0) - (d.glide ? 1.25 * a.fly : 0), a.tail * (d.sitter ? 1 + a.sit * 1.2 : 1), 0)));
+    const t = d.tail; set(6, chain(body, M4.about(t[0], t[1], t[2], (d.sitter ? .52 * a.sit + .18 * w : 0) + (d.slide ? .12 * Math.sin(ph + 1) * w : 0) - (d.glide ? 1.25 * Math.max(a.fly, a.clb || 0) : 0), a.tail * (d.sitter ? 1 + a.sit * 1.2 : 1), 0)));
     const e = d.ear; for (const [i, q] of [[7, 1], [8, -1]]) set(i, chain(head, M4.about(e[0] * q, e[1], e[2], -.55 * a.earDown + (q > 0 ? a.earL : a.earR) * -.25, 0, -q * .30 * a.earDown + (q > 0 ? a.earL : a.earR) * q * -.35)));
     set(9, chain(head, M4.about(0, d.eyeY, 0, 0, 0, 0, 1, Math.max(.10, 1 - a.lid), 1)));
     return out;

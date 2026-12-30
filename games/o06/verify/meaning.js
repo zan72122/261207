@@ -36,9 +36,9 @@ module.exports = [
   { key: 'wave', name: '風のとおり道', cat: '待つ', mean: '谷を左から右へ渡る風', act: '地吹雪が灯りの色にそまって通り、枝がゆれ、動物が目をほそめる。灯りが順にゆれる', next: '枝の雪', ev: ['wave'], law: '1・4', gen: 1, idea: 5 },
   { key: 'fish', name: '氷の下の魚', cat: '待つ', mean: '明かりは氷の下にも届く。魚は光へ寄ってくる', act: '氷に火があると影が集まり、ゆっくり回る。氷の花にさわると、すっと散ってまた戻る', next: '氷の花', ev: ['fish'], law: '1・2', gen: 2, idea: 1 },
   { key: 'iceSong', name: '氷のうた', cat: '待つ', mean: '凍った湖は、夜に鳴る', act: '氷の花が灯ると氷が鳴り、割れ目の光が輪になって広がる。ほかの氷の花に届くと、それも明るくなる', next: '氷の花', ev: ['iceSong', 'iceAnswer'], law: '1', gen: 2, idea: 6 },
-  { key: 'echo', name: '遠くのふくろう', cat: '待つ', mean: '谷の外にも、夜は続いている', act: 'ふくろうを見つけたときや、さわって鳴いたとき、少しおいて山の向こうから返事が来る。遠くの木に目が光り、みんなが耳を立てる', next: 'ふくろう', ev: ['echo'], law: '1・7', gen: 2, idea: 7 },
-  { key: 'cap', name: 'つもる雪', cat: '待つ', mean: 'じっと休んだ時間', act: '休む動物の頭と背に雪がつもる。さわったり歩きだしたりすると、ぷるっと落とす', next: '動物', ev: ['cap', 'shake'], law: '9', gen: 2, idea: 3 },
-  { key: 'nose', name: '鼻さきの結晶', cat: '待つ', mean: 'ひとつぶの雪と、動物の出会い', act: '動物が結晶を目で追い、鼻に乗ると、くしゅんとする。乗る前にさわれば星になる', next: '雪の結晶', ev: ['nose'], law: '7', gen: 2, idea: 4 },
+  { key: 'echo', name: '遠くのふくろう', cat: '待つ', mean: '谷の外にも、夜は続いている', act: 'ふくろうを見つけたときや、さわって鳴いたとき、少しおいて山の向こうから返事が来る。姿は見えない。みんなが耳を立てて、声のした方を見る', next: 'ふくろう', ev: ['echo'], law: '1・7', gen: 2, idea: 7 },
+  { key: 'cap', name: 'つもる雪', cat: '待つ', mean: 'じっと休んだ時間', act: '休む動物の頭と背に雪がつもる。さわったり歩きだしたりすると、ぷるっとふるい落とす', next: '動物', ev: ['cap', 'shake'], law: '9', gen: 2, idea: 3 },
+  { key: 'nose', name: '鼻さきの結晶', cat: '待つ', mean: 'ひとつぶの雪と、動物の出会い', act: '動物が結晶を目で追う。鼻に乗ると、むずむずして、くしゅんと飛ばす。乗る前にさわれば星になる', next: '雪の結晶', ev: ['nose'], law: '7', gen: 2, idea: 4 },
   // ---- たまるもの ----
   { key: 'constel', name: '星座', cat: 'たまる', mean: '見つけた動物が、空にうつったもの（8つ）', act: '動物を見つけるたびに、線がゆっくり結ばれる', next: 'オーロラの色', ev: [], law: '6・10', gen: 1, seen: 'constel' },
   { key: 'stars', name: '結晶の星', cat: 'たまる', mean: 'つかまえた結晶が、空にうつったもの', act: '一つずつ星が増える', next: '―', ev: [], law: '6', gen: 1, seen: 'starList' },
@@ -46,7 +46,7 @@ module.exports = [
   // ---- けしき ----
   { key: 'stump', name: '切り株', cat: 'けしき', mean: 'ふくろうの見はり台', act: 'そばの雪に灯ろうがともる', next: 'ふくろう', ev: [], mesh: ['stump'], law: '7', gen: 1 },
   { key: 'bush', name: '雪のしげみ', cat: 'けしき', mean: '小さな子の隠れ場所', act: 'そばの雪に灯ろうがともる', next: 'うさぎ', ev: [], mesh: ['bush'], law: '7', gen: 1 },
-  { key: 'mountain', name: '山なみ', cat: 'けしき', mean: '谷のはて。灯りの届かない所にも夜がある', act: '眠るときは、見上げるにつれて下がっていく', next: '遠くのふくろう', ev: [], code: ['js/shaders.js', '山なみ'], law: '1', gen: 1 },
+  { key: 'mountain', name: '山なみ', cat: 'けしき', mean: '谷のはて。灯りの届かない所にも夜がある', act: '光がのぼるときは、見上げるにつれて下がっていく', next: '遠くのふくろう', ev: [], code: ['js/shaders.js', '山なみ'], law: '1', gen: 1 },
   { key: 'snowfall', name: '降る雪', cat: 'けしき', mean: 'やまずに、しずかに降っている夜', act: '灯りのそばでだけ、あかるく見える。風が通ると横へ流れる', next: '雪の結晶', ev: [], code: ['js/shaders.js', 'snowV'], law: '1・9', gen: 1 },
   // ---- 場面 ----
   { key: 'hush', name: 'しずまり', cat: '場面', mean: '谷が全部灯ったあとの、ひと息', act: '音が消え、灯りがほのかになり、みんなが空を見る', next: '光の糸', ev: ['hush'], law: '4・6', gen: 1 },
