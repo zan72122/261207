@@ -82,7 +82,7 @@ export class Princess {
   // act: {type:'reach', at:Vector3, t:0, dur} / {type:'twirl'} / {type:'cheer'}
   play(type, o = {}) { this.act = { type, t: 0, dur: { reach: 1.15, twirl: 1.5, cheer: 1.6, hold: 9, pat: 1.1, listen: 1.4 }[type] ?? 1.2, ...o }; }
   update(dt, speed) {
-    dt = Math.min(dt, .05); this.t += dt; const q = this.q, ix = this.ix, t = this.t; const set = (n, x, y, z) => { q[ix[n]].setFromEuler(E.set(x, y, z, 'YXZ')); }; this.speed = damp(this.speed, speed, 12, dt); const run = clamp(this.speed / 1.5, 0, 1.6), w = clamp(this.speed / .6, 0, 1); const len = .62; const ph0 = this.phase; this.phase += this.speed * dt / len * Math.PI; if (w > .3 && Math.floor(ph0 / Math.PI + .5) !== Math.floor(this.phase / Math.PI + .5)) this.onStep?.();
+    dt = Math.min(dt, .05); this.t += dt; const q = this.q, ix = this.ix, t = this.t; const set = (n, x, y, z) => { q[ix[n]].setFromEuler(E.set(x, y, z, 'YXZ')); }; this.speed = damp(this.speed, speed, 12, dt); const run = clamp(this.speed / 1.5, 0, 1.6), w = clamp(this.speed / .6, 0, 1); const len = .50 + .15 * this.speed; const ph0 = this.phase; this.phase += this.speed * dt / len * Math.PI; if (w > .3 && Math.floor(ph0 / Math.PI + .5) !== Math.floor(this.phase / Math.PI + .5)) this.onStep?.();
     const s = Math.sin(this.phase), c = Math.cos(this.phase), br = Math.sin(t * 1.7), sway = Math.sin(t * .8);
     const bob = Math.abs(Math.cos(this.phase)) * .022 * w * run - .010 * w; const act = this.act; let aw = 0, tw = 0; if (act) { act.t += dt; const k = act.t / act.dur; if (k >= 1) { const e = act.end; this.act = null; e?.(); } else aw = Math.min(smooth(0, .22, k), 1 - smooth(.72, 1, k)); }
     this.rootY = bob + br * .0012; const A1 = act?.type;

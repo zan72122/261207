@@ -9,7 +9,7 @@ export class Cam {
   constructor(G) { this.G = G; this.yaw = 0; this.pitch = .20; this.dist = 4.4; this.d = 4.4; this.tgt = V(); this.free = 9; this.shot = null; this.w = 0; this.fov = 50; this.wide = 0; this.p = V(0, 2, 8); this.l = V(); this.zoom = 1; this.shake = 0; this.vy = 0; this.vp = 0; }
   drag(dx, dy) { const k = 3.4 / Math.min(this.G.R.css[0], 1400); this.yaw -= dx * k * 1.5; this.pitch = clamp(this.pitch + dy * k, -.42, 1.12); this.free = 0; this.vy = -dx * k * 1.5; }
   // 構図: {p, l, fov, dur, in, out} p と l は関数でもよい（毎フレーム呼ばれる）。cut:true は白い霧をはさんで切り替える
-  play(s) { s = { dur: 3, in: 1.1, out: 1.1, fov: 46, t: 0, ...s }; this.shot = s; return s; }
+  play(s) { s = { dur: 3, in: 1.1, out: 1.1, fov: 46, t: 0, ...s }; if (this.shot) s.prev = { p: this.p.clone(), l: this.l.clone(), fov: this.G.R.cam.fov }; this.shot = s; return s; }
   skip() { const s = this.shot; if (s && s.t > 1.0 && s.t < s.dur - s.out && !s.hold) s.t = s.dur - s.out; }
   get busy() { return !!this.shot; }
   update(dt) {
@@ -26,9 +26,9 @@ export class Cam {
     let fov = G.R.css[0] / G.R.css[1] < 1 ? 66 : 50; let fade = 1; const s = this.shot;
     if (s) {
       s.t += dt; const k = s.t < s.in ? s.t / s.in : s.t > s.dur - s.out ? Math.max(0, (s.dur - s.t) / s.out) : 1; const kk = clamp(s.t / s.dur, 0, 1); const sp = typeof s.p === 'function' ? s.p(kk, s.t) : s.p, sl = typeof s.l === 'function' ? s.l(kk, s.t) : s.l;
-      if (s.cut) { const c = s.cutT ?? .42; const inn = s.noIn ? 1 : s.t; let on = 1; if (!s.noIn && s.t < c) on = 0; if (s.t > s.dur - c && !s.noOut) on = 0; const e1 = s.noIn ? 1 : Math.abs(inn - c) / c, e2 = s.noOut ? 1 : Math.abs(s.dur - c - s.t) / c; fade = Math.min(1, e1, e2); fade = fade * fade * (3 - 2 * fade); if (on) { p.copy(sp); l.copy(sl); fov = s.fov * (fov / 50); this.cutOn = 1; } else this.cutOn = 0; }
-      else { const w = ease(k); p.lerp(sp, w); l.lerp(sl, w); fov += (s.fov * (fov / 50) - fov) * w; }
-      if (s.t >= s.dur) { this.shot = null; this.cutOn = 0; s.end?.(); }
+      if (s.cut) { const c = s.cutT ?? .42; const inn = s.noIn ? 1 : s.t; let on = 1; if (!s.noIn && s.t < c) on = 0; if (s.t > s.dur - c && !s.noOut) on = 0; const e1 = s.noIn ? 1 : Math.abs(inn - c) / c, e2 = s.noOut ? 1 : Math.abs(s.dur - c - s.t) / c; fade = Math.min(1, e1, e2); fade = fade * fade * (3 - 2 * fade); if (on) { p.copy(sp); l.copy(sl); fov = s.fov * (fov / 50); this.cutOn = 1; } else { this.cutOn = 0; if (s.prev && s.t < c) { p.copy(s.prev.p); l.copy(s.prev.l); fov = s.prev.fov; } } }
+      else { const w = ease(clamp(k, 0, 1)); if (s.prev && s.t < s.dur * .5) { p.copy(s.prev.p); l.copy(s.prev.l); fov = s.prev.fov; } p.lerp(sp, w); l.lerp(sl, w); fov += (s.fov * (fov / 50) - fov) * w; }
+      if (s.t >= s.dur) { this.cutOn = 0; s.end?.(); if (this.shot === s) this.shot = null; }
     }
     this.fade = fade; G.R.mFinal.uniforms.uFade.value = Math.min(fade, G.fadeIn ?? 1); const c = G.R.cam; if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.position.copy(p); c.up.set(0, 1, 0); c.lookAt(l); this.p.copy(p); this.l.copy(l); if (s && s.focus) G.R.focus.copy(typeof s.focus === 'function' ? s.focus() : s.focus); else G.R.focus.set(pos.x, pos.y + .5, pos.z); G.R.shadowR = s?.shadowR ?? 6.5;
   }

@@ -4,16 +4,18 @@ import { Sky, HOURS } from './engine/sky.js';
 import { World } from './engine/world.js';
 import { U } from './engine/shading.js';
 import * as A from './engine/assets.js';
-import { Princess, loadCast } from './game/princess.js';
+import { loadCast } from './game/princess.js';
+import { Game } from './game/game.js';
 
 const cv = document.getElementById('c'), q = new URLSearchParams(location.search);
-const R = new Renderer(cv); const dpr = +(q.get('dpr') ?? Math.min(window.devicePixelRatio || 1, 1.6));
-const fit = () => R.size(window.innerWidth, window.innerHeight, dpr); fit(); addEventListener('resize', fit);
-const bar = document.getElementById('bar'); const tick = setInterval(() => { bar.style.strokeDashoffset = 260 * (1 - A.progress()); }, 200);
+const R = new Renderer(cv); const dpr = +(q.get('dpr') ?? Math.min(window.devicePixelRatio || 1, 1.6)); if (q.has('dpr')) R.auto = false;
+const fit = () => R.size(window.innerWidth, window.innerHeight, dpr); fit(); addEventListener('resize', fit); if (q.has('dpr')) R.scale = R.maxScale;
+const bar = document.getElementById('bar'); const tick = setInterval(() => { bar.style.strokeDashoffset = 260 * (1 - A.progress()); }, 150);
 const [sky0, sky1, puff] = await Promise.all([A.texture('sky0.webp', { wrapT: THREE.ClampToEdgeWrapping }), A.texture('sky1.webp', { wrapT: THREE.ClampToEdgeWrapping }), A.texture('puff.webp', { repeat: false })]);
-const sky = new Sky(R, { sky0, sky1, puff }); const world = await new World(R, sky).load(); clearInterval(tick);
-sky.set(q.get('hour') ?? 'morning'); const cast = await loadCast(); const princess = new Princess(world, cast); princess.pos.set(0, 0, 7);
-document.body.classList.add('on');
-const G = window.__p02 = { princess, R, sky, world, U, THREE, HOURS, look(p, t, fov = 50) { R.cam.fov = fov; R.cam.updateProjectionMatrix(); R.cam.position.set(...p); R.cam.lookAt(...t); R.focus.set(...t); }, frame(dt = .016) { U.uTime.value += dt; princess.update(dt, this.sp ?? 0); this.drawBirds?.(); R.render(dt); }, ready: true };
-G.cast = cast; if (q.has('dev')) (await import('./dev.js')).dev(G);
-G.look([0, 1.7, 7.6], [0, 2.4, 0], 58); if (!q.has('still')) { let last = performance.now(); const loop = (t) => { const dt = Math.min(.05, (t - last) / 1000); last = t; G.frame(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+const sky = new Sky(R, { sky0, sky1, puff }); sky.set('morning'); const world = await new World(R, sky).load(); const cast = await loadCast(); clearInterval(tick); bar.style.strokeDashoffset = 0;
+const G = new Game({ R, sky, world, cast, canvas: cv }); const P = window.__p02 = { G, R, sky, world, U, THREE, HOURS, ready: false,
+  // 開発・検査用
+  look(p, t, fov = 50) { R.cam.fov = fov; R.cam.updateProjectionMatrix(); R.cam.position.set(...p); R.cam.lookAt(...t); R.focus.set(...t); }, run(sec, dt = 1 / 30) { for (let i = Math.round(sec / dt); i > 0; i--) G.step(dt); }, frame(dt = 1 / 60) { G.step(dt); G.draw(dt); }, ms: { cpu: 0, frame: 16.7, n: 0 } };
+if (q.has('dev')) (await import('./dev.js')).dev({ R, world, cast, ...P });
+P.frame(1 / 60); document.body.classList.add('on'); P.ready = true;
+if (!q.has('still')) { let last = performance.now(); const loop = (t) => { requestAnimationFrame(loop); const raw = t - last, dt = Math.min(.05, Math.max(.001, raw / 1000)); last = t; const t0 = performance.now(); if (dt > .034) { G.step(dt / 2); G.step(dt / 2); } else G.step(dt); G.draw(dt); const m = P.ms; m.cpu += (performance.now() - t0 - m.cpu) * .05; m.frame += (Math.min(raw, 200) - m.frame) * .05; if (raw < 100) R.tune(raw); }; requestAnimationFrame(loop); }

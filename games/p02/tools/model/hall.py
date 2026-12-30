@@ -472,7 +472,7 @@ def birds_place(sc, nav):
     for i in range(4):
         t = i / 4 * TAU + np.pi / 4; ps.append(ball(.095, 18, 12).move(polar(t, R, 0))); ps.append(lathe([(.0, -.40), (.018, -.385), (.035, -.33), (.016, -.28), (.012, -.17)], n=12, uv=(.2, 1)).move(polar(t, R)))
         # 鎖：楕円の輪をつなぐ
-        L = 8.6; m = 62; d = norm(polar(t, 2.9 - R, L)); e = np.linspace(0, TAU, 8)
+        L = 11.0; m = 80; d = norm(polar(t, 2.9 - R, L)); e = np.linspace(0, TAU, 8)
         for j in range(m): c = polar(t, R, .09) + d * (L * (j + .5) / m); u = polar(t + (np.pi / 2 if j % 2 else 0), 1.0); ps.append(tube(c + u * (np.cos(e) * .034)[:, None] + d * (np.sin(e) * .086)[:, None], np.full(8, .0085), n=3, uv=(.1, 1)))
     sc.node('ring', (0, 4.75, 0), 0, [(join(ps), 'brass')])
     c = polar(-.74, 3.45); st = join([lathe([(.19, 0), (.19, .03), (.14, .06), (.055, .10), (.035, .18), (.05, .24), (.030, .32), (.028, .78), (.045, .84), (.030, .90), (.034, .97), (.0, .985)], n=24, uv=(.5, .6)), tube(np.stack([np.linspace(-.24, .24, 9), .985 + .012 * np.cos(np.linspace(-3, 3, 9)), np.zeros(9)], 1), np.interp(np.linspace(0, 1, 9), [0, .1, .9, 1], [.030, .022, .022, .030]), n=10, uv=(.2, .6))]); sc.add(st.turn(-.74).move(c), 'walnut'); nav.block_disk(c[0], c[2], .24); sc.data['owl'] = [(c[0], 1.0, c[2], -.74 + .25)]; sc.touch('owl', 'owl', c + v(0, 1.22, 0), r=.34, stand=polar(-.74, 4.35))
