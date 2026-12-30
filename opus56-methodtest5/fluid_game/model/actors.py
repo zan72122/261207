@@ -74,7 +74,7 @@ def props():
     def wing(sc,ang,L,W,c0,c1): m=PL.leaf(L,W,6,.05,.15,lambda t:np.sin(np.pi*np.clip(t*.72+.22,0,1))**.6,(0,0,0),ang,0); t=np.clip(np.linalg.norm(m['v'],axis=1)/L,0,1)[:,None]; ed=ss(.80,.95,t); c=(c0*(1-t)+c1*t)*(1-ed)+C(.30,.08,280)*ed; return m['v'],m['f'],m['n'],c
     a_=[wing(1,.55,.085,.060,C(.95,.06,95),C(.80,.15,75)),wing(1,-.45,.062,.050,C(.95,.06,95),C(.76,.15,40))]; o=0;vv=[];ff=[];nn=[];cc=[]
     for v,f,n,c in a_: vv.append(v);ff.append(f+o);o+=len(v);nn.append(n);cc.append(c)
-    put('wing','leaf',np.concatenate(vv),np.concatenate(ff),np.concatenate(cc),n=np.concatenate(nn),glow=1,noShadow=1); putm('bfbody','petal',[(sph([0,0,0],[.007,.034,.007],2),C(.32,.05,60)),(sph([0,-.036,.002],.0085,1),C(.32,.05,60))]+[(tube([[0,-.04,.004],[s*.012,-.062,.018],[s*.018,-.074,.020]],.0011,4),C(.3,.05,60)) for s in (-1,1)],noShadow=1)
+    put('wing','leaf',np.concatenate(vv),np.concatenate(ff),np.concatenate(cc),n=np.concatenate(nn),glow=1,noShadow=1,dyn=1); fx_=np.array([-1.,1,1]); put('wingR','leaf',np.concatenate(vv)*fx_,np.concatenate(ff)[:,::-1],np.concatenate(cc),n=np.concatenate(nn)*fx_,glow=1,noShadow=1,dyn=1); putm('bfbody','petal',[(sph([0,0,0],[.007,.034,.007],2),C(.32,.05,60)),(sph([0,-.036,.002],.0085,1),C(.32,.05,60))]+[(tube([[0,-.04,.004],[s*.012,-.062,.018],[s*.018,-.074,.020]],.0011,4),C(.3,.05,60)) for s in (-1,1)],noShadow=1,dyn=1)
     # coloured drops of the rainbow, sparkles, petals, clods, bubbles, notes
     n_=24; a=np.linspace(0,2*np.pi,8,endpoint=False); zs=np.array([-.50,-.36,-.10,.22,.56,1.0]); rs=np.array([.20,.42,.50,.40,.20,.0]); v=np.concatenate([np.stack([r_*np.cos(a+.39*(i%2)),r_*np.sin(a+.39*(i%2)),np.full(8,z)],1) for i,(z,r_) in enumerate(zip(zs,rs))]); f=[]
     for i in range(5):

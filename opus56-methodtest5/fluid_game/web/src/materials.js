@@ -105,6 +105,9 @@ void main(){
 #ifdef SIEVE
 sieve(vP);
 #endif
+#ifdef ARC
+if(vM.w>uTint.x)discard;
+#endif
 vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;vec3 n=gn;vec3 v=normalize(uCam-vP);vec3 alb=S(vC.rgb);float rough=vC.a;vec3 F0=vec3(.04);vec3 amb=vA.rgb*uAmbK;
 #ifdef PROBE
 {vec4 q=texture(uAmbT,gridUV(vP.xy));amb*=mix(vec3(1.),q.rgb*q.rgb*4.,PROBE);}
@@ -171,7 +174,7 @@ float ao=clamp(vA.a,0.,1.);vec3 c;float cov=1.;
  o=vec4(aerial(max(c,0.),vP),cov);}`;
 const DEF={rock:'ROCK',plaster:'PLASTER',bark:'WOOD',ground:'GROUND',wood:'WOOD',leaf:'LEAF',far:'FAR',petal:'LEAF',skin:'SKIN',eye:'EYE',hair:'HAIR',hairfine:'',silk:'SILK',gold:'METAL',pearl:'GLOSS',gem:'GLOSS',fur:'FUR',gloss:'GLOSS'};
 export const NB=20;
-const defs=(m,x='')=>{const D=DEF[m.mat],e=m.extra||{};return(D?`#define ${D}\n`:'')+(e.live?'#define LIVE\n':'')+(e.rig?`#define RIG\n#define NB ${e.nb||NB}\n`:'')+(e.grow?`#define GROW ${e.grow}\n`:'')+(e.tread?'#define TREAD\n':'')+(e.probe?`#define PROBE ${e.probe.toFixed(2)}\n`:'')+(e.sieve?'#define SIEVE\n':'')+(e.glow?'#define GLOW\n':'')+(e.tinted?'#define TINTED\n':'')+(m.inst||e.dyn?'#define INST\n':'')+(m.attrs.some(a=>a.name==='aTan')?'#define GRAIN\n':'')+(m.attrs.some(a=>a.name==='aUV')?'#define HASUV\n':'')+x;};
+const defs=(m,x='')=>{const D=DEF[m.mat],e=m.extra||{};return(D?`#define ${D}\n`:'')+(e.live?'#define LIVE\n':'')+(e.rig?`#define RIG\n#define NB ${e.nb||NB}\n`:'')+(e.grow?`#define GROW ${e.grow}\n`:'')+(e.tread?'#define TREAD\n':'')+(e.probe?`#define PROBE ${e.probe.toFixed(2)}\n`:'')+(e.sieve?'#define SIEVE\n':'')+(e.glow?'#define GLOW\n':'')+(e.tinted?'#define TINTED\n':'')+(e.arc?'#define ARC\n':'')+(m.inst||e.dyn?'#define INST\n':'')+(m.attrs.some(a=>a.name==='aTan')?'#define GRAIN\n':'')+(m.attrs.some(a=>a.name==='aUV')?'#define HASUV\n':'')+x;};
 export async function detailTexture(url){const b=await createImageBitmap(await(await fetch(url)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});const w=b.width,n=b.height/w;const c=document.createElement('canvas');c.width=w;c.height=w;const x=c.getContext('2d',{willReadFrequently:true});const d=new Uint8Array(w*w*n*4);for(let i=0;i<n;i++){x.clearRect(0,0,w,w);x.drawImage(b,0,-i*w);d.set(x.getImageData(0,0,w,w).data,i*w*w*4);}const t=new THREE.DataArrayTexture(d,w,w,n);t.format=THREE.RGBAFormat;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;}
 export function worldMaterials(U){return{get(m,u){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:defs(m)+VS,fragmentShader:defs(m)+FS,uniforms:{...U,...u},side:m.mat==='rock'||m.mat==='ground'?THREE.FrontSide:THREE.DoubleSide,alphaToCoverage:m.mat==='hair'});}};}
 export function depthMaterial(U,m,u){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:defs(m)+DVS,fragmentShader:'precision mediump float;void main(){}',uniforms:{...U,...u},side:THREE.DoubleSide,colorWrite:false});}

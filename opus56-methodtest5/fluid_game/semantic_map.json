@@ -1,0 +1,895 @@
+{
+ "version": 1,
+ "note": "触れるもの全部の一覧。ゲームはこのファイルを読んで、何を触れるかと、触ったときに動く処理（act）を決める。at/r は触れる範囲（m）。state はその操作で変わる状態の名前",
+ "items": [
+  {
+   "id": "ground",
+   "ja": "地面",
+   "stage": "すべて",
+   "meaning": "歩ける場所。水が届くと緑にもどる",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "walk",
+     "reaction": "ミオがそこへ歩く。行けない所なら、行ける中でいちばん近い所まで歩く。足もとに光の輪が出る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "mio.x",
+    "mio.y"
+   ]
+  },
+  {
+   "id": "scenery",
+   "ja": "景色（空・岩・木立・家の壁）",
+   "stage": "すべて",
+   "meaning": "まわりを見るための手がかり",
+   "gestures": [
+    {
+     "on": "drag",
+     "act": "look",
+     "reaction": "カメラがミオのまわりを回る。上下に引くと見下ろす角度が変わる"
+    }
+   ],
+   "links": [],
+   "state": [
+    "cam.yaw"
+   ]
+  },
+  {
+   "id": "sand",
+   "ja": "砂",
+   "stage": "1",
+   "meaning": "水の道をふさいでいるもの。やわらかく、掘ると低くなる",
+   "gestures": [
+    {
+     "on": "drag",
+     "act": "flow",
+     "reaction": "指の通りに溝が掘れ、砂のかたまりが飛ぶ。ミオがシャベルを持って追いかける。溝が低ければ、水が自分で走りこむ"
+    }
+   ],
+   "links": [
+    "water",
+    "bed0",
+    "bed1",
+    "bed2"
+   ],
+   "state": [
+    "dug"
+   ]
+  },
+  {
+   "id": "water",
+   "ja": "水",
+   "stage": "すべて",
+   "meaning": "谷のすべてを動かすもの。粒子の計算で流れる",
+   "gestures": [
+    {
+     "on": "drag",
+     "act": "flow",
+     "reaction": "指の速さが粒子に伝わり、波としぶきが立つ"
+    },
+    {
+     "on": "tap",
+     "act": "scoop",
+     "reaction": "ミオが水がめに水をくむ。くんだ粒子は本当に減る"
+    }
+   ],
+   "links": [
+    "jug"
+   ],
+   "state": [
+    "jug",
+    "pushes"
+   ]
+  },
+  {
+   "id": "spring",
+   "ja": "滝",
+   "stage": "1",
+   "meaning": "水が生まれる所。止まらない",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "spring",
+     "reaction": "しぶきが散り、小さな虹色の光が出る"
+    }
+   ],
+   "links": [
+    "water"
+   ],
+   "state": [
+    "taps.spring"
+   ],
+   "at": [
+    3.0,
+    8.75,
+    4.6
+   ],
+   "r": 0.9
+  },
+  {
+   "id": "bed0",
+   "ja": "赤い花の花壇",
+   "stage": "1",
+   "meaning": "水を待っている花の種。水が届くと芽が出て咲き、二度とかれない。〈赤のしずく〉",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "bed",
+     "reaction": "かわいている間：土がふるえ、池からの道を光が示す（水がめに水があれば注ぐ）。咲いた後：花びらが舞い、音が鳴る"
+    }
+   ],
+   "links": [
+    "butterfly",
+    "bud"
+   ],
+   "state": [
+    "taps.bed0"
+   ],
+   "at": [
+    6.3,
+    8.0,
+    3.2
+   ],
+   "r": 0.85
+  },
+  {
+   "id": "bed1",
+   "ja": "だいだいの花の花壇",
+   "stage": "1",
+   "meaning": "水を待っている花の種。水が届くと芽が出て咲き、二度とかれない。3つそろうと〈だいだいのしずく〉",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "bed",
+     "reaction": "かわいている間：土がふるえ、池からの道を光が示す（水がめに水があれば注ぐ）。咲いた後：花びらが舞い、音が鳴る"
+    }
+   ],
+   "links": [
+    "butterfly",
+    "bud"
+   ],
+   "state": [
+    "taps.bed1"
+   ],
+   "at": [
+    8.35,
+    5.75,
+    3.1
+   ],
+   "r": 0.85
+  },
+  {
+   "id": "bed2",
+   "ja": "黄色い花の花壇",
+   "stage": "1",
+   "meaning": "水を待っている花の種。水が届くと芽が出て咲き、二度とかれない。3つそろうと〈だいだいのしずく〉",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "bed",
+     "reaction": "かわいている間：土がふるえ、池からの道を光が示す（水がめに水があれば注ぐ）。咲いた後：花びらが舞い、音が鳴る"
+    }
+   ],
+   "links": [
+    "butterfly",
+    "bud"
+   ],
+   "state": [
+    "taps.bed2"
+   ],
+   "at": [
+    5.3,
+    4.3,
+    3.1
+   ],
+   "r": 0.85
+  },
+  {
+   "id": "butterfly",
+   "ja": "蝶",
+   "stage": "すべて",
+   "meaning": "花が咲いた数だけふえる。光る蝶は、次にすることの所へ飛ぶ",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "butterfly",
+     "reaction": "くるりと舞い上がり、光の粉を落とす"
+    }
+   ],
+   "links": [
+    "bud"
+   ],
+   "state": [
+    "taps.butterfly"
+   ],
+   "r": 0.35
+  },
+  {
+   "id": "bud",
+   "ja": "大つぼみ",
+   "stage": "1",
+   "meaning": "下の段への道をふさぐ花。花壇が3つ咲くと開く",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "bud",
+     "reaction": "閉じている間：花びらがふるえる。開いた後：まんなかが光り、鐘の音がする"
+    }
+   ],
+   "links": [
+    "stone0"
+   ],
+   "state": [
+    "taps.bud"
+   ],
+   "at": [
+    10.0,
+    2.05,
+    3.6
+   ],
+   "r": 0.95
+  },
+  {
+   "id": "tree0",
+   "ja": "花の木",
+   "stage": "すべて",
+   "meaning": "谷に残っていた花。風と手で花びらが散る",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "tree",
+     "reaction": "枝がゆれて花びらが散る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "taps.tree0"
+   ],
+   "r": 1.0
+  },
+  {
+   "id": "tree1",
+   "ja": "花の木",
+   "stage": "すべて",
+   "meaning": "谷に残っていた花。風と手で花びらが散る",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "tree",
+     "reaction": "枝がゆれて花びらが散る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "taps.tree1"
+   ],
+   "r": 1.0
+  },
+  {
+   "id": "tree2",
+   "ja": "花の木",
+   "stage": "すべて",
+   "meaning": "谷に残っていた花。風と手で花びらが散る",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "tree",
+     "reaction": "枝がゆれて花びらが散る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "taps.tree2"
+   ],
+   "r": 1.0
+  },
+  {
+   "id": "tree3",
+   "ja": "花の木",
+   "stage": "すべて",
+   "meaning": "谷に残っていた花。風と手で花びらが散る",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "tree",
+     "reaction": "枝がゆれて花びらが散る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "taps.tree3"
+   ],
+   "r": 1.0
+  },
+  {
+   "id": "stone0",
+   "ja": "丸い石",
+   "stage": "2",
+   "meaning": "水をせき止めるもの。置くと水位が上がる。どかすと下がる",
+   "gestures": [
+    {
+     "on": "drag",
+     "act": "stone",
+     "reaction": "指について持ち上がり、離すと置かれる。小川の近くでは流れのまんなかにはまる"
+    },
+    {
+     "on": "tap",
+     "act": "stoneTap",
+     "reaction": "こつんと鳴って、少しはねる"
+    }
+   ],
+   "links": [
+    "wheel"
+   ],
+   "state": [
+    "stones.0"
+   ],
+   "r": 0.62
+  },
+  {
+   "id": "stone1",
+   "ja": "丸い石",
+   "stage": "2",
+   "meaning": "水をせき止めるもの。置くと水位が上がる。どかすと下がる",
+   "gestures": [
+    {
+     "on": "drag",
+     "act": "stone",
+     "reaction": "指について持ち上がり、離すと置かれる。小川の近くでは流れのまんなかにはまる"
+    },
+    {
+     "on": "tap",
+     "act": "stoneTap",
+     "reaction": "こつんと鳴って、少しはねる"
+    }
+   ],
+   "links": [
+    "wheel"
+   ],
+   "state": [
+    "stones.1"
+   ],
+   "r": 0.62
+  },
+  {
+   "id": "stone2",
+   "ja": "丸い石",
+   "stage": "2",
+   "meaning": "水をせき止めるもの。置くと水位が上がる。どかすと下がる",
+   "gestures": [
+    {
+     "on": "drag",
+     "act": "stone",
+     "reaction": "指について持ち上がり、離すと置かれる。小川の近くでは流れのまんなかにはまる"
+    },
+    {
+     "on": "tap",
+     "act": "stoneTap",
+     "reaction": "こつんと鳴って、少しはねる"
+    }
+   ],
+   "links": [
+    "wheel"
+   ],
+   "state": [
+    "stones.2"
+   ],
+   "r": 0.62
+  },
+  {
+   "id": "wheel",
+   "ja": "水車",
+   "stage": "2",
+   "meaning": "水の重さを回る力に変えるもの",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "wheel",
+     "reaction": "きしんで、しずくが飛ぶ。回っていないときは、水路のほうを光が示す"
+    }
+   ],
+   "links": [
+    "millstone",
+    "liftgate"
+   ],
+   "state": [
+    "taps.wheel"
+   ],
+   "at": [
+    21.2,
+    7.6,
+    0.9
+   ],
+   "r": 0.95
+  },
+  {
+   "id": "millstone",
+   "ja": "石うす",
+   "stage": "2",
+   "meaning": "水車とつながり、回った分だけ粉をひく",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "millstone",
+     "reaction": "粉がふわりと舞い、石の音がする"
+    }
+   ],
+   "links": [
+    "flour"
+   ],
+   "state": [
+    "taps.millstone"
+   ],
+   "at": [
+    21.2,
+    6.42,
+    2.35
+   ],
+   "r": 0.5
+  },
+  {
+   "id": "flour",
+   "ja": "粉の箱",
+   "stage": "2",
+   "meaning": "ひいた粉が溜まる所。いっぱいでパン1つ分",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "flour",
+     "reaction": "粉がぽふっと上がる"
+    }
+   ],
+   "links": [
+    "oven"
+   ],
+   "state": [
+    "taps.flour"
+   ],
+   "at": [
+    20.2,
+    6.24,
+    2.2
+   ],
+   "r": 0.36
+  },
+  {
+   "id": "oven",
+   "ja": "かまど",
+   "stage": "2",
+   "meaning": "粉をパンに変える所",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "oven",
+     "reaction": "火が明るくなり、火の粉が上がる"
+    }
+   ],
+   "links": [
+    "bread"
+   ],
+   "state": [
+    "taps.oven"
+   ],
+   "at": [
+    18.55,
+    5.95,
+    2.45
+   ],
+   "r": 0.62
+  },
+  {
+   "id": "bread",
+   "ja": "パン",
+   "stage": "2",
+   "meaning": "溜まるもの。1つ焼けるたびに動物が1匹来る",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "bread",
+     "reaction": "ぽんとはねて、動物がよろこぶ"
+    }
+   ],
+   "links": [
+    "bunny",
+    "fox",
+    "bear",
+    "squirrel",
+    "duck"
+   ],
+   "state": [
+    "taps.bread"
+   ],
+   "at": [
+    17.05,
+    5.35,
+    2.65
+   ],
+   "r": 0.7
+  },
+  {
+   "id": "bunny",
+   "ja": "うさぎ",
+   "stage": "2",
+   "meaning": "パンのにおいで谷にもどってきた友だち。来たら帰らない",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "animal",
+     "reaction": "声を出してとびはね、ハートの代わりに花びらが出る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "taps.bunny"
+   ],
+   "r": 0.42
+  },
+  {
+   "id": "fox",
+   "ja": "きつね",
+   "stage": "2",
+   "meaning": "パンのにおいで谷にもどってきた友だち。来たら帰らない",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "animal",
+     "reaction": "声を出してとびはね、ハートの代わりに花びらが出る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "taps.fox"
+   ],
+   "r": 0.42
+  },
+  {
+   "id": "bear",
+   "ja": "こぐま",
+   "stage": "2",
+   "meaning": "パンのにおいで谷にもどってきた友だち。来たら帰らない",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "animal",
+     "reaction": "声を出してとびはね、ハートの代わりに花びらが出る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "taps.bear"
+   ],
+   "r": 0.42
+  },
+  {
+   "id": "squirrel",
+   "ja": "りす",
+   "stage": "2",
+   "meaning": "パンのにおいで谷にもどってきた友だち。来たら帰らない",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "animal",
+     "reaction": "声を出してとびはね、ハートの代わりに花びらが出る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "taps.squirrel"
+   ],
+   "r": 0.42
+  },
+  {
+   "id": "duck",
+   "ja": "あひる",
+   "stage": "2",
+   "meaning": "パンのにおいで谷にもどってきた友だち。来たら帰らない",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "animal",
+     "reaction": "声を出してとびはね、ハートの代わりに花びらが出る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "taps.duck"
+   ],
+   "r": 0.42
+  },
+  {
+   "id": "liftgate",
+   "ja": "木の門",
+   "stage": "2",
+   "meaning": "湖へ下りる道の門。水車が綱を巻くと上がる",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "liftgate",
+     "reaction": "閉じている間：がたがた鳴り、水車のほうを光が示す。開いた後：木の音がする"
+    }
+   ],
+   "links": [
+    "lake"
+   ],
+   "state": [
+    "taps.liftgate"
+   ],
+   "at": [
+    20.3,
+    4.5,
+    2.6
+   ],
+   "r": 0.95
+  },
+  {
+   "id": "sluice",
+   "ja": "水門",
+   "stage": "3",
+   "meaning": "湖の水がもれる切れ目をふさぐ板。下ろすと水が溜まる",
+   "gestures": [
+    {
+     "on": "drag",
+     "act": "gate",
+     "reaction": "板が指と一緒に上下する。離すと近いほうに落ち着く"
+    },
+    {
+     "on": "tap",
+     "act": "gateTap",
+     "reaction": "板が下りる。もう一度さわると上がる"
+    }
+   ],
+   "links": [
+    "boat",
+    "unicorn"
+   ],
+   "state": [
+    "gate"
+   ],
+   "at": [
+    25.92,
+    3.45,
+    0.7
+   ],
+   "r": 0.95
+  },
+  {
+   "id": "boat",
+   "ja": "小舟",
+   "stage": "3",
+   "meaning": "水が溜まると浮かぶ。島へ渡るもの",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "boat",
+     "reaction": "浮いていれば、ミオが乗って島へ渡る（島にいれば戻る）。水が足りなければ、ことこと鳴る"
+    }
+   ],
+   "links": [
+    "pot0",
+    "pot1",
+    "pot2"
+   ],
+   "state": [
+    "mio.isle",
+    "taps.boat"
+   ],
+   "r": 0.75
+  },
+  {
+   "id": "pot0",
+   "ja": "あかり草の鉢",
+   "stage": "3",
+   "meaning": "溝では水が届かない高い所の花。水がめで注ぐ",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "pot",
+     "reaction": "ミオが水をくみに行って注ぐ。水が入ると、葉がのびてあかりがともる"
+    }
+   ],
+   "links": [
+    "drop5"
+   ],
+   "state": [
+    "pots.0"
+   ],
+   "r": 0.38
+  },
+  {
+   "id": "pot1",
+   "ja": "あかり草の鉢",
+   "stage": "3",
+   "meaning": "溝では水が届かない高い所の花。水がめで注ぐ",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "pot",
+     "reaction": "ミオが水をくみに行って注ぐ。水が入ると、葉がのびてあかりがともる"
+    }
+   ],
+   "links": [
+    "drop5"
+   ],
+   "state": [
+    "pots.1"
+   ],
+   "r": 0.38
+  },
+  {
+   "id": "pot2",
+   "ja": "あかり草の鉢",
+   "stage": "3",
+   "meaning": "溝では水が届かない高い所の花。水がめで注ぐ",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "pot",
+     "reaction": "ミオが水をくみに行って注ぐ。水が入ると、葉がのびてあかりがともる"
+    }
+   ],
+   "links": [
+    "drop5"
+   ],
+   "state": [
+    "pots.2"
+   ],
+   "r": 0.38
+  },
+  {
+   "id": "unicorn",
+   "ja": "ユニコーン",
+   "stage": "3",
+   "meaning": "湖が満ちると水を飲みに来る",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "unicorn",
+     "reaction": "いなないて光る。近くにいれば、ミオが背中に乗る。もう一度さわると降りる"
+    }
+   ],
+   "links": [
+    "rainbow"
+   ],
+   "state": [
+    "mio.ride",
+    "taps.unicorn"
+   ],
+   "r": 0.95
+  },
+  {
+   "id": "drop",
+   "ja": "色のしずく（7つ）",
+   "stage": "すべて",
+   "meaning": "連鎖の終わりに生まれる、谷の色。7つで虹になる",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "drop",
+     "reaction": "音が鳴り、画面の上の虹の形へ飛んでいく（さわらなくても、しばらくすると飛ぶ）"
+    }
+   ],
+   "links": [
+    "rainbow"
+   ],
+   "state": [
+    "drops"
+   ],
+   "r": 0.45
+  },
+  {
+   "id": "rainbow",
+   "ja": "虹",
+   "stage": "3",
+   "meaning": "谷の色が全部もどったしるし。滝と湖をつなぐ",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "rainbow",
+     "reaction": "七つの音が順に鳴り、光がすべる"
+    }
+   ],
+   "links": [],
+   "state": [
+    "taps.rainbow"
+   ],
+   "r": 1.0
+  },
+  {
+   "id": "mio",
+   "ja": "ミオ",
+   "stage": "すべて",
+   "meaning": "遊ぶ人の分身。水の道をつくるプリンセス",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "mio",
+     "reaction": "両手を上げてよろこぶ"
+    }
+   ],
+   "links": [],
+   "state": [
+    "taps.mio"
+   ],
+   "r": 0.5
+  },
+  {
+   "id": "hud_arc",
+   "ja": "画面の虹の形",
+   "stage": "すべて",
+   "meaning": "集めたしずくの数",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "arc",
+     "reaction": "持っている色の音が順に鳴る"
+    }
+   ],
+   "links": [
+    "rainbow"
+   ],
+   "state": [
+    "taps.hud_arc"
+   ],
+   "hud": "#arc"
+  },
+  {
+   "id": "hud_jug",
+   "ja": "画面の水がめ",
+   "stage": "すべて",
+   "meaning": "いま持っている水の量",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "jugTap",
+     "reaction": "ミオが足もとに水を注ぐ。そこに草が生える"
+    }
+   ],
+   "links": [
+    "ground"
+   ],
+   "state": [
+    "jug"
+   ],
+   "hud": "#jug"
+  },
+  {
+   "id": "hud_sound",
+   "ja": "音の印",
+   "stage": "すべて",
+   "meaning": "音を出す・消す",
+   "gestures": [
+    {
+     "on": "tap",
+     "act": "sound",
+     "reaction": "音が消え、印に線が入る。もう一度で戻る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "sound"
+   ],
+   "hud": "#snd"
+  },
+  {
+   "id": "hud_sun",
+   "ja": "朝日の印",
+   "stage": "すべて",
+   "meaning": "はじめから遊び直す",
+   "gestures": [
+    {
+     "on": "hold",
+     "act": "newday",
+     "reaction": "1.3秒押し続けると輪が閉じて、あたらしい朝になる。短く触っただけでは輪が少し光る"
+    }
+   ],
+   "links": [],
+   "state": [
+    "morning"
+   ],
+   "hud": "#sun"
+  }
+ ]
+}
