@@ -25,10 +25,11 @@ export function rippleTexture(){ // tileable height -> (nx,ny,height,foam cells)
   const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=8;t.needsUpdate=true;return t;}
 export const WATER_FS=/*glsl*/`
 ${COMMON}${FOAMTEX}${FLOWFN}${THREAD}
-centroid in vec3 vP,vN,vV; centroid in float vA; uniform sampler2D uCol,uDep; uniform vec2 uRes; uniform mat4 uVP,uIVP; uniform vec2 uNF; uniform float uDetail; uniform vec2 uFade; out vec4 o;
+centroid in vec3 vP,vN,vV; centroid in float vA; uniform sampler2D uCol,uDep; uniform vec2 uRes; uniform mat4 uVP,uIVP; uniform vec2 uNF; uniform vec4 uFeet; uniform float uDetail; uniform vec2 uFade; out vec4 o;
 float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
 float viewZ(vec3 p){return (uVP*vec4(p,1.)).w;}
-vec3 ssr(vec3 p,vec3 r,vec3 fb,float jit){float L=.05;vec3 q=p;float pr=0.;for(int i=0;i<18;i++){float s=L*(1.+float(i)*.42);pr+=s;q=p+r*(pr-s*jit);vec4 c=uVP*vec4(q,1.);if(c.w<.05)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float d=lin(textureLod(uDep,u,0.).r);float dz=c.w-d;if(dz>0.&&dz<s*1.6+.08){vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(0.),vec2(.08),1.-u);return mix(fb,textureLod(uCol,u,0.).rgb,e.x*e.y);}}return fb;}
+vec3 ssr(vec3 p,vec3 r,vec3 fb,float jit){float L=.05,pr=0.,s=L;for(int i=0;i<18;i++){s=L*(1.+float(i)*.42);pr+=s;vec4 c=uVP*vec4(p+r*(pr-s*jit*.5),1.);if(c.w<.05)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float dz=c.w-lin(textureLod(uDep,u,0.).r);
+ if(dz>0.&&dz<s*1.6+.08){float hi=pr-s*jit*.5,lo=max(hi-s,0.);for(int k=0;k<5;k++){float m=(lo+hi)*.5;vec4 e=uVP*vec4(p+r*m,1.);vec2 w=e.xy/e.w*.5+.5;if(e.w-lin(textureLod(uDep,w,0.).r)>0.){hi=m;u=w;}else lo=m;}vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(0.),vec2(.08),1.-u);vec4 g=uVP*vec4(p+r*hi,1.);float gap=abs(g.w-lin(textureLod(uDep,u,0.).r));float cf=(1.-smoothstep(.015,.07,gap))*(1.-smoothstep(.7,2.4,hi));vec2 px=1.6/uRes;vec3 cl=(textureLod(uCol,u,0.).rgb*2.+textureLod(uCol,u+vec2(px.x,0.),0.).rgb+textureLod(uCol,u-vec2(px.x,0.),0.).rgb+textureLod(uCol,u+vec2(0.,px.y),0.).rgb+textureLod(uCol,u-vec2(0.,px.y),0.).rgb)/6.;return mix(fb,cl,e.x*e.y*cf);}}return fb;}
 void main(){vec3 v=normalize(uCam-vP);vec3 n=normalize(vN);float sp=length(vV);vec3 S=vec3(4.6,4.6,.20);vec4 f3,f4;if(vP.z>.34){f3=thread(vP,vV.z,4.6,.20);f4=thread(vP,vV.z,12.4,.54);float sl=1.-smoothstep(1.,2.4,-vV.z);/* threads belong to free fall; on the ledge the water tumbles */if(sl>.01){f3=mix(f3,flow(vP,vV,n,2.1),sl);f4=mix(f4,flow(vP+7.,vV,n,5.2),sl);}}else{f3=flow(vP*S,vV*S,n,1.);f4=flow(vP*S*2.7+3.1,vV*S*2.7,n,1.);}float sr=f3.a*.45+f4.a*.35+f3.b*.20,st=clamp((sr-.49)/.28,0.,1.); // st: streaks along the flow, spread evenly over 0..1
  // falling water: the next solver frame takes over thread by thread (blended, never punched out)
  float fa=uFade.x<1.?smoothstep(0.,.5,uFade.x*1.5-st):1.;if(fa<.01)discard;
@@ -38,10 +39,11 @@ float flat_=smoothstep(.35,.9,n.z);float dist=length(uCam-vP);
  vec2 rp=((f1.xy-.5)*(.16+.14*smoothstep(.2,1.4,sp))+(f2.xy-.5)*(.10+.12*smoothstep(.3,2.,sp)))*uDetail*2.;rp*=mix(1.,.45,smoothstep(5.,13.,dist));
  vec3 t1=normalize(cross(abs(n.z)>.6?vec3(0,1,0):vec3(0,0,1),n)),t2=cross(n,t1);vec3 N=normalize(n+t1*rp.x+t2*rp.y);if(dot(N,v)<.03)N=normalize(N+v*(.04-dot(N,v)));
  vec2 uv=gl_FragCoord.xy/uRes;float zw=viewZ(vP);float dop=lin(texture(uDep,uv).r);float th=max(dop-zw,0.)*dist/zw;
- vec3 T=refract(-v,N,1./1.333);float dn=max(-T.z,.18);float lim=mix(min(th,.22),min(th*abs(v.z)/dn,1.6),flat_);vec3 q=vP+T*lim*.92;vec4 c=uVP*vec4(q,1.);vec2 u2=c.xy/c.w*.5+.5;vec2 ed=smoothstep(vec2(0.),vec2(.035),u2)*smoothstep(vec2(0.),vec2(.035),1.-u2);u2=mix(uv,u2,ed.x*ed.y);float zd=texture(uDep,u2).r;float d2=lin(zd);if(d2<zw){u2=uv;d2=dop;zd=texture(uDep,uv).r;}
- vec4 w4=uIVP*vec4(vec3(u2,zd)*2.-1.,1.);vec3 bp=w4.xyz/w4.w;
- // a refracted ray cannot see what stands above the surface (the skirt, dry rock): look straight through instead
- if(bp.z>vP.z+.012&&flat_>.2){vec2 u3=mix(uv,u2,.25);float z3=texture(uDep,u3).r;vec4 q4=uIVP*vec4(vec3(u3,z3)*2.-1.,1.);if(q4.z/q4.w>vP.z+.012||lin(z3)<zw){u3=uv;z3=texture(uDep,uv).r;q4=uIVP*vec4(vec3(u3,z3)*2.-1.,1.);}u2=u3;zd=z3;d2=lin(zd);bp=q4.xyz/q4.w;}
+ vec3 Nr=normalize(mix(n,N,.55));vec3 T=refract(-v,Nr,1./1.333);float dn=max(-T.z,.18);
+ float near=1.-smoothstep(.45,.95,length((vP.xy-uFeet.xy)*vec2(1.,.8)));/* the princess: her feet and hem stay in one piece */
+ float lim=mix(min(th,.07),min(th*abs(v.z)/dn,1.6),flat_)*mix(1.,.22,near)*smoothstep(0.,.10,th+(1.-flat_)*.1);vec3 q=vP+T*lim*.92;vec4 c=uVP*vec4(q,1.);vec2 u2=c.xy/c.w*.5+.5;vec2 ed=smoothstep(vec2(0.),vec2(.035),u2)*smoothstep(vec2(0.),vec2(.035),1.-u2);u2=mix(uv,u2,ed.x*ed.y);
+ // a refracted ray cannot see what stands in front of or above the surface (the skirt, dry rock). the offset is shortened until the sample lies in the water
+ float zd=0.,d2=0.;vec3 bp=vP;float kk=1.;for(int i=0;i<4;i++){vec2 u3=mix(uv,u2,kk);zd=texture(uDep,u3).r;d2=lin(zd);vec4 w4=uIVP*vec4(vec3(u3,zd)*2.-1.,1.);bp=w4.xyz/w4.w;if(i==3||(d2>zw&&(bp.z<vP.z+.010||flat_<.2))){u2=u3;break;}kk=i==2?0.:kk*.5;}
 float hv=max(vP.z-bp.z,0.);float thv=max(max(d2-zw,0.)*dist/zw,min(th,.12)*.6);float path=mix(min(thv,.5),min(hv/dn,3.),flat_); // the refracted ray may land right beside the surface: the straight thickness is the floor
  
  vec3 bg=textureLod(uCol,u2,0.).rgb;float sh=shadowAt(vP,vec3(0));
@@ -66,7 +68,7 @@ float a=vA;float fallw=steep*smoothstep(.55,3.3,sp);
  colr=mix(colr,fo,m*mix(.95,.90,steep));
  // a falling sheet moves while the shutter is open: its rim is only partly covered and frays into threads
  {float g=abs(dot(normalize(vN),v));float fr=fl;float cv=smoothstep(.0,.95,g*1.05+(st-.5)*1.1);fa*=mix(1.,cv,fr*.92);float lg=steep*smoothstep(.5,.7,vP.z)*(1.-fr)*smoothstep(2.9,2.6,vP.z);fa*=mix(1.,smoothstep(.02,.70,g*.9+(st-.5)*.7),lg*.85);}
- float edge=smoothstep(0.,.018,th);fa*=max(edge,m*.6);fa*=mix(1.,.30+.70*smoothstep(.30,.75,m),aer);if(fa<.02)discard;
+ float edge=smoothstep(0.,.018,th);fa*=max(edge,m*.6);fa*=mix(1.,.10+.45*smoothstep(.30,.85,m),aer);/* below the first metre the threads (drops.js) carry the picture, the surface is only their body */if(fa<.02)discard;
  o=vec4(max(colr,0.),fa);}
 `;
 export class WaterStream{
@@ -84,7 +86,7 @@ export class WaterStream{
   need(k,keep){let s=this.slots.find(q=>q.g.userData.k===k);if(!s){s=this.slots.find(q=>!keep.includes(q.g.userData.k));if(!this.put(s.g,k))return null;}return s;}
   // show loop time t (seconds). vertices are carried by their own velocity (and gravity) between solver frames
   update(t){const N=this.N,xf=((t/this.T)%1+1)%1*N,a=Math.min(Math.floor(xf),N-1),b=(a+1)%N,f=xf-a,near=f<.5?a:b;const sa=this.need(a,[a,b]),sb=this.need(b,[a,b]);if(!sa||!sb)return;const ss=(a,b)=>{const q=Math.min(1,Math.max(0,(f-a)/(b-a)));return q*q*(3-2*q);},wa=ss(.52,.97),wb=ss(.03,.48); // both are whole in the middle: a sheet never gets holes
-    for(const s of this.slots){const k=s.g.userData.k,A=s===sa,B=s===sb;s.m.visible=A||B;if(!s.m.visible)continue;s.c.uTau.value=(A?f:f-1)/this.fps;s.m.material[0].visible=k===near;s.m.material[1].visible=A?wa<1:wb>0;const w=A?1-wa:wb,mf=s.m.material[1];s.f.uFade.value.set(w,0);mf.transparent=w<1;mf.depthWrite=w>=1;}
+    for(const s of this.slots){const k=s.g.userData.k,A=s===sa,B=s===sb;s.m.visible=A||B;if(!s.m.visible)continue;s.c.uTau.value=(A?f:f-1)/this.fps;s.m.material[0].visible=k===near;s.m.material[1].visible=A?wa<1:wb>0;const w=A?1-wa:wb,mf=s.m.material[1];s.f.uFade.value.set(w,0);mf.transparent=w<1;mf.depthWrite=false;mf.transparent=true;}
     const s=near===a?sa:sb;this.mapMesh.geometry=s.g;this.uni.uTau.value=s.c.uTau.value;this.k=near;
     const F=this.meta.frames,wt=this.meta.wheelTurn||0,a0=F[a].a,a1=a+1<N?F[a+1].a:F[0].a+wt;this.wheelAngle=a0+(a1-a0)*f+Math.floor(t/this.T)*wt;if(N>3)this.need((a+2)%N,[a,b]);}
 }

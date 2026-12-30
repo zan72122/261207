@@ -10,3 +10,4 @@ $B/surf $SDF - $D $G $N $M 0 $N $S $S/surf $C $A > $S/surf.log 2>&1; tail -2 $S/
 FPS=$F node tools/packwater.mjs $S/surf $O/water.bin $O/water.json $ERR $RAT
 python tools/drops.py $S $N $M $F $S/drops.raw $O/drops.json $CAP $(python -c "print($D*.30)"); node tools/encdrops.mjs $S/drops.raw $O/drops.bin; python tools/tracks.py $S $N ${TRACKS:-24000} $O/tracks.bin $O/tracks.json
 D=$D python tools/veil.py $S $N $M $O/veil.bin $O/veil.json
+python tools/threads.py $S $N $M $F $S/threads.raw $O/threads.json ${THREADS:-110000}; node tools/encdrops.mjs $S/threads.raw $O/threads.bin
