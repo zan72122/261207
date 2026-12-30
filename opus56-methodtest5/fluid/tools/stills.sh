@@ -13,6 +13,11 @@ for c in wide stream; do "$PY" tools/panel.py "$O/compare_$c.png" 3 "見た目�
 import sys,glob,os
 from PIL import Image
 o=sys.argv[1]
+# 計算の発散（真っ黒な塊、ありえない赤い光）が 1 枚でもあれば、納品せずに止める
+for f in sorted(glob.glob(o+'/0*.png'))+sorted(glob.glob(o+'/c_*.png')):
+    im=Image.open(f).convert('RGB').resize((320,200),Image.BOX);px=list(im.getdata())
+    bad=sum(max(p)==0 for p in px)+sum(p[0]>245 and p[1]<110 and p[2]<110 for p in px)
+    if bad>6: sys.exit(f'{f} に異常な画素の塊が {bad} 個ある。描画の式を疑うこと')
 for f in sorted(glob.glob(o+'/0*.png')): Image.open(f).convert('RGB').save('dist/stills/'+os.path.basename(f)[:-4]+'.jpg',quality=93,subsampling=0)
 for f in sorted(glob.glob(o+'/compare_*.png')): Image.open(f).convert('RGB').save('dist/compare/'+os.path.basename(f)[:-4]+'.jpg',quality=92,subsampling=0)
 P

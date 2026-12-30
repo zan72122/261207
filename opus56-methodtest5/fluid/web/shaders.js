@@ -222,13 +222,13 @@ vec4 th=texture(uThk,uv);float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,
  float pit=smoothstep(.18,.72,n2*.6+n1*.4);float nf=dot(Nf,uSun);
  /* 泡まじりで落ちる水は中で光が散るので、裏まで明るい */float wr=mix(.45,1.7,fast*(1.-smoothstep(.4,.8,N.y)));
  vec3 Lf=uSunE*(sh*clamp((nf+wr)/(1.+wr),0.,1.)*mix(.55,.96,pit)+.05)/PI+irr*(.80+.20*Nf.y)*mix(.70,1.,pit);
- /* 乳白色の濃さに使う深さは、周りの数点でならす。沈んだ岩の輪郭が、水面に線となって出ないように */float tm=min(thick,.8);if(open_){float r_=clamp(.075/dist,.004,.05),a0=hash(gl_FragCoord.xy+3.)*6.28,su_=min(s0,.8),w_=1.;for(int i=0;i<6;i++){float a_=a0+float(i)*2.4;vec2 o_=vec2(cos(a_),sin(a_)*uRes.x/uRes.y)*r_*sqrt((float(i)+.7)/6.);float z=lin(texture(uDep,uv+o_).r)/cosv-dist;if(z>0.){su_+=min(z,.8);w_+=1.;}}tm=su_/w_;}
+ /* 乳白色の濃さに使う深さは、周りの数点でならす。沈んだ岩の輪郭が、水面に線となって出ないように */float tm=min(thick,.8);if(open_){float r_=clamp(.075/dist,.004,.05),a0=hash(gl_FragCoord.xy+3.)*6.28,su_=clamp(s0,0.,.8),w_=1.;for(int i=0;i<6;i++){float a_=a0+float(i)*2.4;vec2 o_=vec2(cos(a_),sin(a_)*uRes.x/uRes.y)*r_*sqrt((float(i)+.7)/6.);float z=lin(texture(uDep,uv+o_).r)/cosv-dist;if(z>0.){su_+=min(z,.8);w_+=1.;}}tm=su_/w_;}
  float milk=(1.-exp(-a2*a2*(1.2+11.*tm)))*mix(.35,1.,uFoam)*(1.-.45*shal);vec3 mc=mix(lch(.80,.058,190.),lch(.93,.020,205.),clamp(fast*.6+a2*a2*.8,0.,1.));col=mix(col,mc*Lf*(.70+.5*n),milk*.88);
  float cov=max(smoothstep(.05,1.02,a2),fast*smoothstep(.08,.70,a2)*.74);float edge=1.-cov;float sf=mix(mix(.13,.26,fast),.24,shal);cov=mix(cov,smoothstep(.02,.85,a2)*.92,shal);edge=1.-cov;float lace=smoothstep(edge-.05,edge+sf,n*1.16-.10);lace*=smoothstep(.03,.14,a2)*mix(.30,1.,uFoam);
  vec3 foam=mix(lch(.86,.030,215.),lch(.955,.008,205.),pit)*Lf;col=mix(col,foam,lace*.93);float fo=max(lace,milk*.6);
  // 泡の細かい凹凸で、照り返しを散らす
  col=mix(col,rf,F*(1.-fo*.80));col+=sp*(1.-fo*.65);
- oC=vec4(max(col,0.),1);}`;
+ oC=vec4(clamp(col,0.,60.),1);}`;
 // 上から見た水面の高さと、水面の網が集める光
 const VS_TOP=`${G_COMMON}
 layout(location=0) in vec4 aP;layout(location=1) in vec2 aN;uniform vec4 uLo,uTopM;uniform float uMode;out vec3 vA0,vB0;out float vH,vK;
@@ -262,7 +262,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes.xy;vec3 V=normalize(uEye-vP),N=normaliz
  vec3 bg=texture(uScn,ru).rgb;vec3 irr=mix(uHor,uZen,.45)*.62;float sh=shadow(vP,N,2.);vec3 col=bg*exp(-vec3(1.05,.17,.21)*pth)+lch(.62,.062,186.)*(uSunE*(.3+.7*sh)*.045+irr*.16)*(1.-exp(-pth*.55));float nv=max(dot(N,V),0.),F=.02+.98*pow(1.-nv,5.);vec3 R=reflect(-V,N);R.y=abs(R.y);col=mix(col,env(vP,R,.03),F);
  vec3 H=normalize(uSun+V);col+=min(uSunE*sh*max(dot(N,uSun),0.)*ggx(max(dot(N,H),0.),.1)*visS(max(dot(N,uSun),.01),max(nv,.05),.1)*.03,vec3(20.));
  vec2 fq=vec2(q.x*2.2,q.y*.22);float st=texture(uDet2,fq-vec2(0.,uTime*(fall>.5?.42:.12))).a*.6+texture(uDet2,fq*vec2(2.3,1.8)-vec2(.2,uTime*(fall>.5?.8:.2))).a*.4;float fo=fall>.5?smoothstep(.42,.68,st+vF.w*.16):smoothstep(.62,.86,st*.75+vF.w*.42);
- vec3 foam=lch(.955,.012,200.)*(uSunE*sh*clamp((dot(N,uSun)+.45)/1.45,0.,1.)/PI+irr*.9);col=mix(col,foam,fo*.92);float al=fall>.5?clamp(.30+fo,0.,1.)*smoothstep(0.,.10,.5-abs(vF.x/1.3)+.10*(st-.5)):1.;if(fall<.5)al=smoothstep(0.,.02,bot);oC=vec4(mix(bg,col,al),1);}`;
+ vec3 foam=lch(.955,.012,200.)*(uSunE*sh*clamp((dot(N,uSun)+.45)/1.45,0.,1.)/PI+irr*.9);col=mix(col,foam,fo*.92);float al=fall>.5?clamp(.30+fo,0.,1.)*smoothstep(0.,.10,.5-abs(vF.x/1.95)+.10*(st-.5)):1.;if(fall<.5)al=smoothstep(0.,.02,bot);oC=vec4(mix(bg,col,al),1);}`;
 // ---- 霧（しぶきの通り道の濃さを、太陽の影つきで積む）
 const FS_MIST=`${G_COMMON}${G_LIT}${G_SKY}in vec2 vUV;uniform mat4 uIVP;uniform sampler2D uDep;uniform vec2 uNF;uniform sampler3D uMist;uniform vec3 uMlo,uMhi;uniform float uMistK;out vec4 oC;
 float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}

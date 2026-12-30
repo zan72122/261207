@@ -46,10 +46,10 @@ function init(){P.e=gl.createVertexArray();P.sky=prog(VS_FULL,FS_SKY);P.det=prog
   sun=SC.sun;sunE=SC.sunE;env={uZen:lin(.60,.095,252).map(x=>x*1.15),uHor:lin(.86,.035,225).map(x=>x*1.35),uGlow:lin(.90,.07,80).map(x=>x*1.5),uGnd:lin(.42,.05,110).map(x=>x*.45)};mkFake()}
 // ---- 代用の水（比較用）：手で置いた板と幕。どれも粒子の計算を使わない
 function mkFake(){const v=[],ix=[];const grid=(nu,nv,f)=>{const o=v.length/11;for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++)v.push(...f(i/nu,j/nv));for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=o+i*(nv+1)+j,b=a+nv+1;ix.push(a,b,b+1,a,b+1,a+1)}};
-  const fo=(x,z)=>Math.max(0,1-Math.hypot((x+2.7),(z+2.35))/1.0);
+  const fo=(x,z)=>Math.max(0,1-Math.hypot((x+2.72)/1.45,(z+2.15)/.95));
   grid(190,110,(a,b)=>{const x=-4.9+a*8.4,z=-3.3+b*3.75;return[x,.045,z,0,0,1,0,x*.9,z,0,fo(x,z)*1.1]});
   const st=[[-2.02,.02,.42],[-2.05,-.02,.80],[-2.25,-.40,1.15],[-2.75,-.46,1.75],[-3.3,-.58,2.2],[-3.9,-.64,2.55],[-4.6,-.78,2.8],[-5.5,-.88,3.05]];grid(120,20,(a,b)=>{const t=a*7,i=Math.min(6,t|0),f=t-i,s=f*f*(3-2*f);const p=V.mix(st[i],st[i+1],f);p[1]=st[i][1]+(st[i+1][1]-st[i][1])*s;const d=V.n([st[i+1][0]-st[i][0],0,st[i+1][2]-st[i][2]]);const w=(b-.5)*2.1;return[p[0]-d[2]*w,p[1],p[2]+d[0]*w,0,0,1,0,w,-t*.9,0,(i==1||i==2)?.8:.15]});
-  grid(60,90,(a,b)=>{const T=.80*b,x=-2.72+(a-.5)*1.30*(1+.10*b),y=3.05-.5*9.81*T*T-.12*T,z=-3.05+.62*T*1.25;return[x,Math.max(y,0),z,1,0,.35,1,(a-.5)*1.3,-3*b,1,.25+.75*b]});
+  grid(60,90,(a,b)=>{const T=.80*b,x=-2.72+(a-.5)*1.95*(1+.08*b),y=3.05-.5*9.81*T*T-.12*T,z=-3.02+1.12*T;return[x,Math.max(y,0),z,1,0,.35,1,(a-.5)*1.95,-3*b,1,.25+.75*b]});
   grid(40,8,(a,b)=>{const x=-1.35+a*3.35,z=-2.92+(b-.5)*.42;return[x,2.85-.03*(x+1.35)+.09,z,0,0,1,0,z,-x,0,.1]});
   grid(8,24,(a,b)=>{const T=.24*b;return[2.0+1.25*T,2.84-.5*9.81*T*T,-2.92+(a-.5)*.42,1,.6,.6,0,(a-.5)*.42,-b*.5,1,.4]});
   P.fk=gl.createVertexArray();gl.bindVertexArray(P.fk);buf(gl.ARRAY_BUFFER,new Float32Array(v));at(0,4,gl.FLOAT,false,44,0);at(1,3,gl.FLOAT,false,44,16);at(2,4,gl.FLOAT,false,44,28);buf(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(ix));P.fkn=ix.length;gl.bindVertexArray(null)}
