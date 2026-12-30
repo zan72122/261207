@@ -2,11 +2,12 @@
 import { cl } from './gl.js';
 export function buildCam(G) {
   const C = { yaw: Math.PI, pitch: .10, vy: 0, vp: 0, d: 3.7, dc: 3.7, hold: 0, tx: 0, ty: 1.2, tz: 0, cine: null, first: true, zoom: 1 }, W = a => Math.atan2(Math.sin(a), Math.cos(a));
-  C.drag = (dx, dy) => { const k = 2.6 / Math.min(innerWidth, innerHeight * 1.4); C.vy = -dx * k; C.vp = dy * k * .7; C.yaw += C.vy; C.pitch = cl(C.pitch + C.vp, -.34, .74); C.hold = 3.2; C.cine = null; };
+  C.drag = (dx, dy) => { const k = 2.6 / Math.min(innerWidth, innerHeight * 1.4); C.vy = -dx * k; C.vp = dy * k * .7; C.yaw += C.vy; C.pitch = cl(C.pitch + C.vp, -.34, .74); C.hold = 3.2; C.cine = null; C.intro = 0; };
   /* 見せ場: 指で動かすとすぐ手放す */ C.look = (x, y, z, d, t, side = .55) => { const A = G.actor, a = Math.atan2(x - A.x, z - A.z); C.cine = { x, y, z, d, t, yaw: a + side * (Math.sin(C.yaw - a) >= 0 ? 1 : -1) }; };
   const clear = (px, pz, x, z, y) => { let d = 9; for (const c of G.solids) { if (c.off || y > (c.h ?? 9)) continue; d = Math.min(d, Math.hypot(x - c.x, z - c.z) - c.r); } return d; };
   /* 桜の枝の中にカメラを入れない（姫が木の下にいる時は、低い目線で見上げる） */ const crown = (x, y, z) => { const T_ = G.tree; if (!T_ || !T_.on || T_.g < .4) return false; const u = Math.hypot(x - T_.x, z - T_.z) / 1.62, w = (y - T_.y - 2.0) / 1.02; return u * u + w * w < 1; };
   C.step = dt => { const A = G.actor, c = C.cine; let tx = A.x, ty = 1.22 + (A.y || 0), tz = A.z, want = C.d; if (!C.dragging) { C.yaw += C.vy * Math.exp(-dt * 6) * (C.vy ? 1 : 0); C.vy *= Math.exp(-dt * 6); C.vp *= Math.exp(-dt * 7); C.pitch = cl(C.pitch + C.vp, -.34, .74); if (Math.abs(C.vy) < 1e-4) C.vy = 0; }
+    /* はじまり: 正面で手をふる姿を見せてから、くるりと背中側へ回って広間を見せる。触ればすぐ終わる */ if (C.intro > 0) { C.it = (C.it || 0) + dt; const k = cl((C.it - 2.7) / 3.0), e = k * k * (3 - 2 * k); C.yaw = Math.PI * 2 - .32 - (Math.PI - .32) * e; C.pitch = .02 + .08 * e; want = 2.75 + (C.d - 2.75) * e; ty = 1.12 + .10 * e; C.hold = .2; if (k >= 1) { C.intro = 0; C.yaw = Math.PI; } }
     C.hold -= dt; if (c) { c.t -= dt; const w = .5; tx = A.x * (1 - w) + c.x * w; tz = A.z * (1 - w) + c.z * w; ty = 1.15 * (1 - w) + c.y * w; want = c.d; C.yaw += W(c.yaw - C.yaw) * Math.min(1, dt * .9); C.pitch += (.08 - C.pitch) * Math.min(1, dt * .8); if (c.t < 0) C.cine = null; }
     else if (C.hold < 0 && A.speed > .3) { const e = W(A.yaw - C.yaw), s = Math.abs(e) > 2.5 ? 0 : 1; C.yaw += e * Math.min(1, dt * .62) * s; C.pitch += (.13 - C.pitch) * Math.min(1, dt * .5); }
     const k = C.first ? 1 : 1 - Math.exp(-dt * (c ? 1.6 : 5)); C.tx += (tx - C.tx) * k; C.ty += (ty - C.ty) * k; C.tz += (tz - C.tz) * k; C.first = false;
