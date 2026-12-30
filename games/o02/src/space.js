@@ -20,7 +20,7 @@ export function makeSpace({ G, hen, sheep, eggs, yolks, boats, dodge }) {
   function actors(d) {
     const k = 1 - Math.exp(-16 * d), carried = sheep.sit || eggs.some((e) => e.seat !== undefined), hf = hen.base > 0 || hen.tw || (hen.busy && !hen.walk) || ((G.phase === 'ready' || G.phase === 'burst' || G.phase === 'warm') && !hen.walk), sx = sheep.x, sz = sheep.z, idle = hyp(sheep.tx - sheep.x, sheep.tz - sheep.z) < 0.2;
     // めんどりの行き先が ひつじの居場所と重なる時は、着く前に ひつじが歩いてどく
-    if (hen.walk && !carried && sheep.calm <= 1 && hyp(hen.walk.x - sheep.tx, hen.walk.z - sheep.tz) < 2.05) { const w = hen.walk, c = YARD.filter(([x, z]) => hyp(w.x - x, w.z - z) >= 2.05).sort((a, b) => hyp(a[0] - sheep.x, a[1] - sheep.z) - hyp(b[0] - sheep.x, b[1] - sheep.z))[0]; if (c) { [sheep.tx, sheep.tz] = c; sheep.wait = 0; sheep.calm = 0; sheep.sp = 1.7; esc = 1.6; } }
+    if (hen.walk && !carried && sheep.calm <= 1 && hyp(hen.walk.x - sheep.tx, hen.walk.z - sheep.tz) < 2.05 && !eggs.some((e) => e.stone)) { const w = hen.walk, c = YARD.filter(([x, z]) => hyp(w.x - x, w.z - z) >= 2.05).sort((a, b) => hyp(a[0] - sheep.x, a[1] - sheep.z) - hyp(b[0] - sheep.x, b[1] - sheep.z))[0]; if (c) { [sheep.tx, sheep.tz] = c; sheep.wait = 0; sheep.calm = 0; sheep.sp = 1.7; esc = 1.6; } }
     for (let i = 0; i < 3; i++) {
       const dx = hen.x - sheep.x, dz = hen.z - sheep.z, q = hyp(dx, dz) || 0.01;
       if (q < NEAR && sheep.y < 1) { const v = (NEAR - q) * k, h = hf ? 0 : carried ? 1 : 0.5; let ux = dx / q, uz = dz / q; if (hen.walk) { ux *= 0.3; uz = dz < -0.6 ? -1 : 1; const l = hyp(ux, uz); ux /= l; uz /= l; } /* すれちがう時は、前へ押さずに 手前と奥へ分かれる */ hen.x += ux * v * h; hen.z += uz * v * h; sheep.x -= ux * v * (1 - h); sheep.z -= uz * v * (1 - h); }
@@ -28,7 +28,7 @@ export function makeSpace({ G, hen, sheep, eggs, yolks, boats, dodge }) {
       if (!hen.base && !hen.tw && !hen.busy) clear(hen, 'hen', k); clear(sheep, 'sheep', k);
     }
     // はさまれて離れられない時は、ひつじが広いほうへ歩いて出る
-    { const q = hyp(hen.x - sheep.x, hen.z - sheep.z); tight = q < NEAR - 0.2 && !carried && !hen.base && !hen.tw && sheep.y < 1 ? tight + d : 0; if (tight > 0.3) { tight = -1.2; sheep.calm = Math.min(sheep.calm, 0); sheep.wait = 0; sheep.sp = 1.7; const left = hen.x > -0.4; sheep.tx = left ? -2.3 : 0.75; sheep.tz = hen.z > -0.4 ? -1.1 : 0.4; esc = 1.6; } if (esc > 0 && (esc -= d) <= 0) sheep.sp = 0.55; }
+    { const q = hyp(hen.x - sheep.x, hen.z - sheep.z); tight = q < NEAR - 0.2 && !hen.walk && !carried && !hen.base && !hen.tw && sheep.y < 1 ? tight + d : 0; if (tight > 0.3) { tight = -1.2; sheep.calm = Math.min(sheep.calm, 0); sheep.wait = 0; sheep.sp = 1.7; const left = hen.x > -0.4; sheep.tx = left ? -2.3 : 0.75; sheep.tz = hen.z > -0.4 ? -1.1 : 0.4; esc = 1.6; } if (esc > 0 && (esc -= d) <= 0) sheep.sp = 0.55; }
     const mv = hyp(sheep.x - sx, sheep.z - sz); if (mv > 0.004) sheep.push = clamp(mv / d / 1.2); if (idle && mv > 0 && esc <= 0) { sheep.tx = sheep.x; sheep.tz = sheep.z; }
     if (stuck(hen, 'hen', !!hen.walk, d) && hen.walk) { hen.walk.x = hen.x; hen.walk.z = hen.z; } if (stuck(sheep, 'sheep', !idle && sheep.wait <= 0 && sheep.calm <= 0, d)) { sheep.tx = sheep.x; sheep.tz = sheep.z; }
   }
