@@ -3,16 +3,17 @@ import * as SP from '../veg/species.js';
 import { Veg } from '../veg/system.js';
 import { rng, smooth, clamp } from '../engine/common.js';
 import * as L from './layout.js';
-export const D0 = { bamboo: 22, tree: 26, grass: 7.5, flower: 6.5, fern: 8, sasa: 8 };   // 切り替え距離(m)。根拠は METHOD.md
-export function plant(renderer, leaf, prop) {
+// 切り替え距離(m)。「形のずれが2画素以下になる距離」と「三角形1枚が2画素を切る距離」の近いほう。測り方と根拠は METHOD.md
+export const D0 = { bamboo: 22, sakura: 30, kaede: 34, keyaki: 31, sugi: 14, grass: 5, susuki: 6, fern: 5.5, sasa: 14, renge: 7.5, nanohana: 7, flower: 6.5 };
+export function plant(renderer, leaf, prop, opt = {}) {
   const v = new Veg(renderer, leaf, prop), S = {}, r = rng(20);
   const reg = (n, geos, o) => S[n] = v.species(n, geos, o);
   reg('bamboo', [1, 2, 3].map(s => SP.bamboo(s * 17)), { D: D0.bamboo, band: 2.2, views: 4, cell: 1024, cellW: 256, layer: 0, capN: 260, rad: .75, max: 240, caster: [1, 2, 3].map(s => SP.bamboo(s * 17, { caster: 1 })), capS: 420 });
-  const T = { views: 2, cell: 512, layer: 1, band: 2.5, D: D0.tree, capN: 26, max: 240, rad: .9, capS: 30 }; const cast = (f, s, k = {}) => [f(s, { cards: 90, cs: 2.0, seg: 1, lv: 2, ...k })];
-  reg('sakura', [SP.sakura(4)], { ...T, bg: [.92, .72, .78], D: 34, caster: cast(SP.sakura, 4) }); reg('kaede', [SP.kaede(9)], { ...T, caster: cast(SP.kaede, 9, { cards: 60, cs: 1.8 }) }); reg('keyaki', [SP.keyaki(12)], { ...T, caster: cast(SP.keyaki, 12, { cs: 2.4 }) }); reg('sugi', [SP.sugi(3)], { ...T, caster: [SP.sugi(3, { n: 46 })] });
+  const T = { views: 2, cell: 512, layer: 1, band: 2.5, capN: 26, max: 240, rad: .9, capS: 30 }; const cast = (f, s, k = {}) => [f(s, { cards: 90, cs: 2.0, seg: 1, lv: 2, ...k })];
+  reg('sakura', [SP.sakura(4)], { ...T, bg: [.92, .72, .78], D: D0.sakura, caster: cast(SP.sakura, 4) }); reg('kaede', [SP.kaede(9)], { ...T, D: D0.kaede, caster: cast(SP.kaede, 9, { cards: 60, cs: 1.8 }) }); reg('keyaki', [SP.keyaki(12)], { ...T, D: D0.keyaki, caster: cast(SP.keyaki, 12, { cs: 2.4 }) }); reg('sugi', [SP.sugi(3)], { ...T, D: D0.sugi, caster: [SP.sugi(3, { n: 46 })] });
   const Q = { cell: 256, layer: 1, band: 1.2, capN: 900, el: .27 };
-  reg('grass', [SP.grass(1), SP.grass(2, .8)], { ...Q, D: D0.grass, max: 34, capN: 1200, bg: [.42, .52, .20] }); reg('susuki', [SP.susuki(5)], { ...Q, D: D0.grass + 1, max: 60, capN: 300 }); reg('fern', [SP.fern(3), SP.fern(8)], { ...Q, D: D0.fern, max: 46, capN: 260, bg: [.33, .47, .16] }); reg('sasa', [SP.sasa(2), SP.sasa(7)], { ...Q, D: D0.sasa, max: 46, capN: 300, bg: [.30, .42, .15] });
-  reg('renge', [SP.renge(1), SP.renge(6)], { ...Q, D: D0.flower, max: 60, bg: [.6, .45, .45] }); reg('nanohana', [SP.nanohana(3)], { ...Q, D: D0.flower + 1, max: 70, capN: 420 }); reg('tanpopo', [SP.tanpopo(2)], { ...Q, D: D0.flower, max: 32, capN: 300 }); reg('sumire', [SP.sumire(5)], { ...Q, D: D0.flower, max: 28, capN: 300 }); reg('rice', [SP.rice(4)], { ...Q, D: D0.flower, max: 60, capN: 700, bg: [.5, .66, .24] });
+  reg('grass', [SP.grass(1), SP.grass(2, .8)], { ...Q, D: D0.grass, max: 34, capN: 1200, bg: [.42, .52, .20] }); reg('susuki', [SP.susuki(5)], { ...Q, D: D0.susuki, max: 60, capN: 300 }); reg('fern', [SP.fern(3), SP.fern(8)], { ...Q, D: D0.fern, max: 46, capN: 260, bg: [.33, .47, .16] }); reg('sasa', [SP.sasa(2), SP.sasa(7)], { ...Q, D: D0.sasa, views: 4, max: 46, capN: 300, bg: [.30, .42, .15] });
+  reg('renge', [SP.renge(1), SP.renge(6)], { ...Q, D: D0.renge, views: 4, max: 60, bg: [.6, .45, .45] }); reg('nanohana', [SP.nanohana(3)], { ...Q, D: D0.nanohana, max: 70, capN: 420 }); reg('tanpopo', [SP.tanpopo(2)], { ...Q, D: D0.flower, max: 32, capN: 300 }); reg('sumire', [SP.sumire(5)], { ...Q, D: D0.flower, max: 28, capN: 300 }); reg('rice', [SP.rice(4)], { ...Q, D: D0.flower, max: 60, capN: 700, bg: [.5, .66, .24] });
   v.S = S; const put = (n, x, z, s, t = r(), dy = 0) => v.add(S[n], x, L.H(x, z) + dy, z, s, r() * 6.283, t, Math.floor(r() * v.sp[S[n]].geos.length));
   // 竹：互いに近づきすぎない散らし方
   const gr = new Map(), key = (x, z) => ((x + 200) / 1.2 | 0) * 1000 + ((z + 200) / 1.2 | 0), ok = (x, z, d) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const q = gr.get(key(x + a * 1.2, z + b * 1.2)); if (q) for (const p of q) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < d * d) return false; } return true; }, mark = (x, z) => { const k = key(x, z); gr.has(k) ? gr.get(k).push([x, z]) : gr.set(k, [[x, z]]); };
@@ -28,5 +29,5 @@ export function plant(renderer, leaf, prop) {
   // 田の苗と、水が届くと咲くれんげ（はじめは眠っている）
   v.rice = []; for (const p of L.PADDY) for (let z = p.z0 + .5; z < p.z1 - .3; z += .46) for (let x = p.x0 + .5; x < p.x1 - .3; x += .42) v.rice.push(put('rice', x + r.n() * .04, z + r.n() * .04, r.r(.75, 1.1)));
   v.bloom = []; for (const p of L.PADDY) for (let i = 0; i < 420; i++) { const e = r(), w = r.r(.2, 1.5), x = e < .5 ? r.r(p.x0 - 1.4, p.x1 + 1.4) : r() < .5 ? p.x0 - w : p.x1 + w, z = e < .5 ? (r() < .5 ? p.z0 - r.r(.15, .55) : p.z1 + r.r(.15, .55)) : r.r(p.z0, p.z1); if (!clear(x, z)) continue; v.bloom.push(put(r() < .8 ? 'renge' : 'nanohana', x, z, r.r(.8, 1.25))); }
-  v.bake(); v.finalize(); return v;
+  v.bake(); if (opt.all) for (const s of v.sp) s.capN = opt.all; v.finalize(opt.all ? v.items.x.length + 10 : 9000); return v;
 }

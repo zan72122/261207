@@ -83,8 +83,8 @@ vec3 light(Surf s, vec3 wp, vec3 V, bool caps){
   float wrap = sat(dot(s.n, normalize(vec3(uSunDir.x,.15,uSunDir.z)))*.5+.5); amb += uSunCol*.045*wrap*open; // 日向からの照り返し
   vec3 c = s.alb*(dif + amb*ao + lampSum(wp,s.n,s.trans)*mix(.6,1.,ao));
   if(s.spec>0.){ vec3 H=normalize(uSunDir+V); float a=s.rough*s.rough, a2=a*a, nh=sat(dot(s.n,H)), d=nh*nh*(a2-1.)+1.; float vh=sat(dot(V,H));
-    float F=.04+.96*pow(1.-vh,5.); float D=a2/(3.1416*d*d); float nv=sat(dot(s.n,V))+.05; float k=a*.5; float G=.25/((sat(nl)*(1.-k)+k)*(nv*(1.-k)+k));
-    c += uSunCol*sun*min(D*F*G,6.)*sat(nl)*s.spec*3.14; float fr=pow(1.-sat(dot(s.n,V)),4.); c += uSkyCol*fr*(1.-s.rough)*.55*ao*s.spec*open; }
+    float F=.04+.96*pow(1.-vh,5.); float D=a2/(3.1416*d*d); float nv=abs(dot(s.n,V))+.05; float k=a*.5; float G=.25/((sat(nl)*(1.-k)+k)*(nv*(1.-k)+k));
+    c += uSunCol*sun*min(D*F*G,6.)*sat(nl)*s.spec*3.14; float fr=pow(1.-min(abs(dot(s.n,V)),1.),4.); c += uSkyCol*fr*(1.-s.rough)*.55*ao*s.spec*open; }
   return c; }
 vec3 fogged(vec3 c, vec3 wp){
   vec3 d=wp-uEye; float L=length(d); vec3 v=d/max(L,.001);

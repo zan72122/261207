@@ -37,7 +37,7 @@ void main(){
   if(vf.x>0. && ign(gl_FragCoord.xy)<vf.x) discard; cutaway(wp,uRad);
  #endif
   vec3 n=normalize(vn), a=vc.rgb; float al=1., rough=.75, sp=.5; int k=int(vk.x+.5);
-  if(k==1){ vec4 t=texture(tLeaf,vu); al=clamp((t.a-.45)/max(fwidth(t.a),.0001)+.5,0.,1.); if(al<.02) discard; a*=t.rgb; rough=.55; sp=.55; }
+  if(k==1){ vec4 t=texture(tLeaf,vu); vec2 px=vu*vec2(textureSize(tLeaf,0)); t.a*=1.+max(.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))),0.)*.24; al=clamp((t.a-.45)/max(fwidth(t.a),.0001)+.5,0.,1.); if(al<.02) discard; a*=t.rgb; rough=.55; sp=.55; }
   else if(k==2){ a=culm(vu,wp,vf.y); rough=.38; sp=.9; if(!gl_FrontFacing) n=-n; }
   else if(k==3){ vec3 uv=vec3(vu.x*1.,vu.y*.55,vk.w); a*=texture(tProp,uv).rgb*1.15; rough=.95; sp=.2; }
   else { if(!gl_FrontFacing && vk.z<.01) n=-n; }
@@ -46,7 +46,7 @@ void main(){
   #if BAKE==1
    gl_FragColor=vec4(sqrt(a*mix(.35,1.,vc.a)),1.);
   #else
-   gl_FragColor=vec4(n.xy*.5+.5, vk.z, 1.);
+   gl_FragColor=vec4(n.xy*.5+.5, vk.z, sp);
   #endif
  #else
   a*=mix(.86,1.16,vf.y); if(vk.z>.01) a=mix(a,a*vec3(1.12,1.03,.78),fract(vf.y*7.3)*.55); vec3 V=normalize(uEye-wp); 
@@ -65,10 +65,10 @@ const FAR_FS = `
 uniform sampler2DArray tAlb, tNor; varying vec3 wp; varying vec3 vR; varying vec3 vF; varying vec3 vU; varying vec3 vu; varying vec4 vf; varying vec4 vcell; uniform float uRad;
 void main(){ float g=ign(gl_FragCoord.xy); if(vf.x>0. && g>=1.-vf.x) discard; cutaway(wp,uRad);
   float K=vf.w, k=floor(mod(vf.z+.5+(g-.5)*.22,K)); vec2 uv=vcell.xy+vec2((clamp(vu.x,.004,.996)+k)*vcell.z, vu.y*vcell.w); vec3 q=vec3(uv,vu.z); 
-  vec2 cu=vu.xy*vcell.zw, gx=dFdx(cu), gy=dFdy(cu); vec4 t=textureGrad(tAlb,q,gx,gy); vec2 px=cu*2048.; float mip=max(.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))),0.); float a=t.a*(1.+mip*.28); float al=clamp((a-.5)/max(fwidth(a),.0001)+.5,0.,1.); if(al<.05) discard;
-  vec3 m=textureGrad(tNor,q,gx,gy).rgb; vec2 xy=m.xy*2.-1.; vec3 n=normalize(vR*xy.x+vU*xy.y+vF*sqrt(max(1.-dot(xy,xy),0.02)));
+  vec2 cu=vu.xy*vcell.zw, gx=dFdx(cu), gy=dFdy(cu); vec4 t=textureGrad(tAlb,q,gx,gy); vec2 px=cu*2048.; float mip=max(.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))),0.); float a=t.a*(1.+mip*(vcell.w>.2?.31:.15)); float al=clamp((a-.5)/max(fwidth(a),.0001)+.5,0.,1.); if(al<.05) discard;
+  vec4 m=textureGrad(tNor,q,gx,gy); vec2 xy=m.xy*2.-1.; vec3 n=normalize(vR*xy.x+vU*xy.y+vF*sqrt(max(1.-dot(xy,xy),0.02)));
   vec3 c=t.rgb*t.rgb/max(t.a*t.a,.25); c*=mix(.86,1.16,vf.y); if(m.z>.01) c=mix(c,c*vec3(1.12,1.03,.78),fract(vf.y*7.3)*.55);
-  vec3 V=normalize(uEye-wp); gl_FragColor=vec4(finish(fogged(light(Surf(c,n,.6,.92,m.z,.35),wp,V,false),wp)),al); }`;
+  vec3 V=normalize(uEye-wp); gl_FragColor=vec4(finish(fogged(light(Surf(c,n,clamp(1.07-.78*m.a,.3,1.),.90,m.z,m.a),wp,V,false),wp)),al); }`;
 const CAST_VS = `attribute vec4 aK; attribute vec4 iP; attribute vec4 iR; varying vec2 vu; varying float vk; void main(){ vec3 p=position; p.xz=vec2(iR.x*p.x-iR.y*p.z, iR.y*p.x+iR.x*p.z); vu=uv; vk=aK.x; gl_Position=projectionMatrix*viewMatrix*vec4(p*iP.w+iP.xyz,1.); }`;
 const CELL = 8, HALF = 112, CN = HALF * 2 / CELL;
 export class Veg {
