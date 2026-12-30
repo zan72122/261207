@@ -186,7 +186,8 @@ export const box = (x, y, z, r = 0.04, seg = 2) => new RoundedBoxGeometry(x, y, 
 export const cyl = (a, b, h, seg = 20, open = false, hs = 1) => new THREE.CylinderGeometry(a, b, h, seg, hs, open);
 export const ball = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h);
 export const torus = (R, r, a = TAU, s = 28, t = 10) => new THREE.TorusGeometry(R, r, t, s, a);
-export const lathe = (pts, seg = 28) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+// 断面をどちら向きに書いても、面がかならず外を向くようにする(回した体積の符号で判定)
+export const lathe = (pts, seg = 28) => { let v = 0; for (let i = 1; i < pts.length; i++) { const [a, y] = pts[i - 1], [b, z] = pts[i]; v += (a * a + a * b + b * b) * (z - y); } return new THREE.LatheGeometry((v < 0 ? pts.slice().reverse() : pts).map(([x, y]) => new THREE.Vector2(x, y)), seg); };
 export const tube = (pts, r, seg = 20, rs = 8) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), seg, r, rs);
 export function shape2(pts, depth, bevel = 0.02) { const s = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 12 }); }
 export const mixc = (a, b, t) => _c.copy(a).lerp(b, clamp(t)).clone();

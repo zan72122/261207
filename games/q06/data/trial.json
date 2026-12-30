@@ -1,5 +1,5 @@
 {
- "when": "2026-12-30T04:37:58.569Z",
+ "when": "2026-12-30T05:02:30.823Z",
  "node": "v22.24.0",
  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
  "N": 200,
@@ -23,84 +23,84 @@
      "meanFailStep": 0
     },
     "random": {
-     "solvable": 62,
-     "visible": 108,
-     "both": 35,
-     "strict": 198,
+     "solvable": 50,
+     "visible": 92,
+     "both": 19,
+     "strict": 182,
      "reasons": {
-      "ambiguous": 136,
-      "treasure": 62,
-      "empty": 2
+      "ambiguous": 133,
+      "empty": 17,
+      "treasure": 50
      },
-     "meanFailStep": 0.5869565217391305
+     "meanFailStep": 0.6066666666666667
     },
     "nocheck": {
-     "solvable": 58,
-     "visible": 100,
-     "both": 22,
-     "strict": 193,
+     "solvable": 57,
+     "visible": 97,
+     "both": 24,
+     "strict": 180,
      "reasons": {
-      "ambiguous": 137,
-      "treasure": 58,
-      "empty": 5
+      "ambiguous": 131,
+      "treasure": 57,
+      "empty": 12
      },
-     "meanFailStep": 0.5915492957746479
+     "meanFailStep": 0.6433566433566433
     }
    },
    "cost": {
     "reverse": {
      "accepted": 200,
      "attempts": 200,
-     "ms": 4.968036999999981,
-     "verifyMs": 2.913251999999602,
+     "ms": 5.1298340000000735,
+     "verifyMs": 2.4446300000013252,
      "cost": {
-      "boards": 273,
-      "landmarkDraws": 9984,
-      "cellTests": 2205,
-      "matchTests": 6798,
-      "deadEnds": 73,
+      "boards": 274,
+      "landmarkDraws": 12345,
+      "cellTests": 2241,
+      "matchTests": 6713,
+      "deadEnds": 74,
       "solverRuns": 200,
       "solverSteps": 600
      }
     },
     "random": {
      "accepted": 200,
-     "attempts": 1266,
-     "ms": 8.024775999999974,
-     "verifyMs": 3.4841369999985545,
+     "attempts": 1544,
+     "ms": 8.371741000000043,
+     "verifyMs": 3.464191999999457,
      "cost": {
-      "boards": 1266,
-      "landmarkDraws": 44566,
-      "cellTests": 7596,
-      "matchTests": 7566,
+      "boards": 1544,
+      "landmarkDraws": 67131,
+      "cellTests": 9264,
+      "matchTests": 7965,
       "deadEnds": 0,
-      "solverRuns": 716,
-      "solverSteps": 1442
+      "solverRuns": 798,
+      "solverSteps": 1540
      }
     }
    },
    "quality": {
     "reverse": {
-     "marksPerClue": 1.8233333333333333,
-     "walk": 2.410435672662604,
-     "alike": 2.3533333333333335,
-     "treasureOnEdge": 0.475,
+     "marksPerClue": 1.715,
+     "walk": 2.3885919136211125,
+     "alike": 2.2333333333333334,
+     "treasureOnEdge": 0.61,
      "treasureCells": 20
     },
     "random": {
-     "marksPerClue": 1.7566666666666666,
-     "walk": 2.474795985330224,
-     "alike": 2.2116666666666664,
-     "treasureOnEdge": 0.545,
+     "marksPerClue": 1.6616666666666666,
+     "walk": 2.5092609264909544,
+     "alike": 1.9316666666666666,
+     "treasureOnEdge": 0.735,
      "treasureCells": 20
     }
    },
-   "tvd": 0.17000000000000004,
-   "tvdNoise": 0.16999999999999998
+   "tvd": 0.205,
+   "tvdNoise": 0.15000000000000005
   },
   {
    "stage": 1,
-   "cells": 31,
+   "cells": 26,
    "landmarks": 7,
    "spots": 9,
    "kinds": "pspp",
@@ -116,84 +116,83 @@
      "meanFailStep": 0
     },
     "random": {
-     "solvable": 12,
-     "visible": 74,
-     "both": 5,
-     "strict": 104,
-     "reasons": {
-      "ambiguous": 180,
-      "empty": 8,
-      "treasure": 12
-     },
-     "meanFailStep": 0.6595744680851063
-    },
-    "nocheck": {
      "solvable": 13,
-     "visible": 86,
-     "both": 6,
-     "strict": 92,
+     "visible": 65,
+     "both": 4,
+     "strict": 136,
      "reasons": {
-      "ambiguous": 174,
-      "empty": 13,
+      "ambiguous": 187,
       "treasure": 13
      },
-     "meanFailStep": 0.6096256684491979
+     "meanFailStep": 0.6684491978609626
+    },
+    "nocheck": {
+     "solvable": 12,
+     "visible": 68,
+     "both": 0,
+     "strict": 116,
+     "reasons": {
+      "ambiguous": 186,
+      "treasure": 12,
+      "empty": 2
+     },
+     "meanFailStep": 0.6702127659574468
     }
    },
    "cost": {
     "reverse": {
      "accepted": 200,
      "attempts": 200,
-     "ms": 7.770666000000006,
-     "verifyMs": 2.9434049999995295,
+     "ms": 9.922334999999975,
+     "verifyMs": 3.328742999999804,
      "cost": {
-      "boards": 327,
-      "landmarkDraws": 21437,
-      "cellTests": 5046,
-      "matchTests": 17716,
-      "deadEnds": 127,
+      "boards": 438,
+      "landmarkDraws": 69884,
+      "cellTests": 5381,
+      "matchTests": 17532,
+      "deadEnds": 238,
       "solverRuns": 200,
       "solverSteps": 800
      }
     },
     "random": {
      "accepted": 200,
-     "attempts": 9116,
-     "ms": 62.918031000000155,
-     "verifyMs": 17.663034999984347,
+     "attempts": 9033,
+     "ms": 73.64130300000011,
+     "verifyMs": 16.443021000008457,
      "cost": {
-      "boards": 9116,
-      "landmarkDraws": 620692,
-      "cellTests": 82044,
-      "matchTests": 53589,
+      "boards": 9033,
+      "landmarkDraws": 1430258,
+      "cellTests": 81297,
+      "matchTests": 43634,
       "deadEnds": 0,
-      "solverRuns": 3807,
-      "solverSteps": 6645
+      "solverRuns": 2917,
+      "solverSteps": 5272
      }
     }
    },
    "quality": {
     "reverse": {
-     "marksPerClue": 1.905,
-     "walk": 2.9221242819298947,
-     "alike": 3.93125,
-     "treasureOnEdge": 0.39,
-     "treasureCells": 29
+     "marksPerClue": 2.2275,
+     "walk": 2.5063267694776434,
+     "alike": 5.0275,
+     "treasureOnEdge": 0.44,
+     "treasureCells": 26
     },
     "random": {
-     "marksPerClue": 1.81375,
-     "walk": 2.849881155942377,
-     "alike": 3.6625,
-     "treasureOnEdge": 0.55,
-     "treasureCells": 31
+     "marksPerClue": 2.19875,
+     "walk": 2.5084602106837877,
+     "alike": 4.97875,
+     "treasureOnEdge": 0.495,
+     "treasureCells": 26
     }
    },
-   "tvd": 0.26000000000000006,
-   "tvdNoise": 0.2350000000000001
+   "tvd": 0.21500000000000008,
+   "tvdNoise": 0.2700000000000001
   },
   {
    "stage": 2,
-   "cells": 36,
+   "cells": 38,
    "landmarks": 8,
    "spots": 11,
    "kinds": "pspsp",
@@ -210,83 +209,83 @@
     },
     "random": {
      "solvable": 1,
-     "visible": 78,
+     "visible": 76,
      "both": 0,
-     "strict": 48,
+     "strict": 40,
      "reasons": {
-      "ambiguous": 189,
-      "empty": 10,
+      "ambiguous": 185,
+      "empty": 14,
       "treasure": 1
      },
-     "meanFailStep": 0.5628140703517588
+     "meanFailStep": 0.542713567839196
     },
     "nocheck": {
-     "solvable": 3,
-     "visible": 76,
+     "solvable": 4,
+     "visible": 82,
      "both": 2,
-     "strict": 48,
+     "strict": 42,
      "reasons": {
-      "ambiguous": 184,
-      "treasure": 3,
-      "empty": 13
+      "treasure": 4,
+      "ambiguous": 186,
+      "empty": 10
      },
-     "meanFailStep": 0.6649746192893401
+     "meanFailStep": 0.4897959183673469
     }
    },
    "cost": {
     "reverse": {
      "accepted": 200,
      "attempts": 200,
-     "ms": 12.407462000000123,
-     "verifyMs": 3.630663999999115,
+     "ms": 12.137602999999899,
+     "verifyMs": 3.532792000000427,
      "cost": {
-      "boards": 425,
-      "landmarkDraws": 38485,
-      "cellTests": 8991,
-      "matchTests": 33801,
-      "deadEnds": 225,
+      "boards": 430,
+      "landmarkDraws": 32368,
+      "cellTests": 9182,
+      "matchTests": 33587,
+      "deadEnds": 230,
       "solverRuns": 200,
       "solverSteps": 1000
      }
     },
     "random": {
      "accepted": 200,
-     "attempts": 51267,
-     "ms": 405.43786399999954,
-     "verifyMs": 97.62730600003897,
+     "attempts": 57332,
+     "ms": 429.2589280000002,
+     "verifyMs": 111.5375329999622,
      "cost": {
-      "boards": 51267,
-      "landmarkDraws": 4564009,
-      "cellTests": 563937,
-      "matchTests": 314458,
+      "boards": 57332,
+      "landmarkDraws": 4258404,
+      "cellTests": 630652,
+      "matchTests": 350150,
       "deadEnds": 0,
-      "solverRuns": 18913,
-      "solverSteps": 31402
+      "solverRuns": 21319,
+      "solverSteps": 35131
      }
     }
    },
    "quality": {
     "reverse": {
-     "marksPerClue": 2.031,
-     "walk": 3.1020781095068157,
-     "alike": 5.376,
-     "treasureOnEdge": 0.42,
-     "treasureCells": 36
+     "marksPerClue": 1.93,
+     "walk": 3.188424837345684,
+     "alike": 5.054,
+     "treasureOnEdge": 0.395,
+     "treasureCells": 38
     },
     "random": {
-     "marksPerClue": 1.942,
-     "walk": 3.071327375753268,
-     "alike": 5.055,
-     "treasureOnEdge": 0.55,
-     "treasureCells": 36
+     "marksPerClue": 1.908,
+     "walk": 3.1690141150379016,
+     "alike": 4.801,
+     "treasureOnEdge": 0.455,
+     "treasureCells": 38
     }
    },
-   "tvd": 0.29500000000000015,
-   "tvdNoise": 0.25500000000000006
+   "tvd": 0.2600000000000001,
+   "tvdNoise": 0.2400000000000001
   },
   {
    "stage": 3,
-   "cells": 50,
+   "cells": 52,
    "landmarks": 10,
    "spots": 14,
    "kinds": "pspssp",
@@ -303,77 +302,78 @@
     },
     "random": {
      "solvable": 0,
-     "visible": 111,
+     "visible": 117,
      "both": 0,
-     "strict": 28,
+     "strict": 17,
      "reasons": {
-      "ambiguous": 180,
-      "empty": 20
+      "ambiguous": 182,
+      "empty": 18
      },
-     "meanFailStep": 0.735
+     "meanFailStep": 0.57
     },
     "nocheck": {
-     "solvable": 0,
-     "visible": 95,
+     "solvable": 1,
+     "visible": 114,
      "both": 0,
-     "strict": 14,
+     "strict": 26,
      "reasons": {
-      "ambiguous": 185,
-      "empty": 15
+      "ambiguous": 183,
+      "empty": 16,
+      "treasure": 1
      },
-     "meanFailStep": 0.62
+     "meanFailStep": 0.5979899497487438
     }
    },
    "cost": {
     "reverse": {
      "accepted": 200,
      "attempts": 200,
-     "ms": 17.41540299999997,
-     "verifyMs": 4.73024099999202,
+     "ms": 16.935191999999915,
+     "verifyMs": 5.18781300000046,
      "cost": {
-      "boards": 331,
-      "landmarkDraws": 36060,
-      "cellTests": 12213,
-      "matchTests": 58438,
-      "deadEnds": 131,
+      "boards": 299,
+      "landmarkDraws": 30531,
+      "cellTests": 11653,
+      "matchTests": 57460,
+      "deadEnds": 99,
       "solverRuns": 200,
       "solverSteps": 1200
      }
     },
     "random": {
      "accepted": 200,
-     "attempts": 165540,
-     "ms": 1811.2099819999985,
-     "verifyMs": 473.0530089996173,
+     "attempts": 199003,
+     "ms": 2072.578830000002,
+     "verifyMs": 569.8298220006709,
      "cost": {
-      "boards": 165540,
-      "landmarkDraws": 17936113,
-      "cellTests": 2317560,
-      "matchTests": 1841540,
+      "boards": 199003,
+      "landmarkDraws": 20580800,
+      "cellTests": 2786042,
+      "matchTests": 2183030,
       "deadEnds": 0,
-      "solverRuns": 88621,
-      "solverSteps": 144917
+      "solverRuns": 107040,
+      "solverSteps": 174012
      }
     }
    },
    "quality": {
     "reverse": {
-     "marksPerClue": 1.9833333333333334,
-     "walk": 3.5881007240871154,
-     "alike": 5.6625,
-     "treasureOnEdge": 0.385,
-     "treasureCells": 50
+     "marksPerClue": 1.9225,
+     "walk": 3.644249937754548,
+     "alike": 5.355833333333333,
+     "treasureOnEdge": 0.335,
+     "treasureCells": 49
     },
     "random": {
-     "marksPerClue": 1.8975,
-     "walk": 3.669524619033134,
-     "alike": 5.195,
-     "treasureOnEdge": 0.445,
-     "treasureCells": 49
+     "marksPerClue": 1.885,
+     "walk": 3.563004807686504,
+     "alike": 5.0808333333333335,
+     "treasureOnEdge": 0.4,
+     "treasureCells": 51
     }
    },
-   "tvd": 0.3300000000000002,
-   "tvdNoise": 0.2550000000000001
+   "tvd": 0.27000000000000013,
+   "tvdNoise": 0.31000000000000016
   }
  ]
 }

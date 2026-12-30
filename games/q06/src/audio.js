@@ -83,7 +83,7 @@ export class Sound {
   brick(i) { if (!this.ctx) return; this.scoop(1); this.mallet(this.now + 0.09, midi(60 + [0, 2, 4, 7, 9, 12, 14, 16][i % 8]), 0.4); }
   horn() { if (!this.ctx) return; [[0, 67, 0.14], [0.17, 67, 0.14], [0.34, 72, 0.4]].forEach(([d, n, l]) => [1, 2, 3].forEach((k, j) => this.tone(this.now + d, midi(n) * k, l, 0.2 / (j + 1), { type: 'sawtooth', a: 0.02, lp: 1900, wet: 0.35 }))); }
   shipHorn() { if (!this.ctx) return; [1, 1.26, 1.5].forEach((k) => this.tone(this.now, 164 * k, 1.1, 0.2, { type: 'sawtooth', a: 0.08, lp: 760, wet: 0.5 })); }
-  gem(i = 0) { if (!this.ctx) return; const f = midi(84 + [0, 4, 7, 12, 2, 9][i % 6]); this.tone(this.now, f, 0.35, 0.09, { wet: 0.5 }); this.tone(this.now, f * 2.7, 0.12, 0.035, { wet: 0.4 }); }
+  gem(i = 0) { if (!this.ctx) return; const f = midi(84 + [0, 4, 7, 12, 2, 9][Math.abs(i | 0) % 6]); this.tone(this.now, f, 0.35, 0.09, { wet: 0.5 }); this.tone(this.now, f * 2.7, 0.12, 0.035, { wet: 0.4 }); }
   coinLand() { if (!this.ctx) return; const f = 2100 + this.r() * 900; this.tone(this.now, f, 0.16, 0.05, { wet: 0.2 }); this.tone(this.now + 0.03, f * 1.5, 0.12, 0.035, { wet: 0.2 }); }
   rumble() { if (!this.ctx) return; this.hiss(this.now, 1.3, 0.8, 90, 140, { ft: 'lowpass', a: 0.4, wet: 0.1 }); this.tone(this.now, 48, 1.3, 0.4, { a: 0.4, bend: [[1.3, 70]] }); }
   stud(i) { if (!this.ctx) return; this.boxNote(this.now, midi(72 + [0, 4, 7, 12, 16, 19][i % 6]), 0.32); }

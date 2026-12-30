@@ -9,7 +9,7 @@ export const cellPos = (st, q) => ({ x: (q.c - (st.cols - 1) / 2) * CW, z: (q.r 
 // 朝 → 昼 → 夕 → 夜。段階が進むと一日が進む。
 export const THEMES = [
   { name: 'morning', sun: ok(0.97, 0.05, 85), sunI: 3.3, sunDir: [-5.5, 8.5, 4.6], hemiS: ok(0.86, 0.07, 235), hemiG: ok(0.8, 0.07, 75), hemiI: 0.75, envI: 0.5, exposure: 0.98,
-    skyT: ok(0.66, 0.13, 240), skyH: ok(0.9, 0.06, 215), skyG: ok(0.75, 0.06, 190), cloud: ok(0.985, 0.035, 60),
+    skyT: ok(0.62, 0.15, 244), skyH: ok(0.9, 0.075, 218), skyG: ok(0.75, 0.06, 190), cloud: ok(0.985, 0.035, 60),
     shallow: ok(0.87, 0.1, 186), mid: ok(0.73, 0.125, 205), deep: ok(0.5, 0.115, 238), foam: ok(0.99, 0.012, 200),
     sandA: ok(0.905, 0.075, 82), sandB: ok(0.84, 0.098, 72), wet: ok(0.67, 0.068, 68), dirt: ok(0.62, 0.075, 62), grassA: ok(0.76, 0.16, 128), grassB: ok(0.64, 0.14, 138), grass: 0.25, tuft: [ok(0.8, 0.17, 122), ok(0.7, 0.16, 135)], flowers: [ok(0.75, 0.17, 15), ok(0.93, 0.13, 95), ok(0.97, 0.02, 90)], glow: 0.6, stars: 0 },
   { name: 'noon', sun: ok(0.985, 0.03, 95), sunI: 3.4, sunDir: [-4.2, 10, 3.4], hemiS: ok(0.84, 0.09, 240), hemiG: ok(0.75, 0.1, 125), hemiI: 0.75, envI: 0.5, exposure: 0.95,
@@ -233,7 +233,7 @@ void main(){ vec3 d = normalize(vD); float y = d.y; vec3 c = mix(uH, uTop, pow(c
 }
 // おしまいの空にかかる虹
 export function makeRainbow() {
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: [25, 55, 95, 145, 235, 275, 315].map((h) => ok(0.78, 0.16, h)) }, a: { value: 0 } }, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 p; uniform vec3 c[7]; uniform float a; void main(){ float k = (20. - length(p)) / 3.6 * 7.; vec3 o = c[0]; for (int i = 1; i < 7; i++) o = mix(o, c[i], smoothstep(float(i) - .28, float(i) + .28, k)); float e = smoothstep(0., .7, k) * smoothstep(7., 6.3, k); float an = atan(p.y, p.x) / 3.14159; gl_FragColor = vec4(o, e * .62 * smoothstep(0., .14, p.y / 20.) * smoothstep(an - .08, an, a * 1.1));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: [25, 55, 95, 145, 235, 275, 315].map((h) => ok(0.78, 0.16, h)) }, a: { value: 0 } }, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 p; uniform vec3 c[7]; uniform float a; void main(){ float k = (20. - length(p)) / 3.6 * 7.; vec3 o = c[0]; for (int i = 1; i < 7; i++) o = mix(o, c[i], smoothstep(float(i) - .28, float(i) + .28, k)); float e = smoothstep(0., .7, k) * smoothstep(7., 6.3, k); float an = atan(p.y, p.x) / 3.14159; gl_FragColor = vec4(o, e * .62 * smoothstep(.16, .34, p.y / 20.) * smoothstep(an - .08, an, a * 1.1));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
   const r = new THREE.Mesh(new THREE.RingGeometry(16.3, 20.1, 90, 1, 0, Math.PI), m); r.renderOrder = -5; return r;
 }
 export function makeEnv(renderer, theme) {
