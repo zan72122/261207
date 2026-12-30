@@ -1,0 +1,3 @@
+import { prep, cam } from './look.mjs';
+export const dpr = 2, pr = 2; const at = (st, lv, n, p, l) => async ({ ev, shot, log }) => { await prep(ev); await ev(([s, l]) => jump(s, l), [st, lv]); await cam(ev, p, l); log(await shot(n)); };
+export const jobs = { a: async ({ ev, shot, log }) => { await ev(() => __game.step(9.8)); log(await shot('01_morning')); }, b: at(1, 3, '03_cloth_noon', [-37.5, 5.8, -2], [-48.5, 3.4, -16]), c: at(2, 3, '04_bottle_dusk', [2, 10, -40], [2.5, 6, -56]), d: at(3, 3, '05_lantern_night', [36, 7.5, -10], [49.5, 4.4, -17.5]), e: at(2, 3, '06_market_full', [-1.5, 3.4, 13], [-7.5, 1.7, 3]) };
