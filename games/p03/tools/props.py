@@ -337,6 +337,21 @@ def ishidan(): m = Mesh(56); [m.box((0, -.02 - k * .16, .28 * k), (1.5, .2, .36)
 @model
 def itabashi():  # 溝をまたぐ石の板
     m = Mesh(57); [m.box((x, 0, 0), (.62, .14, 1.9 + .08 * k), IWA, (.98, .97, .94), .035, rot('y', .02 * (k - .5))) for k, x in enumerate((-.33, .33))]; return m
+@model
+def ana():  # 掘り返した土：ふちが盛り上がり、まん中が暗い
+    m = Mesh(58); f = lambda p: smax(smin(ell(p, (0, -.06, 0), (.46, .15, .46)) , 1e3 + 0 * p[:, 0], .01) + fbm3(p * 7 + 5) * .05 + noise3(p * 26) * .012, -(ell(p, (0, .10, 0), (.21, .13, .21)) + noise3(p * 20) * .01), .05); V, F, N = field(f, (-.6, -.12, -.6), (.6, .2, .6), .024, 1500); r_ = np.hypot(V[:, 0], V[:, 2]); k = np.clip((r_ - .02) / .24, .16, 1)[:, None]; c = lin([.47, .34, .24]) * k * (1 + .35 * noise3(V * 24))[:, None]; m.trimesh(V, F, N, ARAKABE, np.clip(c * 2.2, 0, 1), 1.4)
+    for i in range(26): a = r.random() * TAU; d = r.uniform(.3, .62); s_ = r.uniform(.012, .040); stone(m, (np.cos(a) * d, .02, np.sin(a) * d), (s_, s_ * .8, s_), i, col=lin([.50, .37, .26]) * 1.9, tris=26, k=1.2)
+    return m
+@model
+def hibi():  # 筍の上でひび割れた土の盛り上がり
+    m = Mesh(59); f = lambda p: ell(p, (0, -.10, 0), (.30, .17, .30)) + fbm3(p * 8 + 2) * .035 + .05 * np.exp(-(np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 2.5 + .6)) * np.hypot(p[:, 0], p[:, 2]) / .018) ** 2); V, F, N = field(f, (-.42, -.1, -.42), (.42, .14, .42), .020, 900); m.trimesh(V, F, N, ARAKABE, np.clip(lin([.50, .37, .26]) * 2.0 * (1 + .3 * noise3(V * 24))[:, None], 0, 1), 1.4)
+    for i in range(12): a = r.random() * TAU; d = r.uniform(.1, .36); s_ = r.uniform(.010, .026); stone(m, (np.cos(a) * d, .05 - d * .12, np.sin(a) * d), (s_, s_ * .8, s_), i, col=lin([.50, .37, .26]) * 1.9, tris=26, k=1.2)
+    return m
+@model
+def wan():  # 手に持つ椀（筍ごはん）
+    m = Mesh(60); m.lathe([(0, 0), (.024, 0), (.024, .010), (.030, .012), (.052, .034), (.058, .058), (.054, .058), (.048, .036), (0, .030)], 18, NUNO, lin([.40, .12, .09])); m.lathe([(0, .070), (.030, .066), (.052, .050)][::-1], 16, NUNO, lin([.95, .90, .78]))
+    for i in range(8): a = r.random() * TAU; q = r.random() * .036; m.box((np.cos(a) * q, .070 - q * .25, np.sin(a) * q), (.020, .006, .013), NUNO, lin([.90, .74, .42]), .002, rot('y', a))
+    return m
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
     import time; out = sys.argv[1]; names = sys.argv[2:] or list(M); t = time.time(); D = {k: (M[k](), {'ground': k not in ('wheel', 'bridge', 'kakehi', 'shishi', 'honoo', 'sao'), 'ao': k not in ('honoo',)}) for k in names}; print('造形', round(time.time() - t, 1)); meta = pack(D, out + '/props.bin'); print('AO', round(time.time() - t, 1)); print({k: e['i'] // 3 for k, e in meta.items()}, sum(e['i'] // 3 for e in meta.values()), os.path.getsize(out + '/props.bin') // 1024, 'KB')

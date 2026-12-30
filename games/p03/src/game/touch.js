@@ -1,0 +1,25 @@
+// 指の先に何があるか。小さい物ほど、遠い物ほど、当たりを大きくとる（5歳の指で外さない）
+import * as THREE from 'three';
+import * as L from '../world/layout.js';
+import { SEM } from './semantics.js';
+const o = new THREE.Vector3(), d = new THREE.Vector3(), c = new THREE.Vector3(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3();
+export class Touch {
+  constructor(G) { this.G = G; this.list = []; }
+  // 球 {x,y,z,r} か箱 {box:[x0,y0,z0,x1,y1,z1]}。live() が偽なら無いもの。pos() があれば動く物。pri=重なったときの強さ
+  add(kind, s, ref = null, pri = 1, x = {}) { if (!SEM[kind]) throw new Error('意味マップにない: ' + kind); const t = { kind, s, ref, pri, ...x }; this.list.push(t); return t; }
+  ground(ro, rd, max = 120) { let t = 0, p = 0; for (let i = 0; i < 400 && t < max; i++) { const x = ro.x + rd.x * t, y = ro.y + rd.y * t, z = ro.z + rd.z * t; if (Math.abs(x) > 110 || Math.abs(z) > 110) break; const h = y - Math.max(L.groundY(x, z), L.riverD(x, z) < L.riverW(x, z) ? L.riverY(x, z) : -99); if (h < 0) { let a = p, b = t; for (let k = 0; k < 8; k++) { const m = (a + b) / 2, X = ro.x + rd.x * m, Z = ro.z + rd.z * m; ro.y + rd.y * m - Math.max(L.groundY(X, Z), L.riverD(X, Z) < L.riverW(X, Z) ? L.riverY(X, Z) : -99) < 0 ? b = m : a = m; } return b; } p = t; t += Math.max(.12, h * .55); } return Infinity; }
+  pick(sx, sy, cam) {
+    ndc.set(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2); ray.setFromCamera(ndc, cam); o.copy(ray.ray.origin); d.copy(ray.ray.direction); const tg = this.ground(o, d); let wall = Infinity, best = null, bs = -1e9;
+    for (const t of this.list) if (t.s.box && !(t.live && !t.live())) { const b = t.s.box; box.min.set(b[0], b[1], b[2]); box.max.set(b[3], b[4], b[5]); if (ray.ray.intersectBox(box, hit)) { const q = hit.distanceTo(o); if (t.pri <= 0) wall = Math.min(wall, q + (t.deep ?? 4)); if (q < tg + .4 && q > .3) { const s = t.pri * 100 - q * .5; if (s > bs) { bs = s; best = { t, d: q }; } } } }
+    for (const t of this.list) if (!t.s.box && !(t.live && !t.live())) { if (t.pos) t.pos(c); else c.set(t.s.x, t.s.y, t.s.z); c.sub(o); const q = c.dot(d); if (q < .4 || q > 90 || q > tg + (t.s.r + 1.4) || q > wall) continue; const pr = Math.sqrt(Math.max(c.lengthSq() - q * q, 0)), R = Math.max(t.s.r, Math.min(q * .034, .7)) ; if (pr > R) continue; const s = t.pri * 100 - pr / R * 45 - q * .5; if (s > bs) { bs = s; best = { t, d: q }; } }
+    const V = this.G.veg, tall = this.tall ||= (() => { const a = []; for (let i = 0; i < V.n; i++) { const n = V.sp[V.SP[i]].name; if (n === 'bamboo' || n === 'sakura' || n === 'kaede' || n === 'keyaki' || n === 'sugi') a.push(i); } return a; })(); let bv = null, bq = Math.min(tg + .3, 60, wall);
+    for (const i of tall) { if (!V.alive[i]) continue; const x = V.X[i] - o.x, z = V.Z[i] - o.z, hx = Math.hypot(d.x, d.z) || 1e-4, ux = d.x / hx, uz = d.z / hx, q = x * ux + z * uz; if (q < .4) continue; const t = q / hx; if (t > bq) continue; const pr = Math.abs(x * uz - z * ux), y = o.y + d.y * t - V.Y[i], n = V.sp[V.SP[i]].name, H = V.sp[V.SP[i]].info.h * V.S[i], bam = n === 'bamboo'; if (y < -.2 || y > H) continue; const w = bam ? .10 + t * .010 : y > H * .34 ? V.sp[V.SP[i]].info.w * .30 * V.S[i] : .32 + t * .012; if (pr < w) { bq = t; bv = i; } }
+    if (bv !== null && (!best || best.t.pri < 1 || (best.t.pri <= 1 && bq < best.d))) { const n = V.sp[V.SP[bv]].name; return { kind: n === 'bamboo' ? 'bamboo' : n === 'sakura' ? 'sakura' : n === 'sugi' ? 'sugi' : 'tree', veg: bv, p: new THREE.Vector3(V.X[bv], V.Y[bv] + 1, V.Z[bv]), h: V.sp[V.SP[bv]].info.h * V.S[bv] }; }
+    if (best) { const t = best.t, p = o.clone().addScaledVector(d, best.d); return { kind: t.kind, t, ref: t.ref, p: t.pos ? t.pos(new THREE.Vector3()) : t.s.box ? p : new THREE.Vector3(t.s.x, t.s.y, t.s.z) }; }
+    if (tg === Infinity) return { kind: 'sky', p: o.clone().addScaledVector(d, 20) }; const p = o.clone().addScaledVector(d, tg); return this.land(p); }
+  // 地面を指した：地図と足もとの草から、何の地面かを決める
+  land(p) { const { x, z } = p, G = this.G, V = G.veg; if (L.onBridge(x, z)) return { kind: 'bridge', p }; for (const [a, b] of G.slabs) if (Math.hypot(x - a, z - b) < 1.0) return { kind: 'slab', p }; if (L.riverD(x, z) < L.riverW(x, z) + .15) return { kind: 'river', p }; if (Math.hypot(x - L.POND.x, z - L.POND.z) < L.POND.r) return { kind: 'pond', p }; for (const q of L.PADDY) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return { kind: 'paddy', p }; if (L.ditchD(x, z) < .5) return { kind: 'ditch', p };
+    let b = null, bd = .55; for (let i = 0; i < V.n; i++) { if (!V.alive[i]) continue; const e = Math.hypot(V.X[i] - x, V.Z[i] - z); if (e < bd) { const n = V.sp[V.SP[i]].name; if (n === 'bamboo' || n === 'rice' || V.sp[V.SP[i]].info.h > 3) continue; bd = e; b = i; } }
+    if (b !== null) { const n = V.sp[V.SP[b]].name, k = { grass: 'grass', susuki: 'grass', fern: 'fern', sasa: 'sasa' }[n] || 'flower'; return { kind: k, veg: b, p: new THREE.Vector3(V.X[b], V.Y[b] + .2, V.Z[b]) }; }
+    return { kind: L.stoneD(x, z) < 0 ? 'stone' : L.grove(x, z) > .3 ? 'litter' : L.pathD(x, z) < .2 || Math.hypot(x * .72, z + 3) < 10 ? 'ground' : 'meadow', p }; }
+}

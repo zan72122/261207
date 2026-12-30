@@ -4,12 +4,18 @@ import { shader, U, clamp, lerp } from '../engine/common.js';
 const NEAR_VS = `
 attribute vec4 aK; attribute vec4 aC; attribute vec4 iP; attribute vec4 iR; uniform float uFlex; uniform vec4 uPoke[2]; uniform vec2 uLod; uniform vec3 uEye; uniform float uYaw; uniform vec2 uEl;
 varying vec3 wp; varying vec3 vn; varying vec2 vu; varying vec4 vc; varying vec4 vk; varying vec2 vf;
+#ifdef SOLO
+uniform vec4 uTilt; varying float vcut;
+#endif
 void main(){ vec3 p=position; 
  #ifdef BAKE
   float c=cos(uYaw), s=sin(uYaw); p.xz=vec2(c*p.x-s*p.z, s*p.x+c*p.z); vec3 n=normal; n.xz=vec2(c*n.x-s*n.z, s*n.x+c*n.z); p.yz=vec2(uEl.y*p.y-uEl.x*p.z, uEl.x*p.y+uEl.y*p.z); n.yz=vec2(uEl.y*n.y-uEl.x*n.z, uEl.x*n.y+uEl.y*n.z); wp=p; vn=n; vf=vec2(0.,.5);
  #else
   p.xz=vec2(iR.x*p.x-iR.y*p.z, iR.y*p.x+iR.x*p.z); vec3 n=normal; n.xz=vec2(iR.x*n.x-iR.y*n.z, iR.y*n.x+iR.x*n.z); wp=p*iP.w+iP.xyz; vn=n; float fl=aK.y/255.;
   wp+=windAt(iP.xyz+vec3(0.,p.y,0.),fl*uFlex*iP.w,iR.z); for(int i=0;i<2;i++){ vec3 d=iP.xyz-uPoke[i].xyz; float w=uPoke[i].w*exp(-dot(d.xz,d.xz)*1.6); wp.xz+=vec2(sin(uTime*9.),cos(uTime*7.6)*.6)*w*fl*uFlex*1.7; }
+  #ifdef SOLO
+  { vec3 b=iP.xyz+vec3(0.,uTilt.w,0.), q=wp-b, ax=vec3(uTilt.x,0.,uTilt.y); float ca=cos(uTilt.z), sa=sin(uTilt.z); wp=b+q*ca+cross(ax,q)*sa+ax*dot(ax,q)*(1.-ca); vn=n*ca+cross(ax,n)*sa+ax*dot(ax,n)*(1.-ca); vcut=p.y*iP.w-uTilt.w; }
+  #endif
   float dd=length(iP.xz-uEye.xz); vf=vec2(smoothstep(uLod.x-uLod.y,uLod.x+uLod.y,dd), iR.w);
  #endif
   vu=uv; vc=vec4(aC.rgb*aC.rgb,aC.a*aC.a); vk=vec4(aK.x,aK.y/255.,aK.z/255.,aK.w); gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.); }`;
@@ -20,7 +26,13 @@ vec3 culm(vec2 uv, vec3 wp, float tint){ float v=uv.y, f=fract(v), id=floor(v); 
   float bl=smoothstep(.80,.97,f)*(1.-smoothstep(.985,1.,f)); g=mix(g,vec3(.56,.62,.50),bl*.55); float ring=smoothstep(.055,.0,f)+smoothstep(.975,1.,f); g=mix(g,vec3(.19,.17,.09),ring*.6); float low=exp(-max(wp.y,0.)*0.); return g; }`;
 const NEAR_FS = ALBEDO + `
 varying vec3 wp; varying vec3 vn; varying vec2 vu; varying vec4 vc; varying vec4 vk; varying vec2 vf; uniform float uRad, uLit;
+#ifdef SOLO
+varying float vcut; uniform float uFade;
+#endif
 void main(){
+ #ifdef SOLO
+  if(vcut<0.||ign(gl_FragCoord.xy+3.)<uFade) discard;
+ #endif
  #ifndef BAKE
   if(vf.x>0. && ign(gl_FragCoord.xy)<vf.x) discard; cutaway(wp,uRad);
  #endif
@@ -81,6 +93,8 @@ export class Veg {
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, -.5, 1, 0, .5, 1, 0], 3)); pg.setIndex([0, 1, 2, 1, 3, 2]); const q = inst(pg, far); q.setAttribute('iV', new THREE.InstancedBufferAttribute(new Float32Array(far * 2), 2).setUsage(THREE.DynamicDrawUsage)); this.farCap = far;
     this.farMat = shader({ vs: FAR_VS, fs: FAR_FS, side: THREE.DoubleSide, a2c: true, uniforms: { tAlb: { value: this.rtA.texture }, tNor: { value: this.rtN.texture }, tabA: { value: this.tabA }, tabB: { value: this.tabB }, tabC: { value: this.tabC }, uPoke: this.uP, uRad: { value: .9 } } }); this.far = new THREE.Mesh(q, this.farMat); this.far.frustumCulled = false; this.far.matrixAutoUpdate = false; this.far.name = 'far:billboard'; this.far.renderOrder = 1; this.group.add(this.far); this.bk = new Uint32Array(n); this.bd = new Uint8Array(n);
   }
+  // 1本だけ抜き出して、根もとから倒せるようにする（切った竹）
+  solo(i, cut) { const s = this.sp[this.SP[i]], g0 = s.geos[this.VA[i]], g = new THREE.InstancedBufferGeometry(); g.index = g0.index; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array([this.X[i], this.Y[i], this.Z[i], this.S[i]]), 4)); g.setAttribute('iR', new THREE.InstancedBufferAttribute(new Float32Array([this.CS[i], this.SN[i], this.PH[i], this.T[i]]), 4)); g.instanceCount = 1; const m = shader({ vs: NEAR_VS, fs: NEAR_FS, side: THREE.DoubleSide, a2c: true, defines: { SOLO: 1 }, uniforms: { ...s.mat.uniforms, uLod: { value: new THREE.Vector2(1e4, 1) }, uTilt: { value: new THREE.Vector4(1, 0, 0, cut) }, uFade: { value: 0 }, uRad: { value: 0 }, uLit: { value: 0 } } }); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.matrixAutoUpdate = false; q.name = 'solo'; return q; }
   put(q, k, i) { const p = q.attributes.iP.array, r = q.attributes.iR.array, a = k * 4; p[a] = this.X[i]; p[a + 1] = this.Y[i]; p[a + 2] = this.Z[i]; p[a + 3] = this.S[i]; r[a] = this.CS[i]; r[a + 1] = this.SN[i]; r[a + 2] = this.PH[i]; r[a + 3] = this.T[i]; }
   flush(q, k) { for (const n of ['iP', 'iR', 'iV']) { const a = q.attributes[n]; if (!a) continue; a.clearUpdateRanges(); if (k) { a.addUpdateRange(0, k * a.itemSize); a.needsUpdate = true; } } q.instanceCount = k; }
   update(cam, force) { // 目が40cm動くか3°回ったときだけ並べ直す
