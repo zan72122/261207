@@ -138,7 +138,7 @@ SPECIES.hitsuji = () => {
     cap: { f: puffy(0, .76, -.1, .47, .36, .44, .17, p => p[2] < .16 || p[1] > .93), lo: [-.85, .2, -.85], hi: [.85, 1.4, .62], paint: solid(wool), wool: true, cell: .065 },
     ears: { f: (x, y, z) => smax(ell(x, y, z, 0, .2, 0, .11, .24, .07), -ell(x, y, z, 0, .2, .08, .065, .17, .05), .03), lo: [-.2, -.12, -.16], hi: [.2, .5, .16], cell: .055, paint: (x, y, z, nx, ny, nz) => [...mix3(face, PINK, nz > .1 && z > 0 ? sstep(1, .7, Math.hypot(x / .07, (y - .2) / .18)) : 0), .7, 0], pos: [.42, .58, .02], rot: [.2, .1, -1.75], bend: [.02, .45] },
     body: { f: bf, lo: [-.86, -.24, -.82], hi: [.86, 1.32, .82], paint: solid(wool), wool: true, cell: .065 },
-    leg: { ...LEG(.85), paint: (x, y, z) => [...mix3(face, okl(.42, .04, 45), sstep(.5, .57, z)), .7, 0], pos: [.27, .16, .16], rot: [0, .26, 0] }, arm: { ...ARM(.1, .34), paint: (x, y) => [...mix3(okl(.42, .04, 45), face, sstep(-.36, -.3, y)), .7, 0], pos: [.36, .8, .16], rot: [-.45, 0, .32] },
+    leg: { ...LEG(.85), paint: (x, y, z) => [...mix3(face, okl(.42, .04, 45), sstep(.5, .57, z)), .7, 0], pos: [.27, .16, .16], rot: [0, .26, 0] }, arm: { ...ARM(.115, .40), paint: (x, y) => [...mix3(okl(.42, .04, 45), face, sstep(-.38, -.30, y)), .7, 0], pos: [.45, .80, .30], rot: [-.80, 0, .30] },
     tail: { f: (x, y, z) => sph(x, y, z, 0, 0, -.06, .14), lo: [-.25, -.25, -.3], hi: [.25, .25, .2], paint: solid(wool), pos: [0, .3, -.56], rot: [0, 0, 0], wool: true },
   };
 };
