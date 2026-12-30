@@ -16,7 +16,7 @@ for key, (jp, ref) in NAMES.items():
     sheet = Image.new('RGB', (W * 3 + G * 2, TOP + (H + 44) * 2 + G), '#f4f4f2')
     d = ImageDraw.Draw(sheet)
     d.text((20, 14), f'{jp}：同じモデル・同じ照明・同じ材質設定。違うのはテクスチャだけ', font=big, fill='#111')
-    d.text((20, 56), '1 タイルの実寸と画素密度も揃えてある', font=small, fill='#555')
+    d.text((20, 56), '1 タイルの実寸も同じ。画素数は自作 2048、基準 1920 でほぼ同じ', font=small, fill='#555')
     for r, (source, label) in enumerate((('matgen', '自作 matgen（2048px、レシピ JSON から生成）'), ('ref', f'基準素材 {ref}（ambientCG、CC0、1920px）※ MapSynth の代替'))):
         y = TOP + r * (H + 44 + G)
         d.text((20, y + 8), label, font=small, fill='#111')

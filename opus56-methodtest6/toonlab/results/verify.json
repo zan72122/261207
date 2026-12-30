@@ -1,0 +1,602 @@
+[
+{
+"name": "同じプロセスで 2 回",
+"preset": "laminated-wood",
+"pass": true,
+"note": "292426b2f59878ed"
+},
+{
+"name": "5 分割して計算",
+"preset": "laminated-wood",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "laminated-wood",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "laminated-wood",
+"pass": true,
+"note": ""
+},
+{
+"name": "同じプロセスで 2 回",
+"preset": "oak-floor",
+"pass": true,
+"note": "d8b3cd1703c25bcd"
+},
+{
+"name": "5 分割して計算",
+"preset": "oak-floor",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "oak-floor",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "oak-floor",
+"pass": true,
+"note": ""
+},
+{
+"name": "同じプロセスで 2 回",
+"preset": "random-aluminium",
+"pass": true,
+"note": "7e83be5a22df91de"
+},
+{
+"name": "5 分割して計算",
+"preset": "random-aluminium",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "random-aluminium",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "random-aluminium",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "laminated-wood",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "oak-floor",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "random-aluminium",
+"pass": true,
+"note": ""
+},
+{
+"name": "継ぎ目なし",
+"preset": "laminated-wood",
+"pass": true,
+"note": "端 1.0/6.9 内部の最大 1.5/9.7"
+},
+{
+"name": "継ぎ目なし",
+"preset": "oak-floor",
+"pass": true,
+"note": "端 0.9/5.9 内部の最大 4.0/8.8"
+},
+{
+"name": "継ぎ目なし",
+"preset": "random-aluminium",
+"pass": true,
+"note": "端 0.3/0.4 内部の最大 0.4/0.4"
+},
+{
+"name": "壊れた設定を補正",
+"preset": "-",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "laminated-wood",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "oak-floor",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "random-aluminium",
+"pass": true,
+"note": ""
+},
+{
+"name": "QuickJS = V8",
+"preset": "laminated-wood",
+"pass": true,
+"note": "1782056956"
+},
+{
+"name": "QuickJS = V8",
+"preset": "oak-floor",
+"pass": true,
+"note": "1396910257"
+},
+{
+"name": "QuickJS = V8",
+"preset": "random-aluminium",
+"pass": true,
+"note": "722223698"
+},
+{
+"name": "同じプロセスで 2 回",
+"preset": "blue-cloth",
+"pass": true,
+"note": "69598bfdf468c801"
+},
+{
+"name": "5 分割して計算",
+"preset": "blue-cloth",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "blue-cloth",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "blue-cloth",
+"pass": true,
+"note": ""
+},
+{
+"name": "同じプロセスで 2 回",
+"preset": "walnut-board",
+"pass": true,
+"note": "f1767ce237535952"
+},
+{
+"name": "5 分割して計算",
+"preset": "walnut-board",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "walnut-board",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "walnut-board",
+"pass": true,
+"note": ""
+},
+{
+"name": "同じプロセスで 2 回",
+"preset": "aged-brass",
+"pass": true,
+"note": "db27f35ce30bcba1"
+},
+{
+"name": "5 分割して計算",
+"preset": "aged-brass",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "aged-brass",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "aged-brass",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "blue-cloth",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "walnut-board",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "aged-brass",
+"pass": true,
+"note": ""
+},
+{
+"name": "継ぎ目なし",
+"preset": "blue-cloth",
+"pass": true,
+"note": "端 5.0/2.9 内部の最大 8.1/3.1"
+},
+{
+"name": "継ぎ目なし",
+"preset": "walnut-board",
+"pass": true,
+"note": "端 0.6/6.4 内部の最大 3.3/21.6"
+},
+{
+"name": "継ぎ目なし",
+"preset": "aged-brass",
+"pass": true,
+"note": "端 0.4/0.5 内部の最大 1.1/1.3"
+},
+{
+"name": "壊れた設定を補正",
+"preset": "-",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "blue-cloth",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "walnut-board",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "aged-brass",
+"pass": true,
+"note": ""
+},
+{
+"name": "QuickJS = V8",
+"preset": "blue-cloth",
+"pass": true,
+"note": "3801761251"
+},
+{
+"name": "QuickJS = V8",
+"preset": "walnut-board",
+"pass": true,
+"note": "3539069480"
+},
+{
+"name": "QuickJS = V8",
+"preset": "aged-brass",
+"pass": true,
+"note": "1099658229"
+},
+{
+"name": "同じプロセスで 2 回",
+"preset": "satin-metal",
+"pass": true,
+"note": "f37766b14f8e8b08"
+},
+{
+"name": "5 分割して計算",
+"preset": "satin-metal",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "satin-metal",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "satin-metal",
+"pass": true,
+"note": ""
+},
+{
+"name": "同じプロセスで 2 回",
+"preset": "pine-weathered",
+"pass": true,
+"note": "d7d4dfa9e13b370f"
+},
+{
+"name": "5 分割して計算",
+"preset": "pine-weathered",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "pine-weathered",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "pine-weathered",
+"pass": true,
+"note": ""
+},
+{
+"name": "同じプロセスで 2 回",
+"preset": "denim",
+"pass": true,
+"note": "4ce190f5105f2f25"
+},
+{
+"name": "5 分割して計算",
+"preset": "denim",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "denim",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "denim",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "satin-metal",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "pine-weathered",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "denim",
+"pass": true,
+"note": ""
+},
+{
+"name": "継ぎ目なし",
+"preset": "satin-metal",
+"pass": true,
+"note": "端 0.0/0.0 内部の最大 0.0/0.0"
+},
+{
+"name": "継ぎ目なし",
+"preset": "pine-weathered",
+"pass": true,
+"note": "端 0.6/8.5 内部の最大 13.2/87.9"
+},
+{
+"name": "継ぎ目なし",
+"preset": "denim",
+"pass": true,
+"note": "端 36.3/32.6 内部の最大 38.9/37.0"
+},
+{
+"name": "壊れた設定を補正",
+"preset": "-",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "satin-metal",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "pine-weathered",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "denim",
+"pass": true,
+"note": ""
+},
+{
+"name": "QuickJS = V8",
+"preset": "satin-metal",
+"pass": true,
+"note": "2666279425"
+},
+{
+"name": "QuickJS = V8",
+"preset": "pine-weathered",
+"pass": true,
+"note": "1153687632"
+},
+{
+"name": "QuickJS = V8",
+"preset": "denim",
+"pass": true,
+"note": "248640054"
+},
+{
+"name": "同じプロセスで 2 回",
+"preset": "linen-plain",
+"pass": true,
+"note": "ffab292510d04ed4"
+},
+{
+"name": "5 分割して計算",
+"preset": "linen-plain",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "linen-plain",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "linen-plain",
+"pass": true,
+"note": ""
+},
+{
+"name": "同じプロセスで 2 回",
+"preset": "wool-twill",
+"pass": true,
+"note": "1a2f3ca047a755af"
+},
+{
+"name": "5 分割して計算",
+"preset": "wool-twill",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "wool-twill",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "wool-twill",
+"pass": true,
+"note": ""
+},
+{
+"name": "同じプロセスで 2 回",
+"preset": "brushed-steel",
+"pass": true,
+"note": "6786be7bd9e359df"
+},
+{
+"name": "5 分割して計算",
+"preset": "brushed-steel",
+"pass": true,
+"note": ""
+},
+{
+"name": "種を変えると別物",
+"preset": "brushed-steel",
+"pass": true,
+"note": ""
+},
+{
+"name": "JSON を往復",
+"preset": "brushed-steel",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "linen-plain",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "wool-twill",
+"pass": true,
+"note": ""
+},
+{
+"name": "別プロセス",
+"preset": "brushed-steel",
+"pass": true,
+"note": ""
+},
+{
+"name": "継ぎ目なし",
+"preset": "linen-plain",
+"pass": true,
+"note": "端 15.6/12.5 内部の最大 22.3/22.7"
+},
+{
+"name": "継ぎ目なし",
+"preset": "wool-twill",
+"pass": true,
+"note": "端 22.5/20.7 内部の最大 24.7/24.2"
+},
+{
+"name": "継ぎ目なし",
+"preset": "brushed-steel",
+"pass": true,
+"note": "端 0.3/0.4 内部の最大 0.4/0.8"
+},
+{
+"name": "壊れた設定を補正",
+"preset": "-",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "linen-plain",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "wool-twill",
+"pass": true,
+"note": ""
+},
+{
+"name": "Chromium 4 並列 = Node",
+"preset": "brushed-steel",
+"pass": true,
+"note": ""
+},
+{
+"name": "QuickJS = V8",
+"preset": "linen-plain",
+"pass": true,
+"note": "4010112832"
+},
+{
+"name": "QuickJS = V8",
+"preset": "wool-twill",
+"pass": true,
+"note": "478271307"
+},
+{
+"name": "QuickJS = V8",
+"preset": "brushed-steel",
+"pass": true,
+"note": "2366269763"
+}
+]
