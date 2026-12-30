@@ -3,8 +3,8 @@ var Rules = (() => {
   'use strict';
   const IDS = ['wood', 'metal', 'water', 'paper', 'glass', 'drum', 'rubber', 'beans'];
   const GROUPS = [['wood', 'metal', 'water'], ['paper', 'glass'], ['drum', 'rubber'], ['beans']];
-  // 朝の置き場所（API.md §3）。連鎖を「近い順」にするためだけに使う
-  const POS = { paper: [-3.55, 2.3], wood: [-1.2, 2.3], metal: [1.2, 2.3], glass: [3.55, 2.3], drum: [-2.5, .15], water: [0, .15], rubber: [2.5, .15], beans: [-4.1, -1.7] };
+  // 朝の置き場所。出てくる順に、まん中から外へ埋める。どの周も、最初の3つは画面のまん中に来る
+  const SPOTS = [[-1.2, 2.3], [1.2, 2.3], [0, .15], [-3.4, 2.25], [3.4, 2.25], [-2.5, .15], [2.5, .15], [-4.1, -1.7]];
   const CFG = {
     WAKE: 3,                       // 何回触ると起きるか
     LINES: [12, 30, 50, 70],       // びんの線。ここで箱が開く（最後は夕方へ）
@@ -28,7 +28,7 @@ var Rules = (() => {
     const C = cfg ? { ...CFG, ...cfg } : CFG, R = { round: Math.max(0, Math.floor(+round) || 0) };
     let n = 0, now = 0, carry = 0, box = [];
     let rng, rngBead, rngHint, waveAt, prevTap, plan, fly, slots, groups, goals, scene, locked, fill, nextStar, stroke, lastSky, held;
-    let touched, lastIdle, lastJoin, lastDrag, fullAt, concertAt, hintOn, hintRest, turn;
+    let POS, touched, lastIdle, lastJoin, lastDrag, fullAt, concertAt, hintOn, hintRest, turn;
     const emit = e => box.push(e), later = (s, f) => plan.push({ t: now + s, f });
     const known = id => typeof id === 'string' && IDS.includes(id), T = id => R.toys[id];
     const pick = (a, r) => a[Math.floor(r() * a.length)], mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -41,7 +41,7 @@ var Rules = (() => {
       touched = lastIdle = lastJoin = lastDrag = hintRest = now;
       // 初めての周は決まった順。2周目からは、だれが先に出るかも変わる
       const all = R.round ? mix(IDS) : null; groups = GROUPS.map(g => all ? all.splice(0, g.length) : mix(g));
-      R.stage = 0; R.jar = R.lamps = R.stars = 0; R.concert = 0; R.goalRatio = C.LINES[0] / C.JAR; R.toys = {};
+      R.stage = 0; R.jar = R.lamps = R.stars = 0; R.concert = 0; R.goalRatio = C.LINES[0] / C.JAR; R.toys = {}; POS = R.spot = Object.fromEntries(groups.flat().map((id, i) => [id, SPOTS[i]]));
       groups.forEach((g, k) => g.forEach(id => { R.toys[id] = { out: false, taps: 0, awake: false, pad: null, group: k, last: -9, lit: false }; }));
       emit({ type: 'stage', n: 0 }); scene = true; later(.8, () => open(0));
     }
@@ -163,6 +163,6 @@ var Rules = (() => {
     Object.defineProperties(R, { charge: { get: () => R.stage > 1 ? 0 : Math.max(0, Math.min(1, 1 - (waveAt - now) / C.WAVE)) }, lampFill: { get: () => R.lamps < C.LAMPS ? fill / C.FILL : 0 }, busy: { get: () => scene || locked } });
     begin(); R.age = 0; return R;
   }
-  return { create, CFG, IDS, POS };
+  return { create, CFG, IDS };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;

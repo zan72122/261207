@@ -1,14 +1,14 @@
 {
- "at": "2026-12-30T07:26:09.602Z",
+ "at": "2026-12-30T07:28:26.208Z",
  "cal": {
-  "wood": -2.1,
-  "metal": -10.3,
-  "glass": -5.9,
-  "water": -4.1,
+  "wood": -2.2,
+  "metal": -10.4,
+  "glass": -5.8,
+  "water": -3.9,
   "paper": -1.8,
-  "drum": -5.1,
-  "rubber": -4.1,
-  "beans": -0.9
+  "drum": -5.5,
+  "rubber": -4.2,
+  "beans": -0.6
  },
  "solo": {
   "wood": {
@@ -659,58 +659,58 @@
   "wood": {
    "band": "320-500",
    "minOver": 0.5,
-   "meanOver": 18.7,
-   "oneTapM": -28.6
+   "meanOver": 20,
+   "oneTapM": -28.2
   },
   "metal": {
-   "band": "500-800",
-   "minOver": 15.7,
-   "meanOver": 24.2,
-   "oneTapM": -27.2
+   "band": "800-1250",
+   "minOver": 10.1,
+   "meanOver": 19.6,
+   "oneTapM": -28.1
   },
   "glass": {
-   "band": "800-1250",
-   "minOver": 12.3,
-   "meanOver": 25.3,
-   "oneTapM": -26.9
+   "band": "1250-2000",
+   "minOver": 10.1,
+   "meanOver": 22.4,
+   "oneTapM": -27.5
   },
   "water": {
-   "band": "800-1250",
-   "minOver": 15.4,
-   "meanOver": 29.8,
-   "oneTapM": -27.1
+   "band": "1250-2000",
+   "minOver": 13,
+   "meanOver": 24.3,
+   "oneTapM": -26.9
   },
   "paper": {
-   "band": "5000-8000",
-   "minOver": 18,
-   "meanOver": 26.5,
-   "oneTapM": -27.2
+   "band": "8000-16000",
+   "minOver": 9.4,
+   "meanOver": 27,
+   "oneTapM": -27.8
   },
   "drum": {
    "band": "120-200",
-   "minOver": 21.7,
-   "meanOver": 32.8,
-   "oneTapM": -27.4
+   "minOver": 23.2,
+   "meanOver": 34.2,
+   "oneTapM": -27.1
   },
   "rubber": {
    "band": "500-800",
-   "minOver": 11.6,
-   "meanOver": 14.4,
-   "oneTapM": -27.2
+   "minOver": 12.6,
+   "meanOver": 14.8,
+   "oneTapM": -27.1
   },
   "beans": {
    "band": "5000-8000",
-   "minOver": 10.6,
-   "meanOver": 20.5,
-   "oneTapM": -26.4
+   "minOver": 14,
+   "meanOver": 22.9,
+   "oneTapM": -27.1
   }
  },
  "touchAll": {
-  "bandUnderTaps": -33.7,
+  "bandUnderTaps": -33.6,
   "together": {
-   "I": -29.7,
-   "M": -24.8
+   "I": -29.8,
+   "M": -24.6
   },
-  "peak": -8.6
+  "peak": -8
  }
 }

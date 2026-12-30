@@ -3,7 +3,6 @@
   'use strict';
   const Q = new URLSearchParams(location.search), IDS = ['wood', 'metal', 'water', 'paper', 'glass', 'drum', 'rubber', 'beans'];
   const COL = Object.fromEntries(Object.entries({ wood: '#e0a45c', metal: '#ffcb45', water: '#4fbdf0', paper: '#fff3df', glass: '#ff9ec7', drum: '#f0483f', rubber: '#58cc70', beans: '#ff8c36' }).map(([k, v]) => [k, hex(v)]));
-  const MORNING = { paper: [-3.4, 2.25], wood: [-1.2, 2.3], metal: [1.2, 2.3], glass: [3.4, 2.25], drum: [-2.5, .15], water: [0, .15], rubber: [2.5, .15], beans: [-4.1, -1.7] };
   const WAIT = { wood: [-1.5, 3.05], metal: [1.5, 3.05], paper: [-3.7, 1.9], glass: [3.7, 1.9], drum: [-4, .1], rubber: [4, .1], beans: [-4.1, -1.6], water: [0, 3.15] };
   const CAM = [{ eye: [0, 6.6, 12.6], at: [0, 1.15, -.2], fov: .5 }, { eye: [0, 7.1, 12.3], at: [0, 1.1, -.2], fov: .5 }, { eye: [0, 5.2, 13.2], at: [0, 2.6, -.2], fov: .56 }];
   const CENTER = [0, 0, -.2], JAR = [4.1, 0, -1.7];
@@ -26,7 +25,7 @@
   }
   /** 弧を描いて跳ぶ。to は位置を返す関数でもよい（動く舞台の上へ跳ぶため） */
   function hop(t, to, dur = .6, h = 1.6, cb) { t.hop = { t: 0, dur, h, from: [t.x, t.y, t.z], to: typeof to === 'function' ? to : () => to, cb }; }
-  const waitAt = id => { const p = (R.stage ? WAIT : MORNING)[id]; return [p[0], 0, p[1]]; };
+  const waitAt = id => { const p = (R.stage ? WAIT : R.spot)[id]; return [p[0], 0, p[1]]; };
   const knock = (t, v = 1) => { t.hv += 15 * v; t.beat = Math.max(t.beat, v); };
 
   /* ---- 起きた事を、絵と音にする ---- */
@@ -171,9 +170,9 @@
   /* ---- 重い時は、画質を下げて動きを守る ---- */
   let last = 0, slow = 0, q = 0, frames = 0;
   function loop(ms) {
+    requestAnimationFrame(loop);                                               // 先に頼む。途中で1度つまずいても、次のコマは来る
     const dt = Math.min(.05, (ms - last) / 1000 || .016); const raw = ms - last; last = ms; step(dt); draw();
     if (++frames > 90 && raw < 400) { slow = slow * .96 + raw * .04; if (slow > 24 && q < 2 && !Q.has('q')) { GL.quality(++q); slow = 12; frames = 0; } }
-    requestAnimationFrame(loop);
   }
 
   GL.init(view); addEventListener('resize', () => GL.resize());

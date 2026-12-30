@@ -53,7 +53,7 @@ const bake = p => p.evaluate(async () => {
 });
 const run = async slow => { const r = { '起動の準備(ms)': await boot(slow) }; for (const [k, f] of [['1回鳴らす手間 Snd.strike(ms)', strike], ['触った時の手間 Touch.tap(ms)', tap]]) { const p = await page(slow); r[k] = await f(p); await p.close(); } return r; };
 const x1 = await run(1); let p = await page(1); const heavy = await render(p); await p.close(); p = await page(1); const baked = await bake(p); await p.close(); const x4 = await run(4);
-const b = x1['起動の準備(ms)'], s = x1['1回鳴らす手間 Snd.strike(ms)']['全部まとめて'], out = round({ '測った時刻': new Date().toISOString(), '測り方': process.env.ALONE === '0' ? '' : `ほかの作業と時間を分けたか：${process.argv.includes('--shared') ? '分けていない（参考の値）' : 'tools/slot.sh --alone で流す決まり'}`, '機械': `${os.cpus()[0].model} ${os.cpus().length}コア（ほかの作業と共有）。始めの混みぐあい ${load0.toFixed(1)}／終わり ${os.loadavg()[0].toFixed(1)}`,
+const b = x1['起動の準備(ms)'], s = x1['1回鳴らす手間 Snd.strike(ms)']['全部まとめて'], out = round({ '測った時刻': new Date().toISOString(), '機械': `${os.cpus()[0].model} ${os.cpus().length}コア（ほかの作業と共有）。始めの混みぐあい ${load0.toFixed(1)}／終わり ${os.loadavg()[0].toFixed(1)}`,
   '合否': { '起動時の準備 100ms 以内（最悪の回で見る）': [b['全部']['最悪'], b['全部']['最悪'] <= 100 ? '合格' : '不合格'], '1回鳴らす手間の95%が 4ms 以内': [s['95%'], s['95%'] <= 4 ? '合格' : '不合格'], '触った時の手間の95%（混んでいる時）': [x1['触った時の手間 Touch.tap(ms)']['混んでいる時（合奏＋毎秒24回）']['95%'], x1['触った時の手間 Touch.tap(ms)']['混んでいる時（合奏＋毎秒24回）']['95%'] <= 4 ? '合格' : '不合格'] },
   'そのままの速さ': x1, '4分の1の速さ': x4, '裏の計算（20秒の場面）': heavy, '先に波形へ焼く方式にしたら': baked, 'エラー': o.errors });
 if (!QUICK) fs.writeFileSync(path.join(ROOT, 'results/cost.json'), JSON.stringify(out, null, 1)); console.log(JSON.stringify(out, null, 1)); await o.close();

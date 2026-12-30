@@ -1,7 +1,7 @@
 /* 合奏と出来事の音の実測。node measure/band.mjs [調べる物,… png=置き場所]
  * 音は OfflineAudioContext で実物のコードから書き出し、ここで大きさ（BS.1770）と帯域を計算する */
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { open, ROOT } from '../tools/lib.mjs';
-const arg = process.argv.slice(2), PNG = (arg.find(a => a.startsWith('png=')) || '').slice(4), want = (arg.find(a => !a.includes('=')) || 'growth,solo,parts,songs,cues,touch,late').split(',');
+const arg = process.argv.slice(2), PNG = (arg.find(a => a.startsWith('png=')) || '').slice(4), want = (arg.find(a => !a.includes('=')) || 'growth,solo,parts,songs,cues,touch,blend,late').split(',');
 const FS = 48000, ORDER = ['wood', 'drum', 'metal', 'rubber', 'water', 'beans', 'glass', 'paper'], r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
 
 /* ---- 計算 ---- */
@@ -99,6 +99,15 @@ if (want.includes('touch')) {
     for (const [t, x] of taps) if (x === m) { const s = Math.floor(t * FS), E = bands(A.w, s, s + 1, 8192), F = bands(B.w, s, s + 1, 8192), k = E.indexOf(Math.max(...E)); a.push(db(E[k]) - db(F[k])); f.push(BN[k]); b2.push(loud(A.w.map(c => c.subarray(s, s + FS))).M); }
     R.touch[m] = { band: f[0], minOver: r1(Math.min(...a)), meanOver: r1(a.reduce((x, y) => x + y) / a.length), oneTapM: r1(b2.reduce((x, y) => x + y) / b2.length) }; }
   R.touchAll = { bandUnderTaps: loud(B.w).I, together: loud(C.w), peak: peak(C.w) }; console.table(R.touch); console.log(R.touchAll); lap('touch');
+}
+if (want.includes('blend')) {
+  // 触った音が合奏と濁るか：4音階×5曲×30秒、高さのある6種をでたらめに触る。にごり＝Touch.rough（0がきれい）
+  R.blend = await o.page.evaluate(all => { const out = {}, T = ['wood', 'metal', 'glass', 'water', 'drum', 'rubber'];
+    for (const [name, guard, snap] of [['何もしない', 0, 0], ['にごり止めだけ', 1, 0], ['和音へ寄せるだけ', 0, 1], ['両方', 1, 1]]) { let sum = 0, n = 0, most = 0, ok = 0; const old = Touch.CFG.guard; Touch.CFG.guard = guard;
+      for (let sc = 0; sc < 4; sc++) for (let seed = 1; seed < 6; seed++) { const c = new OfflineAudioContext(2, 48000, 48000); Snd.build(c, c.destination, { seed: 3 }); Snd.scale(sc); Touch.reset(); Band.stop(); Band.start(0, seed); all.forEach(m => Band.join(m)); let t = 0, nx = 1; Touch.chord = snap ? d => Band.snap(d, t) : null; const r = Snd.stream(seed, 'tap');
+        for (; t < 30; t += .02) { Snd.prune(t); Band.update(t); if (t < nx) continue; nx = t + .25 + r() * .8; const m = T[Math.floor(r() * 6)], q = Touch.tap(m, { now: t + .004 }); if (!q) continue; const me = Snd.live.pop(), x = Touch.rough(m, Snd.freq(q.deg), q.t); Snd.live.push(me); sum += x; most = Math.max(most, x); n++; if (Band.snap(q.deg, q.t) === q.deg) ok++; } }
+      Touch.CFG.guard = old; out[name] = { rough: +(sum / n).toFixed(4), most: +most.toFixed(3), inChord: +(ok / n).toFixed(2), taps: n }; }
+    Band.stop(); Snd.scale(0); return out; }, ORDER); console.table(R.blend); lap('blend');
 }
 if (want.includes('late')) {
   // 1.5秒計算が止まった時：もどった直後の0.15秒に鳴る音の数を、ふだんの最大と比べる
