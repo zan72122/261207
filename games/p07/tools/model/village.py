@@ -268,7 +268,7 @@ def sails():
             for u in (-.30, .42, 1.06, SAIL_W): m.beam(pt(u, SAIL_L0 - .04, .03), pt(u, SAIL_L1 + .04, .03), .034, .045, 'weathered', (1.1, 1.05, 1), up=(0, 0, 1), bev=.006)
         c = part(f'cloth{k}', PARTS['sails']['pivot'], FACE); 
         with c.at((0, 0, 0), rotm((0, 0, 1), -k * np.pi / 2)):
-            U_, Y_ = np.meshgrid(np.linspace(.10, SAIL_W + .03, 9), np.linspace(SAIL_L0 + .06, SAIL_L1 - .05, 41), indexing='ij'); u = (U_ - .10) / (SAIL_W - .07); v = (Y_ - Y_.min()) / np.ptp(Y_); a = tw(Y_); seg = np.abs(np.sin(v * np.pi * 4)); bil = (.10 + .16 * np.sin(np.pi * u)) * (.35 + .65 * seg) * ss(0, .06, v) * ss(1, .94, v); bil += .018 * np.sin(v * 60 + 4 * u) * (1 - seg) + .012 * fbm(np.stack([U_ * 3, Y_ * 2, 0 * U_ + k], -1), 3, k); P = np.stack([U_ * np.cos(a), Y_, .16 + bil - U_ * np.sin(a)], -1); uv = np.stack([U_, Y_], -1) / .32 * .45; tn = np.broadcast_to(np.array([1.16, 1.08, .94]), (*U_.shape, 3)).copy(); tn *= (1 - .10 * (np.abs(((v * 4) % 1) - .5) > .47))[..., None]
+            U_, Y_ = np.meshgrid(np.linspace(.10, SAIL_W + .03, 9), np.linspace(SAIL_L0 + .06, SAIL_L1 - .05, 41), indexing='ij'); u = (U_ - .10) / (SAIL_W - .07); v = (Y_ - Y_.min()) / np.ptp(Y_); a = tw(Y_); seg = np.abs(np.sin(v * np.pi * 4)); bil = (.10 + .16 * np.sin(np.pi * u)) * (.80 + .20 * seg) * ss(0, .06, v) * ss(1, .94, v); bil += .018 * np.sin(v * 60 + 4 * u) * (1 - seg) + .012 * fbm(np.stack([U_ * 3, Y_ * 2, 0 * U_ + k], -1), 3, k); P = np.stack([U_ * np.cos(a), Y_, .16 + bil - U_ * np.sin(a)], -1); uv = np.stack([U_, Y_], -1) / .32 * .45; tn = np.broadcast_to(np.array([1.16, 1.08, .94]), (*U_.shape, 3)).copy(); tn *= (1 - .10 * (np.abs(((v * 4) % 1) - .5) > .47))[..., None]
             c.grid(P, 'canvas', tn, uv, grp=np.round(v * 200)); c.grid((P - A(0, 0, .012))[::-1], 'canvas', tn[::-1] * .92, uv[::-1], grp=np.round(v * 200)[::-1])
 def cart(m):
     m.box((0, .52, 0), (.92, .05, 1.35), 'weathered', bev=.012, grain=2); [m.box((sg * .46, .68, 0), (.04, .30, 1.38), 'weathered', (.95, .9, .85), .01, 2) for sg in (-1, 1)]; m.box((0, .68, -.68), (.92, .30, .04), 'weathered', bev=.01)
@@ -280,7 +280,7 @@ def wheel(m, c, r, n=10):
 def loom(m):
     """帆布を織る機。差しかけ屋根の下"""
     [m.box((sx * 1.15, 1.10 if sz > 0 else 1.28, sz * .85), (.11, 2.2 if sz > 0 else 2.56, .11), 'weathered', bev=.015, grain=1) for sx in (-1, 1) for sz in (-1, 1)]; sl = np.arctan2(.36, 1.7)
-    with m.at((0, 2.62, -1.05), rotm((1, 0, 0), sl)): thatch(m, 2.95, 2.25, th=.16, seed=4)
+    with m.at((0, 2.62, -1.05), rotm((1, 0, 0), sl)): thatch(m, 2.95, 2.25, th=.16, seed=4, tint=(1.25, 1.06, .80))
     [m.box((sx * .72, .62, 0), (.09, 1.24, .09), 'beam', (1.8, 1.6, 1.4), .012, 1) for sx in (-1, 1)]; [m.box((sx * .72, .55, .38), (.09, .10, .9), 'beam', (1.8, 1.6, 1.4), .012, 2) for sx in (-1, 1)]; [m.box((sx * .72, .30, .78), (.09, .60, .09), 'beam', (1.8, 1.6, 1.4), .012, 1) for sx in (-1, 1)]; m.tube([(-.82, 1.18, 0), (.82, 1.18, 0)], .055, 12, 'deal'); m.tube([(-.82, .62, .80), (.82, .62, .80)], .065, 12, 'deal')
     G = np.array([[(-.60, 1.215, .02), (-.60, .665, .84)], [(.60, 1.215, .02), (.60, .665, .84)]]); m.grid(G, 'canvas', (1.1, 1.03, .9), G[..., [0, 2]] / .32 * .5, flip=False); m.grid(G[::-1] - A(0, .01, .01), 'canvas', (.9, .85, .75), G[..., [0, 2]] / .32 * .5); [m.box((0, 1.40 - q * .1, .16 + q * .24), (1.44, .05, .05), 'beam', (1.8, 1.6, 1.4), .008) for q in (0, 1)]
     m.lathe([(.26, .02), (.30, .04), (.34, .36), (.37, .38), (.33, .39), (.30, .06)], 18, 'straw', (.85, .75, .6)) if False else None; ANCH['loom'] = world(m, (0, 1.0, .45)); ANCH['loomStand'] = world(m, (0, 0, 1.75)); ANCH['woolBin'] = world(m, (-.95, .3, 1.15))
@@ -309,7 +309,7 @@ def oven():
             m.box((sx * 1.95, 2.44, -.15), (.18, .18, 4.5), 'weathered', bev=.02, grain=2)
         [m.box((0, 2.42, z), (4.1, .17, .16), 'weathered', bev=.02) for z in (1.75, -2.05)]; pt = .72; L = 2.55 / np.cos(pt); top = 2.42 + 2.05 * np.tan(pt)
         for sg in (1, -1):
-            with m.at((0, top, -.15), ry(np.pi / 2 * sg) @ rotm((1, 0, 0), pt)): thatch(m, 5.0, L, th=.24, seed=6 + sg)
+            with m.at((0, top, -.15), ry(np.pi / 2 * sg) @ rotm((1, 0, 0), pt)): thatch(m, 5.0, L, th=.24, seed=6 + sg, tint=(1.25, 1.06, .80))
         ridge(m, (0, top + .24, -.15), 5.05, np.pi / 2)
         for z in (1.72, -2.02): [m.beam((sx * 1.9, 2.5, z), (0, top - .1, z), .12, .13, 'weathered') for sx in (-1, 1)]
         # 棚と薪
@@ -425,8 +425,8 @@ def pasture():
         for x in (-w / 2 + .15, -1.25, 1.25, w / 2 - .15): m.box((x, 1.12, z0 + d), (.18, 2.24, .18), 'weathered', bev=.02, grain=1); m.box((x, .05, z0 + d), (.34, .22, .34), 'ashlar', bev=.03); [m.beam((x, 1.65, z0 + d), (x + e * .48, 2.18, z0 + d), .08, .10, 'weathered', up=(0, 0, 1)) for e in (-1, 1) if abs(x + e * .5) < w / 2]
         m.box((0, 2.30, z0 + d), (w + .5, .20, .20), 'weathered', bev=.02); m.box((0, 1.98, z0 + .15), (w + .3, .20, .20), 'weathered', bev=.02); pf, pb = .60, .74; zr = z0 + d * .42; yr = 2.30 + (d * .58) * np.tan(pf) + .02
         for x in (-w / 2 + .1, -1.3, 1.3, w / 2 - .1): m.beam((x, yr, zr), (x, 2.36, z0 + d + .1), .12, .13, 'weathered'); m.beam((x, yr, zr), (x, 2.02, z0 + .1), .12, .13, 'weathered'); m.beam((x, 1.9, zr), (x, yr, zr), .12, .12, 'weathered', up=(0, 0, 1)); m.beam((x, 2.02, z0 + .2), (x, 2.25, z0 + d), .13, .14, 'weathered')
-        with m.at((0, yr + .06, zr), rotm((1, 0, 0), pf)): thatch(m, w + 1.1, (d * .58 + 1.0) / np.cos(pf), th=.32, seed=21)
-        with m.at((0, yr + .06, zr), ry(np.pi) @ rotm((1, 0, 0), pb)): thatch(m, w + 1.1, (d * .42 + .45) / np.cos(pb), th=.32, seed=33)
+        with m.at((0, yr + .06, zr), rotm((1, 0, 0), pf)): thatch(m, w + 1.1, (d * .58 + 1.0) / np.cos(pf), th=.32, seed=21, tint=(1.42, 1.12, .74))
+        with m.at((0, yr + .06, zr), ry(np.pi) @ rotm((1, 0, 0), pb)): thatch(m, w + 1.1, (d * .42 + .45) / np.cos(pb), th=.32, seed=33, tint=(1.42, 1.12, .74))
         ridge(m, (0, yr + .38, zr), w + 1.15)
         G = np.linspace(-w / 2 + .3, w / 2 - .3, 20); X, Z = np.meshgrid(G, np.linspace(z0 + .3, z0 + d + .9, 12), indexing='ij'); Y = .03 + .05 * np.maximum(0, fbm(np.stack([X * 1.2, Z * 1.2, 0 * X], -1), 3, 4) + .3) * ss(z0 + d + .9, z0 + d, Z); P = np.stack([X, Y, Z], -1); m.grid(P[:, ::-1], 'straw', (.85, .78, .66), P[:, ::-1][..., [0, 2]] / .9)
         with m.at((-2.3, 0, z0 + .85)): rack(m)

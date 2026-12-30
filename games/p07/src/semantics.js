@@ -31,7 +31,7 @@ export const ENTRIES = [
   { id: 'oven', name: 'パン窯', mean: '粉をパンにかえる', re: '粉袋を渡すと火が大きくなり、煙が上がり、しばらくしてパンが出る。手ぶらなら手をかざして暖まり、火の粉がはぜる', chain: '粉 → パン', stage: 1,
     at: g => [[g.A.ovenMouth, 1.15]], act(g) { g.goto('ovenStand', g.A.ovenMouth, () => { if (g.S.hold === 'sack') return g.bake(); g.anim('offer', 1.4, { at: g.A.ovenMouth, onHit: () => { g.snd.puff(g.A.ovenMouth, .2); g.fx.burst(MOTE, 14, ...g.A.ovenMouth, { v: .5, up: .7, s: .022, life: 1.3, c: [2.6, 1.0, .25] }); } }); }); } },
   { id: 'bread', name: '焼きたてのパン', mean: '粉のみのり。食卓へ運ぶ', re: 'あいた手なら、パンのかごを抱える。手がふさがっていれば、においをかいで湯気が立つ', chain: 'パン → 食卓', stage: 1,
-    at: g => g.S.loaves ? [[g.A.ovenOut, .62]] : [], act(g) { g.goto('ovenStand', g.A.ovenOut, () => { if (g.free()) return g.takeBread(); g.anim('offer', 1.1, { onHit: () => g.steam(g.A.ovenOut, 5) }); }); } },
+    at: g => g.S.loaves ? [[g.A.ovenOut, .62]] : [], act(g) { g.goto('ovenStand', g.A.ovenOut, () => { if (g.free()) return g.takeBread(); g.anim('offer', 1.1, { onHit: () => { g.steam(g.A.ovenOut, 5); g.snd.puff(g.A.ovenOut, .2); g.say('hm'); } }); }); } },
   { id: 'shelf', name: 'パンの棚', mean: 'つまみ食いしていい棚', re: '姫が小さなパンを一つ取って食べる。パンくずがこぼれ、小鳥が二、三羽寄ってくる', chain: 'パンくず → 鳥', stage: 1,
     at: g => [[g.A.shelf, .75]], act(g) { g.go(g.A.shelf, 1.15, () => g.eatBun(), g.A.shelf); } },
   { id: 'baker', name: 'パン屋のおばさん', mean: '窯の番人', re: '手をふって鼻歌で返事をする。粉のついた手をぱんとはらう', chain: '見守り', stage: 1,

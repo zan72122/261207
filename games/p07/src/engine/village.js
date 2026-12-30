@@ -1,6 +1,6 @@
 // 村の素材で描く物（建物・橋・風車の動く所・小物・木の幹）
 import * as T from 'three';
-import { mat, cast } from './common.js';
+import { mat, cast, U } from './common.js';
 import { geom, deq } from './assets.js';
 
 const VS = /* glsl */`
@@ -75,8 +75,10 @@ export function buildVillage(W, scene) {
   for (const d of W.static) { const g = geom(W, d), m = new T.Mesh(g, M); m.matrixAutoUpdate = false; m.matrix.copy(deq(d)); m.matrixWorldNeedsUpdate = true; scene.add(m); cast(m, D); out.statics.push(m); }
   for (const [n, d] of Object.entries(W.parts)) {
     const g = geom(W, d), o = new T.Group(), s = n.startsWith('cloth'); o.position.fromArray(d.pivot); o.rotation.order = 'YXZ'; o.rotation.y = d.rot; const spin = new T.Group(); o.add(spin); const u = s ? { uClo: { value: 0 } } : {}, df = s ? { SAILC: 1 } : {};
-    const m = new T.Mesh(g, villageMat(df, u)); m.matrixAutoUpdate = false; m.matrix.copy(deq(d)); spin.add(m); scene.add(o); cast(m, depth(df, u)); out.parts[n] = { o, spin, m, u, rot: d.rot, pivot: d.pivot };
+    const m = new T.Mesh(g, villageMat(df, u)); m.matrixAutoUpdate = false; m.matrix.copy(deq(d)); spin.add(m); scene.add(o); if (!s && n !== 'sails') cast(m, depth(df, u)); out.parts[n] = { o, spin, m, u, rot: d.rot, pivot: d.pivot };
   }
+  // 帆の影（common.js の sailSh）に、いまの帆の向きと布の開きを渡す
+  out.sailShadow = () => { const s = out.parts.sails; s.spin.updateWorldMatrix(true, false); const e = s.spin.matrixWorld.elements; U.uSp.value.set(e[12], e[13], e[14]); U.uSx.value.set(e[0], e[1], e[2]); U.uSy.value.set(e[4], e[5], e[6]); U.uSc.value.set(...[0, 1, 2, 3].map(k => out.parts['cloth' + k].u.uClo.value)); };
   return out;
 }
 // くり返し置く小物。set(i, 行列, 色, 灯り) で置く

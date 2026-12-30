@@ -24,7 +24,7 @@ void main(){
   else if (m == 5){ ro = .42 + .2 * vn(vU * 60.); al *= .82 + .36 * vn(vU * 34.); f0 = .045; }
   else if (m == 6){ float s = vn(vU * 120.); al *= .75 + .5 * s; N = normalize(N + (Tu * (s - .5) + Tv * (vn(vU * 120. + 9.) - .5)) * 1.1); wrap = .35; tr = .2; ad = al * pow(1. - max(dot(N0, V), 0.), 2.) * .5; }
   else if (m == 7){ vec2 q = vU * 90.; float a = sin(q.x * 3.14) * sin(q.y * 3.14); float s = step(0., a); float f = clamp(1.4 - fw * 120., 0., 1.); al *= mix(1., .72 + .4 * s + .2 * vn(vU * vec2(300., 60.)), f); tr = .15; }
-  float sh = shadow(vW, N0); vec3 bk = vec3(uEnv.x * mix(.35, 1.12, ao) * (.35 + .65 * ao), uEnv.y * ao, uEnv.z * (.4 + .6 * ao));
+  float sh = shadow(vW, N0); vec3 bk = vec3(uEnv.x * mix(.35, 1.12, ao) * (.35 + .65 * ao), uEnv.y * ao, uEnv.z / (1. + uEnv.z * .55) * (.4 + .6 * ao) * (.62 + .38 * N.y));
   if (m == 3){ // 目
     vec2 e = vU; float R = length(e); if (e.x > 1.5 || R > 1.6) { oC = vec4(fogged(lit(vec3(.75, .72, .70), N, vW, bk, sh, .3, 0.), vW), 1.); return; }
     vec2 c = e - uLook.xy; float r = length(c) / .62; vec3 sc = vec3(.86, .85, .86) * (1. - .30 * smoothstep(.55, 1.05, R)); sc *= mix(vec3(1.), vec3(1., .82, .78), smoothstep(.75, 1., R) * .6); float an = atan(c.y, c.x); float st = vn(vec2(an * 9., r * 3.)) * .6 + vn(vec2(an * 21., r * 5. + 3.)) * .4; vec3 ir = al * (.75 + 1.5 * smoothstep(.95, .35, r) * (.45 + .8 * st)) ; ir += al * 1.9 * smoothstep(.15, -.85, c.y / .62) * smoothstep(1., .5, r); ir *= mix(1., .28, smoothstep(.74, .97, r)); float pu = smoothstep(.46, .40, r); ir = mix(ir, vec3(.008, .006, .006), pu); float ed = smoothstep(1.02, .955, r); vec3 a2 = mix(sc, ir, ed);

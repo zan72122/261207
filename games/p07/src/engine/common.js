@@ -9,6 +9,7 @@ export const U = {
   uLampC: { value: new T.Vector3(1, 0.55, 0.2) }, uGrp: { value: new Float32Array(16) }, uLz: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, 10, 0)) }, uLzB: { value: 0 },
   uShN: { value: null }, uShW: { value: null }, uMN: { value: new T.Matrix4() }, uMW: { value: new T.Matrix4() }, uShS: { value: new T.Vector4(1 / 2048, 1 / 2048, 14, 150) },
   uTA: { value: null }, uTAn: { value: null }, uTB: { value: null }, uTBn: { value: null }, uG0: { value: null }, uG1: { value: null }, uG2: { value: null }, uHt: { value: null }, uHm: { value: null },
+  uSp: { value: new T.Vector3(0, -999, 0) }, uSx: { value: new T.Vector3(1, 0, 0) }, uSy: { value: new T.Vector3(0, 1, 0) }, uSc: { value: new T.Vector4(0, 0, 0, 0) },
   uMe: { value: new T.Vector4(0, 0, 0, 0) }, uSee: { value: new T.Vector4(0, 0, 0, 0) }, uBloomG: { value: 1 },
 };
 
@@ -35,7 +36,7 @@ float lampAt(vec2 p){ float s = .0001, l = 0.; for (int i = 0; i < 5; i++){ floa
 export const FRAG = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
 uniform mat4 viewMatrix; uniform float uTime, uWind; uniform vec3 uCam, uSun, uSunC, uSk, uZen, uHor, uHorS, uGlow, uSH[4], uBounce, uLampC; uniform vec4 uFog, uShS, uMe, uSee; uniform float uGrp[16], uBloomG;
-uniform sampler2DShadow uShN, uShW; uniform mat4 uMN, uMW;
+uniform sampler2DShadow uShN, uShW; uniform mat4 uMN, uMW; uniform vec3 uSp, uSx, uSy; uniform vec4 uSc;
 layout(location = 0) out vec4 oC;
 ${NOISE}
 vec3 skyBase(vec3 d){
@@ -51,7 +52,14 @@ float shW(vec3 p){
   vec3 q = (uMW * vec4(p, 1.)).xyz; if (any(greaterThan(abs(q - .5), vec3(.499)))) return 1.; float e = uShS.y * .75;
   return (texture(uShW, q + vec3(-e, -e, 0)) + texture(uShW, q + vec3(e, -e, 0)) + texture(uShW, q + vec3(-e, e, 0)) + texture(uShW, q + vec3(e, e, 0))) * .25;
 }
-float shadow(vec3 p, vec3 n){
+// 回る帆の影：影の地図に焼かず、太陽の向きに帆の面まで進んだ点で、布と格子を直に計算する
+float bar(float x, float h, float w){ return smoothstep(h + w, h - w * .4, abs(x)); }
+float sailSh(vec3 p){
+  vec3 n = cross(uSx, uSy); float d = dot(uSun, n); if (abs(d) < .04) return 1.; float t = dot(uSp - p, n) / d; if (t < .45) return 1.; vec3 q = p + uSun * t - uSp; vec2 c = vec2(dot(q, uSx), dot(q, uSy)); float r = dot(c, c); if (r > 66.) return 1.;
+  vec2 b; float k; if (abs(c.y) > abs(c.x)) { b = c.y > 0. ? c : -c; k = c.y > 0. ? uSc.x : uSc.z; } else { b = c.x > 0. ? vec2(-c.y, c.x) : vec2(c.y, -c.x); k = c.x > 0. ? uSc.y : uSc.w; }
+  float w = .010 + t * .0046, v = (b.y - 1.55) / 6.2, a = bar(b.x, .085, w) * step(b.y, 7.8); if (v > 0. && v < 1.02 && b.x > -.32 && b.x < 1.76) { float g = max(bar((fract(v * 16. + .5) - .5) * .3875, .018, w), max(bar(b.x - .42, .02, w), max(bar(b.x - 1.06, .02, w), max(bar(b.x - 1.72, .02, w), bar(b.x + .30, .02, w))))); a = max(a, g); a = max(a, smoothstep(.10 - w, .10 + w, b.x) * smoothstep(1.76 + w, 1.76 - w, b.x) * smoothstep(k + .012, k - .012, v) * step(.001, k) * .94); } return 1. - a * smoothstep(66., 62., r) * smoothstep(.04, .14, abs(d));
+}
+float shadow0(vec3 p, vec3 n){
   float nl = clamp(1. - dot(n, uSun), 0., 1.); vec3 q = (uMN * vec4(p + n * (.014 + .03 * nl), 1.)).xyz; vec2 a = abs(q.xy - .5); float m = max(a.x, a.y), w = smoothstep(.42, .49, m), r = 1.;
   if (w < 1. && q.z < 1.){
     float e = uShS.x; vec2 uv = q.xy / e + .5, i = floor(uv), f = uv - i; i = (i - .5) * e; vec3 o = vec3(q.z, 0., 0.); // 3x3 テント
@@ -62,6 +70,7 @@ float shadow(vec3 p, vec3 n){
   } else w = 1.;
   if (w > 0.) r = mix(r, shW(p + n * (.06 + .12 * nl)), w); return r;
 }
+float shadow(vec3 p, vec3 n){ float s = shadow0(p, n); return s > .01 ? s * sailSh(p) : s; }
 float ggx(vec3 n, vec3 v, vec3 l, float r){ vec3 h = normalize(v + l); float a = r * r, nh = max(dot(n, h), 0.), nl = max(dot(n, l), 0.), nv = max(dot(n, v), .05), d = nh * nh * (a * a - 1.) + 1.; float k = (r + 1.) * (r + 1.) * .125; return a * a / (3.14159 * d * d) * nl / (4. * (nl * (1. - k) + k) * (nv * (1. - k) + k) + 1e-4) * nl; }
 float fres(float c, float f0){ float k = 1. - c; k *= k * (k * k) ; return f0 + (1. - f0) * k; }
 // 焼いた光：b.x 空の見え方、b.y 照り返し、b.z 灯り（符号化を戻した値）

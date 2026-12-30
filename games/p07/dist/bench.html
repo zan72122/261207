@@ -1,0 +1,5 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>風車の村と姫 ― 群れの計測</title>
+<style>body{margin:0;background:#26303f;color:#f6efdf;font:15px/1.6 "Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif}#c{display:block;width:100%;max-height:52vh;object-fit:cover}main{padding:12px 18px}button{font:inherit;padding:10px 22px;border:0;border-radius:22px;background:#f2c66b;color:#3a2a18}button:disabled{opacity:.5}table{border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}td,th{padding:4px 10px;text-align:right;border-bottom:1px solid #ffffff26}td:nth-child(3),th:nth-child(3){text-align:left}.g td{color:#bfe6a0}p{max-width:60em}</style>
+<canvas id="c"></canvas><main><button id="go">はかる</button> <span id="s">よみこんでいます</span>
+<p>ゲームと同じ村と同じ描画の中で、集まり終えた後の群れを測ります。数字はどれも中央値（ミリ秒）。「画面のしあがり待ち」は、描き終わるまで待った時間です。</p>
+<table><thead><tr><th>群れ<th>数<th>設計<th>群れの計算<th>描く準備<th>しあがり待ち<th>1コマ合計<th>遅い方5%<th>コマの間隔<th>調べた組<th>席にいる数</thead><tbody></tbody></table></main><script type="module" src="bench.js"></script></html>
