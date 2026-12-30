@@ -73,7 +73,13 @@ vec3 light(Surf s, vec3 wp, vec3 V, bool caps){
   vec3 amb = mix(uGndCol, uSkyCol, up*up*(3.-2.*up)*.75+up*.25);
   vec3 grove = vec3(.62,.80,.46)*dot(uSkyCol,vec3(.36));                 // 林の中は葉を通った光で青緑に寄る
   amb = mix(amb*mix(1.,.55,1.-open)+uSunCol*.028*(1.-uNight), grove*(.55+.45*up), (1.-open)*.62);
-  float ao = s.ao*mix(1.,sh.b,sat(1.-(wp.y-sh.a*0.)*.5)); if(caps) ao*=capAO(wp,s.n);
+  
+#ifdef NOGAO
+  float ao = s.ao;
+#else
+  float ao = s.ao*mix(1.,sh.b,sat(1.-wp.y*.5));
+#endif
+  if(caps) ao*=capAO(wp,s.n);
   float wrap = sat(dot(s.n, normalize(vec3(uSunDir.x,.15,uSunDir.z)))*.5+.5); amb += uSunCol*.045*wrap*open; // 日向からの照り返し
   vec3 c = s.alb*(dif + amb*ao + lampSum(wp,s.n,s.trans)*mix(.6,1.,ao));
   if(s.spec>0.){ vec3 H=normalize(uSunDir+V); float a=s.rough*s.rough, a2=a*a, nh=sat(dot(s.n,H)), d=nh*nh*(a2-1.)+1.; float vh=sat(dot(V,H));
@@ -88,6 +94,7 @@ vec3 fogged(vec3 c, vec3 wp){
   return mix(c, fc, sat(f)); }
 vec3 finish(vec3 c){
   c*=uExposure; c = (c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);           // ACES 近似
+  float ge=max(c.g-max(c.r*1.04,c.b*1.3),0.); c+=vec3(-.10,-.30,.22)*ge;                 // 若葉の蛍光っぽさを抑える
   float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,uGrade.x); c = clamp(c,0.,1.);
   c = mix(c*12.92, 1.055*pow(c,vec3(1./2.4))-.055, step(.0031308,c));
   return c + (ign(gl_FragCoord.xy+7.)-.5)/255.; }

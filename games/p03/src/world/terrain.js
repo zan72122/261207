@@ -15,7 +15,7 @@ export function buildTerrain(texA, texN, uniforms) {
     w[0] = 1; put(3, smooth(.1, .55, n2 - .05) * .35); put(1, smooth(.18, .55, gz + n * .16)); put(3, gz * smooth(.25, .5, n2 + n * .3) * .8); put(7, smooth(.85, 1.35, sl + n * .2));
     if (Math.abs(x) < 24 && Math.abs(z) < 24) put(2, smooth(.42, .78, (1 - smooth(5, 13, Math.hypot(x * .72, (z + 3) * 1.0))) + n * .22) * .9);
     put(2, smooth(.45, -.25, pd)); put(6, smooth(.16, -.10, st));
-    const wet = rd - rw; put(4, smooth(1.5 + n * .8, .1, wet)); put(7, smooth(-36.5, -39.5, z) * smooth(8, 3, wet) * .9); for (const p of L.PADDY) { const d = Math.max(p.x0 - x, x - p.x1, p.z0 - z, z - p.z1); put(5, smooth(.05, -.15, d)); } const pp = Math.hypot(x - L.POND.x, z - L.POND.z); put(4, smooth(L.POND.r + .35, L.POND.r - .1, pp + n * .2));
+    const wet = rd - rw; put(4, smooth(1.5 + n * .8, .1, wet)); put(7, smooth(-36.5, -39.5, z) * smooth(8, 3, wet) * .9); for (const p of L.PADDY) { const d = Math.max(p.x0 - x, x - p.x1, p.z0 - z, z - p.z1); put(5, smooth(.05, -.15, d)); } const pp = Math.hypot(x - L.POND.x, z - L.POND.z); put(4, smooth(L.POND.r + .35, L.POND.r - .1, pp + n * .2)); put(4, smooth(.75, .4, L.ditchD(x, z) + n * .2) * .9);
     for (let q = 0; q < 4; q++) { c0[k + q] = w[q] * 255; c1[k + q] = w[q + 4] * 255; }
     shadeData[k] = 255 * (1 - .74 * smooth(.05, .8, gz)); shadeData[k + 1] = 255 * Math.max(smooth(.5, .02, h - wy) * smooth(2.5, .5, wet), smooth(L.POND.r + .4, L.POND.r - .3, pp)); shadeData[k + 2] = 255; shadeData[k + 3] = clamp(128 + n2 * 127, 0, 255);
   }

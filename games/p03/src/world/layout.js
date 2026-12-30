@@ -10,15 +10,17 @@ export const PATHS = [
   { k: 'dirt', w: 1.3, p: cat([[-18, 1.2], [-26, -1], [-33, -7], [-37, -17], [-32, -26], [-21, -29], [-10, -26.5], [-1, -23], [6, -18], [10, -11], [10, -5]]) },
   { k: 'dirt', w: 1.0, p: cat([[-37, -17], [-42, -22], [-45, -27]]) },
   { k: 'dirt', w: 1.25, p: cat([[6, .4], [15, -.6], [23, -2], [28, -2.2], [36, -2.2], [40, -1], [43, 3]]) }, { k: 'dirt', w: 1.2, p: cat([[0, 1.5], [1.6, 7], [6.5, 12], [9.5, 18], [10.5, 26], [10, 36], [8, 43]]) },
-  { k: 'dirt', w: 1.05, p: cat([[10, -5], [13, -12], [19, -20], [24, -27.5], [26.5, -31.5]]) }, { k: 'dirt', w: 1.0, p: cat([[15, -.6], [18, 4], [23.5, 7.5], [26, 7]]) }, { k: 'dirt', w: 1, p: cat([[-12, 2.6], [-14, 9], [-15.5, 15], [-17.5, 23]]) },
+  { k: 'dirt', w: 1.05, p: cat([[14.6, -1], [15.2, -8.6], [17.2, -16], [20.2, -23], [23.6, -29.2], [25, -31.6]]) }, { k: 'dirt', w: 1.0, p: cat([[23, -2], [26, .6], [28.2, 3]]) }, { k: 'dirt', w: 1, p: cat([[-12, 2.6], [-14, 9], [-15.5, 15], [-17.5, 23]]) },
 ];
 export const PADDY = [{ x0: -13, x1: 7.4, z0: 16.5, z1: 23, y: -.55 }, { x0: -14, x1: 8.2, z0: 24.2, z1: 31, y: -1.0 }, { x0: -13, x1: 7.6, z0: 32.2, z1: 38.5, y: -1.45 }];
-export const POND = { x: 14.6, z: 6.2, r: 2.5, y: -.12 };
-export const PLACE = { house: [-7.5, -9.2, 0], shed: [11.2, -6.4, 0], kura: [-17.2, -9.5, .16], kamado: [-1.6, -7.3, 0], well: [3.6, -5.6], jar: [.9, -7.6], bridge: [31.6, -2.2], wheel: [27.6, 8.6], spring: [27.4, -33.6], jizo: [-14.6, -.9], glow: [-46.2, -28.4], sakura: [[3.6, 6.8], [-10.6, 8.6], [20.4, -8], [39.5, -9.5], [16.5, 14.5]], hokora: [44.8, 5.2] };
+export const POND = { x: 19.0, z: -5.6, r: 2.5, y: -.10 };
+// 池からあふれた水が田へ落ちる溝：x, z, 水面
+export const DITCH = cat([[18.6, -3.4, -.12], [18.0, -1, -.16], [17.4, 2.4, -.20], [15.6, 7.4, -.26], [12.8, 12.2, -.32], [9.6, 16.2, -.38], [6.9, 18.2, -.42]], 10);
+export const PLACE = { house: [-7.5, -9.2, 0], shed: [11.0, -6.6, 0], kura: [-17.2, -9.5, .16], kamado: [1.3, -9.8, 0], well: [6.1, -8.4], jar: [3.15, -8.3], bridge: [31.7, -2.2], wheel: [15.55, 7.5], spring: [27.6, -33.6], jizo: [-14.6, -.9], glow: [-46.2, -28.4], sakura: [[4.2, 6.6], [-10.6, 8.6], [23.4, -7.4], [39.5, -9.5], [18.5, 13.5]], hokora: [44.8, 5.2] };
 const N2 = (() => { const r = rng(5), g = Float32Array.from({ length: 4096 }, () => r() * 2 - 1); return (x, z) => { const a = Math.floor(x), b = Math.floor(z); let u = x - a, v = z - b; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const h = (i, j) => g[((i * 37 + j * 113) & 4095)]; return (h(a, b) * (1 - u) + h(a + 1, b) * u) * (1 - v) + (h(a, b + 1) * (1 - u) + h(a + 1, b + 1) * u) * v; }; })();
 export const noise = (x, z) => N2(x, z) * .65 + N2(x * 2.1 + 7, z * 2.1) * .35;
 function near(p, x, z) { let best = 1e9, bi = 0, bt = 0; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), qx = a[0] + dx * t - x, qz = a[1] + dz * t - z, d = qx * qx + qz * qz; if (d < best) { best = d; bi = i; bt = t; } } return [Math.sqrt(best), bi, bt]; }
-export const nearPath = near;
+export const nearPath = near, ditchD = (x, z) => x > 3 && x < 23 && z > -6 && z < 21 ? near(DITCH, x, z)[0] : 99;
 const F = () => new Float32Array(GN * GN);
 export const G = { h: F(), river: F(), wy: F(), rw: F(), path: F(), stone: F(), grove: F() };
 const rectD = (r, x, z) => Math.max(r.x0 - x, x - r.x1, r.z0 - z, z - r.z1);
@@ -37,6 +39,7 @@ export function build() {
     for (const p of PADDY) { const d = rectD(p, x, z); h = lerp(h, d < -.05 ? p.y : p.y + .30, 1 - smooth(.55, 2.6, d)); }
     const pf = Math.min(pd, st); if (pf < 1.5) h = lerp(h - .035, h, smooth(-.4, .5, pf));
     const pp = Math.hypot(x - POND.x, z - POND.z); h = lerp(lerp(POND.y - .42, h, smooth(POND.r - .9, POND.r + .25, pp)), h, pp > POND.r + .3 ? 1 : 0);
+    if (x > 4 && x < 22 && z > -5 && z < 20) { const [dd, di, dt] = near(DITCH, x, z), dy = lerp(DITCH[di][2], DITCH[Math.min(di + 1, DITCH.length - 1)][2], dt); if (dd < 1.5 && !(x < 7.4 && z > 16.5)) { h = lerp(h, dy + .16, 1 - smooth(.7, 1.5, dd)); h = lerp(dy - .24, h, smooth(.22, .62, dd)); } }
     const bank = smooth(hw * .55, hw + 1.9, rd), lvl = wy + .42 + (rd - hw) * .05; h = lerp(h, lerp(wy - .62 + noise(x * .6, z * .6) * .12, lvl, bank), 1 - smooth(hw + 1.2, hw + 9, rd) * 1);
     if (z < -36 && z > -58) { const c = smooth(-37.5, -41.5, z) * (1 - smooth(6, 15, rd)); h += c * 0; h = Math.max(h, lerp(h, wy + 1.9 + noise(x * .3, z * .3) * .8, smooth(hw + .4, hw + 2.2, rd) * smooth(-37, -40, z) * (1 - smooth(8, 18, rd)))); }
     G.h[k] = h; G.grove[k] = groveAt(x, z) * smooth(.5, 1.8, pf) * smooth(hw + 1.2, hw + 3, rd) * (1 - clamp(vf * 1.4));

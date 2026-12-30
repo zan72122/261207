@@ -174,12 +174,12 @@ def sakura_cell(seed):
             c = jit(C(.52, .33, .20)); s.leaf(x, y, a + rng.normal(0, 1), rng.uniform(34, 62), rng.uniform(13, 20), c, C(.50, .46, .20), rng.normal(0, .1), vein=.2)
     for lay in range(3):
         for x, y, a in tips:
-            for q in range(4):
-                fx, fy = x + rng.normal(0, 30), y + rng.normal(0, 30); r = rng.uniform(15, 23); ph = rng.random() * 6.3; sq = rng.uniform(.62, 1); k = .80 + .10 * lay
+            for q in range(9):
+                fx, fy = x + rng.normal(0, 33), y + rng.normal(0, 33); r = rng.uniform(8.5, 13); ph = rng.random() * 6.3; sq = rng.uniform(.62, 1); k = .80 + .10 * lay
                 for pt in range(5):
                     an = ph + pt * 1.2566; c = jit(C(1.0, .845, .885) * k, .02); s.leaf(fx, fy, an, r * (sq if abs(np.sin(an)) < .5 else 1), r * .86, c * C(1, .90, .93), c, 0, belly=.66, fold=.03, vein=.05)
-                s.disc(fx, fy, 2.6, C(.86, .42, .47)); 
-                for pt in range(5): s.disc(fx + np.sin(ph + pt * 1.25 + .6) * 6, fy - np.cos(ph + pt * 1.25 + .6) * 6, 1.1, C(.92, .78, .40))
+                s.disc(fx, fy, 1.5, C(.88, .50, .54)); 
+                for pt in range(5): s.disc(fx + np.sin(ph + pt * 1.25 + .6) * 3.4, fy - np.cos(ph + pt * 1.25 + .6) * 3.4, .8, C(.93, .80, .48))
     return s
 def kaede_cell():
     s = Cell(); tips = []
