@@ -40,18 +40,25 @@ if __name__=='__main__':
         if not(1.05<y<2.95) and abs(y-4.68)>.52: R.append(((e1(y)+.03+r.normal()*.05,y+r.normal()*.06,2.48+r.normal()*.07),(r.uniform(.24,.33),r.uniform(.30,.42),r.uniform(.66,.80)),400+int(y*50),3,.35,.55))
         if not(3.45<y<5.35) and abs(y-7.6)>.95 and not(5.3<y<7): R.append(((e2(y)+.02+r.normal()*.05,y+r.normal()*.06,1.08+r.normal()*.07),(r.uniform(.25,.34),r.uniform(.30,.42),r.uniform(.82,1.0)),1700+int(y*50),3,.35,.55))
     rocks(R,'steps',wetz=wetnear)
-    R=[] # spring wall and the back wall
+    # spring wall and the back wall. rocks stand out of the face by less than half, others lie at its foot
+    Yw=np.arange(7.6,12.35,.05)
+    def face(x,z): h=gz(np.full(len(Yw),x),Yw); k=np.argmax(h>z); return float(Yw[k]) if h[k]>z else None
+    R=[]
     for x in np.arange(-.6,6.4,.62):
-        for z,yy in ((3.7,8.98),(4.7,9.12),(5.7,9.30)): 
+        for z in (3.7,4.7,5.7):
             if abs(x-3.)<.5 and z>5: continue
-            R.append(((x+r.normal()*.1,yy+.10+r.normal()*.08+.06*abs(x-3),z+r.normal()*.1),(r.uniform(.42,.58),r.uniform(.26,.36),r.uniform(.50,.68)),1200+len(R),3,.45,.6))
+            y=face(x,z)
+            if y is None or r.random()<(.15 if abs(x-3)<1.4 else .45): continue
+            s_=(r.uniform(.42,.58),r.uniform(.26,.36),r.uniform(.50,.68)); R.append(((x+r.normal()*.1,y+s_[1]*.42,z+r.normal()*.1),s_,1200+len(R),3,.45,.6))
     R+=[((3.0,9.12,5.55),(.62,.42,.20),1300,4,.2,.5),((2.35,8.98,6.05),(.34,.34,.42),1301,3,.4,.5),((3.68,9.0,6.1),(.36,.36,.48),1302,3,.4,.5)]
     rocks(R,'spring',wetz=lambda v:ss(.75,.35,np.abs(v[:,0]-3.))*ss(9.1,8.7,v[:,1])*.9)
     R=[]
     for x in np.arange(6.6,32,.95):
         if 16.6<x<21.2: continue
-        y=10.75-.35*np.sin(x*.7)+r.normal()*.2; z=float(gz(x,y)); R.append(((x,y,z+.15),(r.uniform(.45,.8),r.uniform(.35,.55),r.uniform(.5,.95)),1500+int(x*9),3,.4,.45))
-        if r.random()<.5: R.append(((x+.4,y-.75,float(gz(x+.4,y-.75))+.03),(r.uniform(.16,.3),r.uniform(.15,.26),r.uniform(.13,.24)),1700+int(x*9),2,.1,.2))
+        h=gz(np.full(len(Yw),x),Yw); dh=np.gradient(h,.05); k=np.argmax(dh>1.1); foot=float(Yw[k]) if dh[k]>1.1 else 10.3
+        if r.random()<.62: s_=(r.uniform(.40,.75),r.uniform(.30,.46),r.uniform(.30,.55)); y=foot-s_[1]*.25; R.append(((x,y,float(gz(x,y-.2))+s_[2]*.42),s_,1500+int(x*9),3,.4,.45))
+        if r.random()<.45 and h[-1]-h[k]>1.: z=h[k]+(h[-1]-h[k])*r.uniform(.45,.85); y=face(x+.3,z); s_=(r.uniform(.5,.9),r.uniform(.35,.5),r.uniform(.35,.6)); R.append(((x+.3,y+s_[1]*.45,z),s_,1600+int(x*9),3,.45,.6))
+        if r.random()<.5: R.append(((x+.4,foot-.55,float(gz(x+.4,foot-.55))+.03),(r.uniform(.16,.3),r.uniform(.15,.26),r.uniform(.13,.24)),1700+int(x*9),2,.1,.2))
     for x,y,s in ((16.6,10.9,.8),(21.3,11.0,.9),(17.6,11.6,.8),(20.2,11.7,.8),(-.7,5.0,.7),(-.8,3.2,.8),(-.6,1.2,.7),(-.9,8.6,.8),(31.4,7.8,.7),(31.6,3.6,.6),(31.5,1.4,.7),(31.5,10,.8)): R.append(((x,y,float(gz(x,y))+.2),(s*.9,s*.7,s*.8),1900+int(x*7+y),3,.35,.45)); 
     rocks(R,'back')
     # ---- stones along the water
@@ -178,6 +185,11 @@ if __name__=='__main__':
         return np.concatenate([a-np.array(s[:0:-1]),i,[b] if b-i[-1]>.05 else [],b+np.array(t[1:])])
     gx=axis(0,31,62,62); gy=axis(0,12.4,62,62); XX,YY=np.meshgrid(gx,gy); ZZ=L.outer(XX,YY); ins=(XX>.02)&(XX<30.98)&(YY>.02)&(YY<12.38);  id=np.arange(XX.size).reshape(XX.shape); q=np.stack([id[:-1,:-1],id[:-1,1:],id[1:,1:],id[1:,:-1]],-1).reshape(-1,4); q=q[(~ins).ravel()[q].all(1)]; v=np.stack([XX,YY,ZZ],-1).reshape(-1,3); f=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); u=np.unique(f); mp=np.zeros(len(v),int); mp[u]=np.arange(len(u)); v=v[u]; f=mp[f]; n=gn(v[:,0],v[:,1]); g=np.clip(.62+.5*L.noise(v[:,0],v[:,1],.35,41),0,1)
     P.add('land','ground',v,f,n,np.concatenate([srgb(pal('soil')*(1-g[:,None])+pal('grassDark')*g[:,None]*1.05),np.full((len(v),1),.95)],1),np.stack([0*g,.55+.3*g,0*g,0*g],1),hemi(n),extra=dict(noShadow=1)); print('land',len(f))
+    # a strip under the seam between the fine ground and the coarse country, so that no sky shows through
+    sv=[];sf=[];o=0
+    for ax_,fix,g_ in ((0,.0,gx),(0,12.4,gx),(1,.0,gy),(1,31.,gy)):
+        lim=31. if ax_==0 else 12.4; t=np.arange(0,lim+.01,.1); q=(lambda a:(a,np.full(len(a),fix))) if ax_==0 else (lambda a:(np.full(len(a),fix),a)); c_=g_[(g_>=-1e-6)&(g_<=lim+1e-6)]; za=gz(*[np.clip(u,.001,lm) for u,lm in zip(q(t),(30.999,12.399))]); zb=np.interp(t,c_,L.outer(*q(c_))); hi=np.maximum(za,zb)+.004; lo=np.minimum(za,zb)-.5; X_,Y_=q(t); n_=len(t); sv.append(np.concatenate([np.stack([X_,Y_,hi],1),np.stack([X_,Y_,lo],1)])); i=np.arange(n_-1); a_=np.stack([i,i+1,i+n_],1); b_=np.stack([i+1,i+n_+1,i+n_],1); fc=np.concatenate([a_,b_]); sf+=[fc+o,fc[:,::-1]+o]; o+=2*n_
+    sv=np.concatenate(sv); sf=np.concatenate(sf); n=np.tile([0,0,1.],(len(sv),1)); P.add('seam','ground',sv,sf,n,np.tile([*srgb(pal('grassDark')*1.05),.95],(len(sv),1)),np.tile([0,.55,0,0],(len(sv),1)),hemi(n),extra=dict(noShadow=1))
     # the ground itself, only to be baked: its light becomes a texture
     v=np.stack([L.X,L.Y,Zg],-1).reshape(-1,3); id=np.arange(v.shape[0]).reshape(L.NY,L.NX); q=np.stack([id[:-1,:-1],id[:-1,1:],id[1:,1:],id[1:,:-1]],-1).reshape(-1,4); f=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); n=normals(M(v,f)); tc=np.where(Sg.ravel()[:,None]>.03,pal('sand'),pal('grassDark')*1.4); P.add('terrain','ground',v,f,n,np.concatenate([srgb(np.clip(tc,0,1)),np.full((len(v),1),.95)],1),np.zeros((len(v),4)),hemi(n),extra=dict(bakeOnly=1))
     # ---- trees
@@ -191,7 +203,7 @@ if __name__=='__main__':
     def inst(name,b,pos,q,tint,mat='leaf',**e): P.addInst(name,mat,b,pos,q,np.clip(tint,.2,1.7),e.pop('wind',1.),e.pop('shadow',True),e.pop('drop',None)); P.m[-1]['extra'].update(e); print(name,len(pos),'x',len(b['f']),'=',len(pos)*len(b['f']))
     cat=np.concatenate; pp,qq,tt=cat(ps[0]),cat(qs[0]),cat(tn[0]); w=r.integers(0,2,len(pp))
     for k in range(2): inst(f'leaves{k}',F.spray(k,17,.95,1.25,(0,8)[k]),pp[w==k],qq[w==k],tt[w==k],wind=.5,drop=.35,near=10,span=16,cell=4.,sieve=1)
-    pp,qq,tt=cat(ps[1]),cat(qs[1]),cat(tn[1]); inst('bloom',F.spray(5,18,.85,.95,0,(.62,(.80,.11,358),(.93,.05,5))),pp,qq,tt*1.05,wind=.6,drop=.3,near=9,span=14,cell=4.,sieve=1)
+    pp,qq,tt=cat(ps[1]),cat(qs[1]),cat(tn[1]); inst('bloom',F.bloomspray(5),pp,qq,tt*1.05,wind=.6,drop=.3,near=9,span=14,cell=4.,sieve=1)
     # bushes at the foot of the back wall and around the valley
     B=[(x,y) for x,y in ((5.9,9.75),(8.0,9.9),(9.6,10.0),(11.9,10.0),(14.8,9.9),(16.2,9.3),(21.6,10.0),(23.9,9.8),(26.6,9.9),(28.2,9.7),(30.4,8.0),(30.5,2.3),(28.3,.7),(23.8,-.8),(20.4,-1.0),(15.4,-.9),(12.4,-.7),(8.6,-1.0),(5.4,-.7),(2.4,-.8),(-.8,2.2),(.5,4.6),(30.6,10.9),(3.8,-2.2),(10.6,-2.6),(17.2,-2.4),(27.4,-2.0))]; pos=[];qs_=[];tn_=[]
     for x,y in B:

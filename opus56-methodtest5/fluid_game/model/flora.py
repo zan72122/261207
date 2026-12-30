@@ -60,3 +60,14 @@ def spray(seed,n=16,L=.95,ls=1.,hue=0.,bloom=None):
     for i in range(n):
         b,e=tw[r.integers(6)]; k=r.uniform(.1,1.1); p=b+(e-b)*k; s=r.uniform(.15,.22)*ls; m=leaf(s,s*.62,2,.28,.5,lambda t:np.array([.3,1.,0.]) if len(t)==3 else t,(0,0,0),r.uniform(0,6.28),r.uniform(-.7,.5)); m['v']+=p; h=r.normal()*6+hue; k2=r.uniform(.86,1.14); fl=bloom is not None and r.random()<bloom[0]; c0,c1=(C(*bloom[1]),C(*bloom[2])) if fl else (C(.42*k2,.105,130+h),C(.62*k2,.14,120+h)); P.add(m,c0,c1,vein=.12,rough=.45)
     g=P.get(); g['m'][:,0]=np.clip(g['v'][:,0]/L,0,1)*.6; g['m'][:,1]=1; return g
+
+def bloomspray(seed,nf=9,L=.85):
+    """twig of a blossoming tree, axis +x: small five-petalled flowers with a deeper centre, a few buds and young leaves"""
+    r=np.random.default_rng(seed); P=Plant(); tw=[]
+    for i in range(5): k=r.uniform(.15,1); a=r.uniform(0,6.28); b=np.array([k*L*.75,0,0]); d=np.array([.6,np.cos(a)*.8,np.sin(a)*.65]); d/=np.linalg.norm(d); tw.append((b,b+d*L*.42*(1.2-k*.6)))
+    P.add(tube(np.array([[0,0,0],[L*.85,0,0]]),np.array([.009,.003]),3,False),C(.33,.035,20),C(.35,.04,30))
+    for i in range(nf):
+        b,e=tw[i%5]; k=r.uniform(.25,1.1); p=b+(e-b)*k+r.normal(size=3)*.045; nn=(p-np.array([L*.5,0,0]))*np.array([.6,1,1])+r.normal(size=3)*.12+np.array([0,0,.10]); nn/=np.linalg.norm(nn); R=rot_to(nn,[.3,.2,.1]); s=r.uniform(.070,.098); q0=r.uniform(0,1.2); lt=r.uniform(.96,1.05); c0,c1=C(.70*lt,.155,356),C(.90*lt,.062,2+r.normal()*5)
+        for q in range(5): m=leaf(s,s*.92,2,.25,.35,lambda t:np.array([.25,1.,.45]) if len(t)==3 else t,(s*.08,0,0),0,r.uniform(.30,.55)); z=rotm([0,0,1],q0+2*np.pi*q/5); m['v']=m['v']@z.T@R.T+p; m['n']=m['n']@z.T@R.T; P.add(m,c0,c1,rough=.6)
+    for i in range(5): b,e=tw[r.integers(5)]; s=r.uniform(.10,.15); m=leaf(s,s*.5,2,.28,.5,lambda t:np.array([.3,1.,0.]) if len(t)==3 else t,(0,0,0),r.uniform(0,6.28),r.uniform(-.4,.6)); m['v']+=b+(e-b)*r.uniform(.3,1.); P.add(m,C(.46,.10,118),C(.64,.13,112),rough=.5)
+    g=P.get(); g['m'][:,0]=np.clip(g['v'][:,0]/L,0,1)*.6; g['m'][:,1]=1; return g

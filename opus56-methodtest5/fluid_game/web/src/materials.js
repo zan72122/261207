@@ -104,6 +104,9 @@ vec3 S(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));
 void main(){
 #ifdef SIEVE
 sieve(vP);
+#ifdef LEAF
+if(smoothstep(1.3,3.4,length(uCam-vP))<h12(floor(gl_FragCoord.xy)))discard;
+#endif
 #endif
 #ifdef ARC
 if(vM.w>uTint.x)discard;
