@@ -88,3 +88,13 @@ export function pack(meshes) {
   }
   const h = Buffer.from(JSON.stringify(head)), len = Buffer.alloc(4); len.writeUInt32LE(h.length); const pad = Buffer.alloc((4 - (4 + h.length) % 4) % 4, 32); len.writeUInt32LE(h.length + pad.length); return Buffer.concat([len, h, pad, ...bufs]);
 }
+
+// 輪郭をくっきり見せたい小物（瞳・つや・水玉）は、別の滑らかな楕円体として足す。{c, r, col, dir} … dir は薄い軸の向き
+export function append(m, list, seg = 14) {
+  for (const e of list) {
+    const base = m.pos.length / 3, n = e.dir ? (l => e.dir.map(v => v / l))(hypot(...e.dir)) : [0, 0, 1], up = abs(n[1]) > .9 ? [1, 0, 0] : [0, 1, 0];
+    let x = [up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]]; const l = hypot(...x); x = x.map(v => v / l); const y = [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]];
+    const rings = 7; for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) { const a = i / seg * 2 * PI, b = j / rings * PI * .62, d = [sin(b) * cos(a), sin(b) * sin(a), cos(b)], q = [d[0] * e.r[0], d[1] * e.r[1], d[2] * e.r[2]], N = [d[0] / e.r[0], d[1] / e.r[1], d[2] / e.r[2]], w = [0, 1, 2].map(k => N[0] * x[k] + N[1] * y[k] + N[2] * n[k]), L = hypot(...w); m.pos.push(...[0, 1, 2].map(k => e.c[k] + q[0] * x[k] + q[1] * y[k] + q[2] * n[k])); m.nor.push(...w.map(v => v / L)); m.col.push(...e.col, 1); }
+    for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const a = base + j * (seg + 1) + i, b = a + 1, c = a + seg + 1, d = c + 1; m.idx.push(a, c, d, a, d, b); }
+  } return m;
+}
