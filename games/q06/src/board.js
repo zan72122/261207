@@ -31,7 +31,7 @@ export function makeRng(seed) {
 }
 
 // ---- 目印の種類。tall は「真うしろの砂山を隠す」背の高さ --------------------
-export const TALL = new Set(['palm', 'windmill', 'pillar', 'lighthouse', 'bell']);
+export const TALL = new Set(['palm', 'windmill', 'pillar', 'lighthouse', 'bell', 'parasol']);
 
 // ---- 段階の定義 ---------------------------------------------------------
 // kinds: 手がかりの出し方。p=絵(切れ端に描いた周囲)、s=音(巻き貝から聞こえる周囲の音)
@@ -62,7 +62,7 @@ export function islandCells(stage) {
 
 // ---- 計数器。壁時計だけに頼らず、方式ごとの仕事量を比べるため -------------------
 export function newCost() {
-  return { boards: 0, landmarkDraws: 0, cellTests: 0, matchTests: 0, deadEnds: 0, solverRuns: 0, solverSteps: 0 };
+  return { boards: 0, landmarkDraws: 0, hiddenTests: 0, matchTests: 0, deadEnds: 0, solverRuns: 0, solverSteps: 0 };
 }
 
 // ---- 周囲を読む -----------------------------------------------------------
@@ -114,7 +114,8 @@ export function fits(clue, landmarks, cell, cost) {
 const clueIsEmpty = (clue) => (clue.kind === 's' ? clue.heard.length : clue.seen.length) === 0;
 
 // カメラは手前から見下ろす。すぐ手前に背の高い目印があると砂山が隠れる。
-export function isHidden(landmarks, cell) {
+export function isHidden(landmarks, cell, cost) {
+  if (cost) cost.hiddenTests++;
   return landmarks.some((m) => m.c === cell.c && m.r === cell.r + 1 && TALL.has(m.type));
 }
 
@@ -160,7 +161,6 @@ export function generateRandom(stage, seed, cost = newCost()) {
   const landmarks = scatterLandmarks(stage, rng, cost);
   const cells = rng.shuffle(freeCells(stage, landmarks));
   const n = stage.kinds.length;
-  cost.cellTests += n + stage.decoys;
   return assemble(stage, landmarks, cells.slice(0, n), cells.slice(n, n + stage.decoys), 'random', seed);
 }
 
@@ -170,16 +170,15 @@ export function generateRandom(stage, seed, cost = newCost()) {
 // 前向きに遊んで i を探す瞬間に残っている砂山とちょうど同じ。だから、その場で
 // 「手がかり i が今埋まっている他の砂山に当てはまらない」ことを1回確かめれば、
 // その一手は前向きにも必ず一意に見つかる。これを n 手くり返す。
-// check:false は検査を外した対照実験用(ゲームでは使わない)。
-export function generateReverse(stage, seed, cost = newCost(), { check = true } = {}) {
+// check:false は検査を外した対照実験用、visible:false は「隠れない」条件を外した費用比較用(どちらもゲームでは使わない)。
+export function generateReverse(stage, seed, cost = newCost(), { check = true, visible = check } = {}) {
   const rng = makeRng(seed);
   for (;;) {
     cost.boards++;
     const landmarks = scatterLandmarks(stage, rng, cost);
     const cells = rng.shuffle(freeCells(stage, landmarks));
     const decoys = cells.slice(0, stage.decoys);
-    cost.cellTests += stage.decoys;
-    if (check && decoys.some((q) => isHidden(landmarks, q))) { cost.deadEnds++; continue; }
+    if (visible && decoys.some((q) => isHidden(landmarks, q, cost))) { cost.deadEnds++; continue; }
     const rest = cells.slice(stage.decoys);
     const buried = decoys.slice();
     const chainCells = [];
@@ -187,10 +186,9 @@ export function generateReverse(stage, seed, cost = newCost(), { check = true } 
     for (let i = stage.kinds.length - 1; i >= 0; i--) {
       let pick = -1;
       for (let k = 0; k < rest.length; k++) {
-        cost.cellTests++;
         if (!check) { pick = k; break; }
         const cell = rest[k];
-        if (isHidden(landmarks, cell)) continue;
+        if (visible && isHidden(landmarks, cell, cost)) continue;
         const clue = makeClue(landmarks, cell, stage.kinds[i]);
         if (clueIsEmpty(clue)) continue;
         if (buried.some((q) => fits(clue, landmarks, q, cost))) continue;
@@ -206,11 +204,36 @@ export function generateReverse(stage, seed, cost = newCost(), { check = true } 
   }
 }
 
+// ---- 比較実験だけで使う: 前から順に置きながら検査する方式 --------------------------
+// 逆生成と同じ「置くたびの検査」を、掘る順のまま前から行う。まだ置いていない後の砂山は見えないので、
+// 新しいマスが「これまでの手がかり全部」に当てはまらないことも確かめる。逆順であること自体の効き目を量る対照。
+export function generateForward(stage, seed, cost = newCost()) {
+  const rng = makeRng(seed);
+  for (;;) {
+    cost.boards++;
+    const landmarks = scatterLandmarks(stage, rng, cost), cells = rng.shuffle(freeCells(stage, landmarks)), decoys = cells.slice(0, stage.decoys);
+    if (decoys.some((q) => isHidden(landmarks, q, cost))) { cost.deadEnds++; continue; }
+    const rest = cells.slice(stage.decoys), chainCells = [], clues = [];
+    for (let i = 0; i < stage.kinds.length; i++) {
+      const pick = rest.findIndex((cell) => {
+        if (isHidden(landmarks, cell, cost)) return false;
+        const clue = makeClue(landmarks, cell, stage.kinds[i]);
+        return !clueIsEmpty(clue) && !clues.some((c) => fits(c, landmarks, cell, cost)) && !decoys.some((q) => fits(clue, landmarks, q, cost)) && !!clues.push(clue);
+      });
+      if (pick < 0) break;
+      chainCells.push(rest.splice(pick, 1)[0]);
+    }
+    if (chainCells.length < stage.kinds.length) { cost.deadEnds++; continue; }
+    return assemble(stage, landmarks, chainCells, decoys, 'forward', seed);
+  }
+}
+
 // ---- 検証器: 手がかりだけで掘るプレイヤー ---------------------------------------
 // 受け取るのは「見えている物」と「掘ったら出てくる物」だけ。推測では掘らない。
 // 候補がちょうど1つのときだけ掘り、宝箱に着けば可解。生成方式の印(method)は見ない。
 // fit は「当てはまって見える」の判定。感度分析で厳しさを変えられるよう差し替え可能にしてある。
-export function solve(board, cost, fit = fits) {
+// readEmpty: 何も描かれていない切れ端も「まわりに何もない」という情報として読む(感度分析だけで使う)。
+export function solve(board, cost, fit = fits, readEmpty = false) {
   if (cost) cost.solverRuns++;
   const { landmarks, spots } = board;
   const dug = new Set();
@@ -218,7 +241,7 @@ export function solve(board, cost, fit = fits) {
   const path = [];
   for (let step = 0; step < board.chain.length; step++) {
     if (cost) cost.solverSteps++;
-    if (clueIsEmpty(clue)) return { ok: false, reason: 'empty', step, candidates: [], path };
+    if (!readEmpty && clueIsEmpty(clue)) return { ok: false, reason: 'empty', step, candidates: [], path };
     const cand = [];
     for (let s = 0; s < spots.length; s++) if (!dug.has(s) && fit(clue, landmarks, spots[s], cost)) cand.push(s);
     if (cand.length !== 1) return { ok: false, reason: cand.length ? 'ambiguous' : 'none', step, candidates: cand, path };
@@ -234,10 +257,10 @@ export function solve(board, cost, fit = fits) {
 }
 
 // 可解性とは別の条件: どの砂山も目印のうしろに隠れていない。
-export const allVisible = (board) => !board.spots.some((q) => isHidden(board.landmarks, q));
+export const allVisible = (board, cost) => !board.spots.some((q) => isHidden(board.landmarks, q, cost));
 
 // 本編に出してよい盤面。三つとも満たすものだけを使う。
-export const shippable = (board, cost) => allVisible(board) && solve(board, cost).ok && wellFormed(board);
+export const shippable = (board, cost) => allVisible(board, cost) && solve(board, cost).ok && wellFormed(board);
 
 // 規則どおりの形をしているか(重なり・島の外・手がかりの改ざん)。検証器とは別に見る。
 export function wellFormed(board) {

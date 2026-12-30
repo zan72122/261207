@@ -3,11 +3,11 @@
 import { ok, rand } from './kit.js';
 
 export const VOICES = {
-  palm: { color: ok(0.8, 0.18, 125), dur: 0.75, pulses: [0, 0.16, 0.38] }, parasol: { color: ok(0.7, 0.2, 20), dur: 0.8, pulses: [0, 0.1, 0.2, 0.34] }, drum: { color: ok(0.75, 0.17, 60), dur: 0.95, pulses: [0, 0.28, 0.42, 0.62] },
+  palm: { color: ok(0.9, 0.19, 115), dur: 0.75, pulses: [0, 0.16, 0.38] }, parasol: { color: ok(0.7, 0.2, 20), dur: 0.8, pulses: [0, 0.1, 0.2, 0.34] }, drum: { color: ok(0.75, 0.17, 60), dur: 0.95, pulses: [0, 0.28, 0.42, 0.62] },
   bell: { color: ok(0.88, 0.16, 90), dur: 1.3, pulses: [0] }, boat: { color: ok(0.65, 0.14, 245), dur: 0.9, pulses: [0, 0.5] }, mushroom: { color: ok(0.75, 0.17, 5), dur: 0.8, pulses: [0, 0.3] },
-  frog: { color: ok(0.8, 0.2, 138), dur: 1.1, pulses: [0, 0.18, 0.55, 0.73] }, parrot: { color: ok(0.72, 0.2, 35), dur: 0.95, pulses: [0, 0.42] }, windmill: { color: ok(0.75, 0.14, 215), dur: 1.0, pulses: [0, 0.12, 0.24, 0.36, 0.48, 0.6, 0.72] },
+  frog: { color: ok(0.6, 0.17, 146), dur: 1.1, pulses: [0, 0.18, 0.55, 0.73] }, parrot: { color: ok(0.72, 0.2, 35), dur: 0.95, pulses: [0, 0.42] }, windmill: { color: ok(0.75, 0.14, 215), dur: 1.0, pulses: [0, 0.12, 0.24, 0.36, 0.48, 0.6, 0.72] },
   statue: { color: ok(0.72, 0.09, 65), dur: 1.4, pulses: [0, 0.7] }, pillar: { color: ok(0.9, 0.06, 85), dur: 1.0, pulses: [0, 0.32] }, geyser: { color: ok(0.85, 0.09, 215), dur: 1.4, pulses: [0, 0.14, 0.28, 0.45] },
-  lighthouse: { color: ok(0.88, 0.15, 80), dur: 1.5, pulses: [0, 0.75] }, owl: { color: ok(0.7, 0.16, 300), dur: 1.35, pulses: [0, 0.5, 0.78] }, crystal: { color: ok(0.82, 0.13, 200), dur: 1.1, pulses: [0, 0.09, 0.18, 0.27, 0.4] },
+  lighthouse: { color: ok(0.97, 0.045, 95), dur: 1.5, pulses: [0, 0.75] }, owl: { color: ok(0.7, 0.16, 300), dur: 1.35, pulses: [0, 0.5, 0.78] }, crystal: { color: ok(0.82, 0.13, 200), dur: 1.1, pulses: [0, 0.09, 0.18, 0.27, 0.4] },
 };
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 // 段階ごとの曲。'.' は休み。旋律は音階の度数、和音は根音からの半音。
@@ -19,13 +19,19 @@ const SONGS = [
 ];
 
 export class Sound {
-  constructor() { this.ctx = null; this.song = -1; this.r = rand(77); }
+  constructor() {
+    this.ctx = null; this.song = -1; this.r = rand(77); this.born = 0;
+    // 音はおまけ。端末側の都合で失敗しても、遊びの進行は決して止めない
+    for (const k of ['wake', 'voice', 'bark', 'sniff', 'scoop', 'foot', 'pop', 'paper', 'good', 'shell', 'brick', 'horn', 'shipHorn', 'gem', 'coinLand', 'rumble', 'stud', 'open', 'fanfare', 'firework', 'splash', 'cork', 'nope', 'music', 'duck', 'update']) { const f = this[k]; this[k] = (...a) => { try { return f.apply(this, a); } catch (e) { this.failed = String(e); } }; }
+  }
+  // 鳴らせる状態か。止まっている間に音の部品を積み上げない(起こした直後の1.5秒だけは待つ)
+  get live() { return !!this.ctx && (this.ctx.state === 'running' || performance.now() - this.born < 1500); }
   // 最初に触れた時に音を起こす(iPad の決まり)
   wake() {
     if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      if (this.failed) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 対応していない端末ではそのまま */ }
-      const c = (this.ctx = new AC()), comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.connect(c.destination);
+      const c = new AC(); this.ctx = c; this.born = performance.now(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.connect(c.destination);
       this.master = c.createGain(); this.master.gain.value = 0.85; this.master.connect(comp);
       const n = c.sampleRate * 2, b = (this.nb = c.createBuffer(1, n, c.sampleRate)), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       const L = (c.sampleRate * 1.7) | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < L; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.45; q[i] = lp * Math.pow(1 - i / L, 3.1); } }
@@ -34,18 +40,18 @@ export class Sound {
       this.sea = c.createGain(); this.sea.gain.value = 0; this.sea.connect(this.master); const s = c.createBufferSource(); s.buffer = b; s.loop = true; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.13; lg.gain.value = 260; lfo.connect(lg); lg.connect(f.frequency); const sg = c.createGain(); sg.gain.value = 0.055; s.connect(f); f.connect(sg); sg.connect(this.sea); s.start(); lfo.start(); this.sea.gain.linearRampToValueAtTime(1, c.currentTime + 3);
       this.next = c.currentTime + 0.2; this.step = 0;
     }
-    if (this.ctx.state !== 'running') this.ctx.resume?.();
+    if (this.ctx.state !== 'running') this.ctx.resume?.()?.catch?.(() => {});
   }
   get now() { return this.ctx ? this.ctx.currentTime : 0; }
   env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
   out(node, { pan = 0, wet = 0.25, bus = this.fx }) { const c = this.ctx; let n = node; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; } n.connect(bus); if (wet) { const w = c.createGain(); w.gain.value = wet; n.connect(w); w.connect(this.wet); } }
   tone(t, f, d, v = 0.2, o = {}) {
-    const c = this.ctx; if (!c || f > 15000) return; const s = c.createOscillator(), g = c.createGain(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); for (const [q, x] of o.bend || []) s.frequency.exponentialRampToValueAtTime(Math.max(20, x), t + q);
+    const c = this.ctx; if (!this.live || f > 15000) return; const s = c.createOscillator(), g = c.createGain(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); for (const [q, x] of o.bend || []) s.frequency.exponentialRampToValueAtTime(Math.max(20, x), t + q);
     if (o.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(s.frequency); l.start(t); l.stop(t + d + 0.1); }
     let n = s; if (o.lp) { const q = c.createBiquadFilter(); q.type = o.ft || 'lowpass'; q.frequency.setValueAtTime(o.lp, t); if (o.lp2) q.frequency.exponentialRampToValueAtTime(o.lp2, t + d); q.Q.value = o.q || 0.8; n.connect(q); n = q; }
     n.connect(g); this.env(g, t, o.a ?? 0.004, d, v); this.out(g, o); s.start(t); s.stop(t + (o.a ?? 0.004) + d + 0.05);
   }
-  hiss(t, d, v, f1, f2 = f1, o = {}) { const c = this.ctx; if (!c) return; const s = c.createBufferSource(), g = c.createGain(), q = c.createBiquadFilter(); s.buffer = this.nb; q.type = o.ft || 'bandpass'; q.Q.value = o.q || 1; q.frequency.setValueAtTime(f1, t); q.frequency.exponentialRampToValueAtTime(f2, t + d); s.connect(q); q.connect(g); this.env(g, t, o.a ?? 0.004, d, v); this.out(g, o); s.start(t, Math.random() * 1.5); s.stop(t + (o.a ?? 0.004) + d + 0.05); }
+  hiss(t, d, v, f1, f2 = f1, o = {}) { const c = this.ctx; if (!this.live) return; const s = c.createBufferSource(), g = c.createGain(), q = c.createBiquadFilter(); s.buffer = this.nb; q.type = o.ft || 'bandpass'; q.Q.value = o.q || 1; q.frequency.setValueAtTime(f1, t); q.frequency.exponentialRampToValueAtTime(f2, t + d); s.connect(q); q.connect(g); this.env(g, t, o.a ?? 0.004, d, v); this.out(g, o); s.start(t, Math.random() * 1.5); s.stop(t + (o.a ?? 0.004) + d + 0.05); }
   bellTone(t, f, d, v, o = {}) { for (const [r, a, k] of [[1, 1, 1], [2.0, 0.55, 0.7], [2.76, 0.38, 0.5], [5.4, 0.2, 0.28], [0.5, 0.35, 1.2]]) this.tone(t, f * r, d * k, v * a, { wet: 0.5, ...o }); }
   mallet(t, f, v, o = {}) { this.tone(t, f, 0.42, v, { wet: 0.22, ...o }); this.tone(t, f * 3.98, 0.09, v * 0.32, { wet: 0.1, ...o }); this.hiss(t, 0.018, v * 0.3, 2600, 2600, o); }
   pluck(t, f, v, o = {}) { this.tone(t, f, 0.7, v * 0.8, { type: 'triangle', lp: 3200, lp2: 500, ...o }); this.tone(t, f * 2, 0.3, v * 0.25, { type: 'sawtooth', lp: 2600, lp2: 400, ...o }); }

@@ -290,7 +290,7 @@ export class Flora {
     const area = L.a * L.b * 4, g0 = theme.grass, [ta, tb] = theme.tuft;
     const grassy = (x, z) => T.splatAt(x, z, 0) > 0.5;
     scatter(tuftGeo(), Math.round(area * (g0 > 0.6 ? 8.5 : 4)), mat, (x, z) => grassy(x, z) && free(x, z, 0.42, 0.62), () => 0.65 + r() * 0.75, (x, z) => mixc(tb, ta, noise2(x * 1.3, z * 1.3) * 1.3 - 0.15 + (r() - 0.5) * 0.3));
-    scatter(flowerGeo(), Math.round(area * (g0 > 0.6 ? 0.85 : 0.35)), mat, (x, z) => grassy(x, z) && free(x, z, 0.6, 0.72) && noise2(x * 0.8 + 40, z * 0.8) > 0.42, () => 0.8 + r() * 0.65, () => theme.flowers[(r() * theme.flowers.length) | 0], true);
+    scatter(flowerGeo(), Math.round(area * (g0 > 0.6 ? 0.85 : 0.35)), mat, (x, z) => grassy(x, z) && free(x, z, 0.6, 0.72) && noise2(x * 0.8 + 40, z * 0.8) > 0.42, () => 0.8 + r() * 0.65, () => theme.flowers[(r() * theme.flowers.length) | 0]);
     const stone = [mixc(theme.sandB, ok(0.75, 0.03, 250), 0.6), mixc(theme.sandB, ok(0.62, 0.05, 40), 0.6), ok(0.9, 0.03, 80)].map((c) => (theme.stars > 0.5 ? c.multiplyScalar(0.55) : c));
     scatter(pebbleGeo(), Math.round(area * 0.7), uber(), (x, z) => { const d = T.edge(x, z); return d > -0.3 && d < 1.3 && free(x, z, 0.5, 0.72); }, () => 0.35 + r() * r() * 1.5, () => stone[(r() * 3) | 0], true);
   }

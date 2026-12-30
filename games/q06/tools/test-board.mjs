@@ -32,7 +32,7 @@ function solve2(b) {
 }
 
 let n = 0, agreeYes = 0, agreeNo = 0;
-for (const st of B.STAGES) for (let i = 0; i < 4000; i++) for (const g of [B.generateRandom(st, 77_000 + i), B.generateReverse(st, 77_000 + i, undefined, { check: i % 2 === 0 })]) {
+for (const st of B.STAGES) for (let i = 0; i < 4000; i++) for (const g of [B.generateRandom(st, 77_000 + i), B.generateReverse(st, 77_000 + i, undefined, { check: i % 2 === 0 }), B.generateForward(st, 77_000 + i)]) {
   const a = B.solve(g).ok, b = solve2(g);
   assert.equal(a, b, `2つの検証器が食い違う: stage ${st.id} seed ${g.seed} ${g.method}`);
   if (a) agreeYes++; else agreeNo++; n++;
@@ -42,16 +42,22 @@ console.log(`検証器2本の一致: ${n} 枚 (可解 ${agreeYes} / 不可解 ${
 // 同じ種からは同じ盤面
 for (const st of B.STAGES) assert.deepEqual(B.generateReverse(st, 5), B.generateReverse(st, 5));
 
-// わざと壊した盤面を見逃さないか: 正解の砂山と同じ周囲を持つ砂山を足す/鎖の先頭を入れ替える
-let caught = 0, tried = 0;
+// 可解な盤面に「同じ景色の砂山」を1つ足す。形は正しく、手がかりも元のまま。検証器だけが気づける壊れ方。
+let twins = 0, noRoom = 0;
 for (const st of B.STAGES) for (let i = 0; i < 400; i++) {
-  const g = B.generateReverse(st, 88_000 + i), bad = structuredClone(g);
-  [bad.chain[0], bad.chain[1]] = [bad.chain[1], bad.chain[0]]; // 手がかりは元のまま、中身だけ入れ替え
-  tried++; if (!B.shippable(bad)) caught++;
-  const twin = structuredClone(g); twin.clues[0] = { kind: 's', heard: [] };
-  tried++; if (!B.shippable(twin)) caught++;
+  const g = B.generateReverse(st, 88_000 + i), taken = (q) => [...g.landmarks, ...g.spots].some((o) => o.c === q.c && o.r === q.r);
+  // 足す場所は第2の検証器の言葉で探す: どれかの手がかりに当てはまって見える空きマス
+  const room = B.islandCells(st).filter((q) => !taken(q)).find((q) => { const b = { ...g, spots: [...g.spots, q] }; return g.clues.some((c) => candidates2(b, c, []).includes(g.spots.length)); });
+  if (!room) { noRoom++; continue; }
+  const bad = { ...structuredClone(g), spots: [...g.spots, room] };
+  assert.equal(B.solve(bad).ok, false, `同じ景色の砂山を見逃した: 段階${st.id} 種${g.seed}`); assert.equal(solve2(bad), false); twins++;
 }
-assert.equal(caught, tried); console.log(`壊した盤面の検出: ${caught}/${tried}`);
+console.log(`同じ景色の砂山を足した盤面: ${twins} 枚すべてを検証器が不可解と判定 (足せる空きがない ${noRoom} 枚)`);
+
+// 手がかりと中身を食い違わせた盤面は、形の検査が落とす
+let caught = 0;
+for (const st of B.STAGES) for (let i = 0; i < 400; i++) { const bad = structuredClone(B.generateReverse(st, 88_000 + i)); [bad.chain[0], bad.chain[1]] = [bad.chain[1], bad.chain[0]]; caught += !B.wellFormed(bad); }
+assert.equal(caught, 1600); console.log(`手がかりと中身が食い違う盤面: ${caught}/1600 を形の検査が検出`);
 
 // 本編プールを両方の検証器で全数確認
 let pool = 0;
