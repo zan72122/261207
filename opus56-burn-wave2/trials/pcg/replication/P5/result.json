@@ -1,0 +1,4594 @@
+{
+ "id": "P5",
+ "title": "最短手数と、遊ぶ側の難しさの一致",
+ "conditions": {
+  "seed": 557005,
+  "boards": "本計測の合格盤面 (a)371 (b)1000 = 全数。収録1,272はその部分集合。抽出なし",
+  "models": {
+   "rand": "合法手 (板1枚×置き先1か所) を等確率",
+   "fwd": "手を打った後のうさぎの前線 (歩いて行ける最も右の列) を X として、選びやすさ 2^X に比例",
+   "fwd4": "同 4^X",
+   "plank": "板の中心が前へ1列動くごとに選びやすさ2倍 (岸に置いた板は0列)",
+   "see": "等確率。ただし次の1手で渡れるときは必ず渡る",
+   "noback": "等確率。ただし直前の状態へ戻る手は、ほかに手がないときだけ (200回の試行)"
+  },
+  "exact": "noback 以外は吸収マルコフ連鎖を全盤面で厳密に解いた (試行での代用 0 枚)",
+  "boardNumber": "play/index.html?b=番号 (0始まり)"
+ },
+ "rows": [
+  {
+   "name": "ランダム+局所制約 (本計測の盤面を再利用)",
+   "method": "a",
+   "n": 1000,
+   "pass": 371,
+   "ship": 361,
+   "meanLen": 2.792,
+   "hist": {
+    "1": 42,
+    "2": 119,
+    "3": 127,
+    "4": 54,
+    "5": 19,
+    "6": 6,
+    "7": 4
+   },
+   "ge3": 206,
+   "ge5": 29,
+   "attemptsMean": 7.268,
+   "statesTotal": 14764,
+   "statesMax": 724,
+   "capped": 0,
+   "genMs": null,
+   "verMs": null,
+   "graphStatesTotal": 39315,
+   "graphStatesMax": 3090,
+   "Erand_median": 22,
+   "Efwd_median": 5.5,
+   "Enoback_median": 13.1,
+   "Erand_gmean": 23.5,
+   "Efwd_gmean": 6.7
+  },
+  {
+   "name": "逆向き生成 (本計測の盤面を再利用)",
+   "method": "b",
+   "n": 1000,
+   "pass": 1000,
+   "ship": 912,
+   "meanLen": 2.543,
+   "hist": {
+    "1": 161,
+    "2": 396,
+    "3": 265,
+    "4": 116,
+    "5": 45,
+    "6": 13,
+    "7": 4
+   },
+   "ge3": 390,
+   "ge5": 61,
+   "attemptsMean": 11.398,
+   "statesTotal": 12824,
+   "statesMax": 246,
+   "capped": 0,
+   "genMs": null,
+   "verMs": null,
+   "graphStatesTotal": 130168,
+   "graphStatesMax": 2156,
+   "Erand_median": 20.4,
+   "Efwd_median": 4.6,
+   "Enoback_median": 13,
+   "Erand_gmean": 23.3,
+   "Efwd_gmean": 5.1,
+   "stepsMean": 5.117,
+   "boundViolations": 0,
+   "tight": 135
+  }
+ ],
+ "check": {
+  "dense": {
+   "boards": 101,
+   "worstRelError": 7.763341648341171e-12
+  },
+  "directPlay": {
+   "boards": 38,
+   "trials": 200,
+   "meanZ": -0.055,
+   "sdZ": 1.12,
+   "maxAbsZ": 2.413
+  },
+  "capped": 0,
+  "exact": 1371,
+  "asymmetric": 0,
+  "maxResidual": 9.2142858903839e-8,
+  "lengthMismatch": 0,
+  "noBackTrialsCensored": 0,
+  "noBackMedianRelSE": 0.062,
+  "noBackMaxRelSE": 0.288
+ },
+ "corr": {
+  "でたらめ期待手数": {
+   "withL": 0.642,
+   "sameL_vs_rand": 1,
+   "sameL_vs_fwd": 0.8,
+   "sameL_vs_fwd4": 0.655,
+   "sameL_vs_plank": 0.715,
+   "sameL_vs_noback": 0.974,
+   "sameL_vs_see": 0.855,
+   "meanAbs_4others": 0.8
+  },
+  "前向き期待手数": {
+   "withL": 0.768,
+   "sameL_vs_rand": 0.8,
+   "sameL_vs_fwd": 1,
+   "sameL_vs_fwd4": 0.946,
+   "sameL_vs_plank": 0.773,
+   "sameL_vs_noback": 0.79,
+   "sameL_vs_see": 0.761,
+   "meanAbs_4others": 0.818
+  },
+  "前向き(強め4倍)": {
+   "withL": 0.797,
+   "sameL_vs_rand": 0.655,
+   "sameL_vs_fwd": 0.946,
+   "sameL_vs_fwd4": 1,
+   "sameL_vs_plank": 0.712,
+   "sameL_vs_noback": 0.655,
+   "sameL_vs_see": 0.643,
+   "meanAbs_4others": 0.67
+  },
+  "板を前へ運ぶ子": {
+   "withL": 0.757,
+   "sameL_vs_rand": 0.715,
+   "sameL_vs_fwd": 0.773,
+   "sameL_vs_fwd4": 0.712,
+   "sameL_vs_plank": 1,
+   "sameL_vs_noback": 0.704,
+   "sameL_vs_see": 0.67,
+   "meanAbs_4others": 0.695
+  },
+  "でたらめ+勝ちは見逃さない": {
+   "withL": 0.847,
+   "sameL_vs_rand": 0.855,
+   "sameL_vs_fwd": 0.761,
+   "sameL_vs_fwd4": 0.643,
+   "sameL_vs_plank": 0.67,
+   "sameL_vs_noback": 0.801,
+   "sameL_vs_see": 1,
+   "meanAbs_4others": 0.705
+  },
+  "直前を戻さない子(試行)": {
+   "withL": 0.476,
+   "sameL_vs_rand": 0.974,
+   "sameL_vs_fwd": 0.79,
+   "sameL_vs_fwd4": 0.655,
+   "sameL_vs_plank": 0.704,
+   "sameL_vs_noback": 1,
+   "sameL_vs_see": 0.801,
+   "meanAbs_4others": 0.72
+  },
+  "でたらめ10手以内に渡れる率": {
+   "withL": -0.746,
+   "sameL_vs_rand": -0.966,
+   "sameL_vs_fwd": -0.834,
+   "sameL_vs_fwd4": -0.696,
+   "sameL_vs_plank": -0.748,
+   "sameL_vs_noback": -0.948,
+   "sameL_vs_see": -0.873,
+   "meanAbs_4others": 0.816
+  },
+  "でたらめと前向きの幾何平均": {
+   "withL": 0.716,
+   "sameL_vs_rand": 0.964,
+   "sameL_vs_fwd": 0.919,
+   "sameL_vs_fwd4": 0.803,
+   "sameL_vs_plank": 0.781,
+   "sameL_vs_noback": 0.944,
+   "sameL_vs_see": 0.853,
+   "meanAbs_4others": 0.845
+  },
+  "最短解の数": {
+   "withL": 0.349,
+   "sameL_vs_rand": -0.165,
+   "sameL_vs_fwd": -0.214,
+   "sameL_vs_fwd4": -0.206,
+   "sameL_vs_plank": -0.254,
+   "sameL_vs_noback": -0.082,
+   "sameL_vs_see": -0.131,
+   "meanAbs_4others": 0.168
+  },
+  "最初の1手の選択肢": {
+   "withL": -0.392,
+   "sameL_vs_rand": 0.592,
+   "sameL_vs_fwd": 0.52,
+   "sameL_vs_fwd4": 0.444,
+   "sameL_vs_plank": 0.445,
+   "sameL_vs_noback": 0.602,
+   "sameL_vs_see": 0.658,
+   "meanAbs_4others": 0.537
+  },
+  "最初の1手の正解率": {
+   "withL": 0.393,
+   "sameL_vs_rand": -0.687,
+   "sameL_vs_fwd": -0.647,
+   "sameL_vs_fwd4": -0.554,
+   "sameL_vs_plank": -0.622,
+   "sameL_vs_noback": -0.638,
+   "sameL_vs_see": -0.823,
+   "meanAbs_4others": 0.659
+  },
+  "動かさない板(保存解)": {
+   "withL": -0.223,
+   "sameL_vs_rand": 0.085,
+   "sameL_vs_fwd": -0.018,
+   "sameL_vs_fwd4": -0.026,
+   "sameL_vs_plank": 0.028,
+   "sameL_vs_noback": 0.115,
+   "sameL_vs_see": 0.084,
+   "meanAbs_4others": 0.063
+  },
+  "なくても手数が同じ板": {
+   "withL": 0.035,
+   "sameL_vs_rand": -0.06,
+   "sameL_vs_fwd": -0.033,
+   "sameL_vs_fwd4": -0.035,
+   "sameL_vs_plank": -0.053,
+   "sameL_vs_noback": -0.007,
+   "sameL_vs_see": -0.003,
+   "meanAbs_4others": 0.025
+  },
+  "前線が下がる手が必要(最短解)": {
+   "withL": 0.109,
+   "sameL_vs_rand": 0.019,
+   "sameL_vs_fwd": 0.121,
+   "sameL_vs_fwd4": 0.125,
+   "sameL_vs_plank": 0.135,
+   "sameL_vs_noback": 0.033,
+   "sameL_vs_see": 0.016,
+   "meanAbs_4others": 0.077
+  },
+  "前線が下がる手が必要(どの道でも)": {
+   "withL": 0.09,
+   "sameL_vs_rand": 0.005,
+   "sameL_vs_fwd": 0.104,
+   "sameL_vs_fwd4": 0.108,
+   "sameL_vs_plank": 0.115,
+   "sameL_vs_noback": 0.013,
+   "sameL_vs_see": 0.015,
+   "meanAbs_4others": 0.063
+  },
+  "板を手前へ動かす手が必要(最短解)": {
+   "withL": 0.133,
+   "sameL_vs_rand": 0.048,
+   "sameL_vs_fwd": 0.135,
+   "sameL_vs_fwd4": 0.135,
+   "sameL_vs_plank": 0.149,
+   "sameL_vs_noback": 0.049,
+   "sameL_vs_see": 0.034,
+   "meanAbs_4others": 0.092
+  },
+  "板を手前へ動かす手が必要(どの道でも)": {
+   "withL": 0.124,
+   "sameL_vs_rand": 0.026,
+   "sameL_vs_fwd": 0.117,
+   "sameL_vs_fwd4": 0.119,
+   "sameL_vs_plank": 0.13,
+   "sameL_vs_noback": 0.027,
+   "sameL_vs_see": 0.02,
+   "meanAbs_4others": 0.074
+  },
+  "前線が進まない手の数(最短解で最少)": {
+   "withL": 0.492,
+   "sameL_vs_rand": 0.085,
+   "sameL_vs_fwd": 0.187,
+   "sameL_vs_fwd4": 0.216,
+   "sameL_vs_plank": 0.121,
+   "sameL_vs_noback": 0.092,
+   "sameL_vs_see": 0.082,
+   "meanAbs_4others": 0.128
+  },
+  "状態数(全体)": {
+   "withL": 0.231,
+   "sameL_vs_rand": 0.491,
+   "sameL_vs_fwd": 0.383,
+   "sameL_vs_fwd4": 0.31,
+   "sameL_vs_plank": 0.347,
+   "sameL_vs_noback": 0.544,
+   "sameL_vs_see": 0.443,
+   "meanAbs_4others": 0.411
+  },
+  "BFSで見た状態数": {
+   "withL": 0.555,
+   "sameL_vs_rand": 0.601,
+   "sameL_vs_fwd": 0.577,
+   "sameL_vs_fwd4": 0.478,
+   "sameL_vs_plank": 0.488,
+   "sameL_vs_noback": 0.631,
+   "sameL_vs_see": 0.62,
+   "meanAbs_4others": 0.554
+  },
+  "最も遠い状態の距離": {
+   "withL": 0.557,
+   "sameL_vs_rand": 0.631,
+   "sameL_vs_fwd": 0.48,
+   "sameL_vs_fwd4": 0.39,
+   "sameL_vs_plank": 0.417,
+   "sameL_vs_noback": 0.62,
+   "sameL_vs_see": 0.562,
+   "meanAbs_4others": 0.497
+  },
+  "板の枚数": {
+   "withL": 0.131,
+   "sameL_vs_rand": 0.294,
+   "sameL_vs_fwd": 0.213,
+   "sameL_vs_fwd4": 0.19,
+   "sameL_vs_plank": 0.188,
+   "sameL_vs_noback": 0.351,
+   "sameL_vs_see": 0.262,
+   "meanAbs_4others": 0.248
+  },
+  "川にある板": {
+   "withL": -0.031,
+   "sameL_vs_rand": 0.292,
+   "sameL_vs_fwd": 0.122,
+   "sameL_vs_fwd4": 0.07,
+   "sameL_vs_plank": 0.138,
+   "sameL_vs_noback": 0.316,
+   "sameL_vs_see": 0.297,
+   "meanAbs_4others": 0.205
+  },
+  "岩の数": {
+   "withL": 0.272,
+   "sameL_vs_rand": 0.354,
+   "sameL_vs_fwd": 0.259,
+   "sameL_vs_fwd4": 0.221,
+   "sameL_vs_plank": 0.279,
+   "sameL_vs_noback": 0.394,
+   "sameL_vs_see": 0.347,
+   "meanAbs_4others": 0.31
+  },
+  "盤の大きさ": {
+   "withL": 0.268,
+   "sameL_vs_rand": 0.337,
+   "sameL_vs_fwd": 0.213,
+   "sameL_vs_fwd4": 0.179,
+   "sameL_vs_plank": 0.223,
+   "sameL_vs_noback": 0.383,
+   "sameL_vs_see": 0.323,
+   "meanAbs_4others": 0.277
+  }
+ },
+ "r2_logE": {
+  "Lだけ": {
+   "rand": 0.401,
+   "fwd": 0.489,
+   "fwd4": 0.336,
+   "plank": 0.385,
+   "see": 0.74,
+   "noback": 0.232
+  },
+  "L+盤の大きさ": {
+   "rand": 0.481,
+   "fwd": 0.513,
+   "fwd4": 0.354,
+   "plank": 0.414,
+   "see": 0.761,
+   "noback": 0.36
+  },
+  "L+最初の正解率": {
+   "rand": 0.692,
+   "fwd": 0.634,
+   "fwd4": 0.397,
+   "plank": 0.488,
+   "see": 0.887,
+   "noback": 0.551
+  },
+  "L+状態数": {
+   "rand": 0.555,
+   "fwd": 0.543,
+   "fwd4": 0.359,
+   "plank": 0.432,
+   "see": 0.776,
+   "noback": 0.467
+  },
+  "L+BFS状態数": {
+   "rand": 0.633,
+   "fwd": 0.64,
+   "fwd4": 0.431,
+   "plank": 0.477,
+   "see": 0.839,
+   "noback": 0.562
+  },
+  "L+最短解の数": {
+   "rand": 0.417,
+   "fwd": 0.514,
+   "fwd4": 0.356,
+   "plank": 0.41,
+   "see": 0.745,
+   "noback": 0.236
+  },
+  "L+最初の選択肢": {
+   "rand": 0.625,
+   "fwd": 0.58,
+   "fwd4": 0.37,
+   "plank": 0.44,
+   "see": 0.836,
+   "noback": 0.527
+  },
+  "L+状態数+最短解の数": {
+   "rand": 0.641,
+   "fwd": 0.612,
+   "fwd4": 0.405,
+   "plank": 0.497,
+   "see": 0.799,
+   "noback": 0.538
+  },
+  "L+状態数+最初の正解率": {
+   "rand": 0.721,
+   "fwd": 0.639,
+   "fwd4": 0.399,
+   "plank": 0.495,
+   "see": 0.888,
+   "noback": 0.619
+  },
+  "L+でたらめ期待手数": {
+   "rand": 1,
+   "fwd": 0.753,
+   "fwd4": 0.463,
+   "plank": 0.57,
+   "see": 0.909,
+   "noback": 0.962
+  },
+  "L+前向き期待手数": {
+   "rand": 0.711,
+   "fwd": 1,
+   "fwd4": 0.875,
+   "plank": 0.781,
+   "see": 0.86,
+   "noback": 0.63
+  },
+  "状態数だけ": {
+   "rand": 0.282,
+   "fwd": 0.153,
+   "fwd4": 0.081,
+   "plank": 0.126,
+   "see": 0.147,
+   "noback": 0.338
+  }
+ },
+ "byL": {
+  "1": {
+   "boards": 190,
+   "rand": {
+    "min": 1,
+    "p10": 3.3,
+    "median": 8.4,
+    "p90": 20.1,
+    "max": 135.7
+   },
+   "fwd": {
+    "min": 1,
+    "p10": 1.3,
+    "median": 1.8,
+    "p90": 2.8,
+    "max": 16.6
+   },
+   "fwd4": {
+    "min": 1,
+    "p10": 1,
+    "median": 1.2,
+    "p90": 1.7,
+    "max": 7.9
+   },
+   "plank": {
+    "min": 1,
+    "p10": 1.2,
+    "median": 1.7,
+    "p90": 2.7,
+    "max": 12.5
+   },
+   "see": {
+    "min": 1,
+    "p10": 1,
+    "median": 1,
+    "p90": 1,
+    "max": 1
+   },
+   "noback": {
+    "min": 1,
+    "p10": 2.5,
+    "median": 6.7,
+    "p90": 17,
+    "max": 111.9
+   },
+   "p10_median": 0.73,
+   "nFirst_median": 7,
+   "goodShare_median": 0.2,
+   "oneShortest": 0.642,
+   "dropShort": 0,
+   "dropAny": 0,
+   "backShort": 0,
+   "backAny": 0,
+   "oneWay": 3,
+   "noMiss": 3,
+   "stallMean": 0,
+   "unusedShare": 1,
+   "spareShare": 0.495,
+   "easiest": [
+    {
+     "no": 4,
+     "m": "a",
+     "cls": "S",
+     "L": 1,
+     "Erand": 1,
+     "Efwd": 1,
+     "Enoback": 1,
+     "p10": 1,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 1,
+     "spare": 0,
+     "states": 1,
+     "code": "SJNCCEDJBD"
+    },
+    {
+     "no": 9,
+     "m": "a",
+     "cls": "S",
+     "L": 1,
+     "Erand": 1,
+     "Efwd": 1,
+     "Enoback": 1,
+     "p10": 1,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 1,
+     "spare": 0,
+     "states": 1,
+     "code": "SWSCCHDJBG"
+    },
+    {
+     "no": 12,
+     "m": "a",
+     "cls": "S",
+     "L": 1,
+     "Erand": 1,
+     "Efwd": 1,
+     "Enoback": 1,
+     "p10": 1,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 1,
+     "spare": 0,
+     "states": 1,
+     "code": "SkoCCBDIBA"
+    }
+   ],
+   "hardest": [
+    {
+     "no": 155,
+     "m": "a",
+     "cls": "L",
+     "L": 1,
+     "Erand": 135.7,
+     "Efwd": 16.6,
+     "Enoback": 111.9,
+     "p10": 0.241,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 10,
+     "good": 1,
+     "unused": 2,
+     "spare": 0,
+     "states": 109,
+     "code": "LFpCYkDBCCEDDAF"
+    },
+    {
+     "no": 172,
+     "m": "b",
+     "cls": "L",
+     "L": 1,
+     "Erand": 48.9,
+     "Efwd": 8,
+     "Enoback": 41.4,
+     "p10": 0.258,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 11,
+     "good": 1,
+     "unused": 3,
+     "spare": 1,
+     "states": 369,
+     "code": "LqoRKCECICLCJDRDK"
+    },
+    {
+     "no": 125,
+     "m": "b",
+     "cls": "M",
+     "L": 1,
+     "Erand": 69.3,
+     "Efwd": 4.1,
+     "Enoback": 54.1,
+     "p10": 0.323,
+     "nShort": 2,
+     "dropShort": false,
+     "nFirst": 15,
+     "good": 2,
+     "unused": 2,
+     "spare": 0,
+     "states": 99,
+     "code": "MhcIADBDBBDCAE"
+    }
+   ]
+  },
+  "2": {
+   "boards": 486,
+   "rand": {
+    "min": 4,
+    "p10": 7.7,
+    "median": 15.5,
+    "p90": 46,
+    "max": 181.2
+   },
+   "fwd": {
+    "min": 2,
+    "p10": 2.7,
+    "median": 3.6,
+    "p90": 8.8,
+    "max": 263.5
+   },
+   "fwd4": {
+    "min": 2,
+    "p10": 2.1,
+    "median": 2.5,
+    "p90": 6.1,
+    "max": 8504.1
+   },
+   "plank": {
+    "min": 2,
+    "p10": 2.7,
+    "median": 3.8,
+    "p90": 9.9,
+    "max": 568.9
+   },
+   "see": {
+    "min": 2,
+    "p10": 2.6,
+    "median": 4.7,
+    "p90": 14.1,
+    "max": 62
+   },
+   "noback": {
+    "min": 2,
+    "p10": 5.2,
+    "median": 11.3,
+    "p90": 36.2,
+    "max": 169.2
+   },
+   "p10_median": 0.507,
+   "nFirst_median": 4,
+   "goodShare_median": 0.333,
+   "oneShortest": 0.459,
+   "dropShort": 0,
+   "dropAny": 0,
+   "backShort": 0.004,
+   "backAny": 0.002,
+   "oneWay": 13,
+   "noMiss": 13,
+   "stallMean": 0.09,
+   "unusedShare": 0.776,
+   "spareShare": 0.547,
+   "easiest": [
+    {
+     "no": 547,
+     "m": "a",
+     "cls": "L",
+     "L": 2,
+     "Erand": 4,
+     "Efwd": 2,
+     "Enoback": 2,
+     "p10": 0.969,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 2,
+     "spare": 1,
+     "states": 2,
+     "code": "LkSQYoDBCBNDOCACB"
+    },
+    {
+     "no": 571,
+     "m": "a",
+     "cls": "L",
+     "L": 2,
+     "Erand": 4,
+     "Efwd": 2,
+     "Enoback": 2,
+     "p10": 0.969,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 3,
+     "spare": 2,
+     "states": 2,
+     "code": "LLBggKEBFCCCMDJCHCI"
+    },
+    {
+     "no": 363,
+     "m": "a",
+     "cls": "M",
+     "L": 2,
+     "Erand": 4,
+     "Efwd": 2,
+     "Enoback": 2,
+     "p10": 0.969,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 1,
+     "spare": 1,
+     "states": 2,
+     "code": "MVSCCCCIDNBEBF"
+    }
+   ],
+   "hardest": [
+    {
+     "no": 614,
+     "m": "b",
+     "cls": "L",
+     "L": 2,
+     "Erand": 140.6,
+     "Efwd": 66.4,
+     "Enoback": 153.9,
+     "p10": 0.117,
+     "nShort": 2,
+     "dropShort": false,
+     "nFirst": 8,
+     "good": 1,
+     "unused": 2,
+     "spare": 2,
+     "states": 902,
+     "code": "LkKOkKECGCODXDKANCP"
+    },
+    {
+     "no": 627,
+     "m": "b",
+     "cls": "L",
+     "L": 2,
+     "Erand": 181.2,
+     "Efwd": 16.7,
+     "Enoback": 169.2,
+     "p10": 0.075,
+     "nShort": 2,
+     "dropShort": false,
+     "nFirst": 12,
+     "good": 2,
+     "unused": 2,
+     "spare": 2,
+     "states": 189,
+     "code": "LEaEEyECHDODPDACIAE"
+    },
+    {
+     "no": 621,
+     "m": "b",
+     "cls": "L",
+     "L": 2,
+     "Erand": 122.9,
+     "Efwd": 16.7,
+     "Enoback": 114.1,
+     "p10": 0.082,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 9,
+     "good": 1,
+     "unused": 1,
+     "spare": 0,
+     "states": 78,
+     "code": "LW0BQkDBNDKDOBLAM"
+    }
+   ]
+  },
+  "3": {
+   "boards": 355,
+   "rand": {
+    "min": 6.5,
+    "p10": 13.6,
+    "median": 29.3,
+    "p90": 110.8,
+    "max": 1517.3
+   },
+   "fwd": {
+    "min": 3.2,
+    "p10": 4.1,
+    "median": 6.2,
+    "p90": 20.1,
+    "max": 2127.3
+   },
+   "fwd4": {
+    "min": 3,
+    "p10": 3.2,
+    "median": 4.4,
+    "p90": 21.7,
+    "max": 104993.5
+   },
+   "plank": {
+    "min": 3.2,
+    "p10": 4.3,
+    "median": 6.7,
+    "p90": 18.8,
+    "max": 15714.9
+   },
+   "see": {
+    "min": 4,
+    "p10": 6.2,
+    "median": 13.4,
+    "p90": 43.4,
+    "max": 394.8
+   },
+   "noback": {
+    "min": 3,
+    "p10": 6.5,
+    "median": 19.5,
+    "p90": 86.2,
+    "max": 1464.3
+   },
+   "p10_median": 0.241,
+   "nFirst_median": 4,
+   "goodShare_median": 0.5,
+   "oneShortest": 0.369,
+   "dropShort": 0.008,
+   "dropAny": 0.008,
+   "backShort": 0.014,
+   "backAny": 0.014,
+   "oneWay": 3,
+   "noMiss": 5,
+   "stallMean": 0.34,
+   "unusedShare": 0.749,
+   "spareShare": 0.515,
+   "easiest": [
+    {
+     "no": 774,
+     "m": "a",
+     "cls": "M",
+     "L": 3,
+     "Erand": 7,
+     "Efwd": 3.2,
+     "Enoback": 3,
+     "p10": 0.802,
+     "nShort": 2,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 1,
+     "spare": 1,
+     "states": 3,
+     "code": "MKQjCCCMCGAAABAC"
+    },
+    {
+     "no": 762,
+     "m": "a",
+     "cls": "M",
+     "L": 3,
+     "Erand": 6.7,
+     "Efwd": 3.2,
+     "Enoback": 3.5,
+     "p10": 0.824,
+     "nShort": 3,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 1,
+     "spare": 2,
+     "states": 5,
+     "code": "MggqBCCKCKABACAD"
+    },
+    {
+     "no": 699,
+     "m": "a",
+     "cls": "S",
+     "L": 3,
+     "Erand": 7,
+     "Efwd": 3.3,
+     "Enoback": 3,
+     "p10": 0.802,
+     "nShort": 2,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 0,
+     "spare": 0,
+     "states": 3,
+     "code": "SkiCBGCHBCBDAE"
+    }
+   ],
+   "hardest": [
+    {
+     "no": 977,
+     "m": "b",
+     "cls": "L",
+     "L": 3,
+     "Erand": 456.3,
+     "Efwd": 2127.3,
+     "Enoback": 318.9,
+     "p10": 0.03,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 6,
+     "good": 1,
+     "unused": 0,
+     "spare": 0,
+     "states": 146,
+     "code": "LkrAyADBECICMBFCGAH"
+    },
+    {
+     "no": 1029,
+     "m": "b",
+     "cls": "L",
+     "L": 3,
+     "Erand": 1517.3,
+     "Efwd": 71.5,
+     "Enoback": 1464.3,
+     "p10": 0.019,
+     "nShort": 4,
+     "dropShort": false,
+     "nFirst": 5,
+     "good": 2,
+     "unused": 1,
+     "spare": 0,
+     "states": 2156,
+     "code": "LCLBrREBHBLCRCIBGCJAK"
+    },
+    {
+     "no": 1011,
+     "m": "b",
+     "cls": "L",
+     "L": 3,
+     "Erand": 311.2,
+     "Efwd": 57.1,
+     "Enoback": 281.4,
+     "p10": 0.034,
+     "nShort": 2,
+     "dropShort": false,
+     "nFirst": 7,
+     "good": 1,
+     "unused": 2,
+     "spare": 1,
+     "states": 459,
+     "code": "LDiCqAEBACMCECHALCGAD"
+    }
+   ]
+  },
+  "4": {
+   "boards": 151,
+   "rand": {
+    "min": 13.3,
+    "p10": 20,
+    "median": 45.8,
+    "p90": 164.6,
+    "max": 1360.5
+   },
+   "fwd": {
+    "min": 5.3,
+    "p10": 6.1,
+    "median": 9.1,
+    "p90": 46.6,
+    "max": 443.1
+   },
+   "fwd4": {
+    "min": 4.2,
+    "p10": 4.5,
+    "median": 6.1,
+    "p90": 61.5,
+    "max": 24734.6
+   },
+   "plank": {
+    "min": 4.8,
+    "p10": 6.3,
+    "median": 9.2,
+    "p90": 35.8,
+    "max": 3225.4
+   },
+   "see": {
+    "min": 9,
+    "p10": 14.6,
+    "median": 26.2,
+    "p90": 83.1,
+    "max": 471.9
+   },
+   "noback": {
+    "min": 4,
+    "p10": 7.3,
+    "median": 28.9,
+    "p90": 101.5,
+    "max": 1144.6
+   },
+   "p10_median": 0.114,
+   "nFirst_median": 3,
+   "goodShare_median": 0.5,
+   "oneShortest": 0.212,
+   "dropShort": 0.013,
+   "dropAny": 0.007,
+   "backShort": 0.04,
+   "backAny": 0.02,
+   "oneWay": 2,
+   "noMiss": 2,
+   "stallMean": 0.58,
+   "unusedShare": 0.689,
+   "spareShare": 0.543,
+   "easiest": [
+    {
+     "no": 1031,
+     "m": "a",
+     "cls": "S",
+     "L": 4,
+     "Erand": 13.3,
+     "Efwd": 5.3,
+     "Enoback": 5.6,
+     "p10": 0.505,
+     "nShort": 2,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 0,
+     "spare": 0,
+     "states": 7,
+     "code": "SNQCBHCHAABBACAD"
+    },
+    {
+     "no": 1067,
+     "m": "b",
+     "cls": "M",
+     "L": 4,
+     "Erand": 16,
+     "Efwd": 5.3,
+     "Enoback": 4,
+     "p10": 0.453,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 1,
+     "spare": 0,
+     "states": 4,
+     "code": "M7gEBCCODMAGALACAJ"
+    },
+    {
+     "no": 1037,
+     "m": "a",
+     "cls": "S",
+     "L": 4,
+     "Erand": 16,
+     "Efwd": 5.5,
+     "Enoback": 4,
+     "p10": 0.453,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 1,
+     "spare": 0,
+     "states": 4,
+     "code": "SwRCBHCFAAABACAG"
+    }
+   ],
+   "hardest": [
+    {
+     "no": 1173,
+     "m": "b",
+     "cls": "L",
+     "L": 4,
+     "Erand": 1360.5,
+     "Efwd": 159.6,
+     "Enoback": 1144.6,
+     "p10": 0.001,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 13,
+     "good": 1,
+     "unused": 0,
+     "spare": 0,
+     "states": 235,
+     "code": "LAGeAGDBDBJCACMBEAFCG"
+    },
+    {
+     "no": 1171,
+     "m": "b",
+     "cls": "L",
+     "L": 4,
+     "Erand": 625.6,
+     "Efwd": 68.4,
+     "Enoback": 520.6,
+     "p10": 0.005,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 6,
+     "good": 1,
+     "unused": 0,
+     "spare": 0,
+     "states": 120,
+     "code": "LdHAIQDBABHCBALBCADCE"
+    },
+    {
+     "no": 1172,
+     "m": "b",
+     "cls": "L",
+     "L": 4,
+     "Erand": 504.4,
+     "Efwd": 49.7,
+     "Enoback": 412.5,
+     "p10": 0.008,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 6,
+     "good": 1,
+     "unused": 0,
+     "spare": 0,
+     "states": 118,
+     "code": "LEpFAFDBBCGDACCAJBDAE"
+    }
+   ]
+  },
+  "5": {
+   "boards": 63,
+   "rand": {
+    "min": 19.8,
+    "p10": 28.3,
+    "median": 65,
+    "p90": 180.4,
+    "max": 1673.9
+   },
+   "fwd": {
+    "min": 6.9,
+    "p10": 8.5,
+    "median": 12.6,
+    "p90": 45.5,
+    "max": 177.7
+   },
+   "fwd4": {
+    "min": 5.4,
+    "p10": 6,
+    "median": 7.4,
+    "p90": 51.5,
+    "max": 4018.1
+   },
+   "plank": {
+    "min": 6.8,
+    "p10": 8.7,
+    "median": 12.3,
+    "p90": 33.4,
+    "max": 633
+   },
+   "see": {
+    "min": 13.3,
+    "p10": 21.2,
+    "median": 47.1,
+    "p90": 121.4,
+    "max": 400.7
+   },
+   "noback": {
+    "min": 6,
+    "p10": 9.9,
+    "median": 29.1,
+    "p90": 85.7,
+    "max": 1368.9
+   },
+   "p10_median": 0.057,
+   "nFirst_median": 3,
+   "goodShare_median": 0.5,
+   "oneShortest": 0.127,
+   "dropShort": 0,
+   "dropAny": 0,
+   "backShort": 0.016,
+   "backAny": 0.016,
+   "oneWay": 0,
+   "noMiss": 0,
+   "stallMean": 0.78,
+   "unusedShare": 0.778,
+   "spareShare": 0.762,
+   "easiest": [
+    {
+     "no": 1182,
+     "m": "a",
+     "cls": "S",
+     "L": 5,
+     "Erand": 19.8,
+     "Efwd": 6.9,
+     "Enoback": 6,
+     "p10": 0.281,
+     "nShort": 5,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 1,
+     "spare": 2,
+     "states": 17,
+     "code": "SPACBFBFAAABACADAE"
+    },
+    {
+     "no": 1188,
+     "m": "b",
+     "cls": "M",
+     "L": 5,
+     "Erand": 28.4,
+     "Efwd": 7.8,
+     "Enoback": 6.8,
+     "p10": 0.176,
+     "nShort": 4,
+     "dropShort": false,
+     "nFirst": 2,
+     "good": 1,
+     "unused": 0,
+     "spare": 1,
+     "states": 37,
+     "code": "MwPAACBHBBBCBDBEBFAA"
+    },
+    {
+     "no": 1190,
+     "m": "b",
+     "cls": "M",
+     "L": 5,
+     "Erand": 26.4,
+     "Efwd": 8.4,
+     "Enoback": 9.2,
+     "p10": 0.166,
+     "nShort": 3,
+     "dropShort": false,
+     "nFirst": 2,
+     "good": 1,
+     "unused": 1,
+     "spare": 1,
+     "states": 63,
+     "code": "M4PAACBABCBDBEBFBGBH"
+    }
+   ],
+   "hardest": [
+    {
+     "no": 1242,
+     "m": "a",
+     "cls": "L",
+     "L": 5,
+     "Erand": 1673.9,
+     "Efwd": 92.7,
+     "Enoback": 1368.9,
+     "p10": 0.001,
+     "nShort": 2,
+     "dropShort": false,
+     "nFirst": 7,
+     "good": 1,
+     "unused": 1,
+     "spare": 0,
+     "states": 1466,
+     "code": "LBGZLBEBNBFBRCBCHAIDJAQDG"
+    },
+    {
+     "no": 1217,
+     "m": "a",
+     "cls": "L",
+     "L": 5,
+     "Erand": 476,
+     "Efwd": 177.7,
+     "Enoback": 347.7,
+     "p10": 0.003,
+     "nShort": 2,
+     "dropShort": false,
+     "nFirst": 4,
+     "good": 1,
+     "unused": 1,
+     "spare": 1,
+     "states": 115,
+     "code": "LkoGCNEBEBRCRDRDACNBGDBBC"
+    },
+    {
+     "no": 1241,
+     "m": "a",
+     "cls": "L",
+     "L": 5,
+     "Erand": 327.5,
+     "Efwd": 57.5,
+     "Enoback": 239.1,
+     "p10": 0.003,
+     "nShort": 6,
+     "dropShort": false,
+     "nFirst": 7,
+     "good": 3,
+     "unused": 0,
+     "spare": 1,
+     "states": 838,
+     "code": "LGFTAGEBPBECLDOAFBBANDGCH"
+    }
+   ]
+  },
+  "6": {
+   "boards": 19,
+   "rand": {
+    "min": 33,
+    "p10": 38,
+    "median": 68.3,
+    "p90": 295.9,
+    "max": 961.3
+   },
+   "fwd": {
+    "min": 9.7,
+    "p10": 9.9,
+    "median": 14.6,
+    "p90": 172.8,
+    "max": 1182.6
+   },
+   "fwd4": {
+    "min": 6.9,
+    "p10": 7,
+    "median": 9.1,
+    "p90": 2584.5,
+    "max": 88762.1
+   },
+   "plank": {
+    "min": 9.5,
+    "p10": 10.5,
+    "median": 15.5,
+    "p90": 303,
+    "max": 2664.3
+   },
+   "see": {
+    "min": 26,
+    "p10": 29.5,
+    "median": 59.7,
+    "p90": 206,
+    "max": 481.4
+   },
+   "noback": {
+    "min": 7.4,
+    "p10": 10.3,
+    "median": 35.2,
+    "p90": 187.7,
+    "max": 785.4
+   },
+   "p10_median": 0.031,
+   "nFirst_median": 2,
+   "goodShare_median": 0.5,
+   "oneShortest": 0.105,
+   "dropShort": 0.105,
+   "dropAny": 0.105,
+   "backShort": 0.158,
+   "backAny": 0.158,
+   "oneWay": 0,
+   "noMiss": 0,
+   "stallMean": 1.11,
+   "unusedShare": 0.789,
+   "spareShare": 0.684,
+   "easiest": [
+    {
+     "no": 1245,
+     "m": "b",
+     "cls": "M",
+     "L": 6,
+     "Erand": 36.1,
+     "Efwd": 9.8,
+     "Enoback": 8.8,
+     "p10": 0.131,
+     "nShort": 2,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 1,
+     "spare": 0,
+     "states": 37,
+     "code": "MAA_ACBJBCAEAFAGAIABAD"
+    },
+    {
+     "no": 1255,
+     "m": "b",
+     "cls": "L",
+     "L": 6,
+     "Erand": 33,
+     "Efwd": 10.7,
+     "Enoback": 7.4,
+     "p10": 0.132,
+     "nShort": 8,
+     "dropShort": false,
+     "nFirst": 2,
+     "good": 1,
+     "unused": 1,
+     "spare": 2,
+     "states": 8,
+     "code": "LAcHYADBECKCLAFAGAJABACBD"
+    },
+    {
+     "no": 1254,
+     "m": "b",
+     "cls": "L",
+     "L": 6,
+     "Erand": 46.8,
+     "Efwd": 9.7,
+     "Enoback": 10.7,
+     "p10": 0.073,
+     "nShort": 5,
+     "dropShort": false,
+     "nFirst": 2,
+     "good": 1,
+     "unused": 1,
+     "spare": 1,
+     "states": 136,
+     "code": "LAsC6UDBQBICECFCGCPCCCRAD"
+    }
+   ],
+   "hardest": [
+    {
+     "no": 1252,
+     "m": "a",
+     "cls": "L",
+     "L": 6,
+     "Erand": 961.3,
+     "Efwd": 132.4,
+     "Enoback": 785.4,
+     "p10": 0,
+     "nShort": 8,
+     "dropShort": false,
+     "nFirst": 2,
+     "good": 2,
+     "unused": 0,
+     "spare": 0,
+     "states": 1934,
+     "code": "LrGHACEBQBQCOCLAABBAICCDDBE"
+    },
+    {
+     "no": 1248,
+     "m": "a",
+     "cls": "L",
+     "L": 6,
+     "Erand": 273.3,
+     "Efwd": 1182.6,
+     "Enoback": 166.3,
+     "p10": 0.001,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 2,
+     "good": 1,
+     "unused": 1,
+     "spare": 2,
+     "states": 346,
+     "code": "LBmQrGEBSCODSDSAGAHACBBCDAE"
+    },
+    {
+     "no": 1262,
+     "m": "b",
+     "cls": "L",
+     "L": 6,
+     "Erand": 386.6,
+     "Efwd": 26.7,
+     "Enoback": 250.1,
+     "p10": 0.006,
+     "nShort": 6,
+     "dropShort": false,
+     "nFirst": 2,
+     "good": 1,
+     "unused": 0,
+     "spare": 0,
+     "states": 271,
+     "code": "LCoKKDDBJBMCHAKANAPBOCBAC"
+    }
+   ]
+  },
+  "7": {
+   "boards": 8,
+   "rand": {
+    "min": 40,
+    "p10": 42.1,
+    "median": 97.6,
+    "p90": 260.8,
+    "max": 269.8
+   },
+   "fwd": {
+    "min": 15.4,
+    "p10": 15.9,
+    "median": 24.8,
+    "p90": 296.5,
+    "max": 916.6
+   },
+   "fwd4": {
+    "min": 9.4,
+    "p10": 9.7,
+    "median": 14.4,
+    "p90": 28148.7,
+    "max": 93643.9
+   },
+   "plank": {
+    "min": 16.3,
+    "p10": 16.4,
+    "median": 22.3,
+    "p90": 136.5,
+    "max": 393.5
+   },
+   "see": {
+    "min": 34.7,
+    "p10": 36.3,
+    "median": 77.4,
+    "p90": 184.3,
+    "max": 218
+   },
+   "noback": {
+    "min": 7,
+    "p10": 9.2,
+    "median": 37.6,
+    "p90": 116.1,
+    "max": 186.7
+   },
+   "p10_median": 0.009,
+   "nFirst_median": 2,
+   "goodShare_median": 0.583,
+   "oneShortest": 0.125,
+   "dropShort": 0.25,
+   "dropAny": 0.125,
+   "backShort": 0.25,
+   "backAny": 0.25,
+   "oneWay": 0,
+   "noMiss": 1,
+   "stallMean": 1.88,
+   "unusedShare": 0.875,
+   "spareShare": 0.625,
+   "easiest": [
+    {
+     "no": 1268,
+     "m": "b",
+     "cls": "L",
+     "L": 7,
+     "Erand": 43,
+     "Efwd": 16.5,
+     "Enoback": 7,
+     "p10": 0.056,
+     "nShort": 2,
+     "dropShort": false,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 1,
+     "spare": 2,
+     "states": 7,
+     "code": "LsIgAqDBKBBCOCGCHCICNCMCCAD"
+    },
+    {
+     "no": 1270,
+     "m": "b",
+     "cls": "L",
+     "L": 7,
+     "Erand": 91.9,
+     "Efwd": 15.4,
+     "Enoback": 29.4,
+     "p10": 0.014,
+     "nShort": 8,
+     "dropShort": false,
+     "nFirst": 3,
+     "good": 2,
+     "unused": 2,
+     "spare": 2,
+     "states": 193,
+     "code": "LAAwF_DBCBACOAEAFAGAHAIAJAB"
+    },
+    {
+     "no": 1269,
+     "m": "b",
+     "cls": "L",
+     "L": 7,
+     "Erand": 40,
+     "Efwd": 30.7,
+     "Enoback": 10.1,
+     "p10": 0.052,
+     "nShort": 3,
+     "dropShort": true,
+     "nFirst": 1,
+     "good": 1,
+     "unused": 2,
+     "spare": 0,
+     "states": 8,
+     "code": "LqZqAJECVDFDNDPAAABACAUAKATBO"
+    }
+   ],
+   "hardest": [
+    {
+     "no": 1266,
+     "m": "a",
+     "cls": "L",
+     "L": 7,
+     "Erand": 256.9,
+     "Efwd": 916.6,
+     "Enoback": 186.7,
+     "p10": 0.002,
+     "nShort": 5,
+     "dropShort": true,
+     "nFirst": 2,
+     "good": 2,
+     "unused": 0,
+     "spare": 0,
+     "states": 174,
+     "code": "LFjYGkDBDCRDRBHBNACCJAPCKAL"
+    },
+    {
+     "no": 1264,
+     "m": "a",
+     "cls": "L",
+     "L": 7,
+     "Erand": 269.8,
+     "Efwd": 26.3,
+     "Enoback": 85.9,
+     "p10": 0.002,
+     "nShort": 6,
+     "dropShort": false,
+     "nFirst": 3,
+     "good": 1,
+     "unused": 1,
+     "spare": 2,
+     "states": 156,
+     "code": "LJhIF8DBTBTCTAGCHAPAJAKALAM"
+    },
+    {
+     "no": 1267,
+     "m": "a",
+     "cls": "L",
+     "L": 7,
+     "Erand": 211.1,
+     "Efwd": 27,
+     "Enoback": 40.8,
+     "p10": 0.003,
+     "nShort": 1,
+     "dropShort": false,
+     "nFirst": 3,
+     "good": 1,
+     "unused": 1,
+     "spare": 1,
+     "states": 124,
+     "code": "LEDGdwDBRCRCOAFBGAHAIAQAKAL"
+    }
+   ]
+  }
+ },
+ "overtakes": {
+  "rand": {
+   "L差1": 0.279,
+   "L差2": 0.147,
+   "L差3": 0.078,
+   "L差4": 0.047
+  },
+  "fwd": {
+   "L差1": 0.184,
+   "L差2": 0.082,
+   "L差3": 0.047,
+   "L差4": 0.028
+  },
+  "fwd4": {
+   "L差1": 0.147,
+   "L差2": 0.078,
+   "L差3": 0.053,
+   "L差4": 0.037
+  },
+  "plank": {
+   "L差1": 0.182,
+   "L差2": 0.089,
+   "L差3": 0.06,
+   "L差4": 0.036
+  },
+  "see": {
+   "L差1": 0.125,
+   "L差2": 0.04,
+   "L差3": 0.018,
+   "L差4": 0.01
+  },
+  "noback": {
+   "L差1": 0.339,
+   "L差2": 0.246,
+   "L差3": 0.195,
+   "L差4": 0.169
+  }
+ },
+ "cross": {
+  "rand": {
+   "L1_over_medL3": 8,
+   "L1_over_medL5": 2,
+   "L1_over_medL2": 34,
+   "L1": 190,
+   "L5p_under_medL4": 21,
+   "L5p_under_medL3": 8,
+   "L5p_under_medL2": 0,
+   "L5p_under_medL1": 0,
+   "L5p": 90
+  },
+  "fwd": {
+   "L1_over_medL3": 4,
+   "L1_over_medL5": 1,
+   "L1_over_medL2": 9,
+   "L1": 190,
+   "L5p_under_medL4": 13,
+   "L5p_under_medL3": 0,
+   "L5p_under_medL2": 0,
+   "L5p_under_medL1": 0,
+   "L5p": 90
+  },
+  "noback": {
+   "L1_over_medL3": 16,
+   "L1_over_medL5": 6,
+   "L1_over_medL2": 42,
+   "L1": 190,
+   "L5p_under_medL4": 42,
+   "L5p_under_medL3": 27,
+   "L5p_under_medL2": 14,
+   "L5p_under_medL1": 1,
+   "L5p": 90
+  },
+  "see": {
+   "L1_over_medL3": 0,
+   "L1_over_medL5": 0,
+   "L1_over_medL2": 0,
+   "L1": 190,
+   "L5p_under_medL4": 15,
+   "L5p_under_medL3": 1,
+   "L5p_under_medL2": 0,
+   "L5p_under_medL1": 0,
+   "L5p": 90
+  }
+ },
+ "misfit": {
+  "rand": {
+   "harderThanNextMedian": 0.285,
+   "easierThanPrevMedian": 0.174
+  },
+  "fwd": {
+   "harderThanNextMedian": 0.233,
+   "easierThanPrevMedian": 0.051
+  },
+  "noback": {
+   "harderThanNextMedian": 0.326,
+   "easierThanPrevMedian": 0.262
+  }
+ },
+ "outliers": {
+  "L1_hard_rand_gt_medL3": [
+   155,
+   125,
+   172,
+   173,
+   161,
+   63,
+   177,
+   120
+  ],
+  "L1_hard_fwd_gt_medL3": [
+   155,
+   172,
+   49,
+   120
+  ],
+  "L5p_easy_rand_lt_medL3": [
+   1182,
+   1220,
+   1201,
+   1200,
+   1191,
+   1190,
+   1193,
+   1188
+  ],
+  "L5p_noMiss": [
+   1268
+  ],
+  "noMissByMethod": {
+   "a": 20,
+   "b": 4
+  }
+ },
+ "extra": {
+  "counts_ship": {
+   "dropShort": 9,
+   "dropAny": 7,
+   "backShort": 19,
+   "backAny": 15,
+   "oneWay": 21,
+   "noMiss": 24
+  },
+  "unused_sameL_samePlanks": {
+   "rand": -0.215,
+   "fwd": -0.272,
+   "noback": -0.238
+  },
+  "bSteps_sameL": {
+   "rand": 0.358,
+   "fwd": 0.311,
+   "noback": 0.417
+  },
+  "graphStates": 169483,
+  "bfsStatesPass": 20760
+ },
+ "tiers": {
+  "rand": {
+   "same": 0.434,
+   "offBy2plus": 0.129
+  },
+  "fwd": {
+   "same": 0.545,
+   "offBy2plus": 0.074
+  },
+  "noback": {
+   "same": 0.384,
+   "offBy2plus": 0.19
+  }
+ },
+ "currentOrder": {
+  "rand": {
+   "overall": 0.703,
+   "sameL": 0.401
+  },
+  "fwd": {
+   "overall": 0.777,
+   "sameL": 0.258
+  },
+  "fwd4": {
+   "overall": 0.791,
+   "sameL": 0.205
+  },
+  "plank": {
+   "overall": 0.77,
+   "sameL": 0.261
+  },
+  "see": {
+   "overall": 0.871,
+   "sameL": 0.404
+  },
+  "noback": {
+   "overall": 0.563,
+   "sameL": 0.446
+  }
+ },
+ "first12": {
+  "1": {
+   "all": {
+    "Erand": 8.4,
+    "Efwd": 1.8
+   },
+   "first12": {
+    "Erand": 5.4,
+    "Efwd": 1.8
+   }
+  },
+  "2": {
+   "all": {
+    "Erand": 15.5,
+    "Efwd": 3.6
+   },
+   "first12": {
+    "Erand": 4.2,
+    "Efwd": 2.2
+   }
+  },
+  "3": {
+   "all": {
+    "Erand": 29.3,
+    "Efwd": 6.2
+   },
+   "first12": {
+    "Erand": 17.1,
+    "Efwd": 5.1
+   }
+  },
+  "4": {
+   "all": {
+    "Erand": 45.8,
+    "Efwd": 9.1
+   },
+   "first12": {
+    "Erand": 31.2,
+    "Efwd": 9.5
+   }
+  },
+  "5": {
+   "all": {
+    "Erand": 70.3,
+    "Efwd": 13.5
+   },
+   "first12": {
+    "Erand": 38.6,
+    "Efwd": 9.8
+   }
+  }
+ },
+ "ab": {
+  "pass": {
+   "raw": {
+    "strata": 1,
+    "na": 371,
+    "nb": 1000,
+    "rand": {
+     "ratio_a_over_b": 1.005,
+     "ci95": [
+      0.879,
+      1.157
+     ],
+     "probAharder": 0.5,
+     "p": 0.92
+    },
+    "fwd": {
+     "ratio_a_over_b": 1.3,
+     "ci95": [
+      1.153,
+      1.48
+     ],
+     "probAharder": 0.561,
+     "p": 0.001
+    },
+    "fwd4": {
+     "ratio_a_over_b": 1.636,
+     "ci95": [
+      1.364,
+      1.969
+     ],
+     "probAharder": 0.578,
+     "p": 0.001
+    },
+    "plank": {
+     "ratio_a_over_b": 1.348,
+     "ci95": [
+      1.17,
+      1.551
+     ],
+     "probAharder": 0.555,
+     "p": 0.001
+    },
+    "noback": {
+     "ratio_a_over_b": 0.971,
+     "ci95": [
+      0.847,
+      1.118
+     ],
+     "probAharder": 0.49,
+     "p": 0.67
+    },
+    "see": {
+     "ratio_a_over_b": 1.192,
+     "ci95": [
+      1.011,
+      1.411
+     ],
+     "probAharder": 0.519,
+     "p": 0.028
+    }
+   },
+   "sameL": {
+    "strata": 7,
+    "na": 371,
+    "nb": 1000,
+    "rand": {
+     "ratio_a_over_b": 0.872,
+     "ci95": [
+      0.794,
+      0.956
+     ],
+     "probAharder": 0.455,
+     "p": 0.006
+    },
+    "fwd": {
+     "ratio_a_over_b": 1.134,
+     "ci95": [
+      1.044,
+      1.23
+     ],
+     "probAharder": 0.504,
+     "p": 0.003
+    },
+    "fwd4": {
+     "ratio_a_over_b": 1.396,
+     "ci95": [
+      1.227,
+      1.634
+     ],
+     "probAharder": 0.519,
+     "p": 0.001
+    },
+    "plank": {
+     "ratio_a_over_b": 1.175,
+     "ci95": [
+      1.056,
+      1.316
+     ],
+     "probAharder": 0.495,
+     "p": 0.003
+    },
+    "noback": {
+     "ratio_a_over_b": 0.876,
+     "ci95": [
+      0.782,
+      0.977
+     ],
+     "probAharder": 0.448,
+     "p": 0.016
+    },
+    "see": {
+     "ratio_a_over_b": 0.928,
+     "ci95": [
+      0.853,
+      1.008
+     ],
+     "probAharder": 0.433,
+     "p": 0.084
+    }
+   },
+   "sameL_size": {
+    "strata": 16,
+    "na": 369,
+    "nb": 998,
+    "rand": {
+     "ratio_a_over_b": 0.86,
+     "ci95": [
+      0.786,
+      0.943
+     ],
+     "probAharder": 0.441,
+     "p": 0.002
+    },
+    "fwd": {
+     "ratio_a_over_b": 1.123,
+     "ci95": [
+      1.037,
+      1.208
+     ],
+     "probAharder": 0.501,
+     "p": 0.004
+    },
+    "fwd4": {
+     "ratio_a_over_b": 1.376,
+     "ci95": [
+      1.207,
+      1.57
+     ],
+     "probAharder": 0.517,
+     "p": 0.001
+    },
+    "plank": {
+     "ratio_a_over_b": 1.164,
+     "ci95": [
+      1.046,
+      1.292
+     ],
+     "probAharder": 0.495,
+     "p": 0.004
+    },
+    "noback": {
+     "ratio_a_over_b": 0.854,
+     "ci95": [
+      0.77,
+      0.945
+     ],
+     "probAharder": 0.432,
+     "p": 0.003
+    },
+    "see": {
+     "ratio_a_over_b": 0.915,
+     "ci95": [
+      0.851,
+      0.985
+     ],
+     "probAharder": 0.415,
+     "p": 0.028
+    }
+   },
+   "sameL_size_river": {
+    "strata": 21,
+    "na": 220,
+    "nb": 578,
+    "rand": {
+     "ratio_a_over_b": 0.873,
+     "ci95": [
+      0.775,
+      0.99
+     ],
+     "probAharder": 0.442,
+     "p": 0.016
+    },
+    "fwd": {
+     "ratio_a_over_b": 1.046,
+     "ci95": [
+      0.941,
+      1.179
+     ],
+     "probAharder": 0.457,
+     "p": 0.402
+    },
+    "fwd4": {
+     "ratio_a_over_b": 1.156,
+     "ci95": [
+      0.97,
+      1.38
+     ],
+     "probAharder": 0.461,
+     "p": 0.07
+    },
+    "plank": {
+     "ratio_a_over_b": 1.07,
+     "ci95": [
+      0.929,
+      1.236
+     ],
+     "probAharder": 0.478,
+     "p": 0.356
+    },
+    "noback": {
+     "ratio_a_over_b": 0.823,
+     "ci95": [
+      0.715,
+      0.944
+     ],
+     "probAharder": 0.42,
+     "p": 0.004
+    },
+    "see": {
+     "ratio_a_over_b": 0.977,
+     "ci95": [
+      0.896,
+      1.075
+     ],
+     "probAharder": 0.423,
+     "p": 0.675
+    }
+   }
+  },
+  "ship": {
+   "raw": {
+    "strata": 1,
+    "na": 361,
+    "nb": 911,
+    "rand": {
+     "ratio_a_over_b": 0.997,
+     "ci95": [
+      0.855,
+      1.152
+     ],
+     "probAharder": 0.498,
+     "p": 0.967
+    },
+    "fwd": {
+     "ratio_a_over_b": 1.297,
+     "ci95": [
+      1.142,
+      1.469
+     ],
+     "probAharder": 0.56,
+     "p": 0.001
+    },
+    "fwd4": {
+     "ratio_a_over_b": 1.636,
+     "ci95": [
+      1.35,
+      1.963
+     ],
+     "probAharder": 0.579,
+     "p": 0.001
+    },
+    "plank": {
+     "ratio_a_over_b": 1.35,
+     "ci95": [
+      1.168,
+      1.579
+     ],
+     "probAharder": 0.556,
+     "p": 0.001
+    },
+    "noback": {
+     "ratio_a_over_b": 0.94,
+     "ci95": [
+      0.811,
+      1.06
+     ],
+     "probAharder": 0.482,
+     "p": 0.32
+    },
+    "see": {
+     "ratio_a_over_b": 1.201,
+     "ci95": [
+      1.02,
+      1.444
+     ],
+     "probAharder": 0.522,
+     "p": 0.026
+    }
+   },
+   "sameL": {
+    "strata": 7,
+    "na": 361,
+    "nb": 911,
+    "rand": {
+     "ratio_a_over_b": 0.845,
+     "ci95": [
+      0.762,
+      0.931
+     ],
+     "probAharder": 0.445,
+     "p": 0.001
+    },
+    "fwd": {
+     "ratio_a_over_b": 1.11,
+     "ci95": [
+      1.022,
+      1.205
+     ],
+     "probAharder": 0.495,
+     "p": 0.009
+    },
+    "fwd4": {
+     "ratio_a_over_b": 1.366,
+     "ci95": [
+      1.183,
+      1.578
+     ],
+     "probAharder": 0.509,
+     "p": 0.001
+    },
+    "plank": {
+     "ratio_a_over_b": 1.155,
+     "ci95": [
+      1.034,
+      1.3
+     ],
+     "probAharder": 0.489,
+     "p": 0.004
+    },
+    "noback": {
+     "ratio_a_over_b": 0.826,
+     "ci95": [
+      0.735,
+      0.923
+     ],
+     "probAharder": 0.433,
+     "p": 0.003
+    },
+    "see": {
+     "ratio_a_over_b": 0.907,
+     "ci95": [
+      0.83,
+      0.984
+     ],
+     "probAharder": 0.427,
+     "p": 0.028
+    }
+   },
+   "sameL_size": {
+    "strata": 16,
+    "na": 359,
+    "nb": 909,
+    "rand": {
+     "ratio_a_over_b": 0.857,
+     "ci95": [
+      0.783,
+      0.949
+     ],
+     "probAharder": 0.442,
+     "p": 0.002
+    },
+    "fwd": {
+     "ratio_a_over_b": 1.118,
+     "ci95": [
+      1.023,
+      1.212
+     ],
+     "probAharder": 0.499,
+     "p": 0.004
+    },
+    "fwd4": {
+     "ratio_a_over_b": 1.377,
+     "ci95": [
+      1.199,
+      1.573
+     ],
+     "probAharder": 0.514,
+     "p": 0.001
+    },
+    "plank": {
+     "ratio_a_over_b": 1.167,
+     "ci95": [
+      1.046,
+      1.308
+     ],
+     "probAharder": 0.497,
+     "p": 0.005
+    },
+    "noback": {
+     "ratio_a_over_b": 0.838,
+     "ci95": [
+      0.754,
+      0.928
+     ],
+     "probAharder": 0.428,
+     "p": 0.003
+    },
+    "see": {
+     "ratio_a_over_b": 0.914,
+     "ci95": [
+      0.846,
+      0.988
+     ],
+     "probAharder": 0.421,
+     "p": 0.025
+    }
+   },
+   "sameL_size_river": {
+    "strata": 20,
+    "na": 211,
+    "nb": 529,
+    "rand": {
+     "ratio_a_over_b": 0.876,
+     "ci95": [
+      0.769,
+      0.996
+     ],
+     "probAharder": 0.447,
+     "p": 0.029
+    },
+    "fwd": {
+     "ratio_a_over_b": 1.052,
+     "ci95": [
+      0.939,
+      1.167
+     ],
+     "probAharder": 0.458,
+     "p": 0.343
+    },
+    "fwd4": {
+     "ratio_a_over_b": 1.164,
+     "ci95": [
+      0.982,
+      1.398
+     ],
+     "probAharder": 0.462,
+     "p": 0.061
+    },
+    "plank": {
+     "ratio_a_over_b": 1.074,
+     "ci95": [
+      0.933,
+      1.238
+     ],
+     "probAharder": 0.474,
+     "p": 0.337
+    },
+    "noback": {
+     "ratio_a_over_b": 0.826,
+     "ci95": [
+      0.713,
+      0.961
+     ],
+     "probAharder": 0.426,
+     "p": 0.005
+    },
+    "see": {
+     "ratio_a_over_b": 0.978,
+     "ci95": [
+      0.884,
+      1.077
+     ],
+     "probAharder": 0.431,
+     "p": 0.667
+    }
+   }
+  },
+  "pass_L1-2": {
+   "strata": 2,
+   "na": 161,
+   "nb": 557,
+   "rand": {
+    "ratio_a_over_b": 0.635,
+    "ci95": [
+     0.553,
+     0.732
+    ],
+    "probAharder": 0.332,
+    "p": 0.001
+   },
+   "fwd": {
+    "ratio_a_over_b": 0.893,
+    "ci95": [
+     0.809,
+     0.996
+    ],
+    "probAharder": 0.378,
+    "p": 0.012
+   },
+   "fwd4": {
+    "ratio_a_over_b": 1.061,
+    "ci95": [
+     0.923,
+     1.257
+    ],
+    "probAharder": 0.4,
+    "p": 0.362
+   },
+   "plank": {
+    "ratio_a_over_b": 1.005,
+    "ci95": [
+     0.882,
+     1.162
+    ],
+    "probAharder": 0.413,
+    "p": 0.94
+   },
+   "noback": {
+    "ratio_a_over_b": 0.599,
+    "ci95": [
+     0.516,
+     0.696
+    ],
+    "probAharder": 0.32,
+    "p": 0.001
+   },
+   "see": {
+    "ratio_a_over_b": 0.792,
+    "ci95": [
+     0.716,
+     0.88
+    ],
+    "probAharder": 0.328,
+    "p": 0.001
+   }
+  },
+  "pass_size_L1-2": {
+   "strata": 6,
+   "na": 161,
+   "nb": 557,
+   "rand": {
+    "ratio_a_over_b": 0.646,
+    "ci95": [
+     0.57,
+     0.737
+    ],
+    "probAharder": 0.326,
+    "p": 0.001
+   },
+   "fwd": {
+    "ratio_a_over_b": 0.899,
+    "ci95": [
+     0.816,
+     1
+    ],
+    "probAharder": 0.382,
+    "p": 0.026
+   },
+   "fwd4": {
+    "ratio_a_over_b": 1.065,
+    "ci95": [
+     0.928,
+     1.255
+    ],
+    "probAharder": 0.405,
+    "p": 0.326
+   },
+   "plank": {
+    "ratio_a_over_b": 1.016,
+    "ci95": [
+     0.889,
+     1.176
+    ],
+    "probAharder": 0.423,
+    "p": 0.774
+   },
+   "noback": {
+    "ratio_a_over_b": 0.609,
+    "ci95": [
+     0.528,
+     0.701
+    ],
+    "probAharder": 0.31,
+    "p": 0.001
+   },
+   "see": {
+    "ratio_a_over_b": 0.794,
+    "ci95": [
+     0.723,
+     0.87
+    ],
+    "probAharder": 0.315,
+    "p": 0.001
+   }
+  },
+  "ship_size_L1-2": {
+   "strata": 6,
+   "na": 155,
+   "nb": 521,
+   "rand": {
+    "ratio_a_over_b": 0.664,
+    "ci95": [
+     0.587,
+     0.755
+    ],
+    "probAharder": 0.338,
+    "p": 0.001
+   },
+   "fwd": {
+    "ratio_a_over_b": 0.908,
+    "ci95": [
+     0.821,
+     1.017
+    ],
+    "probAharder": 0.392,
+    "p": 0.042
+   },
+   "fwd4": {
+    "ratio_a_over_b": 1.076,
+    "ci95": [
+     0.931,
+     1.259
+    ],
+    "probAharder": 0.413,
+    "p": 0.246
+   },
+   "plank": {
+    "ratio_a_over_b": 1.034,
+    "ci95": [
+     0.909,
+     1.201
+    ],
+    "probAharder": 0.438,
+    "p": 0.567
+   },
+   "noback": {
+    "ratio_a_over_b": 0.624,
+    "ci95": [
+     0.539,
+     0.724
+    ],
+    "probAharder": 0.32,
+    "p": 0.001
+   },
+   "see": {
+    "ratio_a_over_b": 0.801,
+    "ci95": [
+     0.729,
+     0.882
+    ],
+    "probAharder": 0.325,
+    "p": 0.001
+   }
+  },
+  "pass_L3": {
+   "strata": 1,
+   "na": 127,
+   "nb": 265,
+   "rand": {
+    "ratio_a_over_b": 0.899,
+    "ci95": [
+     0.75,
+     1.074
+    ],
+    "probAharder": 0.478,
+    "p": 0.251
+   },
+   "fwd": {
+    "ratio_a_over_b": 1.051,
+    "ci95": [
+     0.909,
+     1.221
+    ],
+    "probAharder": 0.537,
+    "p": 0.508
+   },
+   "fwd4": {
+    "ratio_a_over_b": 1.053,
+    "ci95": [
+     0.857,
+     1.304
+    ],
+    "probAharder": 0.54,
+    "p": 0.669
+   },
+   "plank": {
+    "ratio_a_over_b": 1.047,
+    "ci95": [
+     0.851,
+     1.305
+    ],
+    "probAharder": 0.49,
+    "p": 0.644
+   },
+   "noback": {
+    "ratio_a_over_b": 0.888,
+    "ci95": [
+     0.719,
+     1.099
+    ],
+    "probAharder": 0.472,
+    "p": 0.291
+   },
+   "see": {
+    "ratio_a_over_b": 0.854,
+    "ci95": [
+     0.727,
+     1.023
+    ],
+    "probAharder": 0.429,
+    "p": 0.054
+   }
+  },
+  "pass_size_L3": {
+   "strata": 3,
+   "na": 127,
+   "nb": 265,
+   "rand": {
+    "ratio_a_over_b": 0.906,
+    "ci95": [
+     0.772,
+     1.064
+    ],
+    "probAharder": 0.479,
+    "p": 0.228
+   },
+   "fwd": {
+    "ratio_a_over_b": 1.056,
+    "ci95": [
+     0.922,
+     1.206
+    ],
+    "probAharder": 0.544,
+    "p": 0.451
+   },
+   "fwd4": {
+    "ratio_a_over_b": 1.06,
+    "ci95": [
+     0.87,
+     1.308
+    ],
+    "probAharder": 0.547,
+    "p": 0.613
+   },
+   "plank": {
+    "ratio_a_over_b": 1.053,
+    "ci95": [
+     0.858,
+     1.325
+    ],
+    "probAharder": 0.488,
+    "p": 0.604
+   },
+   "noback": {
+    "ratio_a_over_b": 0.899,
+    "ci95": [
+     0.751,
+     1.068
+    ],
+    "probAharder": 0.474,
+    "p": 0.252
+   },
+   "see": {
+    "ratio_a_over_b": 0.86,
+    "ci95": [
+     0.732,
+     1.004
+    ],
+    "probAharder": 0.424,
+    "p": 0.054
+   }
+  },
+  "ship_size_L3": {
+   "strata": 3,
+   "na": 125,
+   "nb": 230,
+   "rand": {
+    "ratio_a_over_b": 0.858,
+    "ci95": [
+     0.718,
+     1.004
+    ],
+    "probAharder": 0.454,
+    "p": 0.073
+   },
+   "fwd": {
+    "ratio_a_over_b": 1.012,
+    "ci95": [
+     0.877,
+     1.154
+    ],
+    "probAharder": 0.517,
+    "p": 0.876
+   },
+   "fwd4": {
+    "ratio_a_over_b": 1.012,
+    "ci95": [
+     0.81,
+     1.238
+    ],
+    "probAharder": 0.518,
+    "p": 0.909
+   },
+   "plank": {
+    "ratio_a_over_b": 1.017,
+    "ci95": [
+     0.824,
+     1.304
+    ],
+    "probAharder": 0.468,
+    "p": 0.862
+   },
+   "noback": {
+    "ratio_a_over_b": 0.82,
+    "ci95": [
+     0.67,
+     0.992
+    ],
+    "probAharder": 0.44,
+    "p": 0.057
+   },
+   "see": {
+    "ratio_a_over_b": 0.838,
+    "ci95": [
+     0.716,
+     0.998
+    ],
+    "probAharder": 0.42,
+    "p": 0.036
+   }
+  },
+  "pass_L4-7": {
+   "strata": 4,
+   "na": 83,
+   "nb": 178,
+   "rand": {
+    "ratio_a_over_b": 1.675,
+    "ci95": [
+     1.332,
+     2.079
+    ],
+    "probAharder": 0.695,
+    "p": 0.002
+   },
+   "fwd": {
+    "ratio_a_over_b": 2.159,
+    "ci95": [
+     1.722,
+     2.816
+    ],
+    "probAharder": 0.734,
+    "p": 0.001
+   },
+   "fwd4": {
+    "ratio_a_over_b": 3.944,
+    "ci95": [
+     2.46,
+     6.525
+    ],
+    "probAharder": 0.75,
+    "p": 0.001
+   },
+   "plank": {
+    "ratio_a_over_b": 1.984,
+    "ci95": [
+     1.489,
+     2.686
+    ],
+    "probAharder": 0.687,
+    "p": 0.001
+   },
+   "noback": {
+    "ratio_a_over_b": 1.984,
+    "ci95": [
+     1.495,
+     2.575
+    ],
+    "probAharder": 0.693,
+    "p": 0.001
+   },
+   "see": {
+    "ratio_a_over_b": 1.497,
+    "ci95": [
+     1.247,
+     1.817
+    ],
+    "probAharder": 0.67,
+    "p": 0.001
+   }
+  },
+  "pass_size_L4-7": {
+   "strata": 7,
+   "na": 81,
+   "nb": 176,
+   "rand": {
+    "ratio_a_over_b": 1.542,
+    "ci95": [
+     1.25,
+     1.927
+    ],
+    "probAharder": 0.649,
+    "p": 0.001
+   },
+   "fwd": {
+    "ratio_a_over_b": 2.078,
+    "ci95": [
+     1.666,
+     2.664
+    ],
+    "probAharder": 0.706,
+    "p": 0.001
+   },
+   "fwd4": {
+    "ratio_a_over_b": 3.794,
+    "ci95": [
+     2.417,
+     6.044
+    ],
+    "probAharder": 0.729,
+    "p": 0.001
+   },
+   "plank": {
+    "ratio_a_over_b": 1.879,
+    "ci95": [
+     1.428,
+     2.504
+    ],
+    "probAharder": 0.672,
+    "p": 0.001
+   },
+   "noback": {
+    "ratio_a_over_b": 1.728,
+    "ci95": [
+     1.327,
+     2.227
+    ],
+    "probAharder": 0.651,
+    "p": 0.001
+   },
+   "see": {
+    "ratio_a_over_b": 1.405,
+    "ci95": [
+     1.171,
+     1.672
+    ],
+    "probAharder": 0.632,
+    "p": 0.001
+   }
+  },
+  "ship_size_L4-7": {
+   "strata": 7,
+   "na": 79,
+   "nb": 158,
+   "rand": {
+    "ratio_a_over_b": 1.546,
+    "ci95": [
+     1.231,
+     1.91
+    ],
+    "probAharder": 0.662,
+    "p": 0.002
+   },
+   "fwd": {
+    "ratio_a_over_b": 2.11,
+    "ci95": [
+     1.705,
+     2.723
+    ],
+    "probAharder": 0.72,
+    "p": 0.001
+   },
+   "fwd4": {
+    "ratio_a_over_b": 3.926,
+    "ci95": [
+     2.388,
+     6.497
+    ],
+    "probAharder": 0.74,
+    "p": 0.001
+   },
+   "plank": {
+    "ratio_a_over_b": 1.912,
+    "ci95": [
+     1.453,
+     2.56
+    ],
+    "probAharder": 0.679,
+    "p": 0.001
+   },
+   "noback": {
+    "ratio_a_over_b": 1.718,
+    "ci95": [
+     1.343,
+     2.221
+    ],
+    "probAharder": 0.659,
+    "p": 0.001
+   },
+   "see": {
+    "ratio_a_over_b": 1.419,
+    "ci95": [
+     1.179,
+     1.714
+    ],
+    "probAharder": 0.645,
+    "p": 0.002
+   }
+  },
+  "byLength": {
+   "1": {
+    "a": {
+     "boards": 42,
+     "Erand": 4.5,
+     "Efwd": 1.3,
+     "Enoback": 3.4,
+     "nFirst": 4,
+     "goodShare": 0.392,
+     "nShort": 1.19,
+     "dropShort": 0,
+     "unused": 1.62,
+     "states": 6
+    },
+    "b": {
+     "boards": 161,
+     "Erand": 9,
+     "Efwd": 1.9,
+     "Enoback": 7.1,
+     "nFirst": 8,
+     "goodShare": 0.193,
+     "nShort": 1.49,
+     "dropShort": 0,
+     "unused": 1.61,
+     "states": 23
+    }
+   },
+   "2": {
+    "a": {
+     "boards": 119,
+     "Erand": 11.5,
+     "Efwd": 3.5,
+     "Enoback": 7.4,
+     "nFirst": 3,
+     "goodShare": 0.503,
+     "nShort": 1.45,
+     "dropShort": 0,
+     "unused": 1.28,
+     "states": 10
+    },
+    "b": {
+     "boards": 396,
+     "Erand": 16.1,
+     "Efwd": 3.5,
+     "Enoback": 11.9,
+     "nFirst": 5,
+     "goodShare": 0.364,
+     "nShort": 2.62,
+     "dropShort": 0,
+     "unused": 1.15,
+     "states": 23.5
+    }
+   },
+   "3": {
+    "a": {
+     "boards": 127,
+     "Erand": 26.6,
+     "Efwd": 6.5,
+     "Enoback": 16.2,
+     "nFirst": 2,
+     "goodShare": 0.539,
+     "nShort": 1.83,
+     "dropShort": 0.008,
+     "unused": 1,
+     "states": 16
+    },
+    "b": {
+     "boards": 265,
+     "Erand": 28.4,
+     "Efwd": 5.7,
+     "Enoback": 18.1,
+     "nFirst": 4,
+     "goodShare": 0.443,
+     "nShort": 3.63,
+     "dropShort": 0.008,
+     "unused": 1.05,
+     "states": 26
+    }
+   },
+   "4": {
+    "a": {
+     "boards": 54,
+     "Erand": 55.9,
+     "Efwd": 13.8,
+     "Enoback": 29.5,
+     "nFirst": 2,
+     "goodShare": 0.566,
+     "nShort": 2.17,
+     "dropShort": 0.019,
+     "unused": 0.85,
+     "states": 32
+    },
+    "b": {
+     "boards": 116,
+     "Erand": 37.5,
+     "Efwd": 7.8,
+     "Enoback": 18.6,
+     "nFirst": 3,
+     "goodShare": 0.527,
+     "nShort": 4.11,
+     "dropShort": 0.009,
+     "unused": 0.91,
+     "states": 36.5
+    }
+   },
+   "5": {
+    "a": {
+     "boards": 19,
+     "Erand": 110.3,
+     "Efwd": 22.7,
+     "Enoback": 57.9,
+     "nFirst": 3,
+     "goodShare": 0.492,
+     "nShort": 3.16,
+     "dropShort": 0,
+     "unused": 0.84,
+     "states": 105
+    },
+    "b": {
+     "boards": 45,
+     "Erand": 53.8,
+     "Efwd": 11.2,
+     "Enoback": 23.5,
+     "nFirst": 3,
+     "goodShare": 0.464,
+     "nShort": 5.16,
+     "dropShort": 0,
+     "unused": 1.07,
+     "states": 64
+    }
+   },
+   "6": {
+    "a": {
+     "boards": 6,
+     "Erand": 230.5,
+     "Efwd": 98.9,
+     "Enoback": 136.7,
+     "nFirst": 2,
+     "goodShare": 0.675,
+     "nShort": 3.67,
+     "dropShort": 0.167,
+     "unused": 1,
+     "states": 191
+    },
+    "b": {
+     "boards": 13,
+     "Erand": 55.9,
+     "Efwd": 12,
+     "Enoback": 18.1,
+     "nFirst": 2,
+     "goodShare": 0.605,
+     "nShort": 9.85,
+     "dropShort": 0.077,
+     "unused": 1.15,
+     "states": 284
+    }
+   },
+   "7": {
+    "a": {
+     "boards": 4,
+     "Erand": 234,
+     "Efwd": 26.7,
+     "Enoback": 68.3,
+     "nFirst": 2.5,
+     "goodShare": 0.542,
+     "nShort": 3.75,
+     "dropShort": 0.25,
+     "unused": 0.75,
+     "states": 162.5
+    },
+    "b": {
+     "boards": 4,
+     "Erand": 67.4,
+     "Efwd": 16.3,
+     "Enoback": 19.7,
+     "nFirst": 1.5,
+     "goodShare": 0.792,
+     "nShort": 6.75,
+     "dropShort": 0.25,
+     "unused": 1.5,
+     "states": 100.5
+    }
+   }
+  },
+  "features": {
+   "L": {
+    "a": {
+     "mean": 2.792,
+     "median": 3
+    },
+    "b": {
+     "mean": 2.543,
+     "median": 2
+    },
+    "sameL_diff_a_minus_b": 0
+   },
+   "Erand": {
+    "a": {
+     "mean": 54.117,
+     "median": 22
+    },
+    "b": {
+     "mean": 40.008,
+     "median": 20.384
+    },
+    "sameL_diff_a_minus_b": 7.873
+   },
+   "Efwd": {
+    "a": {
+     "mean": 20.332,
+     "median": 5.515
+    },
+    "b": {
+     "mean": 9.467,
+     "median": 4.583
+    },
+    "sameL_diff_a_minus_b": 8.396
+   },
+   "Enoback": {
+    "a": {
+     "mean": 35.986,
+     "median": 13.095
+    },
+    "b": {
+     "mean": 27.555,
+     "median": 13.02
+    },
+    "sameL_diff_a_minus_b": 4.723
+   },
+   "p10": {
+    "a": {
+     "mean": 0.409,
+     "median": 0.346
+    },
+    "b": {
+     "mean": 0.406,
+     "median": 0.391
+    },
+    "sameL_diff_a_minus_b": 0.047
+   },
+   "nFirst": {
+    "a": {
+     "mean": 3.248,
+     "median": 3
+    },
+    "b": {
+     "mean": 5.062,
+     "median": 4
+    },
+    "sameL_diff_a_minus_b": -1.557
+   },
+   "goodShare": {
+    "a": {
+     "mean": 0.515,
+     "median": 0.5
+    },
+    "b": {
+     "mean": 0.386,
+     "median": 0.333
+    },
+    "sameL_diff_a_minus_b": 0.109
+   },
+   "nShort": {
+    "a": {
+     "mean": 1.803,
+     "median": 1
+    },
+    "b": {
+     "mean": 3.103,
+     "median": 2
+    },
+    "sameL_diff_a_minus_b": -1.503
+   },
+   "dropShort": {
+    "a": {
+     "mean": 0.011,
+     "median": 0
+    },
+    "b": {
+     "mean": 0.005,
+     "median": 0
+    },
+    "sameL_diff_a_minus_b": 0.003
+   },
+   "dropAny": {
+    "a": {
+     "mean": 0.008,
+     "median": 0
+    },
+    "b": {
+     "mean": 0.004,
+     "median": 0
+    },
+    "sameL_diff_a_minus_b": 0.002
+   },
+   "backShort": {
+    "a": {
+     "mean": 0.019,
+     "median": 0
+    },
+    "b": {
+     "mean": 0.012,
+     "median": 0
+    },
+    "sameL_diff_a_minus_b": 0.003
+   },
+   "backAny": {
+    "a": {
+     "mean": 0.016,
+     "median": 0
+    },
+    "b": {
+     "mean": 0.009,
+     "median": 0
+    },
+    "sameL_diff_a_minus_b": 0.004
+   },
+   "unused": {
+    "a": {
+     "mean": 1.127,
+     "median": 1
+    },
+    "b": {
+     "mean": 1.171,
+     "median": 1
+    },
+    "sameL_diff_a_minus_b": -0.002
+   },
+   "unusedAny": {
+    "a": {
+     "mean": 0.728,
+     "median": 1
+    },
+    "b": {
+     "mean": 0.798,
+     "median": 1
+    },
+    "sameL_diff_a_minus_b": -0.055
+   },
+   "spare": {
+    "a": {
+     "mean": 0.868,
+     "median": 1
+    },
+    "b": {
+     "mean": 0.706,
+     "median": 1
+    },
+    "sameL_diff_a_minus_b": 0.163
+   },
+   "spareAny": {
+    "a": {
+     "mean": 0.528,
+     "median": 1
+    },
+    "b": {
+     "mean": 0.506,
+     "median": 1
+    },
+    "sameL_diff_a_minus_b": 0.02
+   },
+   "states": {
+    "a": {
+     "mean": 105.97,
+     "median": 16
+    },
+    "b": {
+     "mean": 130.168,
+     "median": 32
+    },
+    "sameL_diff_a_minus_b": -33.623
+   },
+   "river": {
+    "a": {
+     "mean": 1.189,
+     "median": 1
+    },
+    "b": {
+     "mean": 2.388,
+     "median": 2
+    },
+    "sameL_diff_a_minus_b": -1.204
+   },
+   "planks": {
+    "a": {
+     "mean": 2.801,
+     "median": 3
+    },
+    "b": {
+     "mean": 2.667,
+     "median": 3
+    },
+    "sameL_diff_a_minus_b": 0.115
+   }
+  }
+ },
+ "perBoard": {
+  "columns": [
+   "no",
+   "m",
+   "cls",
+   "L",
+   "Erand",
+   "Efwd",
+   "Enoback",
+   "states",
+   "nShort",
+   "dropShort",
+   "nFirst",
+   "good",
+   "unused",
+   "spare"
+  ],
+  "data": [
+   [0,"b","S",1,5,1.4,3.6,4,1,0,3,1,1,0],
+   [1,"b","S",1,7,1.8,5.2,4,1,0,4,1,1,0],
+   [2,"b","S",1,6.6,1.8,6.9,9,1,0,4,1,1,0],
+   [3,"b","S",1,7,1.8,5.7,4,1,0,4,1,1,0],
+   [4,"a","S",1,1,1,1,1,1,0,1,1,1,0],
+   [5,"a","S",1,3,1.1,1.8,2,1,0,2,1,1,0],
+   [6,"b","S",1,5.3,1.8,4.1,6,1,0,4,1,1,0],
+   [7,"b","S",1,7,1.8,4.9,4,1,0,4,1,1,0],
+   [8,"a","S",1,2,1.1,1.7,3,1,0,2,1,1,0],
+   [9,"a","S",1,1,1,1,1,1,0,1,1,1,0],
+   [10,"b","S",1,5.6,1.8,4.7,8,1,0,5,1,1,0],
+   [11,"b","S",1,6.2,1.9,4.9,12,1,0,5,1,1,0],
+   [12,"a","S",1,1,1,1,1,1,0,1,1,1,0],
+   [13,"b","S",1,6.1,2,4.7,9,1,0,5,1,1,0],
+   [14,"b","S",1,4.9,1.6,4,6,1,0,4,1,1,0],
+   [15,"a","S",1,3.3,1.3,2.4,4,1,0,3,1,1,0],
+   [16,"a","S",1,3.3,1.3,2.8,4,1,0,3,1,1,0],
+   [17,"a","S",1,3,1.1,1.9,2,1,0,2,1,1,0],
+   [18,"a","S",1,2,1.1,1.5,2,1,0,2,1,1,0],
+   [19,"a","S",1,5,1.4,3.6,4,1,0,3,1,1,0],
+   [20,"b","S",1,3.3,1.3,2.5,4,1,0,3,1,1,0],
+   [21,"a","S",1,3.3,1.3,2.4,4,1,0,3,1,1,0],
+   [22,"b","S",1,5.6,1.7,4.2,8,1,0,4,1,1,0],
+   [23,"b","S",1,3.6,1.3,2.7,7,1,0,3,1,1,0],
+   [24,"b","S",1,4.3,1.5,3,5,1,0,4,1,1,0],
+   [25,"b","S",1,7,1.5,5.5,4,1,0,4,1,1,0],
+   [26,"a","S",1,8,2,6.7,5,1,0,4,1,1,0],
+   [27,"b","S",1,8,2,6.7,5,1,0,4,1,1,0],
+   [28,"b","S",1,9.5,2,7.5,8,1,0,4,1,1,0],
+   [29,"b","S",1,5,1.5,3.8,4,1,0,3,1,1,0],
+   [30,"b","S",1,2.7,1.2,2.1,4,2,0,4,2,1,0],
+   [31,"a","S",1,5.6,1.7,4.3,7,1,0,4,1,1,0],
+   [32,"b","S",1,6,1.6,5,6,1,0,4,1,1,0],
+   [33,"b","S",1,13.8,1.8,10.7,8,1,0,5,1,1,0],
+   [34,"b","S",1,9,2.2,7.7,14,1,0,6,1,1,0],
+   [35,"a","S",1,3.4,1.3,2.4,6,2,0,5,2,1,0],
+   [36,"b","S",1,4,1.3,3.5,6,2,0,5,2,1,0],
+   [37,"a","S",1,1.6,1,1.4,2,2,0,3,2,1,0],
+   [38,"b","S",1,8.2,2.5,6,16,1,0,7,1,1,0],
+   [39,"b","S",1,9,2.2,7.1,14,1,0,6,1,1,0],
+   [40,"b","S",1,14.8,2.4,11.1,20,1,0,7,1,1,0],
+   [41,"b","S",1,5.6,1.9,4.5,8,1,0,5,1,1,0],
+   [42,"a","S",1,2,1,1.4,2,1,0,2,1,1,0],
+   [43,"b","S",1,5,1.6,4.9,12,2,0,6,2,1,0],
+   [44,"b","S",1,5.5,1.7,4.2,6,1,0,4,1,1,0],
+   [45,"b","S",1,4.9,1.6,4.4,9,2,0,6,2,1,0],
+   [46,"a","S",1,2,1,1.5,2,1,0,2,1,1,0],
+   [47,"b","S",1,4.9,1.8,4.1,6,1,0,4,1,1,0],
+   [48,"b","S",1,9,2.1,6.6,14,1,0,6,1,1,0],
+   [49,"b","S",1,15.4,6.9,11,13,1,0,5,1,1,0],
+   [50,"b","S",1,5.5,1.6,4.3,6,1,0,4,1,1,0],
+   [51,"b","S",1,9,2.2,8,14,1,0,6,1,1,0],
+   [52,"b","S",1,17.8,1.9,12.1,10,1,0,5,1,1,0],
+   [53,"b","S",1,13.3,2.8,11.4,18,1,0,7,1,1,0],
+   [54,"a","S",1,4,1.3,3.3,6,2,0,5,2,1,0],
+   [55,"b","S",1,9,2.2,6.8,14,1,0,6,1,1,0],
+   [56,"b","S",1,13.3,2.7,10.3,20,1,0,8,1,1,0],
+   [57,"b","S",1,4.3,1.5,3.8,8,2,0,6,2,1,0],
+   [58,"b","S",1,10.6,3.1,9.4,12,1,0,5,1,1,0],
+   [59,"b","S",1,9.2,1.7,7.8,11,1,0,5,1,1,0],
+   [60,"b","S",1,5.8,2,4.6,9,1,0,5,1,1,0],
+   [61,"b","S",1,14.4,1.8,9,13,1,0,6,1,1,0],
+   [62,"b","S",1,10.2,1.8,8.2,7,1,0,5,1,1,0],
+   [63,"b","S",1,31.2,4.9,24.6,15,1,0,6,1,1,0],
+   [64,"b","S",1,5.4,1.6,3.9,7,1,0,5,1,1,0],
+   [65,"b","S",1,9,1.8,7,14,1,0,6,1,1,0],
+   [66,"b","S",1,10.8,1.8,9.1,9,1,0,6,1,1,0],
+   [67,"b","S",1,9,1.8,7.7,14,1,0,6,1,1,0],
+   [68,"b","S",1,13.3,2.2,12.1,18,1,0,7,1,1,0],
+   [69,"a","S",1,26.8,2,21.8,12,1,0,6,1,1,0],
+   [70,"b","S",1,14.8,2,12.4,20,1,0,7,1,1,0],
+   [71,"b","S",1,8.3,1.9,6.6,16,1,0,7,1,1,0],
+   [72,"b","S",1,13.3,2.2,9.9,20,1,0,8,1,1,0],
+   [73,"a","M",1,2.6,1.1,2.3,6,2,0,4,2,2,2],
+   [74,"b","M",1,13,1.7,10.2,17,1,0,4,1,1,1],
+   [75,"a","M",1,11.8,2.4,6.4,16,1,0,5,1,1,1],
+   [76,"b","M",1,17.7,2.8,16.8,51,1,0,6,1,1,1],
+   [77,"a","M",1,9,1.5,7.1,10,1,0,5,1,1,1],
+   [78,"b","M",1,8.6,1.4,7.1,20,1,0,5,1,1,1],
+   [79,"a","M",1,2,1,1.8,2,2,0,3,2,2,1],
+   [80,"b","M",1,3.1,1.2,2.7,9,3,0,8,3,2,2],
+   [81,"a","M",1,11,2.9,8.4,125,1,0,7,1,2,0],
+   [82,"b","M",1,7.2,1.6,5.3,32,2,0,10,2,1,0],
+   [83,"a","M",1,17,1.9,16.3,8,1,0,5,1,2,1],
+   [84,"b","M",1,7.2,1.6,5.9,32,2,0,10,2,1,0],
+   [85,"b","M",1,8.2,1.4,6.7,22,2,0,8,2,1,0],
+   [86,"b","M",1,4.2,1.5,3.9,43,3,0,11,3,2,1],
+   [87,"b","M",1,9.9,1.5,7,37,2,0,9,2,2,1],
+   [88,"b","M",1,19.4,5.6,16,83,1,0,9,1,2,0],
+   [89,"b","M",1,5.4,1.5,5,11,2,0,8,2,1,1],
+   [90,"b","M",1,7.2,1.6,6.1,32,2,0,10,2,1,0],
+   [91,"b","M",1,7.2,1.6,5.8,32,2,0,10,2,1,0],
+   [92,"b","M",1,5.8,1.6,4.7,65,3,0,14,3,2,1],
+   [93,"b","M",1,5.8,1.6,4.8,65,3,0,14,3,2,1],
+   [94,"a","M",1,28.2,3,20,66,1,0,7,1,2,0],
+   [95,"a","M",1,2,1.1,1.5,2,1,0,2,1,2,1],
+   [96,"b","M",1,7.7,2.6,6.4,17,1,0,5,1,2,2],
+   [97,"a","M",1,5.5,1.2,3.5,8,1,0,3,1,2,2],
+   [98,"b","M",1,7.7,2.6,6.7,17,1,0,5,1,2,2],
+   [99,"b","M",1,7.1,1.5,5.1,15,1,0,5,1,1,1],
+   [100,"b","M",1,3.7,1.3,3.3,14,2,0,7,2,2,2],
+   [101,"b","M",1,5.7,1.8,4.9,33,2,0,8,2,2,2],
+   [102,"a","M",1,13.6,3.1,12,68,1,0,6,1,2,2],
+   [103,"b","M",1,10.6,1.8,10.6,21,1,0,7,1,1,1],
+   [104,"b","M",1,5.6,1.4,4.8,18,2,0,8,2,2,2],
+   [105,"a","M",1,12.3,2,10.2,12,1,0,6,1,2,2],
+   [106,"b","M",1,6.9,1.8,5.2,23,1,0,8,1,1,1],
+   [107,"b","M",1,8.2,2.1,6.2,23,1,0,8,1,1,1],
+   [108,"b","M",1,11.6,2.3,8.8,27,1,0,8,1,1,1],
+   [109,"b","M",1,8.7,2,6.4,17,1,0,7,1,1,1],
+   [110,"b","M",1,13.8,2.8,11.9,42,1,0,8,1,1,1],
+   [111,"b","M",1,17.1,2,15.4,19,1,0,7,1,1,1],
+   [112,"b","M",1,6,1.8,5,48,2,0,10,2,2,1],
+   [113,"b","M",1,9.4,2.2,8,101,1,0,11,1,2,2],
+   [114,"b","M",1,13.8,2.6,8.6,37,1,0,7,1,2,0],
+   [115,"a","M",1,3,1,1.9,2,1,0,2,1,2,2],
+   [116,"b","M",1,8.9,1.6,7.5,103,4,0,14,4,2,1],
+   [117,"b","M",1,5.4,1.8,5.2,65,3,0,15,3,2,1],
+   [118,"b","M",1,7.1,1.9,6,103,3,0,18,3,2,1],
+   [119,"b","M",1,5.5,1.7,5.3,43,2,0,8,2,2,1],
+   [120,"b","M",1,29.6,6.7,20.7,164,1,0,10,1,2,0],
+   [121,"b","M",1,5.9,1.8,4.9,165,2,0,8,2,2,1],
+   [122,"b","M",1,5.7,1.6,4.7,69,3,0,12,3,2,1],
+   [123,"b","M",1,5.3,1.7,5,65,3,0,15,3,2,0],
+   [124,"b","M",1,17.7,2.8,16.9,65,2,0,9,2,2,0],
+   [125,"b","M",1,69.3,4.1,54.1,99,2,0,15,2,2,0],
+   [126,"b","M",1,6.2,1.7,4.9,63,2,0,10,2,2,1],
+   [127,"b","M",1,5.2,2.1,4.6,28,2,0,8,2,2,2],
+   [128,"b","M",1,7.1,1.6,5.7,167,4,0,16,4,2,1],
+   [129,"b","M",1,6.8,1.9,5.5,168,3,0,18,3,2,1],
+   [130,"b","M",1,9,3.4,7.4,29,2,0,10,2,2,2],
+   [131,"a","M",1,6.3,1.4,5.2,6,1,0,4,1,2,1],
+   [132,"b","M",1,5.3,1.7,4.6,65,3,0,15,3,2,1],
+   [133,"b","M",1,13.6,2.4,10.6,32,1,0,8,1,2,0],
+   [134,"b","M",1,8.4,2,6.7,65,3,0,15,3,2,1],
+   [135,"b","M",1,11.8,2.5,7.6,34,1,0,8,1,2,0],
+   [136,"b","M",1,8.6,1.9,6.1,63,1,0,7,1,2,2],
+   [137,"b","M",1,6.2,2.4,4.9,41,2,0,10,2,2,2],
+   [138,"b","M",1,8.5,1.9,7.3,163,2,0,12,2,2,1],
+   [139,"b","M",1,9.8,2.5,7.5,31,1,0,8,1,2,0],
+   [140,"b","M",1,6.3,1.7,5.2,63,2,0,11,2,2,0],
+   [141,"b","M",1,11.6,2.5,10.2,67,1,0,9,1,2,2],
+   [142,"b","M",1,24.7,2.4,21.3,50,1,0,9,1,2,0],
+   [143,"b","M",1,8.4,2,6.2,167,2,0,14,2,2,1],
+   [144,"b","M",1,11.9,2,10.8,65,1,0,9,1,2,2],
+   [145,"b","M",1,12.8,2.8,11.7,75,1,0,9,1,2,2],
+   [146,"b","M",1,8.5,2.3,7.5,68,2,0,11,2,2,2],
+   [147,"b","L",1,17.3,2,16.4,77,2,0,14,2,2,1],
+   [148,"b","L",1,18,2.3,13.9,197,2,0,15,2,2,1],
+   [149,"a","L",1,15.2,1.8,9.8,103,2,0,10,2,3,2],
+   [150,"b","L",1,6.8,2,5.5,66,1,0,8,1,3,2],
+   [151,"b","L",1,10.5,1.7,9.8,113,2,0,11,2,2,1],
+   [152,"b","L",1,24.5,2.3,20.3,111,1,0,7,1,2,1],
+   [153,"a","L",1,7.1,1.4,5,10,1,0,5,1,2,1],
+   [154,"a","L",1,10.5,1.5,9.3,57,3,0,13,3,3,1],
+   [155,"a","L",1,135.7,16.6,111.9,109,1,0,10,1,2,0],
+   [156,"b","L",1,19.6,1.6,19.2,42,2,0,9,2,2,1],
+   [157,"b","L",1,9.7,2,9.3,283,2,0,14,2,3,2],
+   [158,"b","L",1,21.5,2.4,19.3,106,1,0,9,1,2,1],
+   [159,"a","L",1,18.2,2.3,13.1,19,1,0,5,1,3,1],
+   [160,"b","L",1,20.1,2.1,14.9,124,1,0,8,1,2,1],
+   [161,"b","L",1,38.2,1.6,33.8,144,1,0,6,1,2,1],
+   [162,"a","L",1,12,1.4,10.5,48,1,0,4,1,3,1],
+   [163,"a","L",1,6.3,1.3,4.3,19,1,0,5,1,3,2],
+   [164,"b","L",1,7.4,1.6,6.3,319,4,0,15,4,3,2],
+   [165,"b","L",1,16.5,2.6,15.3,207,1,0,10,1,3,2],
+   [166,"b","L",1,17.4,2.5,13.4,90,1,0,7,1,2,0],
+   [167,"b","L",1,11.5,1.4,9.3,40,1,0,6,1,2,0],
+   [168,"a","L",1,9.9,1.4,8.5,15,1,0,7,1,2,1],
+   [169,"b","L",1,7.9,1.4,6.6,120,1,0,7,1,2,1],
+   [170,"b","L",1,22.4,1.8,14.6,114,2,0,13,2,2,0],
+   [171,"b","L",1,9.6,1.7,8.5,247,2,0,14,2,3,2],
+   [172,"b","L",1,48.9,8,41.4,369,1,0,11,1,3,1],
+   [173,"b","L",1,38.8,3.4,30.3,296,2,0,13,2,3,1],
+   [174,"b","L",1,16.8,1.9,15,126,1,0,13,1,2,1],
+   [175,"a","L",1,3,1,2.1,2,1,0,2,1,3,2],
+   [176,"b","L",1,15.3,5.2,15.2,415,2,0,16,2,3,2],
+   [177,"b","L",1,30.8,2.3,25.8,295,2,0,11,2,3,0],
+   [178,"b","L",1,28.4,3.3,30.2,150,2,0,10,2,3,1],
+   [179,"b","L",1,14.4,1.7,15.1,407,2,0,12,2,3,2],
+   [180,"b","L",1,28.8,3,25.3,254,2,0,12,2,3,2],
+   [181,"b","L",1,27.3,2.1,23.7,176,2,0,12,2,3,2],
+   [182,"b","L",1,9.5,2.2,8.8,189,2,0,10,2,3,2],
+   [183,"b","L",1,12.2,2,11,334,2,0,11,2,3,1],
+   [184,"b","L",1,20.5,3.9,18.1,268,1,0,13,1,3,1],
+   [185,"b","L",1,8.8,1.3,7.9,114,2,0,9,2,3,2],
+   [186,"b","L",1,11.7,2,9.9,127,2,0,14,2,3,1],
+   [187,"b","L",1,14.2,2.2,10.6,269,2,0,11,2,3,2],
+   [188,"b","L",1,18.3,2.1,16,554,1,0,8,1,3,2],
+   [189,"b","L",1,28.3,3.3,20.8,470,1,0,13,1,3,1],
+   [190,"b","S",2,4,2.1,2,2,1,0,1,1,0,0],
+   [191,"a","S",2,4,2.1,2,2,1,0,1,1,0,0],
+   [192,"a","S",2,4,2.1,2,2,1,0,1,1,0,0],
+   [193,"a","S",2,4,2.1,2,2,1,0,1,1,0,0],
+   [194,"a","S",2,4,2.1,2,2,1,0,1,1,0,0],
+   [195,"b","S",2,4,2.1,2,2,1,0,1,1,0,0],
+   [196,"b","S",2,7,3.4,4.4,4,1,0,2,1,0,0],
+   [197,"a","S",2,5,2.3,3.3,3,2,0,2,2,0,0],
+   [198,"a","S",2,4.3,2.3,2.8,4,2,0,2,2,0,0],
+   [199,"a","S",2,9,3,5.3,3,1,0,2,1,0,0],
+   [200,"b","S",2,8.5,3.2,5.6,4,2,0,3,2,0,0],
+   [201,"a","S",2,7,2.4,5,4,2,0,2,2,0,0],
+   [202,"b","S",2,7,2.4,5.2,4,2,0,2,2,0,0],
+   [203,"a","S",2,9.8,4.6,6.5,5,2,0,3,2,0,0],
+   [204,"b","S",2,7.3,3.3,5.5,9,2,0,3,2,0,0],
+   [205,"b","S",2,12.2,4.8,9,8,1,0,3,1,0,0],
+   [206,"b","S",2,10,4.8,7.1,6,1,0,3,1,0,0],
+   [207,"b","S",2,18.3,16.7,13.8,10,1,0,3,1,0,0],
+   [208,"a","S",2,8.6,3.6,6.8,9,2,0,3,2,0,0],
+   [209,"a","S",2,7.8,3.1,6.3,7,2,0,3,2,0,0],
+   [210,"a","S",2,20.1,13,16.1,12,1,0,3,1,0,0],
+   [211,"b","S",2,9.6,4.5,7.1,9,2,0,3,2,0,0],
+   [212,"b","S",2,13.8,5.8,10.9,12,1,0,3,1,0,0],
+   [213,"a","S",2,4,2.1,2,2,1,0,1,1,1,0],
+   [214,"a","S",2,42,5.7,38.6,11,1,0,1,1,1,0],
+   [215,"a","S",2,4,2.1,2,2,1,0,1,1,1,0],
+   [216,"a","S",2,8.8,3.1,5.9,13,1,0,1,1,1,0],
+   [217,"a","S",2,4.3,2.2,2.6,3,1,0,1,1,1,0],
+   [218,"b","S",2,16,3,12,6,1,0,1,1,1,0],
+   [219,"a","S",2,8.5,3.4,6.9,13,1,0,1,1,0,0],
+   [220,"b","S",2,7.9,2.9,5,5,1,0,2,1,0,0],
+   [221,"b","S",2,9,2.8,5.1,3,1,0,2,1,0,0],
+   [222,"a","S",2,8.4,3,4.9,5,1,0,2,1,1,0],
+   [223,"b","S",2,7.2,2.7,5.2,6,2,0,2,2,0,0],
+   [224,"a","S",2,9,2.8,5.4,3,1,0,2,1,0,0],
+   [225,"b","S",2,7,2.8,4.2,4,1,0,2,1,0,0],
+   [226,"b","S",2,14.9,2.9,9.1,8,1,0,2,1,1,0],
+   [227,"a","S",2,9,3,5.7,3,1,0,2,1,1,0],
+   [228,"a","S",2,9,2.7,5,3,1,0,2,1,0,0],
+   [229,"b","S",2,10.2,2.7,8.6,11,1,0,1,1,0,0],
+   [230,"a","S",2,9,2.7,5.5,3,1,0,2,1,0,0],
+   [231,"b","S",2,9,2.7,5.4,3,1,0,2,1,0,0],
+   [232,"b","S",2,7,2.8,4.7,6,1,0,2,1,0,0],
+   [233,"b","S",2,13.5,4,8.7,4,1,0,3,1,0,0],
+   [234,"b","S",2,6.6,2.9,5.2,6,2,0,3,2,0,0],
+   [235,"b","S",2,16,4.8,11,4,1,0,3,1,0,0],
+   [236,"b","S",2,15.6,2.9,9.3,12,1,0,2,1,0,0],
+   [237,"b","S",2,8.5,2.9,5.9,4,2,0,3,2,0,0],
+   [238,"b","S",2,18.4,3.5,12.8,14,1,0,2,1,1,0],
+   [239,"a","S",2,8.5,2.6,6.3,4,2,0,3,2,0,0],
+   [240,"a","S",2,12.3,10.8,7.3,4,1,0,3,1,0,0],
+   [241,"a","S",2,18.3,14.5,13.6,10,1,0,3,1,0,0],
+   [242,"b","S",2,12,3,8.7,9,1,0,2,1,0,0],
+   [243,"b","S",2,10.5,3,8,14,1,0,2,1,0,0],
+   [244,"b","S",2,14.4,3.8,11.9,18,1,0,2,1,1,0],
+   [245,"b","S",2,34,4,29.4,12,1,0,1,1,1,0],
+   [246,"b","S",2,23.8,5.4,17.5,14,1,0,2,1,1,0],
+   [247,"a","S",2,8.3,5.9,6.3,8,2,0,4,2,0,0],
+   [248,"b","S",2,8.2,3.3,5.9,7,2,0,4,2,0,0],
+   [249,"b","S",2,15,4.9,10.3,14,1,0,4,1,0,0],
+   [250,"b","S",2,15,3.7,11.9,14,1,0,4,1,0,0],
+   [251,"b","S",2,28.5,3.3,21.6,12,1,0,3,1,1,0],
+   [252,"b","S",2,24.8,3.8,16.4,8,1,0,4,1,0,0],
+   [253,"b","S",2,49,5.1,40.6,13,1,0,2,1,1,0],
+   [254,"a","S",2,7,2.8,4.9,6,2,0,3,2,0,0],
+   [255,"b","S",2,27,51.2,19.7,7,1,0,4,1,0,0],
+   [256,"b","S",2,15.9,6.5,10.4,9,1,0,4,1,0,0],
+   [257,"b","S",2,16.5,7,13.7,9,1,0,3,1,0,0],
+   [258,"a","S",2,15.2,3.8,9.8,7,1,0,3,1,1,0],
+   [259,"b","S",2,30.4,6.1,23.7,16,1,0,4,1,0,0],
+   [260,"b","S",2,13.2,5.2,10.4,12,2,0,4,2,1,0],
+   [261,"a","S",2,21.9,24.2,17,12,1,0,4,1,0,0],
+   [262,"b","S",2,21.8,4.8,15.2,9,1,0,4,1,1,0],
+   [263,"b","S",2,15,3.8,10.4,14,1,0,4,1,1,0],
+   [264,"b","S",2,25.9,4.5,20.1,20,1,0,5,1,0,0],
+   [265,"a","S",2,42.9,7.8,29.5,12,1,0,6,1,1,0],
+   [266,"b","S",2,15.7,2.9,10.5,13,1,0,2,1,1,0],
+   [267,"b","S",2,8,2.3,2.9,3,1,0,2,1,1,0],
+   [268,"b","S",2,12.2,2.7,8.1,7,1,0,2,1,1,0],
+   [269,"b","S",2,6,2.3,2.9,3,2,0,2,1,0,0],
+   [270,"b","S",2,8,2.3,3.1,3,1,0,2,1,1,0],
+   [271,"b","S",2,10.3,2.8,6.7,13,1,0,2,1,1,0],
+   [272,"a","S",2,7.7,2.8,3.4,4,1,0,2,1,1,0],
+   [273,"b","S",2,15.7,2.9,11.8,13,1,0,2,1,1,0],
+   [274,"b","S",2,12.7,3,10,17,1,0,2,1,1,0],
+   [275,"b","S",2,15.7,2.9,9.9,13,1,0,2,1,1,0],
+   [276,"b","S",2,8,2.3,2.9,3,1,0,2,1,1,0],
+   [277,"b","S",2,20.4,2.9,9.9,18,1,0,3,1,1,0],
+   [278,"b","S",2,13.6,3.3,7,6,1,0,3,1,1,0],
+   [279,"b","S",2,14,2.8,8.2,8,2,0,3,2,1,0],
+   [280,"b","S",2,23.4,3.6,21.8,12,2,0,3,2,1,0],
+   [281,"b","S",2,11.2,3.1,8.7,9,2,0,3,2,1,0],
+   [282,"b","S",2,14,2.8,10.9,8,2,0,3,2,1,0],
+   [283,"a","S",2,15.2,3.9,9.8,7,1,0,3,1,0,0],
+   [284,"b","S",2,9.9,3.3,8,14,2,0,3,2,1,0],
+   [285,"b","S",2,9.9,3.3,6.9,14,2,0,3,2,1,0],
+   [286,"b","S",2,9.9,3.3,7.6,14,2,0,3,2,1,0],
+   [287,"b","S",2,11,3.2,9.4,15,2,0,3,1,0,0],
+   [288,"b","S",2,18,3.1,14.6,10,2,0,4,2,1,0],
+   [289,"b","S",2,29,3.9,20.7,15,2,0,4,2,1,0],
+   [290,"b","S",2,18.7,3.4,12.2,7,1,0,4,1,1,0],
+   [291,"b","S",2,12,3.4,8.8,17,2,0,3,2,1,0],
+   [292,"b","S",2,13.7,3.4,9.2,8,2,0,4,2,1,0],
+   [293,"b","S",2,40.4,16.3,20.4,15,1,0,4,1,1,0],
+   [294,"b","S",2,16.3,4.9,10.2,11,1,0,4,1,1,0],
+   [295,"b","S",2,14,3.3,10.8,11,2,0,4,2,1,0],
+   [296,"b","S",2,11.2,2.8,9.6,9,2,0,3,2,0,0],
+   [297,"b","S",2,9.9,2.9,8,14,2,0,3,2,0,0],
+   [298,"b","S",2,14.3,3.8,12.3,20,2,0,4,2,1,0],
+   [299,"b","S",2,21.8,3.9,15.7,13,1,0,2,1,1,0],
+   [300,"b","S",2,26.4,4.4,15.7,8,1,0,4,1,1,0],
+   [301,"b","S",2,16.3,9.4,11.1,8,1,0,4,1,0,0],
+   [302,"b","S",2,16.5,6.5,11.7,9,1,0,4,1,0,0],
+   [303,"b","S",2,21.3,2.9,12.1,5,1,0,4,1,1,0],
+   [304,"b","S",2,16,3.5,12.9,10,2,0,3,2,1,0],
+   [305,"b","S",2,13,4.7,9.1,6,1,0,3,1,0,0],
+   [306,"b","S",2,19.8,3.4,16.4,12,2,0,4,2,1,0],
+   [307,"b","S",2,16.5,3.7,11.3,20,2,0,5,2,1,0],
+   [308,"b","S",2,9.3,3,7.3,16,2,0,3,2,0,0],
+   [309,"b","S",2,44.8,5.8,32.3,10,1,0,5,1,0,0],
+   [310,"b","S",2,27.3,3.1,21.7,12,2,0,5,2,1,0],
+   [311,"b","S",2,14.2,3.8,12.1,20,2,0,4,2,1,0],
+   [312,"b","S",2,33.4,3.8,27.6,14,1,0,5,1,1,0],
+   [313,"b","S",2,27.3,3.1,20.6,12,2,0,5,2,1,0],
+   [314,"b","S",2,42.6,8,33.7,12,1,0,5,1,0,0],
+   [315,"b","S",2,29.1,7.3,20.8,12,1,0,4,1,0,0],
+   [316,"b","S",2,13.9,6.7,11,12,2,0,5,2,1,0],
+   [317,"b","S",2,20.3,3.3,15.8,12,2,0,4,2,1,0],
+   [318,"b","S",2,18.7,3.4,11.8,7,1,0,4,1,1,0],
+   [319,"b","S",2,20,5.4,14.7,12,2,0,4,2,1,0],
+   [320,"b","S",2,13.7,4.2,7.9,17,2,0,6,2,1,0],
+   [321,"b","S",2,14.3,3.3,12.4,20,2,0,4,2,0,0],
+   [322,"b","S",2,44.8,5.8,32.5,10,1,0,5,1,0,0],
+   [323,"b","S",2,14.2,3.2,10.6,20,2,0,4,2,0,0],
+   [324,"b","S",2,15.8,3.6,11.9,14,2,0,4,2,0,0],
+   [325,"b","S",2,61.8,17.2,51,16,1,0,5,1,0,0],
+   [326,"b","S",2,85.4,10.8,72,20,1,0,6,1,0,0],
+   [327,"b","S",2,32.9,5.1,20,8,1,0,4,1,0,0],
+   [328,"b","S",2,35.7,6,29.9,25,1,0,3,1,1,0],
+   [329,"a","S",2,59.3,9.2,45.3,13,1,0,5,1,0,0],
+   [330,"b","S",2,32.9,5.1,18.2,8,1,0,4,1,0,0],
+   [331,"b","S",2,30.7,7,23.8,16,1,0,5,1,0,0],
+   [332,"b","S",2,38.1,3.6,26.4,7,1,0,6,1,1,0],
+   [333,"b","S",2,33.3,3.4,29.8,14,2,0,6,2,1,0],
+   [334,"a","S",2,100.3,14.7,79.5,24,1,0,7,1,0,0],
+   [335,"b","S",2,33.1,5.5,17,8,1,0,4,1,0,0],
+   [336,"b","S",2,26.7,5.7,18.9,12,1,0,4,1,0,0],
+   [337,"b","S",2,26.5,6,19,14,1,0,5,1,0,0],
+   [338,"b","S",2,42.3,6.9,21.2,13,1,0,5,1,0,0],
+   [339,"b","S",2,58.8,8.1,43.3,26,2,0,7,2,0,0],
+   [340,"b","S",2,18,5.2,12,15,2,0,5,2,0,0],
+   [341,"b","S",2,17.3,5.3,13,21,2,0,5,2,0,0],
+   [342,"b","S",2,44.3,7.9,28.3,15,1,0,5,1,0,0],
+   [343,"b","S",2,18,5.2,11.8,15,2,0,5,2,0,0],
+   [344,"b","S",2,26.5,6,20.5,14,1,0,5,1,0,0],
+   [345,"b","S",2,32.7,7.9,27.5,27,1,0,6,1,0,0],
+   [346,"b","S",2,27.3,7.6,20,23,2,0,6,2,0,0],
+   [347,"b","S",2,85.7,10.4,45.6,19,1,0,6,1,0,0],
+   [348,"b","S",2,29,7.3,19.3,20,2,0,6,2,0,0],
+   [349,"b","S",2,60.7,9.9,41,24,1,0,7,1,0,0],
+   [350,"a","M",2,12.4,10,7.8,13,1,0,2,1,2,2],
+   [351,"a","M",2,8.2,2.9,4.6,4,1,0,2,1,2,2],
+   [352,"a","M",2,9.5,2.6,6.2,6,1,0,2,1,2,2],
+   [353,"a","M",2,9.5,4.1,5.9,6,1,0,2,1,1,1],
+   [354,"a","M",2,8.8,2.9,7.4,23,2,0,3,2,2,2],
+   [355,"a","M",2,10.6,3.7,6.9,63,1,0,3,1,2,2],
+   [356,"a","M",2,9.1,3.6,7.1,21,1,0,3,1,2,2],
+   [357,"b","M",2,14.2,4.1,13,11,1,0,3,1,1,1],
+   [358,"a","M",2,18.6,5.1,16.3,12,1,0,3,1,1,1],
+   [359,"b","M",2,8.9,3.8,7.7,18,2,0,4,1,2,3],
+   [360,"a","M",2,15.5,4.5,13,54,1,0,3,1,2,2],
+   [361,"b","M",2,4.4,2.3,3.4,10,2,0,1,1,0,0],
+   [362,"a","M",2,4.4,2.3,3.4,10,2,0,1,1,2,1],
+   [363,"a","M",2,4,2,2,2,1,0,1,1,1,1],
+   [364,"b","M",2,6,2.5,4.8,16,2,0,1,1,0,0],
+   [365,"a","M",2,4,2,2,2,1,0,1,1,1,1],
+   [366,"a","M",2,4,2,2,2,1,0,1,1,2,2],
+   [367,"a","M",2,5.9,2.5,4.5,23,3,0,2,1,2,2],
+   [368,"a","M",2,9,2.9,5.6,3,1,0,2,1,1,1],
+   [369,"a","M",2,7.5,2.4,4.3,16,2,0,2,1,1,0],
+   [370,"a","M",2,8.8,3.7,7,7,2,0,3,1,2,2],
+   [371,"b","M",2,5.5,2.4,3.7,10,3,0,3,2,1,1],
+   [372,"a","M",2,16,4.3,11.3,4,1,0,3,1,1,1],
+   [373,"a","M",2,9.7,2.9,5.7,20,1,0,2,1,2,2],
+   [374,"a","M",2,25,6,19.3,5,1,0,4,1,1,1],
+   [375,"a","M",2,26,4.8,20.7,10,1,0,1,1,1,0],
+   [376,"b","M",2,9.7,3,6.2,17,2,0,5,2,1,2],
+   [377,"a","M",2,6.8,2.5,5.2,22,2,0,2,1,1,1],
+   [378,"b","M",2,5.1,2.4,4.4,7,8,0,5,4,1,2],
+   [379,"a","M",2,14.4,5.2,10.5,12,1,0,2,1,1,1],
+   [380,"a","M",2,12.6,4.1,8.1,36,1,0,2,1,2,2],
+   [381,"a","M",2,9.7,2.9,7,8,1,0,3,1,2,2],
+   [382,"a","M",2,9.3,2.9,6,16,3,0,5,2,1,1],
+   [383,"b","M",2,8,3.4,6.9,14,4,0,5,2,2,3],
+   [384,"a","M",2,19.6,8.3,14.6,13,1,0,4,1,1,1],
+   [385,"b","M",2,6.7,2.5,5.5,11,2,0,3,1,2,3],
+   [386,"b","M",2,14.6,7,12.2,12,1,0,4,1,1,1],
+   [387,"b","M",2,8.3,3,6.1,69,3,0,3,1,2,2],
+   [388,"a","M",2,14,7.1,9.6,9,1,0,4,1,1,1],
+   [389,"b","M",2,13.1,4,9.9,39,1,0,3,1,2,2],
+   [390,"b","M",2,13.2,3.4,10.5,43,3,0,9,2,1,1],
+   [391,"b","M",2,8.9,2.7,5.9,44,3,0,6,2,2,2],
+   [392,"a","M",2,33.8,5.3,28.2,21,1,0,3,1,2,1],
+   [393,"a","M",2,30.1,12.1,23.2,21,1,0,5,1,1,1],
+   [394,"b","M",2,13.2,3.4,9.9,43,3,0,9,2,1,1],
+   [395,"b","M",2,10.1,3,8.1,32,3,0,7,2,1,1],
+   [396,"a","M",2,17,3.6,12.1,46,1,0,3,1,2,2],
+   [397,"a","M",2,22.4,3.7,15.5,21,3,0,9,2,1,1],
+   [398,"a","M",2,23.7,3.6,11.2,12,1,0,5,1,1,1],
+   [399,"a","M",2,39.6,6.1,30.6,19,1,0,5,1,1,0],
+   [400,"b","M",2,16.4,3.6,10.3,33,3,0,7,2,1,1],
+   [401,"b","M",2,13,6.7,10.1,17,2,0,6,2,1,1],
+   [402,"a","M",2,25.6,11.1,20.4,21,1,0,6,1,2,2],
+   [403,"b","M",2,22.5,9.5,18.6,22,1,0,5,1,1,1],
+   [404,"b","M",2,21.3,5.8,18.2,22,2,0,6,2,0,1],
+   [405,"b","M",2,28.5,5.6,26.2,84,1,0,5,1,1,0],
+   [406,"b","M",2,7.2,2.5,3.5,4,1,0,2,1,1,1],
+   [407,"a","M",2,9,2.9,5.3,3,1,0,2,1,2,1],
+   [408,"b","M",2,7.6,2.7,4.2,5,1,0,2,1,0,0],
+   [409,"a","M",2,6.1,2.2,4.6,10,6,0,3,2,2,2],
+   [410,"b","M",2,7.6,2.5,3.7,6,1,0,2,1,0,0],
+   [411,"b","M",2,8.7,2.8,4.8,8,1,0,2,1,1,0],
+   [412,"b","M",2,14.7,3,10.2,32,2,0,3,1,0,0],
+   [413,"b","M",2,17.1,2.7,11,18,1,0,3,1,1,1],
+   [414,"b","M",2,14.4,3.2,8.3,16,1,0,3,1,1,1],
+   [415,"b","M",2,9.3,2.7,6.3,5,2,0,3,1,1,1],
+   [416,"a","M",2,13.4,2.8,12,54,2,0,2,1,1,0],
+   [417,"b","M",2,9.7,2.7,6.8,33,3,0,4,2,1,1],
+   [418,"a","M",2,29.9,24,24.1,19,1,0,4,1,1,1],
+   [419,"b","M",2,11.8,3.2,8.7,33,4,0,4,1,1,1],
+   [420,"b","M",2,9.8,2.7,6.3,59,1,0,3,1,1,1],
+   [421,"a","M",2,15.2,3.2,13.2,58,2,0,3,2,1,0],
+   [422,"b","M",2,8,2.6,4.5,6,2,0,3,1,1,1],
+   [423,"b","M",2,13.6,3.2,9.3,7,2,0,4,1,1,1],
+   [424,"b","M",2,8.1,2.7,7.1,32,5,0,4,3,1,1],
+   [425,"b","M",2,8.1,2.7,7.1,32,5,0,4,3,0,1],
+   [426,"a","M",2,14,5.6,6,10,1,0,4,1,1,1],
+   [427,"b","M",2,11.5,2.8,8.3,8,2,0,3,2,1,1],
+   [428,"b","M",2,12.5,3.2,9,16,1,0,4,1,1,1],
+   [429,"a","M",2,25.6,3.8,17.5,8,1,0,3,1,2,0],
+   [430,"a","M",2,11.6,2.9,8.7,13,3,0,5,3,1,0],
+   [431,"b","M",2,11.5,3.6,6.9,72,1,0,5,1,2,2],
+   [432,"b","M",2,10.8,3.1,7.1,23,2,0,3,1,1,1],
+   [433,"b","M",2,10.7,2.7,7.4,58,3,0,5,2,1,1],
+   [434,"b","M",2,12.3,3.3,8.4,27,1,0,5,1,1,1],
+   [435,"b","M",2,15.5,3,10.6,58,3,0,5,2,0,1],
+   [436,"a","M",2,10.1,3.3,6.6,10,1,0,2,1,2,2],
+   [437,"a","M",2,14.7,3.5,10.5,15,2,0,4,2,1,0],
+   [438,"b","M",2,14.6,3.5,8.8,23,3,0,6,2,1,1],
+   [439,"b","M",2,13.9,5.6,11.3,12,2,0,5,2,0,1],
+   [440,"b","M",2,7.1,3.1,5.6,11,8,0,6,4,1,2],
+   [441,"b","M",2,14.6,4.4,11.2,23,1,0,3,1,2,2],
+   [442,"b","M",2,13.9,3.4,8,7,2,0,5,1,1,1],
+   [443,"b","M",2,11.9,3,7.7,36,2,0,3,1,1,1],
+   [444,"b","M",2,11.6,3,6.6,15,2,0,5,2,1,1],
+   [445,"b","M",2,10.7,3.1,7.2,58,4,0,5,1,0,1],
+   [446,"b","M",2,14.5,3,11,14,3,0,6,2,1,1],
+   [447,"b","M",2,6.5,2.6,4.5,24,7,0,6,4,1,1],
+   [448,"b","M",2,9.7,3.5,7.2,24,4,0,6,2,1,1],
+   [449,"b","M",2,100.3,27.9,64.3,23,1,0,6,1,0,0],
+   [450,"b","M",2,112.1,39.5,71.7,23,1,0,5,1,0,0],
+   [451,"b","M",2,14.5,3,11.1,14,3,0,6,2,1,1],
+   [452,"b","M",2,13.6,3.2,9.2,7,2,0,4,1,1,1],
+   [453,"b","M",2,77.4,6.3,57.7,16,1,0,6,1,1,0],
+   [454,"a","M",2,20.2,3.8,14.2,36,2,0,4,1,1,1],
+   [455,"b","M",2,15,3.8,10.6,27,1,0,3,1,1,0],
+   [456,"b","M",2,7.6,3.2,6.9,23,8,0,5,4,2,3],
+   [457,"b","M",2,16.4,7.1,10.5,47,2,0,4,1,1,1],
+   [458,"b","M",2,42.6,7.4,30.2,29,1,0,7,1,1,0],
+   [459,"b","M",2,15.5,3.3,12.5,214,3,0,7,2,2,2],
+   [460,"a","M",2,25,4.3,23.8,86,2,0,2,2,2,2],
+   [461,"b","M",2,10.2,3.7,8.5,76,5,0,8,5,2,2],
+   [462,"b","M",2,15,4,11.3,32,4,0,8,2,1,1],
+   [463,"b","M",2,9.9,2.8,7.2,33,6,0,8,4,1,2],
+   [464,"b","M",2,11.8,3,8.7,23,4,0,6,2,1,1],
+   [465,"b","M",2,14.4,2.9,10.4,14,3,0,6,2,1,0],
+   [466,"b","M",2,12.7,5,11.2,11,4,0,6,2,1,2],
+   [467,"b","M",2,11.8,3,8.4,23,4,0,6,2,1,1],
+   [468,"b","M",2,14.8,4.3,9.8,32,1,0,4,1,1,1],
+   [469,"b","M",2,11.9,3.1,7.1,27,2,0,5,2,1,1],
+   [470,"b","M",2,22,4.9,17,18,2,0,7,2,0,1],
+   [471,"b","M",2,67.4,11.4,58.9,15,1,0,7,1,0,0],
+   [472,"b","M",2,9.7,2.8,7.1,19,8,0,8,3,2,2],
+   [473,"b","M",2,13,3,10.5,100,3,0,7,2,2,2],
+   [474,"b","M",2,15,4,12.6,32,4,0,8,2,1,1],
+   [475,"b","M",2,71.9,5.8,49.1,14,1,0,6,1,0,0],
+   [476,"b","M",2,20.8,4.8,11.3,23,1,0,5,1,1,0],
+   [477,"b","M",2,15,5.3,11.3,58,3,0,10,2,1,1],
+   [478,"b","M",2,8.7,2.9,6.6,44,6,0,8,4,2,2],
+   [479,"b","M",2,14.1,3.4,9.6,27,2,0,7,2,1,1],
+   [480,"a","M",2,40.6,18.2,30.9,63,2,0,8,2,1,2],
+   [481,"b","M",2,20.6,4,11.7,20,1,0,6,1,1,1],
+   [482,"b","M",2,10.7,4,8.6,45,3,0,6,3,1,2],
+   [483,"b","M",2,10.8,4.7,9.4,19,4,0,7,2,2,3],
+   [484,"b","M",2,10.9,3,7.5,54,3,0,6,2,2,2],
+   [485,"b","M",2,19.6,20.2,15.2,67,1,0,6,1,2,1],
+   [486,"b","M",2,50.6,16.6,26.6,57,1,0,7,1,1,0],
+   [487,"b","M",2,8.3,3.2,6.1,87,2,0,2,1,1,0],
+   [488,"b","M",2,42.1,4.6,31.3,92,1,0,2,1,1,0],
+   [489,"b","M",2,9.3,3.1,6.3,132,1,0,2,1,2,1],
+   [490,"a","M",2,9,2.5,5.4,3,1,0,2,1,2,2],
+   [491,"b","M",2,7.6,2.7,5.7,112,3,0,3,2,2,2],
+   [492,"b","M",2,14.9,3.1,9.1,115,4,0,3,1,1,1],
+   [493,"b","M",2,9.1,4,6.2,19,1,0,3,1,1,1],
+   [494,"b","M",2,7.2,2.5,5.7,69,12,0,4,2,2,2],
+   [495,"b","M",2,12.8,5.2,7.4,95,3,0,4,2,1,2],
+   [496,"b","M",2,15.5,3.5,11.7,120,1,0,4,1,2,1],
+   [497,"b","M",2,14.3,3.5,11.4,140,1,0,2,1,2,1],
+   [498,"b","M",2,15.6,3.4,11.3,98,3,0,4,3,1,0],
+   [499,"b","M",2,23.5,3.2,16.6,88,2,0,4,1,2,0],
+   [500,"b","M",2,45.5,3.5,23.5,176,2,0,5,1,2,1],
+   [501,"b","M",2,15,4.9,12.7,56,4,0,5,2,2,1],
+   [502,"b","M",2,77.3,4.2,57.3,100,4,0,6,2,2,0],
+   [503,"b","M",2,48.3,11.3,41.3,84,1,0,5,1,1,1],
+   [504,"b","M",2,10.5,3,8.2,89,6,0,6,4,2,3],
+   [505,"b","M",2,10,3.1,6.9,140,3,0,6,2,2,2],
+   [506,"b","M",2,10.3,2.8,8.9,91,4,0,3,1,2,1],
+   [507,"b","M",2,12.1,3.4,7,82,3,0,6,2,2,0],
+   [508,"b","M",2,12,3.3,8.4,302,2,0,2,1,1,0],
+   [509,"b","M",2,28.7,2.8,20.7,44,2,0,4,1,1,0],
+   [510,"b","M",2,24.6,4.2,18.6,42,2,0,6,2,1,1],
+   [511,"b","M",2,9.9,3,7.2,217,4,0,4,1,2,2],
+   [512,"b","M",2,19.7,3.8,14.2,42,1,0,5,1,2,0],
+   [513,"b","M",2,29.1,3.4,22.3,46,1,0,5,1,2,1],
+   [514,"b","M",2,6.9,2.7,6.7,65,20,0,8,4,2,3],
+   [515,"b","M",2,34.4,4.8,18.3,40,1,0,6,1,1,0],
+   [516,"b","M",2,61.4,7.5,46.8,65,2,0,9,1,1,1],
+   [517,"b","M",2,32.7,3.3,23.1,44,3,0,8,2,1,1],
+   [518,"b","M",2,39.4,5.3,27.9,69,1,0,5,1,1,0],
+   [519,"b","M",2,39.2,7.5,32.9,37,2,0,7,2,1,1],
+   [520,"b","M",2,10.4,2.8,8,63,12,0,10,4,2,3],
+   [521,"b","M",2,57.1,7.2,45,86,1,0,5,1,1,0],
+   [522,"b","M",2,14.9,3.1,11.8,169,4,0,4,1,1,1],
+   [523,"a","M",2,18.4,4.6,13.6,44,2,0,5,1,1,0],
+   [524,"b","M",2,6.8,2.6,5.8,65,22,0,8,4,1,2],
+   [525,"b","M",2,11.4,3,8.9,241,6,0,7,4,2,2],
+   [526,"b","M",2,112.3,15.7,83.5,174,2,0,12,1,1,1],
+   [527,"b","M",2,31.2,6.5,19.9,142,1,0,5,1,1,1],
+   [528,"b","M",2,14.9,3.5,10.8,152,3,0,8,2,2,1],
+   [529,"b","M",2,23,4,14.9,78,1,0,6,1,2,1],
+   [530,"b","M",2,46.4,6.3,31.8,82,1,0,6,1,1,1],
+   [531,"b","M",2,33.1,18.7,17.1,164,1,0,6,1,2,2],
+   [532,"b","M",2,9.2,2.9,8.8,103,20,0,10,4,1,3],
+   [533,"b","M",2,11.1,5.8,10.4,46,6,0,7,3,1,3],
+   [534,"b","M",2,9.2,2.9,8.4,103,22,0,10,4,2,2],
+   [535,"b","M",2,8.5,2.8,8.1,168,20,0,15,9,2,3],
+   [536,"b","M",2,27.5,7.1,20.7,116,2,0,10,1,1,0],
+   [537,"b","M",2,12.5,3.2,10,259,11,0,13,6,2,2],
+   [538,"b","M",2,25.3,7.7,18.5,102,3,0,9,2,2,1],
+   [539,"b","M",2,41.1,7.4,28.8,222,1,0,11,1,2,1],
+   [540,"a","L",2,18.3,3.2,11.9,9,1,0,3,1,2,1],
+   [541,"a","L",2,51.6,7,46.1,781,1,0,5,1,3,2],
+   [542,"a","L",2,14.6,3.4,11.1,22,1,0,3,1,3,2],
+   [543,"a","L",2,17.2,4.8,9.9,66,1,0,3,1,3,2],
+   [544,"a","L",2,10.1,3.1,8.4,20,2,0,4,1,3,3],
+   [545,"a","L",2,26,4.6,22.1,431,1,0,4,1,3,2],
+   [546,"a","L",2,72.7,10,65.9,166,1,0,11,1,2,1],
+   [547,"a","L",2,4,2,2,2,1,0,1,1,2,1],
+   [548,"b","L",2,16.7,2.8,15.9,107,4,0,1,1,1,1],
+   [549,"a","L",2,12,2.5,8.3,8,1,0,2,1,3,2],
+   [550,"a","L",2,11.5,6.7,7.3,7,1,0,2,1,3,1],
+   [551,"b","L",2,17.5,3.4,14.7,83,1,0,3,1,2,1],
+   [552,"a","L",2,8.4,2.4,6.3,8,2,0,2,1,2,2],
+   [553,"b","L",2,28.1,4.6,26,138,1,0,3,1,3,1],
+   [554,"a","L",2,11.5,3.6,7,39,1,0,4,1,2,1],
+   [555,"a","L",2,13.8,4.5,9.2,6,1,0,3,1,2,0],
+   [556,"a","L",2,10.9,3,7.7,18,5,0,6,3,2,2],
+   [557,"b","L",2,95.8,5.6,79.7,410,3,0,7,2,2,1],
+   [558,"b","L",2,24.4,3,17.6,305,1,0,4,1,1,1],
+   [559,"b","L",2,36.9,4.6,34.9,135,1,0,4,1,2,1],
+   [560,"b","L",2,94.8,11,78.3,205,1,0,2,1,2,1],
+   [561,"b","L",2,39.9,30.4,31.2,666,2,0,6,1,3,3],
+   [562,"a","L",2,28.2,6.2,19.3,110,1,0,6,1,1,0],
+   [563,"a","L",2,21.3,7.1,14.7,20,1,0,5,1,1,0],
+   [564,"b","L",2,13.6,3.1,11.6,431,2,0,3,1,3,3],
+   [565,"a","L",2,36.5,5.4,32.1,103,1,0,4,1,2,2],
+   [566,"a","L",2,14.7,5.4,10.5,32,2,0,6,1,2,2],
+   [567,"b","L",2,43,3.3,33.5,182,2,0,5,1,2,1],
+   [568,"b","L",2,22,4.9,18.6,52,2,0,7,1,1,1],
+   [569,"b","L",2,34.1,4.9,27.4,148,3,0,10,1,2,2],
+   [570,"a","L",2,104.7,10.4,86.3,653,1,0,10,1,3,2],
+   [571,"a","L",2,4,2,2,2,1,0,1,1,3,2],
+   [572,"a","L",2,8,2.7,5,4,1,0,2,1,3,1],
+   [573,"b","L",2,6.1,2.3,4.8,43,8,0,3,2,2,3],
+   [574,"b","L",2,21.3,2.8,20.3,63,4,0,3,2,2,1],
+   [575,"b","L",2,16.4,2.8,13.5,53,4,0,4,1,2,1],
+   [576,"b","L",2,20.5,3.3,15.2,340,2,0,3,1,2,0],
+   [577,"b","L",2,16.2,3.2,12.5,54,3,0,5,3,2,2],
+   [578,"a","L",2,22.2,2.6,19.2,41,2,0,1,1,2,1],
+   [579,"b","L",2,16.2,3.7,13,589,4,0,5,2,2,2],
+   [580,"b","L",2,29.3,3.4,22.3,281,1,0,4,1,1,1],
+   [581,"a","L",2,8.5,3.3,7.4,7,4,0,5,2,3,3],
+   [582,"b","L",2,32.4,4.2,29,101,2,0,6,2,1,2],
+   [583,"b","L",2,11.8,3,10.5,117,8,0,6,4,2,1],
+   [584,"b","L",2,33,4.3,23.8,33,2,0,5,2,2,0],
+   [585,"b","L",2,31.9,4.6,23.5,36,1,0,4,1,1,1],
+   [586,"b","L",2,28.4,3.5,18.1,82,2,0,5,1,1,0],
+   [587,"b","L",2,22.5,3.6,17.7,83,3,0,7,2,1,1],
+   [588,"b","L",2,69.6,3.9,54.5,58,2,0,6,2,2,0],
+   [589,"a","L",2,23.8,4.7,18.5,64,2,0,7,2,2,3],
+   [590,"b","L",2,42.4,3.9,32.2,111,2,0,8,2,2,1],
+   [591,"b","L",2,28.2,5.9,20.2,59,2,0,4,1,1,0],
+   [592,"b","L",2,29.7,3.5,23.3,20,2,0,5,1,1,1],
+   [593,"b","L",2,38.3,4.5,34.1,497,6,0,7,2,3,2],
+   [594,"b","L",2,23,3,16.2,22,1,0,5,1,1,1],
+   [595,"b","L",2,31.1,5.8,26.1,204,4,0,10,2,2,2],
+   [596,"b","L",2,15,3.4,11.1,163,6,0,9,2,2,3],
+   [597,"b","L",2,21.6,2.9,17.7,58,8,0,10,4,2,1],
+   [598,"b","L",2,30.9,4.1,24.9,66,4,0,6,1,1,1],
+   [599,"b","L",2,13.2,3.6,10.5,214,4,0,5,1,2,2],
+   [600,"b","L",2,29.6,5.4,19.7,88,1,0,4,1,2,1],
+   [601,"b","L",2,45.7,3.3,35.9,114,2,0,9,2,1,1],
+   [602,"b","L",2,20.8,4.1,16.9,603,8,0,12,2,3,3],
+   [603,"a","L",2,18.1,3.2,14.9,925,3,0,5,2,2,3],
+   [604,"b","L",2,85.9,7.8,63.5,88,2,0,10,2,2,0],
+   [605,"a","L",2,18.5,3.6,11.3,70,1,0,5,1,3,2],
+   [606,"b","L",2,10.4,2.9,8.9,274,5,0,6,2,2,3],
+   [607,"b","L",2,64.7,9.2,40.5,246,1,0,8,1,1,0],
+   [608,"b","L",2,21.2,5.1,18,62,5,0,9,3,1,1],
+   [609,"b","L",2,14.8,3.4,10.7,246,1,0,7,1,2,1],
+   [610,"b","L",2,122.5,11.7,104.1,56,2,0,9,1,2,1],
+   [611,"b","L",2,32.3,4.5,22.4,202,2,0,7,1,2,0],
+   [612,"b","L",2,25.1,20.6,20,311,2,0,6,2,2,2],
+   [613,"b","L",2,30.8,4.7,22.9,307,2,0,7,1,1,1],
+   [614,"b","L",2,140.6,66.4,153.9,902,2,0,8,1,2,2],
+   [615,"b","L",2,26.6,5.6,15.6,187,4,0,9,3,2,2],
+   [616,"b","L",2,22.9,4.5,18.8,90,2,0,7,1,1,1],
+   [617,"b","L",2,24.8,4.2,18.7,118,4,0,10,2,2,1],
+   [618,"b","L",2,13.4,3.3,11.2,386,8,0,12,4,3,3],
+   [619,"b","L",2,20.7,5.8,15,472,5,0,12,3,3,2],
+   [620,"b","L",2,29.3,6.4,26.9,170,6,0,12,4,2,1],
+   [621,"b","L",2,122.9,16.7,114.1,78,1,0,9,1,1,0],
+   [622,"a","L",2,49.8,263.5,32.8,145,1,0,7,1,3,2],
+   [623,"b","L",2,29.4,4.2,22.1,299,3,0,13,2,2,0],
+   [624,"b","L",2,45.1,13.1,40.3,551,2,0,9,1,2,2],
+   [625,"a","L",2,60.6,11,49.2,436,1,0,9,1,2,0],
+   [626,"b","L",2,31.4,7.1,23.8,61,1,0,9,1,1,1],
+   [627,"b","L",2,181.2,16.7,169.2,189,2,0,12,2,2,2],
+   [628,"b","L",2,26.4,4.6,24.9,614,4,0,10,4,2,2],
+   [629,"b","L",2,44.1,5.5,26.5,800,2,0,10,2,2,2],
+   [630,"b","L",2,22.2,3.4,14.5,345,3,0,13,2,2,0],
+   [631,"b","L",2,111.3,25.6,81.2,310,2,0,14,2,1,0],
+   [632,"b","L",2,47.7,11.4,41.9,789,3,0,16,1,2,2],
+   [633,"b","L",2,17.9,3.5,12.4,612,1,0,2,1,2,1],
+   [634,"b","L",2,10.7,2.8,8.1,453,6,0,3,1,2,1],
+   [635,"b","L",2,25.4,5.1,15.5,686,2,0,4,1,2,0],
+   [636,"b","L",2,15.5,3,10.3,82,1,0,2,1,2,1],
+   [637,"b","L",2,17.5,2.6,13.8,116,2,0,3,1,2,1],
+   [638,"b","L",2,14.2,2.9,10.4,741,3,0,3,1,2,1],
+   [639,"b","L",2,24.5,3.2,25.4,737,6,0,3,2,3,2],
+   [640,"b","L",2,15.7,3.1,11.2,212,2,0,5,2,2,3],
+   [641,"b","L",2,26.3,3.2,17.4,83,2,0,6,1,2,1],
+   [642,"b","L",2,16.3,3.2,13.8,778,8,0,7,3,2,2],
+   [643,"b","L",2,50.1,3.2,42.6,523,3,0,4,1,3,1],
+   [644,"b","L",2,34.3,3.5,27.5,1060,2,0,3,1,3,2],
+   [645,"b","L",2,80.4,16.5,64.8,487,1,0,4,1,2,0],
+   [646,"b","L",2,64,5.4,46.5,45,2,0,8,1,3,1],
+   [647,"b","L",2,16.5,4,11.9,20,1,0,5,1,2,2],
+   [648,"b","L",2,38,6.1,28.3,392,1,0,4,1,2,1],
+   [649,"b","L",2,12.9,3.4,9.9,641,3,0,4,1,2,1],
+   [650,"b","L",2,33.3,5.3,26.4,89,2,0,7,2,2,1],
+   [651,"b","L",2,14.5,2.8,12.7,127,12,0,10,4,3,2],
+   [652,"b","L",2,20.5,4.9,16.9,807,4,0,10,2,2,1],
+   [653,"b","L",2,18.3,3.7,15.1,156,12,0,11,2,3,3],
+   [654,"b","L",2,76.7,3.5,59.2,545,4,0,6,1,3,1],
+   [655,"b","L",2,7.3,2.4,6.4,278,12,0,6,3,2,3],
+   [656,"b","L",2,48.3,4.6,37.2,1069,2,0,7,2,2,3],
+   [657,"b","L",2,10.2,3.3,8.1,368,9,0,9,4,3,2],
+   [658,"b","L",2,24.5,4.3,17.8,272,3,0,6,3,2,1],
+   [659,"b","L",2,55.2,14.3,43.6,512,1,0,9,1,2,2],
+   [660,"b","L",2,18.5,9,14.1,298,2,0,7,1,2,2],
+   [661,"a","L",2,84.2,5.9,71.8,536,4,0,9,1,2,1],
+   [662,"b","L",2,24,4.5,17.6,133,3,0,6,1,2,0],
+   [663,"b","L",2,19.6,3.9,15.8,458,12,0,15,4,3,3],
+   [664,"b","L",2,37.1,3.5,24.9,869,3,0,8,2,3,2],
+   [665,"b","L",2,45.3,4.3,38.8,2067,2,0,7,1,2,1],
+   [666,"b","L",2,119.3,8.6,91.2,353,1,0,7,1,2,1],
+   [667,"b","L",2,47.2,6.9,40.1,198,3,0,15,3,2,2],
+   [668,"b","L",2,13.8,3.4,10.1,714,1,0,7,1,3,2],
+   [669,"b","L",2,92.9,59.4,66.8,275,1,0,6,1,3,0],
+   [670,"b","L",2,37.2,4.2,29.6,812,5,0,13,3,3,0],
+   [671,"b","L",2,38.4,3.8,36,720,4,0,16,4,2,3],
+   [672,"b","L",2,32.9,5.1,23.3,318,3,0,12,2,2,1],
+   [673,"b","L",2,52.2,11.5,36.4,748,2,0,11,1,2,1],
+   [674,"b","L",2,63.2,9,42,805,2,0,15,1,3,1],
+   [675,"b","L",2,49.7,5.1,42,1092,8,0,20,3,3,2],
+   [676,"a","S",3,11,3.7,5.9,4,1,0,1,1,0,0],
+   [677,"a","S",3,11,3.3,5.5,4,1,0,1,1,0,0],
+   [678,"a","S",3,10,3.7,4.9,6,1,0,1,1,0,0],
+   [679,"a","S",3,17,4.9,12,9,2,0,2,2,0,0],
+   [680,"a","S",3,17.2,5.2,9.2,7,1,0,2,1,0,0],
+   [681,"a","S",3,12.2,4.8,7.9,11,2,0,2,2,0,0],
+   [682,"a","S",3,27,8.7,16.8,8,1,0,2,1,0,0],
+   [683,"a","S",3,11.6,4.9,8,13,2,0,2,2,0,0],
+   [684,"b","S",3,41.4,9.8,27.3,10,1,0,2,1,0,0],
+   [685,"a","S",3,28.5,5.9,18.2,8,1,0,2,1,0,0],
+   [686,"a","S",3,17.2,5.9,10.4,7,1,0,2,1,0,0],
+   [687,"a","S",3,28.5,16.9,16.9,8,1,0,2,1,0,0],
+   [688,"a","S",3,25.6,6.7,14.4,14,1,0,2,1,0,0],
+   [689,"a","S",3,14.9,4.3,9.7,16,2,0,2,2,0,0],
+   [690,"a","S",3,48.2,11.2,34.7,17,1,0,3,1,0,0],
+   [691,"a","S",3,60.2,8.4,43,12,1,0,3,1,0,0],
+   [692,"a","S",3,25.4,6,17.4,19,2,0,3,2,0,0],
+   [693,"b","S",3,101.3,20,86.9,20,1,0,3,1,0,0],
+   [694,"a","S",3,66.9,17.2,52.7,26,1,0,3,1,0,0],
+   [695,"a","S",3,8.2,3.6,3.5,4,1,0,1,1,1,0],
+   [696,"a","S",3,19,3.6,10.2,8,1,0,1,1,1,0],
+   [697,"a","S",3,8.2,3.6,3.5,4,1,0,1,1,1,0],
+   [698,"a","S",3,7.2,3.5,3.4,4,2,0,1,1,0,0],
+   [699,"a","S",3,7,3.3,3,3,2,0,1,1,0,0],
+   [700,"b","S",3,8.2,3.6,3.5,4,1,0,1,1,1,0],
+   [701,"a","S",3,9,3.7,3,3,1,0,1,1,1,0],
+   [702,"a","S",3,22.4,4.7,10,18,1,0,2,1,1,0],
+   [703,"a","S",3,18,6,6.6,4,1,0,2,1,1,0],
+   [704,"b","S",3,14.6,4.3,6.8,6,1,0,1,1,1,0],
+   [705,"b","S",3,16.6,4.5,8,6,1,0,2,1,0,0],
+   [706,"b","S",3,23,4.5,14.2,5,1,0,2,1,1,0],
+   [707,"a","S",3,22,5.4,14.3,6,1,0,2,1,0,0],
+   [708,"a","S",3,27.4,5.4,13.6,8,1,0,1,1,1,0],
+   [709,"b","S",3,23,4.5,13.2,5,1,0,2,1,1,0],
+   [710,"b","S",3,27.3,6.1,17.1,8,1,0,3,1,0,0],
+   [711,"b","S",3,29.3,9.3,20.4,10,1,0,3,1,0,0],
+   [712,"a","S",3,24.2,6.4,12.2,10,2,0,3,2,1,0],
+   [713,"a","S",3,53.1,11.4,36.8,15,1,0,3,1,0,0],
+   [714,"a","S",3,53.9,11.4,36.9,14,1,0,4,1,0,0],
+   [715,"a","S",3,49.2,8.4,42,10,1,0,4,1,0,0],
+   [716,"a","S",3,41.1,8,13.5,12,1,0,4,1,1,0],
+   [717,"a","S",3,69,20.5,46.9,15,2,0,2,2,0,0],
+   [718,"a","S",3,24.2,5.3,16.7,19,2,0,2,2,0,0],
+   [719,"a","S",3,29.3,11.3,20.9,14,2,0,4,2,0,0],
+   [720,"a","S",3,42,11.3,21.8,17,1,0,3,1,0,0],
+   [721,"b","S",3,62.8,12.3,42.7,13,1,0,3,1,0,0],
+   [722,"a","S",3,107.8,26.2,70.7,20,1,0,5,1,0,0],
+   [723,"b","S",3,17.2,4.8,7.5,25,2,0,2,1,1,0],
+   [724,"b","S",3,22.4,4.5,10.3,18,1,0,2,1,1,0],
+   [725,"b","S",3,12,4.3,4,4,2,0,2,1,0,0],
+   [726,"b","S",3,16.8,5,8.2,15,2,0,2,1,0,0],
+   [727,"b","S",3,13.7,4.6,6,26,2,0,2,1,1,0],
+   [728,"b","S",3,43,5.3,20.5,15,1,0,2,1,1,0],
+   [729,"b","S",3,27,6.1,14.5,8,1,0,2,1,0,0],
+   [730,"b","S",3,15.2,4.3,5.6,17,2,0,2,1,0,0],
+   [731,"b","S",3,22.7,4.2,12.4,5,2,0,3,2,1,0],
+   [732,"b","S",3,22,5.1,7.3,5,2,0,3,1,0,0],
+   [733,"b","S",3,22.7,4.2,13,5,2,0,3,2,1,0],
+   [734,"a","S",3,22.7,5.8,12.3,5,2,0,3,2,1,0],
+   [735,"b","S",3,14.1,4.5,6.7,26,3,0,2,1,1,0],
+   [736,"b","S",3,31.4,5.7,15.9,10,2,0,3,2,1,0],
+   [737,"b","S",3,19.9,5,9.1,25,2,0,2,1,0,0],
+   [738,"b","S",3,23.4,5.3,12.7,12,1,0,2,1,0,0],
+   [739,"b","S",3,41.9,6.2,25,7,2,0,5,2,1,0],
+   [740,"b","S",3,19.5,4.5,13.2,7,3,0,4,3,1,0],
+   [741,"b","S",3,39.7,5.2,25.1,7,2,0,4,2,1,0],
+   [742,"b","S",3,18,5.2,9.9,25,3,0,2,1,1,0],
+   [743,"b","S",3,17.4,5.2,12.8,16,5,0,3,2,1,0],
+   [744,"b","S",3,15.7,4.2,6,17,3,0,2,1,0,0],
+   [745,"b","S",3,35.1,9.9,22.8,10,1,0,3,1,0,0],
+   [746,"b","S",3,40.6,6,15.3,34,3,0,4,1,1,0],
+   [747,"b","S",3,65.9,9,33.4,12,1,0,4,1,0,0],
+   [748,"b","S",3,48.7,11.5,24.7,13,1,0,4,1,0,0],
+   [749,"b","S",3,53.9,11.9,38.2,15,1,0,5,1,0,0],
+   [750,"b","S",3,16.5,4.5,5.5,17,4,0,4,2,1,0],
+   [751,"b","S",3,18,5.2,10.5,25,3,0,2,1,0,0],
+   [752,"b","S",3,14.8,4.8,6.5,26,4,0,4,2,1,0],
+   [753,"b","S",3,16.5,4.5,5.5,17,4,0,4,2,1,0],
+   [754,"b","S",3,63.2,13.1,44.7,13,1,0,4,1,0,0],
+   [755,"b","S",3,16.5,4.5,5.7,17,4,0,4,2,1,0],
+   [756,"b","S",3,91.4,30.1,52.2,18,1,0,5,1,0,0],
+   [757,"b","S",3,27.9,5.5,8.9,25,4,0,6,2,1,0],
+   [758,"a","S",3,93.4,21.5,75.2,20,1,0,5,1,0,0],
+   [759,"b","S",3,67.6,15.5,43.8,24,1,0,5,1,0,0],
+   [760,"b","S",3,62.6,15.4,54.5,26,2,0,6,2,0,0],
+   [761,"a","M",3,6.5,3.4,3.9,10,3,0,1,1,1,2],
+   [762,"a","M",3,6.7,3.2,3.5,5,3,0,1,1,1,2],
+   [763,"a","M",3,6.5,3.4,3.7,10,3,0,1,1,1,2],
+   [764,"b","M",3,13.5,5.3,9.4,6,2,0,2,1,1,2],
+   [765,"a","M",3,11,4.4,6.6,16,3,0,2,1,1,2],
+   [766,"a","M",3,27,7.9,13.1,9,1,0,3,1,1,1],
+   [767,"a","M",3,8.7,4.3,6.6,23,4,0,2,1,2,3],
+   [768,"a","M",3,22.5,6.7,7.8,9,1,0,2,1,1,1],
+   [769,"a","M",3,13.2,4.1,8.7,37,2,0,2,2,2,2],
+   [770,"a","M",3,24.5,6,11.8,14,1,0,2,1,1,1],
+   [771,"a","M",3,21.1,5.5,11.5,18,1,0,2,1,0,0],
+   [772,"a","M",3,35.9,7,15.8,16,1,0,4,1,1,1],
+   [773,"a","M",3,37.4,7.4,28.6,88,2,0,4,2,0,0],
+   [774,"a","M",3,7,3.2,3,3,2,0,1,1,1,1],
+   [775,"b","M",3,9.3,3.5,5.2,4,2,0,1,1,1,1],
+   [776,"a","M",3,6.9,3.4,3.9,10,3,0,1,1,2,3],
+   [777,"a","M",3,6.7,3.3,3.5,5,3,0,1,1,2,3],
+   [778,"a","M",3,18,4.6,6,4,1,0,2,1,1,1],
+   [779,"a","M",3,15.6,4.8,6.6,5,1,0,2,1,1,1],
+   [780,"b","M",3,10.9,3.6,5.8,20,1,0,1,1,1,1],
+   [781,"a","M",3,23,4.8,12.6,5,1,0,2,1,1,1],
+   [782,"a","M",3,23,4.8,12.6,5,1,0,2,1,1,1],
+   [783,"b","M",3,62.4,7.2,44.2,38,1,0,3,1,0,0],
+   [784,"b","M",3,23,4.1,14.5,5,1,0,2,1,1,0],
+   [785,"a","M",3,19,4.4,6.5,5,1,0,2,1,0,0],
+   [786,"a","M",3,23,4.8,12.7,5,1,0,2,1,1,1],
+   [787,"a","M",3,15.6,4.1,5.8,6,1,0,2,1,2,2],
+   [788,"a","M",3,17,4.9,11.7,6,2,0,2,1,1,1],
+   [789,"a","M",3,25.8,7.7,17.3,83,2,0,2,1,0,0],
+   [790,"a","M",3,36.5,8.4,26.1,144,1,0,3,1,1,0],
+   [791,"b","M",3,43.4,6.4,26.2,11,1,0,4,1,1,0],
+   [792,"b","M",3,20.8,5.5,11.7,14,6,0,5,2,1,2],
+   [793,"a","M",3,57.4,6.7,22,15,1,0,1,1,1,1],
+   [794,"b","M",3,14.9,5,11.3,38,5,0,2,2,0,1],
+   [795,"a","M",3,76.6,24.4,57.6,15,1,0,4,1,0,0],
+   [796,"a","M",3,16.8,5.6,10.7,85,4,0,2,1,1,2],
+   [797,"a","M",3,16.2,4.6,13,34,14,0,3,2,2,3],
+   [798,"a","M",3,94.5,14.5,57.5,20,1,0,5,1,0,0],
+   [799,"a","M",3,53.2,10.5,25,82,1,0,3,1,0,0],
+   [800,"b","M",3,8.4,3.9,4.2,42,1,0,1,1,2,1],
+   [801,"a","M",3,9,3.3,3,3,1,0,1,1,2,2],
+   [802,"b","M",3,6.8,3.3,3.7,40,4,0,1,1,2,2],
+   [803,"a","M",3,9,3.3,3,3,1,0,1,1,2,2],
+   [804,"b","M",3,7.4,3.8,4.7,22,3,0,1,1,1,2],
+   [805,"b","M",3,11,3.8,7,30,2,0,1,1,1,0],
+   [806,"b","M",3,15.1,5,8,12,1,0,2,1,1,0],
+   [807,"b","M",3,18.7,4,9.5,5,1,0,2,1,1,0],
+   [808,"b","M",3,15.7,4.2,9.7,5,4,0,3,2,1,1],
+   [809,"b","M",3,18.2,4.6,11.7,13,2,0,3,2,1,1],
+   [810,"b","M",3,15.7,4.2,10,5,4,0,3,2,1,1],
+   [811,"b","M",3,12.6,4.4,7.5,9,2,0,2,1,1,0],
+   [812,"b","M",3,30.6,6.5,14.6,9,1,0,4,1,1,0],
+   [813,"a","M",3,38.3,6.8,29.6,44,1,0,2,1,1,0],
+   [814,"a","M",3,48,9.1,22.5,6,1,0,4,1,1,1],
+   [815,"b","M",3,16.7,4.5,11.6,6,4,0,3,2,1,1],
+   [816,"b","M",3,31.1,4.4,21.1,16,2,0,3,2,0,0],
+   [817,"b","M",3,20.1,4.5,14,32,2,0,3,2,0,0],
+   [818,"b","M",3,21,4.6,14.6,7,3,0,4,3,1,1],
+   [819,"b","M",3,15,4.3,9.8,7,6,0,4,3,1,1],
+   [820,"b","M",3,16.6,5.1,11.2,19,3,0,4,3,0,0],
+   [821,"b","M",3,23.9,6.5,13.5,14,2,0,4,1,0,0],
+   [822,"b","M",3,17.8,4.8,9.9,11,2,0,2,1,0,0],
+   [823,"b","M",3,39.4,6.4,22.2,11,1,0,4,1,1,0],
+   [824,"b","M",3,34.9,6.2,18.6,10,1,0,4,1,1,0],
+   [825,"b","M",3,36.2,7.1,24.9,97,4,0,2,1,1,1],
+   [826,"b","M",3,36.1,6.3,16.1,14,1,0,4,1,1,0],
+   [827,"b","M",3,43.8,6.1,26.5,34,3,0,5,3,0,0],
+   [828,"b","M",3,108.4,17.7,79.2,23,2,0,3,2,0,0],
+   [829,"b","M",3,27.5,5.6,19.8,20,3,0,6,3,1,0],
+   [830,"b","M",3,112.1,13.7,75.5,29,1,0,4,1,0,0],
+   [831,"b","M",3,70,7.6,40.8,10,1,0,6,1,1,0],
+   [832,"b","M",3,44.4,6.6,28.9,12,1,0,5,1,1,0],
+   [833,"b","M",3,43.2,6.1,28.2,11,2,0,6,2,1,0],
+   [834,"b","M",3,121.1,8.9,86,21,2,0,6,2,1,0],
+   [835,"b","M",3,24.5,4.9,15.6,10,3,0,5,3,0,0],
+   [836,"b","M",3,43.1,5.4,26.9,11,3,0,7,3,1,0],
+   [837,"b","M",3,26.4,5,19.2,11,3,0,5,3,1,0],
+   [838,"b","M",3,32.8,6.1,16.3,37,1,0,3,1,0,0],
+   [839,"b","M",3,28.1,4.8,19.6,19,2,0,3,2,0,1],
+   [840,"b","M",3,47.1,123.8,29.4,17,1,1,5,1,0,0],
+   [841,"b","M",3,103.6,13.2,48.4,19,1,0,6,1,0,0],
+   [842,"b","M",3,119,27.2,71.9,27,1,0,5,1,0,0],
+   [843,"b","M",3,60.1,8.4,49.1,186,2,0,3,1,1,1],
+   [844,"b","M",3,28.1,8,22.1,121,4,0,2,2,1,1],
+   [845,"b","M",3,49.1,18.6,35.4,24,2,0,6,1,0,0],
+   [846,"b","M",3,47.2,9.7,29.6,26,1,0,5,1,0,0],
+   [847,"b","M",3,35.2,21.1,26.7,28,1,1,3,1,0,0],
+   [848,"b","M",3,41.4,8.8,30.5,108,4,0,5,1,0,1],
+   [849,"b","M",3,24.4,5.7,17.3,59,3,0,6,3,0,0],
+   [850,"a","M",3,124.7,27.6,57,179,1,0,12,1,1,0],
+   [851,"b","M",3,138.8,10.7,106.2,181,3,0,11,1,1,1],
+   [852,"b","M",3,14,4.2,6.8,4,2,0,2,1,2,2],
+   [853,"b","M",3,21.9,6.3,15.4,23,4,0,3,1,2,2],
+   [854,"b","M",3,21.9,6.3,14.8,23,4,0,3,1,2,2],
+   [855,"b","M",3,21.9,6.3,13.9,23,4,0,3,1,1,2],
+   [856,"b","M",3,19.2,4.6,13.7,14,4,0,3,2,2,2],
+   [857,"b","M",3,16.6,4.1,13.9,76,12,0,4,3,1,1],
+   [858,"b","M",3,28.4,6.2,18.8,87,4,0,4,1,1,1],
+   [859,"b","M",3,18.1,4.6,13.2,41,8,0,3,2,1,1],
+   [860,"b","M",3,21.3,4.2,14.2,86,6,0,4,3,1,1],
+   [861,"b","M",3,37.4,6.2,28.1,50,2,0,4,2,2,1],
+   [862,"a","M",3,25.3,12.6,16.4,9,2,1,4,2,1,0],
+   [863,"b","M",3,51.2,38.9,34.8,20,1,0,4,1,2,1],
+   [864,"b","M",3,17.5,4.4,13.1,182,3,0,4,3,1,1],
+   [865,"b","M",3,35,5.4,29.1,28,6,0,5,3,1,0],
+   [866,"b","M",3,15.1,4.4,7.7,87,7,0,4,2,2,0],
+   [867,"b","M",3,15,4.7,7.2,51,4,0,4,2,2,0],
+   [868,"b","M",3,139.2,16.4,100.5,42,2,0,4,1,1,1],
+   [869,"b","M",3,25.5,5,18.1,11,6,0,6,3,2,1],
+   [870,"b","M",3,21.6,5.2,16.1,96,12,0,4,3,2,2],
+   [871,"a","M",3,30.1,7.2,14.6,22,4,0,6,2,2,2],
+   [872,"b","M",3,177.9,27.4,115.4,131,2,0,7,1,1,1],
+   [873,"b","M",3,44,9.9,30.4,58,6,0,7,3,1,2],
+   [874,"b","M",3,27,14.3,21,187,5,0,6,1,1,1],
+   [875,"b","M",3,84.6,15.6,60.8,93,2,0,8,1,1,0],
+   [876,"b","M",3,36.6,7.4,25,144,4,0,3,2,1,1],
+   [877,"b","M",3,41.2,12.6,33.9,157,7,0,9,3,1,1],
+   [878,"b","M",3,82,6.2,87.4,173,6,0,8,2,2,1],
+   [879,"b","M",3,29.3,5.3,20.4,74,8,0,10,4,2,0],
+   [880,"b","M",3,206.9,19.3,125.3,312,3,0,8,2,1,0],
+   [881,"a","L",3,76.8,15.3,53.4,101,1,0,4,1,1,1],
+   [882,"a","L",3,26.6,9.8,20.5,553,1,0,4,1,2,2],
+   [883,"a","L",3,41.9,8.3,32.3,106,1,0,3,1,2,2],
+   [884,"a","L",3,46.9,10.7,40.7,69,2,0,5,2,1,2],
+   [885,"a","L",3,58.6,10.2,47.5,907,1,0,4,1,2,2],
+   [886,"a","L",3,22,4.5,13.8,6,1,0,2,1,1,0],
+   [887,"a","L",3,18.7,5.8,12.5,12,1,0,2,1,2,2],
+   [888,"a","L",3,7.9,3.5,5,21,5,0,2,2,3,4],
+   [889,"a","L",3,11.9,4,8.2,8,4,0,2,1,1,2],
+   [890,"a","L",3,23.5,31.5,13.8,9,1,0,2,1,1,1],
+   [891,"a","L",3,20.5,7.8,14,10,1,0,2,1,1,0],
+   [892,"a","L",3,36,16.1,19.7,247,2,0,3,1,1,1],
+   [893,"a","L",3,24.2,6.5,16.4,67,4,0,3,1,1,1],
+   [894,"a","L",3,78.2,9.3,59.3,34,1,0,4,1,2,1],
+   [895,"a","L",3,152.3,43.5,94.1,140,2,0,4,1,0,0],
+   [896,"a","L",3,23.1,5.3,15.6,580,2,0,3,2,2,2],
+   [897,"a","L",3,34.5,6.8,24.6,243,2,0,2,2,2,2],
+   [898,"a","L",3,109.7,8.6,88.6,18,1,0,5,1,1,1],
+   [899,"a","L",3,39.7,7.7,30.3,27,2,0,5,2,0,0],
+   [900,"a","L",3,26.4,11.4,16.2,63,3,0,2,1,2,3],
+   [901,"b","L",3,64.5,12.3,54.5,113,2,0,4,2,1,1],
+   [902,"a","L",3,54,12.7,43.6,1175,2,0,4,1,2,2],
+   [903,"a","L",3,111.6,20.2,84.4,132,1,0,6,1,1,0],
+   [904,"a","L",3,80.7,19.3,57.8,120,2,0,4,1,2,2],
+   [905,"a","L",3,415.6,20.3,245.8,137,1,0,7,1,1,0],
+   [906,"a","L",3,70.8,28.1,51.7,165,1,0,6,1,1,0],
+   [907,"b","L",3,42.6,12.2,41.3,263,12,0,13,6,1,2],
+   [908,"a","L",3,206.5,27.9,165.4,871,1,0,9,1,1,0],
+   [909,"a","L",3,178.8,28.1,116.3,348,1,0,11,1,2,1],
+   [910,"a","L",3,18.8,3.5,15.2,325,2,0,1,1,1,1],
+   [911,"a","L",3,31,6.5,11.1,5,1,0,3,1,2,0],
+   [912,"a","L",3,26.9,5.4,18.3,85,1,0,1,1,2,2],
+   [913,"b","L",3,68.9,10.3,58,448,3,0,5,1,1,0],
+   [914,"b","L",3,21.9,4.6,11.8,109,1,0,1,1,0,0],
+   [915,"a","L",3,22.5,5.5,15.2,31,4,0,3,1,2,2],
+   [916,"b","L",3,23.6,6,17.4,48,3,0,1,1,1,1],
+   [917,"a","L",3,29.5,6.6,20,50,1,0,2,1,2,2],
+   [918,"b","L",3,19.3,4.4,15.7,193,14,0,5,4,1,2],
+   [919,"a","L",3,45.6,6.1,34.6,27,1,0,3,1,1,1],
+   [920,"a","L",3,82.2,6.5,60.9,111,2,0,4,1,2,2],
+   [921,"a","L",3,42.5,5.5,24.5,62,1,0,3,1,2,1],
+   [922,"a","L",3,95.6,13.5,49.5,210,1,0,5,1,2,0],
+   [923,"b","L",3,26,5.5,16.9,56,6,0,7,2,1,1],
+   [924,"b","L",3,97.9,10.7,63.5,80,1,0,5,1,1,1],
+   [925,"b","L",3,27.6,5.6,11.5,23,6,0,7,2,1,1],
+   [926,"b","L",3,335.2,10.1,282.3,75,1,0,8,1,1,0],
+   [927,"a","L",3,87.5,90.5,82.1,611,4,0,2,2,2,2],
+   [928,"b","L",3,55.2,14.2,39.9,144,3,0,6,3,1,1],
+   [929,"a","L",3,32.9,8,22.5,187,4,0,3,1,3,2],
+   [930,"a","L",3,104.8,14.6,92.3,1175,2,0,6,1,2,1],
+   [931,"a","L",3,165.8,27.4,123.1,337,2,0,5,1,2,1],
+   [932,"a","L",3,61.1,12.2,31.9,451,1,0,6,1,2,2],
+   [933,"a","L",3,32.7,9.6,27.6,389,9,0,8,4,1,3],
+   [934,"a","L",3,232.1,13.6,156,389,2,0,5,1,2,1],
+   [935,"a","L",3,253.9,23.7,188.6,461,4,0,14,1,1,1],
+   [936,"b","L",3,13.8,4.2,6.5,233,2,0,2,1,1,1],
+   [937,"b","L",3,9.4,3.7,6.7,182,4,0,1,1,3,2],
+   [938,"b","L",3,13.7,3.9,8.6,15,4,0,3,2,2,1],
+   [939,"b","L",3,29.1,6,19.5,105,2,0,3,1,1,0],
+   [940,"b","L",3,64.3,4.9,51.8,209,2,0,2,1,1,0],
+   [941,"a","L",3,10,3.3,5.1,7,2,0,1,1,2,2],
+   [942,"b","L",3,17.8,5.4,10.9,85,2,0,2,1,1,0],
+   [943,"b","L",3,103.5,8.1,78.4,218,1,0,3,1,1,0],
+   [944,"b","L",3,18.5,8.8,12.8,320,12,0,5,2,1,1],
+   [945,"b","L",3,17.4,6.6,11.3,20,1,0,2,1,2,1],
+   [946,"b","L",3,33.9,4.5,19,106,2,0,3,1,2,1],
+   [947,"b","L",3,65.5,8.1,38.8,139,2,0,4,1,2,1],
+   [948,"b","L",3,118.4,58.8,95,204,1,0,4,1,2,0],
+   [949,"b","L",3,70.5,5.1,51.7,78,4,0,6,2,1,0],
+   [950,"a","L",3,70,8.8,50,12,1,0,4,1,2,2],
+   [951,"b","L",3,45.2,6.1,27.1,32,3,0,4,1,0,0],
+   [952,"b","L",3,192.7,9.8,135.6,433,2,0,4,2,1,0],
+   [953,"b","L",3,65.7,7,39.4,97,1,0,4,1,1,0],
+   [954,"b","L",3,24.2,6.4,16.1,11,2,0,5,1,2,1],
+   [955,"b","L",3,94.4,7,46,132,1,0,4,1,1,0],
+   [956,"b","L",3,37,7.1,23.9,301,3,0,3,1,0,0],
+   [957,"a","L",3,41.4,6.1,37.4,456,7,0,5,4,2,2],
+   [958,"b","L",3,42,7.9,34.1,406,3,0,5,2,1,1],
+   [959,"b","L",3,50.8,8,38.7,354,2,0,4,1,0,0],
+   [960,"b","L",3,224.5,11,117.9,220,1,0,6,1,1,0],
+   [961,"b","L",3,35.4,5.2,26.1,15,4,0,7,4,1,0],
+   [962,"b","L",3,66.5,27.2,50.4,84,3,0,3,1,2,2],
+   [963,"b","L",3,73.5,8.1,36.6,18,4,0,7,1,1,1],
+   [964,"b","L",3,27,5.4,19.4,306,3,0,4,2,2,2],
+   [965,"b","L",3,15.3,3.7,10.7,131,13,0,4,3,2,2],
+   [966,"b","L",3,30.4,9.1,14.7,105,3,0,6,2,1,1],
+   [967,"b","L",3,184.9,15.5,107.7,117,2,0,8,1,1,1],
+   [968,"b","L",3,71,63.1,54.8,227,4,0,6,1,1,1],
+   [969,"b","L",3,24.3,11.4,19.4,334,16,0,5,2,1,2],
+   [970,"b","L",3,103.2,15.6,86.4,30,1,0,6,1,1,1],
+   [971,"b","L",3,53,12.1,41.5,583,3,0,5,2,1,2],
+   [972,"b","L",3,190.3,33.8,141.6,141,4,0,8,1,0,1],
+   [973,"b","L",3,157.7,27.8,100.6,29,2,0,8,1,1,1],
+   [974,"b","L",3,42.8,16.7,32.9,160,2,0,7,1,1,0],
+   [975,"b","L",3,58.3,16.8,53.5,343,10,0,3,2,1,2],
+   [976,"b","L",3,24.4,5.9,19.6,255,10,0,5,3,2,2],
+   [977,"b","L",3,456.3,2127.3,318.9,146,1,0,6,1,0,0],
+   [978,"b","L",3,202.8,71.6,194,518,2,0,8,2,0,1],
+   [979,"b","L",3,47.8,21.9,29.3,109,3,0,8,1,1,0],
+   [980,"b","L",3,169.8,52.9,163.3,390,4,0,6,4,1,1],
+   [981,"b","L",3,47.4,11.9,30.4,270,1,0,10,1,1,1],
+   [982,"b","L",3,12.6,4.4,5.9,283,2,0,2,1,2,2],
+   [983,"b","L",3,28.5,4.5,19.7,243,4,0,3,2,2,1],
+   [984,"b","L",3,22.3,8.1,11.9,83,4,0,3,1,3,1],
+   [985,"b","L",3,13.8,4.8,10.5,1345,6,0,2,1,2,2],
+   [986,"b","L",3,57.7,10.1,41.1,1410,2,0,4,1,2,0],
+   [987,"b","L",3,28.4,10.6,16.9,222,1,0,4,1,3,2],
+   [988,"b","L",3,31.8,4.1,23.1,466,5,0,2,1,3,0],
+   [989,"b","L",3,26.6,5,17.1,388,5,0,3,1,2,2],
+   [990,"b","L",3,44.4,7.3,23.7,764,1,0,3,1,2,1],
+   [991,"b","L",3,36.5,4.9,22.5,442,1,0,2,1,2,2],
+   [992,"b","L",3,120.5,11,104.7,1281,2,0,5,1,2,0],
+   [993,"b","L",3,14.3,4.2,9.8,9,12,0,4,1,2,3],
+   [994,"b","L",3,80,6.2,59.3,166,2,0,4,1,3,1],
+   [995,"b","L",3,45.5,20.7,30.4,141,1,0,4,1,2,2],
+   [996,"b","L",3,56.1,5.2,44.1,765,4,0,4,1,2,1],
+   [997,"b","L",3,42.2,5.4,40.9,304,4,0,5,2,3,1],
+   [998,"b","L",3,38.9,12,26.5,411,4,0,4,1,2,1],
+   [999,"b","L",3,122.9,6.6,83.2,561,2,0,5,1,2,1],
+   [1000,"b","L",3,18.4,5,13.5,22,12,0,6,3,2,2],
+   [1001,"b","L",3,30.1,5.1,22,528,2,0,4,2,2,1],
+   [1002,"b","L",3,40.7,6.7,27.4,14,2,0,6,1,3,2],
+   [1003,"b","L",3,16.5,5.8,10.8,636,6,0,2,1,1,1],
+   [1004,"b","L",3,32,6.6,25.5,109,3,0,5,2,2,3],
+   [1005,"b","L",3,155.8,17.2,118.3,1158,4,0,4,2,2,1],
+   [1006,"b","L",3,39.6,10.1,22.6,847,2,0,6,1,2,2],
+   [1007,"b","L",3,163.4,22.4,127,138,2,0,6,1,1,0],
+   [1008,"b","L",3,22.9,4.9,13.4,271,6,0,4,1,1,3],
+   [1009,"b","L",3,14.1,5.2,10.2,307,28,0,4,3,2,3],
+   [1010,"b","L",3,20,4.1,13.8,312,30,0,5,3,2,2],
+   [1011,"b","L",3,311.2,57.1,281.4,459,2,0,7,1,2,1],
+   [1012,"b","L",3,94.9,7.6,69.6,1024,2,0,7,2,2,1],
+   [1013,"b","L",3,28.6,6.2,23.3,723,13,0,8,6,2,2],
+   [1014,"b","L",3,23.5,5.8,16.9,111,6,0,8,2,3,2],
+   [1015,"b","L",3,43.4,38.1,37.7,1881,6,0,7,2,2,2],
+   [1016,"b","L",3,322.5,9.9,233.7,433,4,0,4,2,1,1],
+   [1017,"b","L",3,37.4,6.8,28.9,1812,7,0,6,2,2,2],
+   [1018,"b","L",3,50.6,13,41.8,755,6,0,7,1,2,1],
+   [1019,"b","L",3,89.6,7.3,98.4,392,16,0,4,2,2,1],
+   [1020,"b","L",3,28.6,6.1,22.1,1226,14,0,10,6,3,3],
+   [1021,"b","L",3,16.6,6.1,13.2,330,49,0,7,4,3,2],
+   [1022,"b","L",3,215.6,10.6,108.5,640,2,0,4,1,2,1],
+   [1023,"b","L",3,61.4,7.7,34.6,1099,8,0,8,2,3,1],
+   [1024,"b","L",3,105.9,16.6,83.3,383,4,0,8,2,1,2],
+   [1025,"b","L",3,123.2,7.3,86.3,421,6,0,14,2,2,1],
+   [1026,"b","L",3,23.3,4.8,15.1,988,18,0,5,3,2,3],
+   [1027,"b","L",3,49,9.3,24.3,833,4,0,9,2,3,1],
+   [1028,"a","L",3,128.4,25.3,89.8,3090,2,0,11,2,2,2],
+   [1029,"b","L",3,1517.3,71.5,1464.3,2156,4,0,5,2,1,0],
+   [1030,"b","L",3,68,10.9,43.9,928,1,0,13,1,3,1],
+   [1031,"a","S",4,13.3,5.3,5.6,7,2,0,1,1,0,0],
+   [1032,"a","S",4,45,34.8,29.8,10,2,0,2,2,0,0],
+   [1033,"a","S",4,96.2,37.3,63.1,18,1,0,2,1,0,0],
+   [1034,"a","S",4,101.7,20.6,57.4,19,1,0,3,1,0,0],
+   [1035,"a","S",4,141.7,34.3,87.8,22,1,0,3,1,0,0],
+   [1036,"b","S",4,16.2,5.3,5.8,17,2,0,1,1,1,0],
+   [1037,"a","S",4,16,5.5,4,4,1,0,1,1,1,0],
+   [1038,"b","S",4,16.2,5.3,5.7,17,2,0,1,1,0,0],
+   [1039,"b","S",4,15.1,5.5,6.9,26,3,0,1,1,0,0],
+   [1040,"a","S",4,59.3,15,27.8,13,1,0,4,1,0,0],
+   [1041,"b","S",4,70.7,13.5,32.2,12,1,0,3,1,0,0],
+   [1042,"b","S",4,17.5,5.5,6.1,17,4,0,1,1,1,0],
+   [1043,"b","S",4,18.8,5.9,6,17,5,0,3,2,1,1],
+   [1044,"b","S",4,74,15.2,45.3,21,2,0,4,2,0,0],
+   [1045,"b","S",4,24.2,7.1,7.5,26,2,0,2,1,0,0],
+   [1046,"b","S",4,18.7,6.1,5.7,26,4,0,2,1,0,1],
+   [1047,"b","S",4,18.7,6.1,5.7,26,4,0,2,1,1,1],
+   [1048,"b","S",4,20,6.1,4.9,5,2,0,2,1,1,1],
+   [1049,"a","S",4,29.1,7.6,10.5,25,2,0,2,1,0,0],
+   [1050,"b","S",4,32.7,7.6,17.8,7,4,0,3,2,0,0],
+   [1051,"b","S",4,40.4,8,16.8,34,4,0,3,2,1,0],
+   [1052,"b","S",4,24.2,6.5,7.2,26,2,0,2,1,0,0],
+   [1053,"b","S",4,40.4,8,19.9,34,4,0,3,2,0,0],
+   [1054,"b","S",4,61.7,8.7,41.7,12,2,0,3,2,0,0],
+   [1055,"b","S",4,42,7.3,17.7,34,6,0,3,2,0,0],
+   [1056,"b","S",4,24.6,6.9,11.8,25,6,0,2,1,0,1],
+   [1057,"b","S",4,24.6,6.9,12.2,25,6,0,2,1,0,1],
+   [1058,"b","S",4,156.4,38.5,91,24,1,0,5,1,0,0],
+   [1059,"b","S",4,45.5,8.6,16.3,34,8,0,6,2,1,1],
+   [1060,"a","M",4,20,5.4,6.5,5,1,0,1,1,0,0],
+   [1061,"a","M",4,96.9,14.4,65,28,2,0,2,1,0,0],
+   [1062,"a","M",4,47.8,14,14.1,16,1,0,3,1,1,1],
+   [1063,"a","M",4,231.6,59.9,157.2,34,1,0,3,1,0,0],
+   [1064,"a","M",4,95,18.1,68.6,58,2,0,4,1,1,2],
+   [1065,"a","M",4,102.9,15.8,74.6,112,2,0,3,2,0,0],
+   [1066,"a","M",4,261,25.1,163.7,43,1,0,4,1,0,0],
+   [1067,"b","M",4,16,5.3,4,4,1,0,1,1,1,0],
+   [1068,"a","M",4,21.1,6.5,11.1,8,1,0,1,1,2,1],
+   [1069,"a","M",4,30,8.2,14.7,28,1,0,2,1,2,1],
+   [1070,"a","M",4,25,11,11.3,46,2,0,1,1,1,2],
+   [1071,"a","M",4,42.3,7.8,14.8,12,1,0,2,1,1,0],
+   [1072,"a","M",4,21,5.8,11.5,28,5,0,1,1,0,0],
+   [1073,"b","M",4,119.6,14.1,79.3,17,1,0,5,1,0,0],
+   [1074,"b","M",4,22,6.9,9.1,79,2,0,2,1,1,0],
+   [1075,"b","M",4,23,6.8,6.9,7,1,0,2,1,1,0],
+   [1076,"b","M",4,22,6.2,7.3,37,2,0,2,1,1,0],
+   [1077,"b","M",4,41.7,8.8,17.2,63,2,0,3,1,1,0],
+   [1078,"b","M",4,26.2,6.8,12.9,36,3,0,2,1,1,0],
+   [1079,"a","M",4,65.1,18.5,38.5,28,1,0,1,1,0,0],
+   [1080,"b","M",4,30.9,7.6,18.3,44,2,0,2,1,0,0],
+   [1081,"b","M",4,85.3,16.8,52.8,16,2,0,5,2,0,0],
+   [1082,"b","M",4,66.9,12.6,50.3,20,2,0,3,2,0,0],
+   [1083,"b","M",4,23.4,6.4,7.3,37,5,0,4,2,1,0],
+   [1084,"b","M",4,27.1,7.3,14,49,4,0,2,1,0,0],
+   [1085,"b","M",4,55.2,19.8,40,40,2,1,3,2,1,0],
+   [1086,"b","M",4,202.9,46.6,82.2,22,1,0,6,1,0,0],
+   [1087,"a","M",4,54.5,84.8,29.2,30,1,1,3,1,0,0],
+   [1088,"a","M",4,81.5,12.9,50.5,107,2,0,2,1,0,0],
+   [1089,"b","M",4,132.2,10.3,66.5,100,13,0,11,4,2,2],
+   [1090,"b","M",4,20.3,6.2,9,135,6,0,2,1,2,1],
+   [1091,"b","M",4,29.3,7.1,15.9,34,8,0,3,2,2,1],
+   [1092,"b","M",4,29.3,7.1,13.6,34,8,0,3,2,1,1],
+   [1093,"b","M",4,29.3,7.1,15.5,34,8,0,3,2,1,1],
+   [1094,"b","M",4,58.9,10.1,32.7,375,6,0,4,1,1,1],
+   [1095,"b","M",4,20,6.7,10.8,63,3,0,2,1,1,1],
+   [1096,"b","M",4,77.3,13.4,46.1,54,4,0,4,2,1,1],
+   [1097,"b","M",4,93,11.7,67.3,95,3,0,3,1,1,1],
+   [1098,"b","M",4,170,10.4,113,226,10,0,6,4,2,1],
+   [1099,"b","M",4,123.5,14.1,74.5,240,5,0,12,2,2,1],
+   [1100,"a","L",4,24.8,6.7,13.5,18,3,0,2,1,1,2],
+   [1101,"a","L",4,28.6,8.8,21.2,114,2,0,2,1,0,0],
+   [1102,"a","L",4,126.7,37.3,73.1,24,1,0,3,1,1,1],
+   [1103,"a","L",4,110.3,56.8,66.1,122,3,0,3,1,1,2],
+   [1104,"a","L",4,42.9,9.4,30.8,62,2,0,2,1,1,2],
+   [1105,"a","L",4,45.6,84.5,28.9,447,3,0,2,1,2,4],
+   [1106,"a","L",4,171.3,23.5,148.2,142,2,0,3,2,0,1],
+   [1107,"a","L",4,22.2,7.2,12.6,22,2,0,1,1,1,0],
+   [1108,"a","L",4,29.9,7,13,35,4,0,2,1,2,3],
+   [1109,"a","L",4,18.6,7.5,13,148,4,0,1,1,2,2],
+   [1110,"a","L",4,74,32.1,51.9,125,2,0,3,2,0,0],
+   [1111,"a","L",4,40.1,9.2,25.4,344,5,0,3,1,1,2],
+   [1112,"a","L",4,76.5,8.4,43.4,173,3,0,2,1,2,3],
+   [1113,"a","L",4,99.1,197.7,70.6,431,2,0,5,1,1,2],
+   [1114,"a","L",4,164.6,48.8,151.6,102,4,0,5,3,0,0],
+   [1115,"a","L",4,343.1,56.2,197.9,120,1,0,6,1,1,0],
+   [1116,"a","L",4,137.4,443.1,101.5,270,2,0,4,1,2,1],
+   [1117,"b","L",4,105,49.2,63.9,361,10,0,3,2,1,2],
+   [1118,"a","L",4,445.8,49.1,279.2,1825,2,0,6,1,1,2],
+   [1119,"b","L",4,32,6,14.1,6,2,0,2,1,1,0],
+   [1120,"b","L",4,37.8,8.1,22.2,138,2,0,2,1,2,1],
+   [1121,"a","L",4,43,7.6,25.3,8,1,0,2,1,2,0],
+   [1122,"b","L",4,34.5,7.8,19.4,25,1,0,2,1,1,1],
+   [1123,"b","L",4,36.6,7.9,22.3,448,3,0,2,1,1,0],
+   [1124,"a","L",4,36.7,8.1,23.5,1022,4,0,2,1,1,1],
+   [1125,"a","L",4,35,13.6,20.5,25,2,0,3,2,2,1],
+   [1126,"a","L",4,129.6,91.7,72.7,23,2,0,2,2,1,0],
+   [1127,"a","L",4,64.9,16.1,38.6,164,2,0,3,1,1,1],
+   [1128,"b","L",4,67.7,9.1,50.9,145,6,0,3,1,2,1],
+   [1129,"a","L",4,92.2,15.4,40.2,30,1,0,5,1,1,1],
+   [1130,"b","L",4,235.2,47.2,193.4,148,1,0,5,1,0,0],
+   [1131,"a","L",4,49.2,7.5,25.6,214,4,0,2,1,3,1],
+   [1132,"a","L",4,166.2,13,90.7,262,4,0,9,2,1,1],
+   [1133,"a","L",4,150.3,25.3,141.9,871,10,0,12,3,0,3],
+   [1134,"a","L",4,18.8,5.5,8.5,591,1,0,1,1,3,1],
+   [1135,"b","L",4,37.1,6.9,12.6,246,3,0,3,1,1,0],
+   [1136,"b","L",4,20.7,6.4,10.4,48,2,0,2,1,1,1],
+   [1137,"a","L",4,57.3,6.1,14,7,1,0,4,1,2,1],
+   [1138,"b","L",4,20.5,8.3,11.9,7,8,0,3,2,1,1],
+   [1139,"b","L",4,14.6,5.5,7.9,7,10,0,2,1,1,1],
+   [1140,"b","L",4,43.1,8.5,19.9,501,3,0,3,1,1,1],
+   [1141,"b","L",4,20.7,14.9,10.2,62,2,0,2,1,1,1],
+   [1142,"b","L",4,20.3,6.1,11.2,125,2,0,2,1,2,1],
+   [1143,"b","L",4,31.4,7.3,17.5,32,4,0,3,2,1,0],
+   [1144,"b","L",4,26.7,7.2,16.8,59,6,0,2,1,3,2],
+   [1145,"b","L",4,73.1,26.1,44.8,408,2,0,5,1,1,0],
+   [1146,"b","L",4,98.8,10.4,62.2,124,2,0,4,2,2,0],
+   [1147,"b","L",4,72.6,9.8,51.8,228,2,0,3,2,1,0],
+   [1148,"b","L",4,30,7,21.9,91,6,0,3,2,1,1],
+   [1149,"b","L",4,75.8,9.3,47.3,230,4,0,4,3,2,1],
+   [1150,"b","L",4,29.5,20.6,15.2,10,4,0,3,1,1,2],
+   [1151,"b","L",4,216.9,21,195.5,51,3,0,4,3,2,1],
+   [1152,"b","L",4,63,8.1,36.8,135,2,0,4,1,1,1],
+   [1153,"b","L",4,39.4,6.4,26.2,11,12,0,5,3,1,1],
+   [1154,"b","L",4,39.5,7.1,29.9,51,4,0,4,3,2,1],
+   [1155,"b","L",4,109.2,14.4,55.7,59,3,0,7,1,1,0],
+   [1156,"b","L",4,28.8,6.8,16.8,12,4,0,4,3,1,1],
+   [1157,"b","L",4,90.7,9.9,55.2,82,6,0,4,3,1,0],
+   [1158,"b","L",4,68.4,9.9,37.9,14,2,0,6,1,1,1],
+   [1159,"b","L",4,42.9,9.3,28.4,233,18,0,4,1,2,3],
+   [1160,"b","L",4,60.1,8.5,40.6,36,8,0,4,2,0,1],
+   [1161,"b","L",4,135.3,15.7,92.3,106,6,0,4,3,1,1],
+   [1162,"b","L",4,108.3,20.1,82,388,6,0,4,3,1,1],
+   [1163,"b","L",4,29.6,7.8,21.4,161,7,0,3,2,1,1],
+   [1164,"b","L",4,73.3,17.8,36.3,458,1,0,1,1,1,1],
+   [1165,"b","L",4,76,9.4,61.5,168,2,0,2,1,1,1],
+   [1166,"b","L",4,54.9,8.4,34.1,330,8,0,6,2,1,0],
+   [1167,"b","L",4,106.3,13.4,74.6,280,16,0,4,3,1,1],
+   [1168,"b","L",4,69.9,10.3,44.9,196,8,0,8,3,1,2],
+   [1169,"b","L",4,694.4,17.4,395.7,78,2,0,6,1,0,0],
+   [1170,"b","L",4,128.2,22.9,93.4,90,2,0,7,1,2,2],
+   [1171,"b","L",4,625.6,68.4,520.6,120,1,0,6,1,0,0],
+   [1172,"b","L",4,504.4,49.7,412.5,118,1,0,6,1,0,0],
+   [1173,"b","L",4,1360.5,159.6,1144.6,235,1,0,13,1,0,0],
+   [1174,"b","L",4,20.3,5.8,7.9,496,4,0,2,1,2,2],
+   [1175,"b","L",4,54.3,12.8,33.6,283,4,0,5,1,3,2],
+   [1176,"b","L",4,53.9,8,45.3,646,6,0,4,3,2,1],
+   [1177,"b","L",4,45.8,11.7,32.5,876,4,0,3,2,2,2],
+   [1178,"b","L",4,57.3,8.9,37.2,261,6,0,5,1,2,2],
+   [1179,"b","L",4,79.1,6.9,53.6,439,8,0,3,2,1,0],
+   [1180,"b","L",4,44.6,13.9,28.2,366,9,0,5,1,2,2],
+   [1181,"b","L",4,574.1,46.5,446.7,535,2,0,8,1,2,1],
+   [1182,"a","S",5,19.8,6.9,6,17,5,0,1,1,1,2],
+   [1183,"a","S",5,101.5,13.5,43.5,12,2,0,2,2,0,0],
+   [1184,"a","M",5,67.8,21.9,41.4,105,4,0,3,1,1,2],
+   [1185,"b","M",5,46.9,14.3,26.1,35,8,0,2,2,0,1],
+   [1186,"a","M",5,229.6,18.3,150.3,37,1,0,2,1,0,0],
+   [1187,"a","M",5,150.7,22.7,86.1,52,1,0,3,1,0,0],
+   [1188,"b","M",5,28.4,7.8,6.8,37,4,0,2,1,0,1],
+   [1189,"b","M",5,30.3,8.5,7.1,64,1,0,2,1,1,1],
+   [1190,"b","M",5,26.4,8.4,9.2,63,3,0,2,1,1,1],
+   [1191,"b","M",5,26,8.5,9.4,79,3,0,2,1,1,1],
+   [1192,"b","M",5,53.1,10.6,17.9,62,4,0,3,2,1,0],
+   [1193,"b","M",5,28.2,8.9,9.8,79,1,0,2,1,1,1],
+   [1194,"b","M",5,78.5,12.7,23.5,62,2,0,4,1,1,0],
+   [1195,"b","M",5,31,8.3,12.3,36,4,0,2,1,1,1],
+   [1196,"b","M",5,59.7,9.5,24,47,6,0,3,2,1,0],
+   [1197,"b","M",5,65,11.2,15.6,62,4,0,4,1,0,1],
+   [1198,"b","M",5,65,11.2,17,62,4,0,4,1,0,1],
+   [1199,"b","M",5,55.5,11.7,22.1,96,7,0,4,1,1,1],
+   [1200,"b","M",5,25.3,8.3,9.9,63,7,0,2,1,0,1],
+   [1201,"b","M",5,25,8.5,9.9,79,7,0,2,1,0,1],
+   [1202,"b","M",5,325.4,46.6,205.2,46,2,0,7,2,0,0],
+   [1203,"b","M",5,64.1,10.2,18.3,47,10,0,6,2,1,1],
+   [1204,"b","M",5,42.5,11.4,22.2,62,12,0,4,2,1,0],
+   [1205,"b","M",5,51.6,11,16.2,62,2,0,3,2,1,1],
+   [1206,"b","M",5,57.8,11.3,23.3,277,12,0,4,1,1,2],
+   [1207,"b","M",5,46,13.5,24.6,70,2,0,2,1,1,1],
+   [1208,"b","M",5,49.2,8.6,20.1,193,28,0,3,2,2,1],
+   [1209,"a","M",5,157.3,26.4,38.9,45,2,0,6,1,1,0],
+   [1210,"a","L",5,107.8,24.6,82.9,172,4,0,4,2,1,2],
+   [1211,"a","L",5,87.3,20.1,30.3,77,1,0,3,1,2,3],
+   [1212,"a","L",5,110.3,41,69.4,261,2,0,3,1,1,2],
+   [1213,"a","L",5,86.8,11.5,55.7,41,4,0,3,2,1,1],
+   [1214,"a","L",5,72.4,51.8,46.1,72,5,0,2,2,0,2],
+   [1215,"a","L",5,87.5,15.4,56.2,75,6,0,4,1,2,3],
+   [1216,"a","L",5,102.2,116.4,57.9,188,3,0,4,2,0,0],
+   [1217,"a","L",5,476,177.7,347.7,115,2,0,4,1,1,1],
+   [1218,"a","L",5,176.1,74.7,57.8,337,1,0,3,1,1,1],
+   [1219,"b","L",5,46.1,8.8,25.6,26,5,0,2,1,1,1],
+   [1220,"b","L",5,21.8,20.9,10.9,9,4,0,1,1,1,2],
+   [1221,"b","L",5,53.8,9.3,26.7,30,5,0,2,1,1,1],
+   [1222,"a","L",5,122.2,12.2,80.4,332,1,0,2,1,1,0],
+   [1223,"b","L",5,32.8,9.6,15.4,108,2,0,2,1,2,1],
+   [1224,"b","L",5,100.7,11.7,49.8,293,2,0,3,2,2,1],
+   [1225,"b","L",5,122.8,16,54,62,2,0,4,1,1,1],
+   [1226,"b","L",5,57.6,9,33.7,465,9,0,4,3,1,1],
+   [1227,"b","L",5,82.7,13.6,33.6,74,8,0,4,2,1,1],
+   [1228,"b","L",5,36.2,9.5,15.8,85,4,0,2,1,2,0],
+   [1229,"b","L",5,106.1,17.3,44,678,3,0,5,1,1,0],
+   [1230,"b","L",5,211.5,25.8,113.2,326,4,0,7,1,2,1],
+   [1231,"b","L",5,131,23.6,63.3,13,2,0,6,1,2,1],
+   [1232,"b","L",5,59.5,12.6,26.8,187,2,0,4,1,1,1],
+   [1233,"b","L",5,54.1,9.4,25.3,284,10,0,3,2,1,0],
+   [1234,"b","L",5,89,12.8,62.9,1617,3,0,4,1,2,1],
+   [1235,"b","L",5,181.5,15.1,84.4,20,3,0,5,1,1,1],
+   [1236,"b","L",5,90.8,16.1,53.2,41,4,0,4,1,0,1],
+   [1237,"b","L",5,39.7,8.1,14.5,64,8,0,2,1,1,1],
+   [1238,"b","L",5,47.1,11.6,29.1,163,1,0,2,1,1,1],
+   [1239,"b","L",5,105.8,12.8,80.7,767,2,0,2,1,2,2],
+   [1240,"a","L",5,113,14.9,82.5,312,8,0,4,2,2,2],
+   [1241,"a","L",5,327.5,57.5,239.1,838,6,0,7,3,0,1],
+   [1242,"a","L",5,1673.9,92.7,1368.9,1466,2,0,7,1,1,0],
+   [1243,"b","L",5,94.4,19.7,40.9,162,4,0,5,2,3,1],
+   [1244,"b","L",5,39.3,10.5,23.8,136,8,0,3,2,2,2],
+   [1245,"b","M",6,36.1,9.8,8.8,37,2,0,1,1,1,0],
+   [1246,"b","M",6,55.7,14.6,12.1,8,2,0,2,1,1,1],
+   [1247,"a","L",6,266.1,65.4,172.1,83,6,0,3,2,0,0],
+   [1248,"a","L",6,273.3,1182.6,166.3,346,1,0,2,1,1,2],
+   [1249,"a","L",6,121.4,25.3,73,121,4,0,2,2,1,2],
+   [1250,"a","L",6,194.9,334.8,107.1,261,2,1,2,1,1,1],
+   [1251,"b","L",6,68.3,13.1,26.3,284,56,0,8,6,2,1],
+   [1252,"a","L",6,961.3,132.4,785.4,1934,8,0,2,2,0,0],
+   [1253,"b","L",6,55.9,9.9,26.3,741,3,0,1,1,2,1],
+   [1254,"b","L",6,46.8,9.7,10.7,136,5,0,2,1,1,1],
+   [1255,"b","L",6,33,10.7,7.4,8,8,0,2,1,1,2],
+   [1256,"b","L",6,67.3,12,18.1,284,12,0,3,2,1,1],
+   [1257,"b","L",6,43.6,10,11.6,306,3,0,2,1,1,1],
+   [1258,"b","L",6,67.6,14.6,35.2,543,6,0,2,1,1,1],
+   [1259,"b","L",6,38.5,11.9,14.9,894,14,0,2,1,1,1],
+   [1260,"a","L",6,152.3,24.8,41.4,26,1,0,4,1,3,1],
+   [1261,"b","L",6,173.9,58.3,109.8,294,2,1,5,1,0,0],
+   [1262,"b","L",6,386.6,26.7,250.1,271,6,0,2,1,0,0],
+   [1263,"b","L",6,145.9,15.2,73.7,1532,9,0,4,3,3,0],
+   [1264,"a","L",7,269.8,26.3,85.9,156,6,0,3,1,1,2],
+   [1265,"a","L",7,99.8,23.4,50.7,169,3,0,2,1,1,1],
+   [1266,"a","L",7,256.9,916.6,186.7,174,5,1,2,2,0,0],
+   [1267,"a","L",7,211.1,27,40.8,124,1,0,3,1,1,1],
+   [1268,"b","L",7,43,16.5,7,7,2,0,1,1,1,2],
+   [1269,"b","L",7,40,30.7,10.1,8,3,1,1,1,2,0],
+   [1270,"b","L",7,91.9,15.4,29.4,193,8,0,3,2,2,2],
+   [1271,"b","L",7,95.5,16.1,34.3,544,14,0,2,1,1,0]
+  ]
+ },
+ "totalMs": 45481
+}

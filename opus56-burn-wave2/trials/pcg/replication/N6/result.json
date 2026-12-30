@@ -1,0 +1,5281 @@
+{
+ "id": "N6",
+ "title": "手詰まりの救済をくらべる",
+ "conditions": {
+  "seed": 558006,
+  "pool": 6000,
+  "perCell": 40,
+  "lens": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "boards": {
+   "V1": 160,
+   "V2": 160,
+   "V3": 160
+  },
+  "safeBoards": {
+   "V1": [
+    40,
+    40,
+    22,
+    0
+   ],
+   "V2": [
+    5,
+    40,
+    40,
+    40
+   ],
+   "V3": [
+    40,
+    40,
+    40,
+    40
+   ]
+  },
+  "playsPerBoard": 200,
+  "limit": 300,
+  "ops": "打った手 (はね返り・自動戻しも含む) + 自分で押したボタン",
+  "again": "ボタンで1手戻した後、続けてもう1回押す確率 0.5 (K, L)",
+  "children": {
+   "R": "でたらめ",
+   "L": "1手先だけ見る",
+   "K": "気づかずに続ける",
+   "T": "読める子(参考)"
+  },
+  "remedies": {
+   "0": "(0) なし",
+   "1": "(1) 最初から",
+   "2": "(2) 1手戻す",
+   "3": "(3) 自動で1手戻す",
+   "4": "(4) はね返す",
+   "5": "(5) 手詰まりなしの盤面だけ"
+  },
+  "unsolved": "中央値と95%点は、解けない回を無限大として全回から取る。meanSolved は解けた回だけの平均、meanCut300 は解けない回を300とした平均"
+ },
+ "rows": [
+  {
+   "name": "V1 (0) なし / でたらめ",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 0,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.7226,
+   "failSE": 0.0263,
+   "meanSolved": 3.49,
+   "median": "300超",
+   "p95": "300超",
+   "meanCut300": 217.7,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.3745,
+     "meanSolved": 2.89,
+     "median": 4,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.7106,
+     "meanSolved": 3.82,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.8831,
+     "meanSolved": 4.86,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.9343,
+     "meanSolved": 5.53,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V1 (0) なし / 1手先だけ見る",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 0,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.5804,
+   "failSE": 0.0308,
+   "meanSolved": 3.27,
+   "median": "300超",
+   "p95": "300超",
+   "meanCut300": 175.5,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.1777,
+     "meanSolved": 2.45,
+     "median": 2,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.4981,
+     "meanSolved": 3.51,
+     "median": 5,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.7736,
+     "meanSolved": 4.6,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.8842,
+     "meanSolved": 5.33,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V1 (0) なし / 気づかずに続ける",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 0,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.7257,
+   "failSE": 0.0263,
+   "meanSolved": 3.48,
+   "median": "300超",
+   "p95": "300超",
+   "meanCut300": 218.7,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.3723,
+     "meanSolved": 2.89,
+     "median": 4,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.709,
+     "meanSolved": 3.82,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.8798,
+     "meanSolved": 4.89,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.9339,
+     "meanSolved": 5.53,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V1 (0) なし / 読める子(参考)",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 0,
+   "child": "T",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 4.03,
+   "median": 4,
+   "p95": 6,
+   "meanCut300": 4,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 2.5,
+     "median": 2,
+     "p95": 4,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.51,
+     "median": 3,
+     "p95": 5,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.69,
+     "median": 5,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.41,
+     "median": 5,
+     "p95": 6,
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V1 (1) 最初から / でたらめ",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 1,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.2833,
+   "failSE": 0.0293,
+   "meanSolved": 50.2,
+   "median": 50,
+   "p95": "300超",
+   "meanCut300": 121,
+   "undosSolved": 13.65,
+   "undoShare": 0.26,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 11.65,
+     "median": 7,
+     "p95": 38,
+     "undosSolved": 3.14
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0115,
+     "meanSolved": 43.86,
+     "median": 25,
+     "p95": 168,
+     "undosSolved": 12.42
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.3919,
+     "meanSolved": 100.63,
+     "median": 191,
+     "p95": "300超",
+     "undosSolved": 27.03
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.734,
+     "meanSolved": 105.89,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 28.04
+    }
+   }
+  },
+  {
+   "name": "V1 (1) 最初から / 1手先だけ見る",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 1,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.1194,
+   "failSE": 0.0194,
+   "meanSolved": 31.98,
+   "median": 9,
+   "p95": "300超",
+   "meanCut300": 64,
+   "undosSolved": 6.11,
+   "undoShare": 0.196,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.5,
+     "median": 2,
+     "p95": 9,
+     "undosSolved": 0.35
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 10.22,
+     "median": 5,
+     "p95": 33,
+     "undosSolved": 1.95
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0719,
+     "meanSolved": 55.65,
+     "median": 32,
+     "p95": "300超",
+     "undosSolved": 11.58
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.4124,
+     "meanSolved": 81.55,
+     "median": 185,
+     "p95": "300超",
+     "undosSolved": 14.67
+    }
+   }
+  },
+  {
+   "name": "V1 (1) 最初から / 気づかずに続ける",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 1,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.2198,
+   "failSE": 0.027,
+   "meanSolved": 40.89,
+   "median": 25,
+   "p95": "300超",
+   "meanCut300": 97.8,
+   "undosSolved": 7.15,
+   "undoShare": 0.172,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 7.78,
+     "median": 3,
+     "p95": 28,
+     "undosSolved": 1.31
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0045,
+     "meanSolved": 28.84,
+     "median": 14,
+     "p95": 111,
+     "undosSolved": 5.71
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.2726,
+     "meanSolved": 77.84,
+     "median": 97,
+     "p95": "300超",
+     "undosSolved": 13.82
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.6075,
+     "meanSolved": 86.21,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 13.15
+    }
+   }
+  },
+  {
+   "name": "V1 (2) 1手戻す / でたらめ",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 2,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.2191,
+   "failSE": 0.0261,
+   "meanSolved": 47.65,
+   "median": 34,
+   "p95": "300超",
+   "meanCut300": 102.9,
+   "undosSolved": 21.9,
+   "undoShare": 0.481,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.0009,
+     "meanSolved": 13.54,
+     "median": 6,
+     "p95": 54,
+     "undosSolved": 5.41
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0182,
+     "meanSolved": 38.78,
+     "median": 19,
+     "p95": 176,
+     "undosSolved": 17.57
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.2839,
+     "meanSolved": 79.87,
+     "median": 102,
+     "p95": "300超",
+     "undosSolved": 37.55
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.5811,
+     "meanSolved": 94.24,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 44.35
+    }
+   }
+  },
+  {
+   "name": "V1 (2) 1手戻す / 1手先だけ見る",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 2,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.1349,
+   "failSE": 0.0202,
+   "meanSolved": 33.7,
+   "median": 10,
+   "p95": "300超",
+   "meanCut300": 69.6,
+   "undosSolved": 14.95,
+   "undoShare": 0.474,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.24,
+     "median": 2,
+     "p95": 13,
+     "undosSolved": 0.9
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 12.8,
+     "median": 5,
+     "p95": 48,
+     "undosSolved": 4.66
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.1108,
+     "meanSolved": 58.39,
+     "median": 37,
+     "p95": "300超",
+     "undosSolved": 26.89
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.4161,
+     "meanSolved": 84.53,
+     "median": 196,
+     "p95": "300超",
+     "undosSolved": 39.54
+    }
+   }
+  },
+  {
+   "name": "V1 (2) 1手戻す / 気づかずに続ける",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 2,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.2378,
+   "failSE": 0.0273,
+   "meanSolved": 45.04,
+   "median": 32,
+   "p95": "300超",
+   "meanCut300": 105.7,
+   "undosSolved": 20.59,
+   "undoShare": 0.482,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.0008,
+     "meanSolved": 11.33,
+     "median": 3,
+     "p95": 49,
+     "undosSolved": 4.27
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0145,
+     "meanSolved": 36.96,
+     "median": 16,
+     "p95": 170,
+     "undosSolved": 16.65
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.3086,
+     "meanSolved": 80.65,
+     "median": 119,
+     "p95": "300超",
+     "undosSolved": 37.93
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.6232,
+     "meanSolved": 85.02,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 39.72
+    }
+   }
+  },
+  {
+   "name": "V1 (3) 自動で1手戻す / でたらめ",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 3,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 9.64,
+   "median": 7,
+   "p95": 25,
+   "meanCut300": 9.6,
+   "undosSolved": 5.43,
+   "undoShare": 0.563,
+   "repeatShare": 0.482,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.91,
+     "median": 3,
+     "p95": 8,
+     "undosSolved": 1.06
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 6.68,
+     "median": 6,
+     "p95": 14,
+     "undosSolved": 2.96
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 11.77,
+     "median": 10,
+     "p95": 24,
+     "undosSolved": 6.96
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 16.01,
+     "median": 14,
+     "p95": 32,
+     "undosSolved": 10.55
+    }
+   }
+  },
+  {
+   "name": "V1 (3) 自動で1手戻す / 1手先だけ見る",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 3,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 7.89,
+   "median": 6,
+   "p95": 21,
+   "meanCut300": 7.9,
+   "undosSolved": 3.86,
+   "undoShare": 0.49,
+   "repeatShare": 0.483,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 2.92,
+     "median": 2,
+     "p95": 6,
+     "undosSolved": 0.42
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.07,
+     "median": 4,
+     "p95": 10,
+     "undosSolved": 1.56
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 9.61,
+     "median": 8,
+     "p95": 20,
+     "undosSolved": 4.91
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 13.94,
+     "median": 12,
+     "p95": 29,
+     "undosSolved": 8.53
+    }
+   }
+  },
+  {
+   "name": "V1 (3) 自動で1手戻す / 気づかずに続ける",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 3,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 9.59,
+   "median": 7,
+   "p95": 25,
+   "meanCut300": 9.6,
+   "undosSolved": 5.39,
+   "undoShare": 0.562,
+   "repeatShare": 0.483,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.89,
+     "median": 3,
+     "p95": 8,
+     "undosSolved": 1.04
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 6.73,
+     "median": 6,
+     "p95": 14,
+     "undosSolved": 3.02
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 11.87,
+     "median": 10,
+     "p95": 25,
+     "undosSolved": 7.06
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 16.05,
+     "median": 14,
+     "p95": 33,
+     "undosSolved": 10.59
+    }
+   }
+  },
+  {
+   "name": "V1 (4) はね返す / でたらめ",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 4,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 9.63,
+   "median": 7,
+   "p95": 25,
+   "meanCut300": 9.6,
+   "undosSolved": 5.42,
+   "undoShare": 0.563,
+   "repeatShare": 0.482,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.89,
+     "median": 3,
+     "p95": 8,
+     "undosSolved": 1.05
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 6.78,
+     "median": 6,
+     "p95": 14,
+     "undosSolved": 3.06
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 11.79,
+     "median": 10,
+     "p95": 24,
+     "undosSolved": 6.97
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 16.06,
+     "median": 14,
+     "p95": 32,
+     "undosSolved": 10.6
+    }
+   }
+  },
+  {
+   "name": "V1 (4) はね返す / 1手先だけ見る",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 4,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 7.83,
+   "median": 5,
+   "p95": 21,
+   "meanCut300": 7.8,
+   "undosSolved": 3.81,
+   "undoShare": 0.486,
+   "repeatShare": 0.478,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 2.89,
+     "median": 2,
+     "p95": 6,
+     "undosSolved": 0.4
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.08,
+     "median": 4,
+     "p95": 10,
+     "undosSolved": 1.58
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 9.59,
+     "median": 8,
+     "p95": 20,
+     "undosSolved": 4.9
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 13.91,
+     "median": 12,
+     "p95": 28,
+     "undosSolved": 8.5
+    }
+   }
+  },
+  {
+   "name": "V1 (4) はね返す / 気づかずに続ける",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 4,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 9.56,
+   "median": 7,
+   "p95": 24,
+   "meanCut300": 9.6,
+   "undosSolved": 5.35,
+   "undoShare": 0.56,
+   "repeatShare": 0.48,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.89,
+     "median": 3,
+     "p95": 8,
+     "undosSolved": 1.07
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 6.71,
+     "median": 6,
+     "p95": 14,
+     "undosSolved": 3
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 11.77,
+     "median": 10,
+     "p95": 24,
+     "undosSolved": 6.95
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 16,
+     "median": 14,
+     "p95": 32,
+     "undosSolved": 10.54
+    }
+   }
+  },
+  {
+   "name": "V1 (5) 手詰まりなしの盤面だけ / でたらめ",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 5,
+   "child": "R",
+   "n": 102,
+   "boards": 102,
+   "plays": 20400,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 3.57,
+   "median": 3,
+   "p95": 6,
+   "meanCut300": 3.6,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 2.79,
+     "median": 3,
+     "p95": 4,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.57,
+     "median": 3,
+     "p95": 5,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 22,
+     "failRate": 0,
+     "meanSolved": 4.98,
+     "median": 5,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "5": null
+   }
+  },
+  {
+   "name": "V1 (5) 手詰まりなしの盤面だけ / 1手先だけ見る",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 5,
+   "child": "L",
+   "n": 102,
+   "boards": 102,
+   "plays": 20400,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 3.27,
+   "median": 3,
+   "p95": 5,
+   "meanCut300": 3.3,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 2.4,
+     "median": 2,
+     "p95": 4,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.36,
+     "median": 3,
+     "p95": 4,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 22,
+     "failRate": 0,
+     "meanSolved": 4.71,
+     "median": 5,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "5": null
+   }
+  },
+  {
+   "name": "V1 (5) 手詰まりなしの盤面だけ / 気づかずに続ける",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 5,
+   "child": "K",
+   "n": 102,
+   "boards": 102,
+   "plays": 20400,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 3.57,
+   "median": 3,
+   "p95": 6,
+   "meanCut300": 3.6,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 2.79,
+     "median": 3,
+     "p95": 4,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.57,
+     "median": 3,
+     "p95": 5,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 22,
+     "failRate": 0,
+     "meanSolved": 4.99,
+     "median": 5,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "5": null
+   }
+  },
+  {
+   "name": "V1 (5) 手詰まりなしの盤面だけ / 読める子(参考)",
+   "rule": "V1",
+   "method": "b",
+   "remedy": 5,
+   "child": "T",
+   "n": 102,
+   "boards": 102,
+   "plays": 20400,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 3.27,
+   "median": 3,
+   "p95": 5,
+   "meanCut300": 3.3,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 2.4,
+     "median": 2,
+     "p95": 4,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.36,
+     "median": 3,
+     "p95": 4,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 22,
+     "failRate": 0,
+     "meanSolved": 4.71,
+     "median": 5,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "5": null
+   }
+  },
+  {
+   "name": "V2 (0) なし / でたらめ",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 0,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.3752,
+   "failSE": 0.0179,
+   "meanSolved": 5.02,
+   "median": 6,
+   "p95": "300超",
+   "meanCut300": 115.7,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.2869,
+     "meanSolved": 3.96,
+     "median": 5,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.2792,
+     "meanSolved": 4.39,
+     "median": 5,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.3904,
+     "meanSolved": 5.56,
+     "median": 7,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.5414,
+     "meanSolved": 7.02,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V2 (0) なし / 1手先だけ見る",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 0,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.211,
+   "failSE": 0.0177,
+   "meanSolved": 4.61,
+   "median": 5,
+   "p95": "300超",
+   "meanCut300": 66.9,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.1065,
+     "meanSolved": 3.49,
+     "median": 4,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.1336,
+     "meanSolved": 3.88,
+     "median": 4,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.2366,
+     "meanSolved": 5.18,
+     "median": 5,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.3748,
+     "meanSolved": 6.62,
+     "median": 8,
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V2 (0) なし / 気づかずに続ける",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 0,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.376,
+   "failSE": 0.0174,
+   "meanSolved": 5.05,
+   "median": 6,
+   "p95": "300超",
+   "meanCut300": 115.9,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.2923,
+     "meanSolved": 3.95,
+     "median": 5,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.276,
+     "meanSolved": 4.42,
+     "median": 5,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.3952,
+     "meanSolved": 5.56,
+     "median": 7,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.54,
+     "meanSolved": 7.03,
+     "median": "300超",
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V2 (0) なし / 読める子(参考)",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 0,
+   "child": "T",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 4.8,
+   "median": 5,
+   "p95": 8,
+   "meanCut300": 4.8,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.5,
+     "median": 3,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.85,
+     "median": 4,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.17,
+     "median": 5,
+     "p95": 7,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 6.6,
+     "median": 6,
+     "p95": 10,
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V2 (1) 最初から / でたらめ",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 1,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0446,
+   "failSE": 0.0076,
+   "meanSolved": 45.27,
+   "median": 24,
+   "p95": 280,
+   "meanCut300": 56.6,
+   "undosSolved": 13.57,
+   "undoShare": 0.302,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 13.54,
+     "median": 10,
+     "p95": 40,
+     "undosSolved": 3.82
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0009,
+     "meanSolved": 23.8,
+     "median": 15,
+     "p95": 75,
+     "undosSolved": 6.99
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0094,
+     "meanSolved": 53.07,
+     "median": 37,
+     "p95": 173,
+     "undosSolved": 16.1
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.1646,
+     "meanSolved": 99.63,
+     "median": 101,
+     "p95": "300超",
+     "undosSolved": 30.03
+    }
+   }
+  },
+  {
+   "name": "V2 (1) 最初から / 1手先だけ見る",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 1,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 7.27,
+   "median": 5,
+   "p95": 20,
+   "meanCut300": 7.3,
+   "undosSolved": 0.45,
+   "undoShare": 0.062,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.99,
+     "median": 4,
+     "p95": 8,
+     "undosSolved": 0.13
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.28,
+     "median": 4,
+     "p95": 12,
+     "undosSolved": 0.25
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 7.41,
+     "median": 5,
+     "p95": 18,
+     "undosSolved": 0.5
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 12.44,
+     "median": 8,
+     "p95": 37,
+     "undosSolved": 0.93
+    }
+   }
+  },
+  {
+   "name": "V2 (1) 最初から / 気づかずに続ける",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 1,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 10.21,
+   "median": 6,
+   "p95": 31,
+   "meanCut300": 10.2,
+   "undosSolved": 0.93,
+   "undoShare": 0.091,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.85,
+     "median": 5,
+     "p95": 14,
+     "undosSolved": 0.47
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 6.91,
+     "median": 5,
+     "p95": 17,
+     "undosSolved": 0.49
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 10.14,
+     "median": 7,
+     "p95": 27,
+     "undosSolved": 0.98
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 17.8,
+     "median": 10,
+     "p95": 54,
+     "undosSolved": 1.76
+    }
+   }
+  },
+  {
+   "name": "V2 (2) 1手戻す / でたらめ",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 2,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0227,
+   "failSE": 0.0059,
+   "meanSolved": 30.89,
+   "median": 17,
+   "p95": 158,
+   "meanCut300": 37,
+   "undosSolved": 13.06,
+   "undoShare": 0.436,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 13.61,
+     "median": 9,
+     "p95": 40,
+     "undosSolved": 5.1
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0156,
+     "meanSolved": 18.76,
+     "median": 11,
+     "p95": 66,
+     "undosSolved": 7.38
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0074,
+     "meanSolved": 34.69,
+     "median": 21,
+     "p95": 122,
+     "undosSolved": 14.75
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0674,
+     "meanSolved": 59.1,
+     "median": 39,
+     "p95": "300超",
+     "undosSolved": 26.23
+    }
+   }
+  },
+  {
+   "name": "V2 (2) 1手戻す / 1手先だけ見る",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 2,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0173,
+   "failSE": 0.0061,
+   "meanSolved": 12.05,
+   "median": 5,
+   "p95": 71,
+   "meanCut300": 17,
+   "undosSolved": 3.63,
+   "undoShare": 0.359,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.33,
+     "median": 4,
+     "p95": 10,
+     "undosSolved": 0.42
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0186,
+     "meanSolved": 7.18,
+     "median": 4,
+     "p95": 29,
+     "undosSolved": 1.64
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0024,
+     "meanSolved": 11.8,
+     "median": 5,
+     "p95": 45,
+     "undosSolved": 3.31
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0486,
+     "meanSolved": 24.98,
+     "median": 8,
+     "p95": 291,
+     "undosSolved": 9.15
+    }
+   }
+  },
+  {
+   "name": "V2 (2) 1手戻す / 気づかずに続ける",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 2,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0267,
+   "failSE": 0.0071,
+   "meanSolved": 16.08,
+   "median": 6,
+   "p95": 123,
+   "meanCut300": 23.7,
+   "undosSolved": 5.43,
+   "undoShare": 0.389,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 7.21,
+     "median": 5,
+     "p95": 21,
+     "undosSolved": 1.59
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.021,
+     "meanSolved": 9.79,
+     "median": 5,
+     "p95": 51,
+     "undosSolved": 2.7
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.007,
+     "meanSolved": 17.23,
+     "median": 7,
+     "p95": 80,
+     "undosSolved": 5.84
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0759,
+     "meanSolved": 30.2,
+     "median": 11,
+     "p95": "300超",
+     "undosSolved": 11.57
+    }
+   }
+  },
+  {
+   "name": "V2 (3) 自動で1手戻す / でたらめ",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 3,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 6.18,
+   "median": 6,
+   "p95": 11,
+   "meanCut300": 6.2,
+   "undosSolved": 0.93,
+   "undoShare": 0.151,
+   "repeatShare": 0.477,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.65,
+     "median": 5,
+     "p95": 8,
+     "undosSolved": 0.61
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.99,
+     "median": 5,
+     "p95": 9,
+     "undosSolved": 0.63
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 6.5,
+     "median": 6,
+     "p95": 10,
+     "undosSolved": 0.96
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 8.58,
+     "median": 8,
+     "p95": 14,
+     "undosSolved": 1.55
+    }
+   }
+  },
+  {
+   "name": "V2 (3) 自動で1手戻す / 1手先だけ見る",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 3,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 5.29,
+   "median": 5,
+   "p95": 10,
+   "meanCut300": 5.3,
+   "undosSolved": 0.5,
+   "undoShare": 0.095,
+   "repeatShare": 0.488,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.7,
+     "median": 4,
+     "p95": 7,
+     "undosSolved": 0.22
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.15,
+     "median": 4,
+     "p95": 7,
+     "undosSolved": 0.31
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.71,
+     "median": 5,
+     "p95": 9,
+     "undosSolved": 0.52
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 7.61,
+     "median": 7,
+     "p95": 12,
+     "undosSolved": 0.98
+    }
+   }
+  },
+  {
+   "name": "V2 (3) 自動で1手戻す / 気づかずに続ける",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 3,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 6.19,
+   "median": 6,
+   "p95": 11,
+   "meanCut300": 6.2,
+   "undosSolved": 0.94,
+   "undoShare": 0.152,
+   "repeatShare": 0.479,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.66,
+     "median": 5,
+     "p95": 8,
+     "undosSolved": 0.61
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.01,
+     "median": 5,
+     "p95": 9,
+     "undosSolved": 0.64
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 6.5,
+     "median": 6,
+     "p95": 10,
+     "undosSolved": 0.97
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 8.61,
+     "median": 8,
+     "p95": 14,
+     "undosSolved": 1.57
+    }
+   }
+  },
+  {
+   "name": "V2 (4) はね返す / でたらめ",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 4,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 6.17,
+   "median": 6,
+   "p95": 11,
+   "meanCut300": 6.2,
+   "undosSolved": 0.94,
+   "undoShare": 0.152,
+   "repeatShare": 0.478,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.68,
+     "median": 5,
+     "p95": 8,
+     "undosSolved": 0.64
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.98,
+     "median": 5,
+     "p95": 8,
+     "undosSolved": 0.6
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 6.48,
+     "median": 6,
+     "p95": 10,
+     "undosSolved": 0.96
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 8.59,
+     "median": 8,
+     "p95": 14,
+     "undosSolved": 1.56
+    }
+   }
+  },
+  {
+   "name": "V2 (4) はね返す / 1手先だけ見る",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 4,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 5.31,
+   "median": 5,
+   "p95": 10,
+   "meanCut300": 5.3,
+   "undosSolved": 0.51,
+   "undoShare": 0.097,
+   "repeatShare": 0.485,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.72,
+     "median": 4,
+     "p95": 7,
+     "undosSolved": 0.23
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.19,
+     "median": 4,
+     "p95": 7,
+     "undosSolved": 0.33
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.72,
+     "median": 5,
+     "p95": 9,
+     "undosSolved": 0.54
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 7.63,
+     "median": 7,
+     "p95": 12,
+     "undosSolved": 1
+    }
+   }
+  },
+  {
+   "name": "V2 (4) はね返す / 気づかずに続ける",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 4,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 6.17,
+   "median": 6,
+   "p95": 11,
+   "meanCut300": 6.2,
+   "undosSolved": 0.93,
+   "undoShare": 0.15,
+   "repeatShare": 0.476,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.65,
+     "median": 5,
+     "p95": 8,
+     "undosSolved": 0.59
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.99,
+     "median": 5,
+     "p95": 9,
+     "undosSolved": 0.61
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 6.47,
+     "median": 6,
+     "p95": 10,
+     "undosSolved": 0.96
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 8.59,
+     "median": 8,
+     "p95": 14,
+     "undosSolved": 1.55
+    }
+   }
+  },
+  {
+   "name": "V2 (5) 手詰まりなしの盤面だけ / でたらめ",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 5,
+   "child": "R",
+   "n": 125,
+   "boards": 125,
+   "plays": 25000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 5,
+   "median": 5,
+   "p95": 7,
+   "meanCut300": 5,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 5,
+     "failRate": 0,
+     "meanSolved": 4.15,
+     "median": 4,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.33,
+     "median": 4,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.06,
+     "median": 5,
+     "p95": 7,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.72,
+     "median": 5,
+     "p95": 8,
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V2 (5) 手詰まりなしの盤面だけ / 1手先だけ見る",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 5,
+   "child": "L",
+   "n": 125,
+   "boards": 125,
+   "plays": 25000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 4.56,
+   "median": 5,
+   "p95": 6,
+   "meanCut300": 4.6,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 5,
+     "failRate": 0,
+     "meanSolved": 3.42,
+     "median": 3,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.82,
+     "median": 4,
+     "p95": 5,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.59,
+     "median": 4,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.38,
+     "median": 5,
+     "p95": 7,
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V2 (5) 手詰まりなしの盤面だけ / 気づかずに続ける",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 5,
+   "child": "K",
+   "n": 125,
+   "boards": 125,
+   "plays": 25000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 5,
+   "median": 5,
+   "p95": 7,
+   "meanCut300": 5,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 5,
+     "failRate": 0,
+     "meanSolved": 4.09,
+     "median": 4,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.32,
+     "median": 4,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.06,
+     "median": 5,
+     "p95": 7,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.72,
+     "median": 5,
+     "p95": 8,
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V2 (5) 手詰まりなしの盤面だけ / 読める子(参考)",
+   "rule": "V2",
+   "method": "b",
+   "remedy": 5,
+   "child": "T",
+   "n": 125,
+   "boards": 125,
+   "plays": 25000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 4.55,
+   "median": 5,
+   "p95": 6,
+   "meanCut300": 4.6,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 5,
+     "failRate": 0,
+     "meanSolved": 3.37,
+     "median": 3,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 3.85,
+     "median": 4,
+     "p95": 5,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.62,
+     "median": 4,
+     "p95": 6,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.38,
+     "median": 5,
+     "p95": 7,
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (0) なし / でたらめ",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 0,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0758,
+   "failSE": 0.0172,
+   "meanSolved": 27.81,
+   "median": 16,
+   "p95": "300超",
+   "meanCut300": 48.4,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.0284,
+     "meanSolved": 9.32,
+     "median": 6,
+     "p95": 42,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.1314,
+     "meanSolved": 27.61,
+     "median": 17,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0204,
+     "meanSolved": 27.73,
+     "median": 19,
+     "p95": 98,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.1209,
+     "meanSolved": 47.75,
+     "median": 35,
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (0) なし / 1手先だけ見る",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 0,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0637,
+   "failSE": 0.0159,
+   "meanSolved": 17.16,
+   "median": 9,
+   "p95": "300超",
+   "meanCut300": 35.2,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.0184,
+     "meanSolved": 5.08,
+     "median": 3,
+     "p95": 20,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.1225,
+     "meanSolved": 15.81,
+     "median": 9,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0152,
+     "meanSolved": 15.78,
+     "median": 11,
+     "p95": 49,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0961,
+     "meanSolved": 33.37,
+     "median": 22,
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (0) なし / 気づかずに続ける",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 0,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0763,
+   "failSE": 0.0173,
+   "meanSolved": 27.53,
+   "median": 16,
+   "p95": "300超",
+   "meanCut300": 48.3,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.0304,
+     "meanSolved": 9.37,
+     "median": 6,
+     "p95": 46,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.1344,
+     "meanSolved": 28.14,
+     "median": 17,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0192,
+     "meanSolved": 27.64,
+     "median": 19,
+     "p95": 99,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.1244,
+     "meanSolved": 47.26,
+     "median": 35,
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (0) なし / 読める子(参考)",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 0,
+   "child": "T",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0033,
+   "failSE": 0.0017,
+   "meanSolved": 17.02,
+   "median": 8,
+   "p95": 62,
+   "meanCut300": 17.9,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.13,
+     "median": 3,
+     "p95": 15,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0018,
+     "meanSolved": 14.08,
+     "median": 7,
+     "p95": 51,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 16.25,
+     "median": 11,
+     "p95": 45,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0129,
+     "meanSolved": 32.8,
+     "median": 19,
+     "p95": 127,
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (1) 最初から / でたらめ",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 1,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.1071,
+   "failSE": 0.0134,
+   "meanSolved": 61.35,
+   "median": 41,
+   "p95": "300超",
+   "meanCut300": 86.9,
+   "undosSolved": 13.19,
+   "undoShare": 0.219,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 14,
+     "median": 10,
+     "p95": 41,
+     "undosSolved": 3.01
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0075,
+     "meanSolved": 49.04,
+     "median": 32,
+     "p95": 173,
+     "undosSolved": 10.88
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0599,
+     "meanSolved": 86.37,
+     "median": 73,
+     "p95": "300超",
+     "undosSolved": 18.75
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.3671,
+     "meanSolved": 123.17,
+     "median": 202,
+     "p95": "300超",
+     "undosSolved": 25.61
+    }
+   }
+  },
+  {
+   "name": "V3 (1) 最初から / 1手先だけ見る",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 1,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0638,
+   "failSE": 0.0157,
+   "meanSolved": 17.37,
+   "median": 9,
+   "p95": "300超",
+   "meanCut300": 35.4,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.0192,
+     "meanSolved": 4.8,
+     "median": 3,
+     "p95": 18,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.1205,
+     "meanSolved": 15.27,
+     "median": 9,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0175,
+     "meanSolved": 15.88,
+     "median": 11,
+     "p95": 51,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.099,
+     "meanSolved": 33.91,
+     "median": 22,
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (1) 最初から / 気づかずに続ける",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 1,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0754,
+   "failSE": 0.0171,
+   "meanSolved": 27.67,
+   "median": 17,
+   "p95": "300超",
+   "meanCut300": 48.2,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.0318,
+     "meanSolved": 9.62,
+     "median": 6,
+     "p95": 47,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.1339,
+     "meanSolved": 27.35,
+     "median": 17,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.021,
+     "meanSolved": 27.88,
+     "median": 19,
+     "p95": 103,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.1181,
+     "meanSolved": 47.95,
+     "median": 35,
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (2) 1手戻す / でたらめ",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 2,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0762,
+   "failSE": 0.0156,
+   "meanSolved": 42.7,
+   "median": 28,
+   "p95": "300超",
+   "meanCut300": 62.3,
+   "undosSolved": 13.21,
+   "undoShare": 0.325,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.0095,
+     "meanSolved": 16.72,
+     "median": 9,
+     "p95": 61,
+     "undosSolved": 5.04
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.1265,
+     "meanSolved": 40.1,
+     "median": 27,
+     "p95": "300超",
+     "undosSolved": 12.65
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0208,
+     "meanSolved": 47.36,
+     "median": 34,
+     "p95": 172,
+     "undosSolved": 14.46
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.1507,
+     "meanSolved": 71.6,
+     "median": 64,
+     "p95": "300超",
+     "undosSolved": 22.3
+    }
+   }
+  },
+  {
+   "name": "V3 (2) 1手戻す / 1手先だけ見る",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 2,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0631,
+   "failSE": 0.0155,
+   "meanSolved": 17.13,
+   "median": 9,
+   "p95": "300超",
+   "meanCut300": 35,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.0204,
+     "meanSolved": 4.85,
+     "median": 3,
+     "p95": 18,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.1227,
+     "meanSolved": 15.64,
+     "median": 9,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0189,
+     "meanSolved": 16.03,
+     "median": 11,
+     "p95": 53,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.1026,
+     "meanSolved": 33.76,
+     "median": 23,
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (2) 1手戻す / 気づかずに続ける",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 2,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0766,
+   "failSE": 0.0173,
+   "meanSolved": 27.34,
+   "median": 16,
+   "p95": "300超",
+   "meanCut300": 48.2,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.0302,
+     "meanSolved": 9.47,
+     "median": 6,
+     "p95": 44,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.1365,
+     "meanSolved": 27.46,
+     "median": 18,
+     "p95": "300超",
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0196,
+     "meanSolved": 27.98,
+     "median": 19,
+     "p95": 100,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.1171,
+     "meanSolved": 47.4,
+     "median": 35,
+     "p95": "300超",
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (3) 自動で1手戻す / でたらめ",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 3,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0093,
+   "failSE": 0.0036,
+   "meanSolved": 27.5,
+   "median": 15,
+   "p95": 109,
+   "meanCut300": 30,
+   "undosSolved": 0.46,
+   "undoShare": 0.015,
+   "repeatShare": 0.501,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 10.35,
+     "median": 6,
+     "p95": 33,
+     "undosSolved": 0.2
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0036,
+     "meanSolved": 26.38,
+     "median": 13,
+     "p95": 103,
+     "undosSolved": 0.8
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.001,
+     "meanSolved": 28.4,
+     "median": 19,
+     "p95": 86,
+     "undosSolved": 0.27
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0296,
+     "meanSolved": 46.08,
+     "median": 29,
+     "p95": 211,
+     "undosSolved": 0.64
+    }
+   }
+  },
+  {
+   "name": "V3 (3) 自動で1手戻す / 1手先だけ見る",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 3,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0035,
+   "failSE": 0.0019,
+   "meanSolved": 17.43,
+   "median": 9,
+   "p95": 64,
+   "meanCut300": 18.4,
+   "undosSolved": 0.33,
+   "undoShare": 0.018,
+   "repeatShare": 0.499,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.28,
+     "median": 3,
+     "p95": 16,
+     "undosSolved": 0.12
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0015,
+     "meanSolved": 15.03,
+     "median": 7,
+     "p95": 54,
+     "undosSolved": 0.58
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 16.04,
+     "median": 11,
+     "p95": 43,
+     "undosSolved": 0.18
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0126,
+     "meanSolved": 32.59,
+     "median": 20,
+     "p95": 124,
+     "undosSolved": 0.52
+    }
+   }
+  },
+  {
+   "name": "V3 (3) 自動で1手戻す / 気づかずに続ける",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 3,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0076,
+   "failSE": 0.0032,
+   "meanSolved": 27.49,
+   "median": 15,
+   "p95": 106,
+   "meanCut300": 29.6,
+   "undosSolved": 0.47,
+   "undoShare": 0.016,
+   "repeatShare": 0.496,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 10.12,
+     "median": 6,
+     "p95": 32,
+     "undosSolved": 0.19
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0036,
+     "meanSolved": 26.11,
+     "median": 13,
+     "p95": 100,
+     "undosSolved": 0.79
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0009,
+     "meanSolved": 28.11,
+     "median": 19,
+     "p95": 84,
+     "undosSolved": 0.21
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0286,
+     "meanSolved": 46.22,
+     "median": 29,
+     "p95": 209,
+     "undosSolved": 0.68
+    }
+   }
+  },
+  {
+   "name": "V3 (4) はね返す / でたらめ",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 4,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0085,
+   "failSE": 0.0036,
+   "meanSolved": 27.6,
+   "median": 15,
+   "p95": 108,
+   "meanCut300": 29.9,
+   "undosSolved": 0.47,
+   "undoShare": 0.016,
+   "repeatShare": 0.496,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 10.19,
+     "median": 6,
+     "p95": 33,
+     "undosSolved": 0.18
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0045,
+     "meanSolved": 26.22,
+     "median": 14,
+     "p95": 99,
+     "undosSolved": 0.81
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0004,
+     "meanSolved": 28.16,
+     "median": 19,
+     "p95": 84,
+     "undosSolved": 0.24
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0299,
+     "meanSolved": 45.99,
+     "median": 29,
+     "p95": 212,
+     "undosSolved": 0.65
+    }
+   }
+  },
+  {
+   "name": "V3 (4) はね返す / 1手先だけ見る",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 4,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0035,
+   "failSE": 0.0019,
+   "meanSolved": 17.29,
+   "median": 9,
+   "p95": 63,
+   "meanCut300": 18.3,
+   "undosSolved": 0.35,
+   "undoShare": 0.019,
+   "repeatShare": 0.502,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 5.11,
+     "median": 3,
+     "p95": 15,
+     "undosSolved": 0.09
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.001,
+     "meanSolved": 14.63,
+     "median": 7,
+     "p95": 49,
+     "undosSolved": 0.58
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0001,
+     "meanSolved": 16.65,
+     "median": 11,
+     "p95": 46,
+     "undosSolved": 0.18
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0124,
+     "meanSolved": 33.75,
+     "median": 20,
+     "p95": 135,
+     "undosSolved": 0.52
+    }
+   }
+  },
+  {
+   "name": "V3 (4) はね返す / 気づかずに続ける",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 4,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0082,
+   "failSE": 0.0031,
+   "meanSolved": 27.6,
+   "median": 15,
+   "p95": 108,
+   "meanCut300": 29.8,
+   "undosSolved": 0.47,
+   "undoShare": 0.016,
+   "repeatShare": 0.499,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0.0001,
+     "meanSolved": 10.18,
+     "median": 6,
+     "p95": 33,
+     "undosSolved": 0.19
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0039,
+     "meanSolved": 26.25,
+     "median": 13,
+     "p95": 101,
+     "undosSolved": 0.77
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0008,
+     "meanSolved": 28.32,
+     "median": 19,
+     "p95": 86,
+     "undosSolved": 0.27
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0336,
+     "meanSolved": 45.68,
+     "median": 29,
+     "p95": 221,
+     "undosSolved": 0.66
+    }
+   }
+  },
+  {
+   "name": "V3 (5) 手詰まりなしの盤面だけ / でたらめ",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 5,
+   "child": "R",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.009,
+   "failSE": 0.0033,
+   "meanSolved": 28.69,
+   "median": 15,
+   "p95": 112,
+   "meanCut300": 31.1,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 9.43,
+     "median": 6,
+     "p95": 29,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0051,
+     "meanSolved": 28.61,
+     "median": 15,
+     "p95": 109,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0005,
+     "meanSolved": 27.63,
+     "median": 18,
+     "p95": 81,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0309,
+     "meanSolved": 49.82,
+     "median": 32,
+     "p95": 230,
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (5) 手詰まりなしの盤面だけ / 1手先だけ見る",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 5,
+   "child": "L",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0038,
+   "failSE": 0.002,
+   "meanSolved": 17.78,
+   "median": 9,
+   "p95": 67,
+   "meanCut300": 18.9,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.71,
+     "median": 3,
+     "p95": 13,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.001,
+     "meanSolved": 16.45,
+     "median": 8,
+     "p95": 58,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 16.17,
+     "median": 11,
+     "p95": 45,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0123,
+     "meanSolved": 34.25,
+     "median": 21,
+     "p95": 129,
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (5) 手詰まりなしの盤面だけ / 気づかずに続ける",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 5,
+   "child": "K",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0078,
+   "failSE": 0.003,
+   "meanSolved": 28.6,
+   "median": 15,
+   "p95": 111,
+   "meanCut300": 30.7,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 9.47,
+     "median": 6,
+     "p95": 30,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0053,
+     "meanSolved": 27.76,
+     "median": 14,
+     "p95": 105,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0.0003,
+     "meanSolved": 27.66,
+     "median": 19,
+     "p95": 82,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0306,
+     "meanSolved": 49.8,
+     "median": 32,
+     "p95": 227,
+     "undosSolved": 0
+    }
+   }
+  },
+  {
+   "name": "V3 (5) 手詰まりなしの盤面だけ / 読める子(参考)",
+   "rule": "V3",
+   "method": "b",
+   "remedy": 5,
+   "child": "T",
+   "n": 160,
+   "boards": 160,
+   "plays": 32000,
+   "failRate": 0.0027,
+   "failSE": 0.0016,
+   "meanSolved": 17.53,
+   "median": 9,
+   "p95": 64,
+   "meanCut300": 18.3,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "byLen": {
+    "2": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 4.72,
+     "median": 3,
+     "p95": 13,
+     "undosSolved": 0
+    },
+    "3": {
+     "boards": 40,
+     "failRate": 0.0014,
+     "meanSolved": 15.82,
+     "median": 7,
+     "p95": 57,
+     "undosSolved": 0
+    },
+    "4": {
+     "boards": 40,
+     "failRate": 0,
+     "meanSolved": 16,
+     "median": 11,
+     "p95": 44,
+     "undosSolved": 0
+    },
+    "5": {
+     "boards": 40,
+     "failRate": 0.0134,
+     "meanSolved": 34.96,
+     "median": 21,
+     "p95": 137,
+     "undosSolved": 0
+    }
+   }
+  }
+ ],
+ "scarcity": {
+  "V1": {
+   "pool": 5726,
+   "generated": 6000,
+   "attempts": 123288,
+   "byLen": {
+    "1": {
+     "shippable": 542,
+     "safe": 280,
+     "lostRate": 0.483,
+     "safeOneWay": 0,
+     "safeOnlyShortest": 0,
+     "safeWithChoice": 280,
+     "generatedPerSafe": 21.4,
+     "generatedPerSafeWithChoice": 21.4,
+     "statesPerSafe": 22.7
+    },
+    "2": {
+     "shippable": 2434,
+     "safe": 602,
+     "lostRate": 0.753,
+     "safeOneWay": 0.161,
+     "safeOnlyShortest": 0.208,
+     "safeWithChoice": 505,
+     "generatedPerSafe": 10,
+     "generatedPerSafeWithChoice": 11.9,
+     "statesPerSafe": 119.6,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0.025,
+      "oneWay": 0.125,
+      "onlyShortest": 0.225,
+      "legalPerChoice": 3.37,
+      "safePerChoice": 2.88,
+      "choiceLeavesOne": 0.19
+     }
+    },
+    "3": {
+     "shippable": 2102,
+     "safe": 202,
+     "lostRate": 0.904,
+     "safeOneWay": 0.312,
+     "safeOnlyShortest": 0.406,
+     "safeWithChoice": 139,
+     "generatedPerSafe": 29.7,
+     "generatedPerSafeWithChoice": 43.2,
+     "statesPerSafe": 585.3,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0,
+      "oneWay": 0.175,
+      "onlyShortest": 0.4,
+      "legalPerChoice": 3.86,
+      "safePerChoice": 2.54,
+      "choiceLeavesOne": 0.353
+     }
+    },
+    "4": {
+     "shippable": 584,
+     "safe": 22,
+     "lostRate": 0.962,
+     "safeOneWay": 0.318,
+     "safeOnlyShortest": 0.318,
+     "safeWithChoice": 15,
+     "generatedPerSafe": 272.7,
+     "generatedPerSafeWithChoice": 400,
+     "statesPerSafe": 1877.6,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0,
+      "oneWay": 0.25,
+      "onlyShortest": 0.375,
+      "legalPerChoice": 4.16,
+      "safePerChoice": 2.11,
+      "choiceLeavesOne": 0.528
+     }
+    },
+    "5": {
+     "shippable": 62,
+     "safe": 0,
+     "lostRate": 1,
+     "safeOneWay": null,
+     "safeOnlyShortest": null,
+     "safeWithChoice": 0,
+     "generatedPerSafe": null,
+     "generatedPerSafeWithChoice": null,
+     "statesPerSafe": null,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0,
+      "oneWay": 0.425,
+      "onlyShortest": 0.5,
+      "legalPerChoice": 4.02,
+      "safePerChoice": 1.58,
+      "choiceLeavesOne": 0.677
+     }
+    },
+    "6": {
+     "shippable": 2,
+     "safe": 0,
+     "lostRate": 1,
+     "safeOneWay": null,
+     "safeOnlyShortest": null,
+     "safeWithChoice": 0,
+     "generatedPerSafe": null,
+     "generatedPerSafeWithChoice": null,
+     "statesPerSafe": null
+    }
+   },
+   "all4": {
+    "boards": 160,
+    "oneWayBefore": 0.006,
+    "oneWay": 0.244,
+    "onlyShortest": 0.375,
+    "legalPerChoice": 3.92,
+    "safePerChoice": 2.24,
+    "choiceLeavesOne": 0.46
+   },
+   "equalLen": {
+    "lostRate": 0.905,
+    "safeOneWay": 0.198
+   }
+  },
+  "V2": {
+   "pool": 5550,
+   "generated": 6000,
+   "attempts": 8115,
+   "byLen": {
+    "2": {
+     "shippable": 121,
+     "safe": 5,
+     "lostRate": 0.959,
+     "safeOneWay": 0,
+     "safeOnlyShortest": 0,
+     "safeWithChoice": 5,
+     "generatedPerSafe": 1200,
+     "generatedPerSafeWithChoice": 1200,
+     "statesPerSafe": 449.2,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0,
+      "oneWay": 0,
+      "onlyShortest": 0,
+      "legalPerChoice": 2.24,
+      "safePerChoice": 1.9,
+      "choiceLeavesOne": 0.275
+     }
+    },
+    "3": {
+     "shippable": 1153,
+     "safe": 121,
+     "lostRate": 0.895,
+     "safeOneWay": 0.025,
+     "safeOnlyShortest": 0.025,
+     "safeWithChoice": 118,
+     "generatedPerSafe": 49.6,
+     "generatedPerSafeWithChoice": 50.8,
+     "statesPerSafe": 211.1,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0,
+      "oneWay": 0,
+      "onlyShortest": 0,
+      "legalPerChoice": 2.19,
+      "safePerChoice": 1.92,
+      "choiceLeavesOne": 0.225
+     }
+    },
+    "4": {
+     "shippable": 1647,
+     "safe": 105,
+     "lostRate": 0.936,
+     "safeOneWay": 0.01,
+     "safeOnlyShortest": 0.01,
+     "safeWithChoice": 104,
+     "generatedPerSafe": 57.1,
+     "generatedPerSafeWithChoice": 57.7,
+     "statesPerSafe": 598.2,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0,
+      "oneWay": 0.05,
+      "onlyShortest": 0.05,
+      "legalPerChoice": 2.22,
+      "safePerChoice": 1.85,
+      "choiceLeavesOne": 0.276
+     }
+    },
+    "5": {
+     "shippable": 1393,
+     "safe": 47,
+     "lostRate": 0.966,
+     "safeOneWay": 0.34,
+     "safeOnlyShortest": 0.383,
+     "safeWithChoice": 31,
+     "generatedPerSafe": 127.7,
+     "generatedPerSafeWithChoice": 193.5,
+     "statesPerSafe": 2038.2,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0,
+      "oneWay": 0.05,
+      "onlyShortest": 0.05,
+      "legalPerChoice": 2.2,
+      "safePerChoice": 1.73,
+      "choiceLeavesOne": 0.357
+     }
+    },
+    "6": {
+     "shippable": 812,
+     "safe": 14,
+     "lostRate": 0.983,
+     "safeOneWay": 0.143,
+     "safeOnlyShortest": 0.143,
+     "safeWithChoice": 12,
+     "generatedPerSafe": 428.6,
+     "generatedPerSafeWithChoice": 500,
+     "statesPerSafe": 5063.6
+    },
+    "7": {
+     "shippable": 346,
+     "safe": 5,
+     "lostRate": 0.986,
+     "safeOneWay": 0.4,
+     "safeOnlyShortest": 0.6,
+     "safeWithChoice": 3,
+     "generatedPerSafe": 1200,
+     "generatedPerSafeWithChoice": 2000,
+     "statesPerSafe": 6244.2
+    },
+    "8": {
+     "shippable": 78,
+     "safe": 2,
+     "lostRate": 0.974,
+     "safeOneWay": 0,
+     "safeOnlyShortest": 0,
+     "safeWithChoice": 2,
+     "generatedPerSafe": 3000,
+     "generatedPerSafeWithChoice": 3000,
+     "statesPerSafe": 2996
+    }
+   },
+   "all4": {
+    "boards": 160,
+    "oneWayBefore": 0,
+    "oneWay": 0.025,
+    "onlyShortest": 0.025,
+    "legalPerChoice": 2.21,
+    "safePerChoice": 1.82,
+    "choiceLeavesOne": 0.303
+   },
+   "equalLen": {
+    "lostRate": 0.939,
+    "safeOneWay": 0.094
+   }
+  },
+  "V3": {
+   "pool": 5983,
+   "generated": 6000,
+   "attempts": 7308,
+   "byLen": {
+    "1": {
+     "shippable": 24,
+     "safe": 21,
+     "lostRate": 0.125,
+     "safeOneWay": 0,
+     "safeOnlyShortest": 0,
+     "safeWithChoice": 21,
+     "generatedPerSafe": 285.7,
+     "generatedPerSafeWithChoice": 285.7,
+     "statesPerSafe": 13.5
+    },
+    "2": {
+     "shippable": 827,
+     "safe": 776,
+     "lostRate": 0.062,
+     "safeOneWay": 0,
+     "safeOnlyShortest": 0,
+     "safeWithChoice": 776,
+     "generatedPerSafe": 7.7,
+     "generatedPerSafeWithChoice": 7.7,
+     "statesPerSafe": 12.1,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0,
+      "oneWay": 0,
+      "onlyShortest": 0,
+      "legalPerChoice": 2.55,
+      "safePerChoice": 2.52,
+      "choiceLeavesOne": 0.011
+     }
+    },
+    "3": {
+     "shippable": 2608,
+     "safe": 2130,
+     "lostRate": 0.183,
+     "safeOneWay": 0,
+     "safeOnlyShortest": 0,
+     "safeWithChoice": 2130,
+     "generatedPerSafe": 2.8,
+     "generatedPerSafeWithChoice": 2.8,
+     "statesPerSafe": 16,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0,
+      "oneWay": 0,
+      "onlyShortest": 0,
+      "legalPerChoice": 2.57,
+      "safePerChoice": 2.52,
+      "choiceLeavesOne": 0.024
+     }
+    },
+    "4": {
+     "shippable": 703,
+     "safe": 660,
+     "lostRate": 0.061,
+     "safeOneWay": 0,
+     "safeOnlyShortest": 0,
+     "safeWithChoice": 660,
+     "generatedPerSafe": 9.1,
+     "generatedPerSafeWithChoice": 9.1,
+     "statesPerSafe": 18.7,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0,
+      "oneWay": 0,
+      "onlyShortest": 0,
+      "legalPerChoice": 2.57,
+      "safePerChoice": 2.56,
+      "choiceLeavesOne": 0.003
+     }
+    },
+    "5": {
+     "shippable": 1415,
+     "safe": 1139,
+     "lostRate": 0.195,
+     "safeOneWay": 0,
+     "safeOnlyShortest": 0,
+     "safeWithChoice": 1139,
+     "generatedPerSafe": 5.3,
+     "generatedPerSafeWithChoice": 5.3,
+     "statesPerSafe": 23.9,
+     "bounce": {
+      "boards": 40,
+      "oneWayBefore": 0,
+      "oneWay": 0,
+      "onlyShortest": 0,
+      "legalPerChoice": 2.61,
+      "safePerChoice": 2.57,
+      "choiceLeavesOne": 0.015
+     }
+    },
+    "6": {
+     "shippable": 157,
+     "safe": 141,
+     "lostRate": 0.102,
+     "safeOneWay": 0,
+     "safeOnlyShortest": 0,
+     "safeWithChoice": 141,
+     "generatedPerSafe": 42.6,
+     "generatedPerSafeWithChoice": 42.6,
+     "statesPerSafe": 25.2
+    },
+    "7": {
+     "shippable": 243,
+     "safe": 188,
+     "lostRate": 0.226,
+     "safeOneWay": 0,
+     "safeOnlyShortest": 0,
+     "safeWithChoice": 188,
+     "generatedPerSafe": 31.9,
+     "generatedPerSafeWithChoice": 31.9,
+     "statesPerSafe": 31.5
+    },
+    "8": {
+     "shippable": 6,
+     "safe": 5,
+     "lostRate": 0.167,
+     "safeOneWay": 0,
+     "safeOnlyShortest": 0,
+     "safeWithChoice": 5,
+     "generatedPerSafe": 1200,
+     "generatedPerSafeWithChoice": 1200,
+     "statesPerSafe": 34.8
+    }
+   },
+   "all4": {
+    "boards": 160,
+    "oneWayBefore": 0,
+    "oneWay": 0,
+    "onlyShortest": 0,
+    "legalPerChoice": 2.58,
+    "safePerChoice": 2.55,
+    "choiceLeavesOne": 0.013
+   },
+   "equalLen": {
+    "lostRate": 0.125,
+    "safeOneWay": 0
+   }
+  }
+ },
+ "size": {
+  "V1": {
+   "boards": 5726,
+   "states": {
+    "mean": 42.4,
+    "median": 16,
+    "p95": 176,
+    "max": 931
+   },
+   "moves": {
+    "mean": 111.2,
+    "median": 28,
+    "p95": 505,
+    "max": 3169
+   },
+   "borderStates": {
+    "mean": 16.1,
+    "median": 5,
+    "p95": 71,
+    "max": 525
+   },
+   "bytesBitmap": {
+    "mean": 5.7,
+    "median": 2,
+    "p95": 22,
+    "max": 117
+   },
+   "bytesBorder": {
+    "mean": 61.6,
+    "median": 14,
+    "p95": 300,
+    "max": 2363
+   },
+   "deadSearchWorst": {
+    "mean": 8.5,
+    "median": 3,
+    "p95": 34,
+    "max": 319
+   },
+   "statesMeanByLen": {
+    "2": 29.6,
+    "3": 56.3,
+    "4": 70.7,
+    "5": 80.5
+   },
+   "reversibleStatesToSolve": {
+    "mean": 75.1,
+    "max": 686
+   }
+  },
+  "V2": {
+   "boards": 5550,
+   "states": {
+    "mean": 53.1,
+    "median": 32,
+    "p95": 174,
+    "max": 884
+   },
+   "moves": {
+    "mean": 66.2,
+    "median": 39,
+    "p95": 214,
+    "max": 1272
+   },
+   "borderStates": {
+    "mean": 7.1,
+    "median": 4,
+    "p95": 24,
+    "max": 120
+   },
+   "bytesBitmap": {
+    "mean": 7.1,
+    "median": 4,
+    "p95": 22,
+    "max": 111
+   },
+   "bytesBorder": {
+    "mean": 11.9,
+    "median": 6,
+    "p95": 44,
+    "max": 225
+   },
+   "deadSearchWorst": {
+    "mean": 6.9,
+    "median": 4,
+    "p95": 23,
+    "max": 149
+   },
+   "statesMeanByLen": {
+    "2": 18.6,
+    "3": 22.1,
+    "4": 38.1,
+    "5": 68.8
+   },
+   "reversibleStates": 25.2
+  },
+  "V3": {
+   "boards": 5983,
+   "states": {
+    "mean": 15.6,
+    "median": 15,
+    "p95": 29,
+    "max": 45
+   },
+   "moves": {
+    "mean": 37.9,
+    "median": 35,
+    "p95": 73,
+    "max": 119
+   },
+   "borderStates": {
+    "mean": 0.4,
+    "median": 0,
+    "p95": 3,
+    "max": 9
+   },
+   "bytesBitmap": {
+    "mean": 2.4,
+    "median": 2,
+    "p95": 4,
+    "max": 6
+   },
+   "bytesBorder": {
+    "mean": 0.4,
+    "median": 0,
+    "p95": 3,
+    "max": 8
+   },
+   "deadSearchWorst": {
+    "mean": 0.8,
+    "median": 0,
+    "p95": 6,
+    "max": 24
+   },
+   "statesMeanByLen": {
+    "2": 11.4,
+    "3": 13.1,
+    "4": 17.5,
+    "5": 19.3
+   }
+  }
+ },
+ "reversible": [
+  {
+   "name": "V1 の同じ盤面・板を何度でも動かせる",
+   "child": "K",
+   "boards": 160,
+   "plays": 6400,
+   "failRate": 0.0228,
+   "failSE": 0.0056,
+   "meanSolved": 40.39,
+   "median": 22,
+   "p95": 191,
+   "meanCut300": 46.3,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "lenMean": 3.39,
+   "lenBefore": 3.5,
+   "opsPerLen": 11.9
+  },
+  {
+   "name": "V1 の同じ盤面・板を何度でも動かせる",
+   "child": "L",
+   "boards": 160,
+   "plays": 6400,
+   "failRate": 0.0092,
+   "failSE": 0.0035,
+   "meanSolved": 26.24,
+   "median": 11,
+   "p95": 122,
+   "meanCut300": 28.8,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "lenMean": 3.39,
+   "lenBefore": 3.5,
+   "opsPerLen": 7.73
+  },
+  {
+   "name": "V2 の同じ盤面・石が沈まない",
+   "child": "K",
+   "boards": 160,
+   "plays": 6400,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 22.04,
+   "median": 16,
+   "p95": 63,
+   "meanCut300": 22,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "lenMean": 3.53,
+   "lenBefore": 3.5,
+   "opsPerLen": 6.24
+  },
+  {
+   "name": "V2 の同じ盤面・石が沈まない",
+   "child": "L",
+   "boards": 160,
+   "plays": 6400,
+   "failRate": 0.0003,
+   "failSE": 0.0003,
+   "meanSolved": 16.42,
+   "median": 10,
+   "p95": 52,
+   "meanCut300": 16.5,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "lenMean": 3.53,
+   "lenBefore": 3.5,
+   "opsPerLen": 4.65
+  },
+  {
+   "name": "橋の板ゲーム本来の (b) 盤面",
+   "child": "K",
+   "boards": 160,
+   "plays": 6400,
+   "failRate": 0.0256,
+   "failSE": 0.0064,
+   "meanSolved": 39.91,
+   "median": 23,
+   "p95": 193,
+   "meanCut300": 46.6,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "lenMean": 3.5,
+   "opsPerLen": 11.4
+  },
+  {
+   "name": "橋の板ゲーム本来の (b) 盤面",
+   "child": "L",
+   "boards": 160,
+   "plays": 6400,
+   "failRate": 0.0089,
+   "failSE": 0.0045,
+   "meanSolved": 24.51,
+   "median": 12,
+   "p95": 102,
+   "meanCut300": 27,
+   "undosSolved": 0,
+   "undoShare": 0,
+   "lenMean": 3.5,
+   "opsPerLen": 7
+  },
+  {
+   "name": "橋の板ゲーム本来の (b) 盤面 2手",
+   "child": "K",
+   "boards": 40,
+   "plays": 1600,
+   "failRate": 0.0069,
+   "failSE": 0.0042,
+   "meanSolved": 20.86,
+   "median": 11,
+   "p95": 74,
+   "meanCut300": 22.8,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "name": "橋の板ゲーム本来の (b) 盤面 3手",
+   "child": "K",
+   "boards": 40,
+   "plays": 1600,
+   "failRate": 0.0456,
+   "failSE": 0.0146,
+   "meanSolved": 41.99,
+   "median": 24,
+   "p95": 277,
+   "meanCut300": 53.8,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "name": "橋の板ゲーム本来の (b) 盤面 4手",
+   "child": "K",
+   "boards": 40,
+   "plays": 1600,
+   "failRate": 0.0206,
+   "failSE": 0.0078,
+   "meanSolved": 45.8,
+   "median": 28,
+   "p95": 182,
+   "meanCut300": 51,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "name": "橋の板ゲーム本来の (b) 盤面 5手",
+   "child": "K",
+   "boards": 40,
+   "plays": 1600,
+   "failRate": 0.0362,
+   "failSE": 0.0173,
+   "meanSolved": 52.09,
+   "median": 35,
+   "p95": 233,
+   "meanCut300": 61.1,
+   "undosSolved": 0,
+   "undoShare": 0
+  }
+ ],
+ "sensitivity": [
+  {
+   "rule": "V1",
+   "label": "(2) 続けて押す確率 0",
+   "child": "K",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.5998,
+   "failSE": 0.0303,
+   "meanSolved": 5.26,
+   "median": "300超",
+   "p95": "300超",
+   "meanCut300": 182,
+   "undosSolved": 0.83,
+   "undoShare": 0.489
+  },
+  {
+   "rule": "V1",
+   "label": "(2) 続けて押す確率 0.25",
+   "child": "K",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.2969,
+   "failSE": 0.0288,
+   "meanSolved": 43.08,
+   "median": 39,
+   "p95": "300超",
+   "meanCut300": 119.4,
+   "undosSolved": 19.63,
+   "undoShare": 0.484
+  },
+  {
+   "rule": "V1",
+   "label": "(2) 続けて押す確率 0.75",
+   "child": "K",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.2379,
+   "failSE": 0.0278,
+   "meanSolved": 43.89,
+   "median": 31,
+   "p95": "300超",
+   "meanCut300": 104.8,
+   "undosSolved": 20.03,
+   "undoShare": 0.483
+  },
+  {
+   "rule": "V1",
+   "label": "(1) すぐ気づく子",
+   "child": "N",
+   "remedy": 1,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.1691,
+   "failSE": 0.0235,
+   "meanSolved": 39.02,
+   "median": 19,
+   "p95": "300超",
+   "meanCut300": 83.2,
+   "undosSolved": 11.37,
+   "undoShare": 0.34
+  },
+  {
+   "rule": "V1",
+   "label": "(2) すぐ気づく子",
+   "child": "N",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 14.92,
+   "median": 10,
+   "p95": 43,
+   "meanCut300": 14.9,
+   "undosSolved": 5.36,
+   "undoShare": 0.359
+  },
+  {
+   "rule": "V1",
+   "label": "(2) 覚える子",
+   "child": "M",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0954,
+   "failSE": 0.0184,
+   "meanSolved": 33.41,
+   "median": 13,
+   "p95": "300超",
+   "meanCut300": 58.9,
+   "undosSolved": 14.66,
+   "undoShare": 0.465
+  },
+  {
+   "rule": "V1",
+   "label": "(3) 覚える子",
+   "child": "M",
+   "remedy": 3,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 7.01,
+   "median": 6,
+   "p95": 14,
+   "meanCut300": 7,
+   "undosSolved": 2.8,
+   "undoShare": 0.4
+  },
+  {
+   "rule": "V1",
+   "label": "(1) 10手で飽きて押す子",
+   "child": "B",
+   "remedy": 1,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.2181,
+   "failSE": 0.0268,
+   "meanSolved": 41.72,
+   "median": 25,
+   "p95": "300超",
+   "meanCut300": 98,
+   "undosSolved": 7.28,
+   "undoShare": 0.172
+  },
+  {
+   "rule": "V1",
+   "label": "(2) 10手で飽きて押す子",
+   "child": "B",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.2389,
+   "failSE": 0.0272,
+   "meanSolved": 44.39,
+   "median": 31,
+   "p95": "300超",
+   "meanCut300": 105.5,
+   "undosSolved": 20.26,
+   "undoShare": 0.482
+  },
+  {
+   "rule": "V1",
+   "label": "(3遅) 2手おくれて入る前まで戻す",
+   "child": "K",
+   "remedy": "d2",
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 15.71,
+   "median": 9,
+   "p95": 50,
+   "meanCut300": 15.7,
+   "undosSolved": 5.36,
+   "undoShare": 0.341
+  },
+  {
+   "rule": "V1",
+   "label": "(3遅) 動けなくなってから入る前まで戻す",
+   "child": "K",
+   "remedy": "dI",
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 17.24,
+   "median": 9,
+   "p95": 58,
+   "meanCut300": 17.2,
+   "undosSolved": 5.44,
+   "undoShare": 0.316
+  },
+  {
+   "rule": "V1",
+   "label": "(4見せない) 危ない所を選べなくする",
+   "child": "K",
+   "remedy": 6,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 4.2,
+   "median": 4,
+   "p95": 6,
+   "meanCut300": 4.2,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "rule": "V1",
+   "label": "(4見せない) 1手先だけ見る子",
+   "child": "L",
+   "remedy": 6,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 4.02,
+   "median": 4,
+   "p95": 6,
+   "meanCut300": 4,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "rule": "V1",
+   "label": "(3) 半分だけ考える子",
+   "child": "H",
+   "remedy": 3,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 5.35,
+   "median": 5,
+   "p95": 10,
+   "meanCut300": 5.3,
+   "undosSolved": 1.24,
+   "undoShare": 0.231,
+   "repeatShare": 0.179
+  },
+  {
+   "rule": "V2",
+   "label": "(2) 続けて押す確率 0",
+   "child": "K",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.2184,
+   "failSE": 0.0183,
+   "meanSolved": 5.88,
+   "median": 6,
+   "p95": "300超",
+   "meanCut300": 70.1,
+   "undosSolved": 0.4,
+   "undoShare": 0.464
+  },
+  {
+   "rule": "V2",
+   "label": "(2) 続けて押す確率 0.25",
+   "child": "K",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0801,
+   "failSE": 0.0126,
+   "meanSolved": 15.52,
+   "median": 6,
+   "p95": "300超",
+   "meanCut300": 38.3,
+   "undosSolved": 5.19,
+   "undoShare": 0.432
+  },
+  {
+   "rule": "V2",
+   "label": "(2) 続けて押す確率 0.75",
+   "child": "K",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0032,
+   "failSE": 0.0016,
+   "meanSolved": 14.69,
+   "median": 6,
+   "p95": 59,
+   "meanCut300": 15.6,
+   "undosSolved": 4.73,
+   "undoShare": 0.333
+  },
+  {
+   "rule": "V2",
+   "label": "(1) すぐ気づく子",
+   "child": "N",
+   "remedy": 1,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 8.55,
+   "median": 6,
+   "p95": 22,
+   "meanCut300": 8.6,
+   "undosSolved": 0.94,
+   "undoShare": 0.11
+  },
+  {
+   "rule": "V2",
+   "label": "(2) すぐ気づく子",
+   "child": "N",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 7.12,
+   "median": 6,
+   "p95": 15,
+   "meanCut300": 7.1,
+   "undosSolved": 0.95,
+   "undoShare": 0.133
+  },
+  {
+   "rule": "V2",
+   "label": "(2) 覚える子",
+   "child": "M",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 9.78,
+   "median": 6,
+   "p95": 26,
+   "meanCut300": 9.8,
+   "undosSolved": 2.26,
+   "undoShare": 0.231
+  },
+  {
+   "rule": "V2",
+   "label": "(3) 覚える子",
+   "child": "M",
+   "remedy": 3,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 5.73,
+   "median": 5,
+   "p95": 10,
+   "meanCut300": 5.7,
+   "undosSolved": 0.48,
+   "undoShare": 0.084
+  },
+  {
+   "rule": "V2",
+   "label": "(1) 10手で飽きて押す子",
+   "child": "B",
+   "remedy": 1,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 10.55,
+   "median": 6,
+   "p95": 32,
+   "meanCut300": 10.6,
+   "undosSolved": 0.97,
+   "undoShare": 0.092
+  },
+  {
+   "rule": "V2",
+   "label": "(2) 10手で飽きて押す子",
+   "child": "B",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0262,
+   "failSE": 0.0071,
+   "meanSolved": 15.8,
+   "median": 6,
+   "p95": 122,
+   "meanCut300": 23.3,
+   "undosSolved": 5.29,
+   "undoShare": 0.387
+  },
+  {
+   "rule": "V2",
+   "label": "(3遅) 2手おくれて入る前まで戻す",
+   "child": "K",
+   "remedy": "d2",
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 6.94,
+   "median": 6,
+   "p95": 15,
+   "meanCut300": 6.9,
+   "undosSolved": 0.9,
+   "undoShare": 0.129
+  },
+  {
+   "rule": "V2",
+   "label": "(3遅) 動けなくなってから入る前まで戻す",
+   "child": "K",
+   "remedy": "dI",
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 7.5,
+   "median": 6,
+   "p95": 18,
+   "meanCut300": 7.5,
+   "undosSolved": 0.92,
+   "undoShare": 0.123
+  },
+  {
+   "rule": "V2",
+   "label": "(4見せない) 危ない所を選べなくする",
+   "child": "K",
+   "remedy": 6,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 5.23,
+   "median": 5,
+   "p95": 9,
+   "meanCut300": 5.2,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "rule": "V2",
+   "label": "(4見せない) 1手先だけ見る子",
+   "child": "L",
+   "remedy": 6,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 4.78,
+   "median": 5,
+   "p95": 8,
+   "meanCut300": 4.8,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "rule": "V2",
+   "label": "(3) 半分だけ考える子",
+   "child": "H",
+   "remedy": 3,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0,
+   "failSE": 0,
+   "meanSolved": 5.28,
+   "median": 5,
+   "p95": 9,
+   "meanCut300": 5.3,
+   "undosSolved": 0.29,
+   "undoShare": 0.054,
+   "repeatShare": 0.216
+  },
+  {
+   "rule": "V3",
+   "label": "(2) 続けて押す確率 0",
+   "child": "K",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0771,
+   "failSE": 0.0172,
+   "meanSolved": 28.28,
+   "median": 17,
+   "p95": "300超",
+   "meanCut300": 49.2,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "rule": "V3",
+   "label": "(2) 続けて押す確率 0.25",
+   "child": "K",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0764,
+   "failSE": 0.0171,
+   "meanSolved": 27.88,
+   "median": 17,
+   "p95": "300超",
+   "meanCut300": 48.7,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "rule": "V3",
+   "label": "(2) 続けて押す確率 0.75",
+   "child": "K",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0769,
+   "failSE": 0.0175,
+   "meanSolved": 27.04,
+   "median": 16,
+   "p95": "300超",
+   "meanCut300": 48,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "rule": "V3",
+   "label": "(1) すぐ気づく子",
+   "child": "N",
+   "remedy": 1,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0091,
+   "failSE": 0.0035,
+   "meanSolved": 28.56,
+   "median": 16,
+   "p95": 112,
+   "meanCut300": 31,
+   "undosSolved": 0.49,
+   "undoShare": 0.017
+  },
+  {
+   "rule": "V3",
+   "label": "(2) すぐ気づく子",
+   "child": "N",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0086,
+   "failSE": 0.0034,
+   "meanSolved": 28.05,
+   "median": 15,
+   "p95": 107,
+   "meanCut300": 30.4,
+   "undosSolved": 0.48,
+   "undoShare": 0.016
+  },
+  {
+   "rule": "V3",
+   "label": "(2) 覚える子",
+   "child": "M",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0759,
+   "failSE": 0.0175,
+   "meanSolved": 27.5,
+   "median": 16,
+   "p95": "300超",
+   "meanCut300": 48.2,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "rule": "V3",
+   "label": "(3) 覚える子",
+   "child": "M",
+   "remedy": 3,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0091,
+   "failSE": 0.0036,
+   "meanSolved": 27.19,
+   "median": 14,
+   "p95": 107,
+   "meanCut300": 29.7,
+   "undosSolved": 0.23,
+   "undoShare": 0.008
+  },
+  {
+   "rule": "V3",
+   "label": "(1) 10手で飽きて押す子",
+   "child": "B",
+   "remedy": 1,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0233,
+   "failSE": 0.0053,
+   "meanSolved": 40.61,
+   "median": 20,
+   "p95": 198,
+   "meanCut300": 46.7,
+   "undosSolved": 3.09,
+   "undoShare": 0.078
+  },
+  {
+   "rule": "V3",
+   "label": "(2) 10手で飽きて押す子",
+   "child": "B",
+   "remedy": 2,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0818,
+   "failSE": 0.0174,
+   "meanSolved": 33.18,
+   "median": 20,
+   "p95": "300超",
+   "meanCut300": 55,
+   "undosSolved": 4.61,
+   "undoShare": 0.15
+  },
+  {
+   "rule": "V3",
+   "label": "(3遅) 2手おくれて入る前まで戻す",
+   "child": "K",
+   "remedy": "d2",
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.009,
+   "failSE": 0.0035,
+   "meanSolved": 28.44,
+   "median": 16,
+   "p95": 108,
+   "meanCut300": 30.9,
+   "undosSolved": 0.48,
+   "undoShare": 0.015
+  },
+  {
+   "rule": "V3",
+   "label": "(3遅) 動けなくなってから入る前まで戻す",
+   "child": "K",
+   "remedy": "dI",
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0744,
+   "failSE": 0.0169,
+   "meanSolved": 27.51,
+   "median": 16,
+   "p95": "300超",
+   "meanCut300": 47.8,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "rule": "V3",
+   "label": "(4見せない) 危ない所を選べなくする",
+   "child": "K",
+   "remedy": 6,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0088,
+   "failSE": 0.0033,
+   "meanSolved": 27.21,
+   "median": 14,
+   "p95": 108,
+   "meanCut300": 29.6,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "rule": "V3",
+   "label": "(4見せない) 1手先だけ見る子",
+   "child": "L",
+   "remedy": 6,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0037,
+   "failSE": 0.0018,
+   "meanSolved": 16.71,
+   "median": 9,
+   "p95": 61,
+   "meanCut300": 17.8,
+   "undosSolved": 0,
+   "undoShare": 0
+  },
+  {
+   "rule": "V3",
+   "label": "(3) 半分だけ考える子",
+   "child": "H",
+   "remedy": 3,
+   "boards": 160,
+   "plays": 16000,
+   "failRate": 0.0046,
+   "failSE": 0.0021,
+   "meanSolved": 19.77,
+   "median": 10,
+   "p95": 71,
+   "meanCut300": 21.1,
+   "undosSolved": 0.1,
+   "undoShare": 0.005,
+   "repeatShare": 0.193
+  }
+ ],
+ "harm": {
+  "V1": {
+   "expectedUndosPerBoard": 5.4,
+   "byLen": {
+    "2": 1.04,
+    "3": 3.03,
+    "4": 6.98,
+    "5": 10.55
+   },
+   "boardsWithNoUndo": 18,
+   "series": {
+    "K": {
+     "5": {
+      "ratio": 0.998,
+      "over60": 0.879
+     },
+     "10": {
+      "ratio": 1.006,
+      "over60": 0.958
+     },
+     "20": {
+      "ratio": 1,
+      "over60": 0.996
+     }
+    },
+    "M": {
+     "5": {
+      "ratio": 0.522,
+      "over60": 0.26
+     },
+     "10": {
+      "ratio": 0.519,
+      "over60": 0.21
+     },
+     "20": {
+      "ratio": 0.524,
+      "over60": 0.116
+     }
+    },
+    "H": {
+     "5": {
+      "ratio": 0.236,
+      "over60": 0.012
+     },
+     "10": {
+      "ratio": 0.233,
+      "over60": 0.001
+     },
+     "20": {
+      "ratio": 0.228,
+      "over60": 0
+     }
+    },
+    "L": {
+     "5": {
+      "ratio": 0.678,
+      "over60": 0.57
+     },
+     "10": {
+      "ratio": 0.706,
+      "over60": 0.649
+     },
+     "20": {
+      "ratio": 0.707,
+      "over60": 0.729
+     }
+    },
+    "T": {
+     "5": {
+      "ratio": 0,
+      "over60": 0
+     },
+     "10": {
+      "ratio": 0,
+      "over60": 0
+     },
+     "20": {
+      "ratio": 0,
+      "over60": 0
+     }
+    }
+   },
+   "thinkerOps": 4.03,
+   "lossOfNotThinking": {
+    "1": {
+     "overThinker": 24.45,
+     "overShortest": 27.94
+    },
+    "2": {
+     "overThinker": 26.43,
+     "overShortest": 30.2
+    },
+    "3": {
+     "overThinker": 2.4,
+     "overShortest": 2.74
+    },
+    "5": {
+     "overThinker": 1.09,
+     "overShortest": 1.27
+    },
+    "6": {
+     "overThinker": 1.05,
+     "overShortest": 1.2
+    },
+    "dI": {
+     "overThinker": 4.3,
+     "overShortest": 4.91
+    },
+    "d2": {
+     "overThinker": 3.92,
+     "overShortest": 4.49
+    }
+   }
+  },
+  "V2": {
+   "expectedUndosPerBoard": 0.93,
+   "byLen": {
+    "2": 0.61,
+    "3": 0.62,
+    "4": 0.96,
+    "5": 1.55
+   },
+   "boardsWithNoUndo": 11,
+   "series": {
+    "K": {
+     "5": {
+      "ratio": 0.956,
+      "over60": 0.645
+     },
+     "10": {
+      "ratio": 1.008,
+      "over60": 0.774
+     },
+     "20": {
+      "ratio": 0.991,
+      "over60": 0.88
+     }
+    },
+    "M": {
+     "5": {
+      "ratio": 0.514,
+      "over60": 0.35
+     },
+     "10": {
+      "ratio": 0.53,
+      "over60": 0.35
+     },
+     "20": {
+      "ratio": 0.529,
+      "over60": 0.317
+     }
+    },
+    "H": {
+     "5": {
+      "ratio": 0.309,
+      "over60": 0.154
+     },
+     "10": {
+      "ratio": 0.299,
+      "over60": 0.086
+     },
+     "20": {
+      "ratio": 0.309,
+      "over60": 0.046
+     }
+    },
+    "L": {
+     "5": {
+      "ratio": 0.529,
+      "over60": 0.353
+     },
+     "10": {
+      "ratio": 0.534,
+      "over60": 0.379
+     },
+     "20": {
+      "ratio": 0.54,
+      "over60": 0.371
+     }
+    },
+    "T": {
+     "5": {
+      "ratio": 0,
+      "over60": 0
+     },
+     "10": {
+      "ratio": 0,
+      "over60": 0
+     },
+     "20": {
+      "ratio": 0,
+      "over60": 0
+     }
+    }
+   },
+   "thinkerOps": 4.8,
+   "lossOfNotThinking": {
+    "1": {
+     "overThinker": 2.13,
+     "overShortest": 2.91
+    },
+    "2": {
+     "overThinker": 4.94,
+     "overShortest": 6.77
+    },
+    "3": {
+     "overThinker": 1.29,
+     "overShortest": 1.77
+    },
+    "5": {
+     "overThinker": 1.09,
+     "overShortest": 1.28
+    },
+    "6": {
+     "overThinker": 1.08,
+     "overShortest": 1.49
+    },
+    "dI": {
+     "overThinker": 1.56,
+     "overShortest": 2.14
+    },
+    "d2": {
+     "overThinker": 1.44,
+     "overShortest": 1.97
+    }
+   }
+  },
+  "V3": {
+   "expectedUndosPerBoard": 0.46,
+   "byLen": {
+    "2": 0.18,
+    "3": 0.78,
+    "4": 0.25,
+    "5": 0.64
+   },
+   "boardsWithNoUndo": 143,
+   "series": {
+    "K": {
+     "5": {
+      "ratio": 1.019,
+      "over60": 0.749
+     },
+     "10": {
+      "ratio": 0.996,
+      "over60": 0.83
+     },
+     "20": {
+      "ratio": 0.994,
+      "over60": 0.925
+     }
+    },
+    "M": {
+     "5": {
+      "ratio": 0.524,
+      "over60": 0.31
+     },
+     "10": {
+      "ratio": 0.512,
+      "over60": 0.278
+     },
+     "20": {
+      "ratio": 0.501,
+      "over60": 0.217
+     }
+    },
+    "H": {
+     "5": {
+      "ratio": 0.199,
+      "over60": 0.026
+     },
+     "10": {
+      "ratio": 0.2,
+      "over60": 0.004
+     },
+     "20": {
+      "ratio": 0.201,
+      "over60": 0
+     }
+    },
+    "L": {
+     "5": {
+      "ratio": 0.69,
+      "over60": 0.515
+     },
+     "10": {
+      "ratio": 0.724,
+      "over60": 0.607
+     },
+     "20": {
+      "ratio": 0.713,
+      "over60": 0.656
+     }
+    },
+    "T": {
+     "5": {
+      "ratio": 0,
+      "over60": 0
+     },
+     "10": {
+      "ratio": 0,
+      "over60": 0
+     },
+     "20": {
+      "ratio": 0,
+      "over60": 0
+     }
+    }
+   },
+   "thinkerOps": 17.02,
+   "lossOfNotThinking": {
+    "1": {
+     "overThinker": 2.69,
+     "overShortest": 13.77
+    },
+    "2": {
+     "overThinker": 2.69,
+     "overShortest": 13.77
+    },
+    "3": {
+     "overThinker": 1.65,
+     "overShortest": 8.46
+    },
+    "5": {
+     "overThinker": 1.68,
+     "overShortest": 8.77
+    },
+    "6": {
+     "overThinker": 1.65,
+     "overShortest": 8.46
+    },
+    "dI": {
+     "overThinker": 2.67,
+     "overShortest": 13.66
+    },
+    "d2": {
+     "overThinker": 1.73,
+     "overShortest": 8.83
+    }
+   }
+  }
+ },
+ "checks": {
+  "graph": {
+   "boards": 480,
+   "lenMismatch": 0,
+   "deadMismatch": 0,
+   "pDeadMismatch": 0
+  },
+  "exact": [
+   {
+    "rule": "V1",
+    "remedy": 0,
+    "child": "K",
+    "failExact": 0.7243,
+    "failPlayed": 0.7257,
+    "meanExact": 3.5,
+    "meanPlayed": 3.48
+   },
+   {
+    "rule": "V1",
+    "remedy": 0,
+    "child": "L",
+    "failExact": 0.5817,
+    "failPlayed": 0.5804,
+    "meanExact": 3.27,
+    "meanPlayed": 3.27
+   },
+   {
+    "rule": "V1",
+    "remedy": 1,
+    "child": "R",
+    "failExact": 0.2834,
+    "failPlayed": 0.2833,
+    "meanExact": 50.19,
+    "meanPlayed": 50.2,
+    "undosExact": 31.49
+   },
+   {
+    "rule": "V1",
+    "remedy": 1,
+    "child": "L",
+    "failExact": 0.1202,
+    "failPlayed": 0.1194,
+    "meanExact": 31.93,
+    "meanPlayed": 31.98,
+    "undosExact": 12.58
+   },
+   {
+    "rule": "V1",
+    "remedy": 1,
+    "child": "K",
+    "failExact": 0.2202,
+    "failPlayed": 0.2198,
+    "meanExact": 40.92,
+    "meanPlayed": 40.89,
+    "undosExact": 16.9
+   },
+   {
+    "rule": "V1",
+    "remedy": 3,
+    "child": "L",
+    "failExact": 0,
+    "failPlayed": 0,
+    "meanExact": 7.87,
+    "meanPlayed": 7.89,
+    "undosExact": 3.85
+   },
+   {
+    "rule": "V1",
+    "remedy": 3,
+    "child": "K",
+    "failExact": 0,
+    "failPlayed": 0,
+    "meanExact": 9.61,
+    "meanPlayed": 9.59,
+    "undosExact": 5.4
+   },
+   {
+    "rule": "V2",
+    "remedy": 0,
+    "child": "K",
+    "failExact": 0.376,
+    "failPlayed": 0.376,
+    "meanExact": 5.03,
+    "meanPlayed": 5.05
+   },
+   {
+    "rule": "V2",
+    "remedy": 0,
+    "child": "L",
+    "failExact": 0.2116,
+    "failPlayed": 0.211,
+    "meanExact": 4.62,
+    "meanPlayed": 4.61
+   },
+   {
+    "rule": "V2",
+    "remedy": 1,
+    "child": "R",
+    "failExact": 0.0439,
+    "failPlayed": 0.0446,
+    "meanExact": 45.31,
+    "meanPlayed": 45.27,
+    "undosExact": 17.08
+   },
+   {
+    "rule": "V2",
+    "remedy": 1,
+    "child": "L",
+    "failExact": 0,
+    "failPlayed": 0,
+    "meanExact": 7.27,
+    "meanPlayed": 7.27,
+    "undosExact": 0.45
+   },
+   {
+    "rule": "V2",
+    "remedy": 1,
+    "child": "K",
+    "failExact": 0,
+    "failPlayed": 0,
+    "meanExact": 10.25,
+    "meanPlayed": 10.21,
+    "undosExact": 0.94
+   },
+   {
+    "rule": "V2",
+    "remedy": 3,
+    "child": "L",
+    "failExact": 0,
+    "failPlayed": 0,
+    "meanExact": 5.3,
+    "meanPlayed": 5.29,
+    "undosExact": 0.51
+   },
+   {
+    "rule": "V2",
+    "remedy": 3,
+    "child": "K",
+    "failExact": 0,
+    "failPlayed": 0,
+    "meanExact": 6.17,
+    "meanPlayed": 6.19,
+    "undosExact": 0.93
+   },
+   {
+    "rule": "V3",
+    "remedy": 0,
+    "child": "K",
+    "failExact": 0.0754,
+    "failPlayed": 0.0763,
+    "meanExact": 27.63,
+    "meanPlayed": 27.53
+   },
+   {
+    "rule": "V3",
+    "remedy": 0,
+    "child": "L",
+    "failExact": 0.0637,
+    "failPlayed": 0.0637,
+    "meanExact": 17.22,
+    "meanPlayed": 17.16
+   },
+   {
+    "rule": "V3",
+    "remedy": 1,
+    "child": "R",
+    "failExact": 0.1071,
+    "failPlayed": 0.1071,
+    "meanExact": 61.95,
+    "meanPlayed": 61.35,
+    "undosExact": 19.1
+   },
+   {
+    "rule": "V3",
+    "remedy": 1,
+    "child": "L",
+    "failExact": 0.0637,
+    "failPlayed": 0.0638,
+    "meanExact": 17.22,
+    "meanPlayed": 17.37,
+    "undosExact": 0
+   },
+   {
+    "rule": "V3",
+    "remedy": 1,
+    "child": "K",
+    "failExact": 0.0754,
+    "failPlayed": 0.0754,
+    "meanExact": 27.63,
+    "meanPlayed": 27.67,
+    "undosExact": 0
+   },
+   {
+    "rule": "V3",
+    "remedy": 3,
+    "child": "L",
+    "failExact": 0.0034,
+    "failPlayed": 0.0035,
+    "meanExact": 17.3,
+    "meanPlayed": 17.43,
+    "undosExact": 0.34
+   },
+   {
+    "rule": "V3",
+    "remedy": 3,
+    "child": "K",
+    "failExact": 0.0084,
+    "failPlayed": 0.0076,
+    "meanExact": 27.57,
+    "meanPlayed": 27.49,
+    "undosExact": 0.46
+   }
+  ],
+  "undoTree": [
+   {
+    "rule": "V1",
+    "child": "R",
+    "boards": 25,
+    "failExact": 0.0012,
+    "failPlayed": 0.0014,
+    "meanExact": 15.09,
+    "meanPlayed": 15.35
+   },
+   {
+    "rule": "V1",
+    "child": "L",
+    "boards": 25,
+    "failExact": 0,
+    "failPlayed": 0,
+    "meanExact": 4.87,
+    "meanPlayed": 4.81
+   },
+   {
+    "rule": "V1",
+    "child": "K",
+    "boards": 25,
+    "failExact": 0.0016,
+    "failPlayed": 0.0018,
+    "meanExact": 13.24,
+    "meanPlayed": 13.37
+   },
+   {
+    "rule": "V2",
+    "child": "R",
+    "boards": 25,
+    "failExact": 0,
+    "failPlayed": 0,
+    "meanExact": 13.28,
+    "meanPlayed": 13.24
+   },
+   {
+    "rule": "V2",
+    "child": "L",
+    "boards": 25,
+    "failExact": 0,
+    "failPlayed": 0,
+    "meanExact": 4.28,
+    "meanPlayed": 4.33
+   },
+   {
+    "rule": "V2",
+    "child": "K",
+    "boards": 25,
+    "failExact": 0,
+    "failPlayed": 0,
+    "meanExact": 6.97,
+    "meanPlayed": 6.94
+   }
+  ],
+  "otherBoards": [
+   {
+    "rule": "V1",
+    "remedy": 0,
+    "boards": 142,
+    "fail": 0.7023,
+    "failMain": 0.7257,
+    "cut": 211.8,
+    "cutMain": 218.7
+   },
+   {
+    "rule": "V1",
+    "remedy": 1,
+    "boards": 142,
+    "fail": 0.1576,
+    "failMain": 0.2198,
+    "cut": 80.6,
+    "cutMain": 97.8
+   },
+   {
+    "rule": "V1",
+    "remedy": 2,
+    "boards": 142,
+    "fail": 0.1829,
+    "failMain": 0.2378,
+    "cut": 91.6,
+    "cutMain": 105.7
+   },
+   {
+    "rule": "V1",
+    "remedy": 3,
+    "boards": 142,
+    "fail": 0,
+    "failMain": 0,
+    "cut": 9.1,
+    "cutMain": 9.6
+   },
+   {
+    "rule": "V2",
+    "remedy": 0,
+    "boards": 160,
+    "fail": 0.3707,
+    "failMain": 0.376,
+    "cut": 114.3,
+    "cutMain": 115.9
+   },
+   {
+    "rule": "V2",
+    "remedy": 1,
+    "boards": 160,
+    "fail": 0,
+    "failMain": 0,
+    "cut": 9.7,
+    "cutMain": 10.2
+   },
+   {
+    "rule": "V2",
+    "remedy": 2,
+    "boards": 160,
+    "fail": 0.0224,
+    "failMain": 0.0267,
+    "cut": 21.7,
+    "cutMain": 23.7
+   },
+   {
+    "rule": "V2",
+    "remedy": 3,
+    "boards": 160,
+    "fail": 0,
+    "failMain": 0,
+    "cut": 6,
+    "cutMain": 6.2
+   },
+   {
+    "rule": "V3",
+    "remedy": 0,
+    "boards": 160,
+    "fail": 0.089,
+    "failMain": 0.0763,
+    "cut": 51.5,
+    "cutMain": 48.3
+   },
+   {
+    "rule": "V3",
+    "remedy": 1,
+    "boards": 160,
+    "fail": 0.0913,
+    "failMain": 0.0754,
+    "cut": 52.3,
+    "cutMain": 48.2
+   },
+   {
+    "rule": "V3",
+    "remedy": 2,
+    "boards": 160,
+    "fail": 0.0909,
+    "failMain": 0.0766,
+    "cut": 52.6,
+    "cutMain": 48.2
+   },
+   {
+    "rule": "V3",
+    "remedy": 3,
+    "boards": 160,
+    "fail": 0.0111,
+    "failMain": 0.0076,
+    "cut": 31.1,
+    "cutMain": 29.6
+   }
+  ],
+  "reversibleUnsolved": 0,
+  "reversibleDead2": 0
+ },
+ "generateMs": 9262,
+ "mainMs": 17219,
+ "checkMs": 5165,
+ "scarcityMs": 303,
+ "sizeMs": 407,
+ "reversibleMs": 4737,
+ "sensitivityMs": 6931,
+ "harmMs": 1791,
+ "totalMs": 45815
+}

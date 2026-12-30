@@ -116,8 +116,8 @@
    ],
    "onRiverMean": 1.21,
    "slotsMax": 8,
-   "genMs": 315.2,
-   "verMs": 21.3
+   "genMs": 349.2,
+   "verMs": 13.9
   },
   {
    "name": "5x4 岩3 (15%)",
@@ -161,8 +161,8 @@
    ],
    "onRiverMean": 1.29,
    "slotsMax": 8,
-   "genMs": 873.9,
-   "verMs": 54.5,
+   "genMs": 1109.1,
+   "verMs": 16.1,
    "stepsMean": 4.5,
    "boundViolations": 0,
    "tight": 87
@@ -210,8 +210,8 @@
    ],
    "onRiverMean": 1.26,
    "slotsMax": 9,
-   "genMs": 142.7,
-   "verMs": 50.6
+   "genMs": 155.1,
+   "verMs": 23.5
   },
   {
    "name": "5x4 岩4 (20%)",
@@ -256,8 +256,8 @@
    ],
    "onRiverMean": 1.76,
    "slotsMax": 11,
-   "genMs": 848.2,
-   "verMs": 12.9,
+   "genMs": 795.8,
+   "verMs": 80.6,
    "stepsMean": 4.53,
    "boundViolations": 0,
    "tight": 41
@@ -305,8 +305,8 @@
    ],
    "onRiverMean": 1.26,
    "slotsMax": 11,
-   "genMs": 113.2,
-   "verMs": 40.2
+   "genMs": 111.7,
+   "verMs": 19.9
   },
   {
    "name": "5x4 岩5 (25%)",
@@ -351,8 +351,8 @@
    ],
    "onRiverMean": 2.06,
    "slotsMax": 12,
-   "genMs": 531.3,
-   "verMs": 27,
+   "genMs": 580.4,
+   "verMs": 29.4,
    "stepsMean": 4.69,
    "boundViolations": 0,
    "tight": 55
@@ -401,8 +401,8 @@
    ],
    "onRiverMean": 1.25,
    "slotsMax": 14,
-   "genMs": 110.9,
-   "verMs": 25.4
+   "genMs": 150.2,
+   "verMs": 30.4
   },
   {
    "name": "5x4 岩6 (30%)",
@@ -448,8 +448,8 @@
    ],
    "onRiverMean": 2.12,
    "slotsMax": 14,
-   "genMs": 319.5,
-   "verMs": 36.7,
+   "genMs": 536.1,
+   "verMs": 81.1,
    "stepsMean": 4.96,
    "boundViolations": 0,
    "tight": 39
@@ -498,8 +498,8 @@
    ],
    "onRiverMean": 1.23,
    "slotsMax": 16,
-   "genMs": 107.9,
-   "verMs": 42.5
+   "genMs": 203.8,
+   "verMs": 47.2
   },
   {
    "name": "5x4 岩7 (35%)",
@@ -545,8 +545,8 @@
    ],
    "onRiverMean": 2.24,
    "slotsMax": 16,
-   "genMs": 212.2,
-   "verMs": 35.9,
+   "genMs": 301.1,
+   "verMs": 29.8,
    "stepsMean": 5.12,
    "boundViolations": 0,
    "tight": 35
@@ -596,8 +596,8 @@
    ],
    "onRiverMean": 1.26,
    "slotsMax": 17,
-   "genMs": 198.6,
-   "verMs": 56.3
+   "genMs": 238.4,
+   "verMs": 107.5
   },
   {
    "name": "5x4 岩8 (40%)",
@@ -644,8 +644,8 @@
    ],
    "onRiverMean": 2.16,
    "slotsMax": 18,
-   "genMs": 258.4,
-   "verMs": 63.2,
+   "genMs": 284.3,
+   "verMs": 111.5,
    "stepsMean": 5.19,
    "boundViolations": 0,
    "tight": 36
@@ -696,8 +696,8 @@
    ],
    "onRiverMean": 1.26,
    "slotsMax": 19,
-   "genMs": 179.4,
-   "verMs": 59.4
+   "genMs": 259.4,
+   "verMs": 70.8
   },
   {
    "name": "5x4 岩9 (45%)",
@@ -744,8 +744,8 @@
    ],
    "onRiverMean": 2.23,
    "slotsMax": 19,
-   "genMs": 169.1,
-   "verMs": 28.9,
+   "genMs": 282,
+   "verMs": 50.3,
    "stepsMean": 5.2,
    "boundViolations": 0,
    "tight": 30
@@ -795,8 +795,8 @@
    ],
    "onRiverMean": 1.27,
    "slotsMax": 21,
-   "genMs": 220.9,
-   "verMs": 79.9
+   "genMs": 402.5,
+   "verMs": 115.9
   },
   {
    "name": "5x4 岩10 (50%)",
@@ -843,8 +843,8 @@
    ],
    "onRiverMean": 2.25,
    "slotsMax": 21,
-   "genMs": 151.9,
-   "verMs": 39.5,
+   "genMs": 267.4,
+   "verMs": 58.9,
    "stepsMean": 5.21,
    "boundViolations": 0,
    "tight": 35
@@ -895,8 +895,8 @@
    ],
    "onRiverMean": 1.25,
    "slotsMax": 22,
-   "genMs": 549.2,
-   "verMs": 122.8
+   "genMs": 1034.7,
+   "verMs": 167
   },
   {
    "name": "5x4 岩11 (55%)",
@@ -942,8 +942,8 @@
    ],
    "onRiverMean": 2.2,
    "slotsMax": 23,
-   "genMs": 176.1,
-   "verMs": 46.4,
+   "genMs": 281.7,
+   "verMs": 114.9,
    "stepsMean": 5.32,
    "boundViolations": 0,
    "tight": 34
@@ -995,8 +995,8 @@
    ],
    "onRiverMean": 1.24,
    "slotsMax": 24,
-   "genMs": 512.8,
-   "verMs": 107.4
+   "genMs": 929.8,
+   "verMs": 206.6
   },
   {
    "name": "5x4 岩12 (60%)",
@@ -1043,8 +1043,8 @@
    ],
    "onRiverMean": 2.18,
    "slotsMax": 24,
-   "genMs": 187.7,
-   "verMs": 44.4,
+   "genMs": 371,
+   "verMs": 74.1,
    "stepsMean": 5.08,
    "boundViolations": 0,
    "tight": 37
@@ -1091,8 +1091,8 @@
    ],
    "onRiverMean": 1.69,
    "slotsMax": 8,
-   "genMs": 176.6,
-   "verMs": 30.8
+   "genMs": 335,
+   "verMs": 61.8
   },
   {
    "name": "6x5 岩4 (13%)",
@@ -1137,8 +1137,8 @@
    ],
    "onRiverMean": 2.06,
    "slotsMax": 8,
-   "genMs": 866.5,
-   "verMs": 74.8,
+   "genMs": 1625.3,
+   "verMs": 47.7,
    "stepsMean": 6.03,
    "boundViolations": 0,
    "tight": 21
@@ -1186,8 +1186,8 @@
    ],
    "onRiverMean": 1.76,
    "slotsMax": 10,
-   "genMs": 63.4,
-   "verMs": 39.2
+   "genMs": 107.5,
+   "verMs": 41.8
   },
   {
    "name": "6x5 岩5 (17%)",
@@ -1233,8 +1233,8 @@
    ],
    "onRiverMean": 2.53,
    "slotsMax": 10,
-   "genMs": 1118.4,
-   "verMs": 47.3,
+   "genMs": 1998.3,
+   "verMs": 69.6,
    "stepsMean": 6.23,
    "boundViolations": 0,
    "tight": 15
@@ -1284,8 +1284,8 @@
    ],
    "onRiverMean": 1.74,
    "slotsMax": 11,
-   "genMs": 36.2,
-   "verMs": 24
+   "genMs": 106.1,
+   "verMs": 77.6
   },
   {
    "name": "6x5 岩6 (20%)",
@@ -1330,8 +1330,8 @@
    ],
    "onRiverMean": 2.82,
    "slotsMax": 13,
-   "genMs": 892.4,
-   "verMs": 65.4,
+   "genMs": 1462.8,
+   "verMs": 20.8,
    "stepsMean": 6.04,
    "boundViolations": 0,
    "tight": 12
@@ -1380,8 +1380,8 @@
    ],
    "onRiverMean": 1.76,
    "slotsMax": 15,
-   "genMs": 98.4,
-   "verMs": 77.7
+   "genMs": 110.8,
+   "verMs": 121.8
   },
   {
    "name": "6x5 岩7 (23%)",
@@ -1427,8 +1427,8 @@
    ],
    "onRiverMean": 3.08,
    "slotsMax": 15,
-   "genMs": 722.9,
-   "verMs": 77.1,
+   "genMs": 1376.6,
+   "verMs": 86.2,
    "stepsMean": 6.34,
    "boundViolations": 0,
    "tight": 8
@@ -1478,8 +1478,8 @@
    ],
    "onRiverMean": 1.84,
    "slotsMax": 16,
-   "genMs": 65.4,
-   "verMs": 98
+   "genMs": 80.4,
+   "verMs": 119.3
   },
   {
    "name": "6x5 岩8 (27%)",
@@ -1526,8 +1526,8 @@
    ],
    "onRiverMean": 3.25,
    "slotsMax": 17,
-   "genMs": 472.4,
-   "verMs": 88.5,
+   "genMs": 761.5,
+   "verMs": 91.2,
    "stepsMean": 6.49,
    "boundViolations": 0,
    "tight": 11
@@ -1577,8 +1577,8 @@
    ],
    "onRiverMean": 1.75,
    "slotsMax": 18,
-   "genMs": 58.4,
-   "verMs": 119.8
+   "genMs": 96,
+   "verMs": 191.3
   },
   {
    "name": "6x5 岩9 (30%)",
@@ -1625,8 +1625,8 @@
    ],
    "onRiverMean": 3.29,
    "slotsMax": 19,
-   "genMs": 403.9,
-   "verMs": 77.2,
+   "genMs": 647.9,
+   "verMs": 78.7,
    "stepsMean": 6.51,
    "boundViolations": 0,
    "tight": 18
@@ -1679,8 +1679,8 @@
    ],
    "onRiverMean": 1.84,
    "slotsMax": 21,
-   "genMs": 62.2,
-   "verMs": 171.8
+   "genMs": 121.6,
+   "verMs": 249
   },
   {
    "name": "6x5 岩10 (33%)",
@@ -1727,8 +1727,8 @@
    ],
    "onRiverMean": 3.28,
    "slotsMax": 21,
-   "genMs": 253.5,
-   "verMs": 56.7,
+   "genMs": 520.1,
+   "verMs": 114.8,
    "stepsMean": 6.66,
    "boundViolations": 0,
    "tight": 12
@@ -1779,8 +1779,8 @@
    ],
    "onRiverMean": 1.71,
    "slotsMax": 22,
-   "genMs": 49.7,
-   "verMs": 212.6
+   "genMs": 138.8,
+   "verMs": 349.4
   },
   {
    "name": "6x5 岩11 (37%)",
@@ -1828,8 +1828,8 @@
    ],
    "onRiverMean": 3.33,
    "slotsMax": 23,
-   "genMs": 334.3,
-   "verMs": 67.1,
+   "genMs": 554.3,
+   "verMs": 199.2,
    "stepsMean": 6.84,
    "boundViolations": 0,
    "tight": 13
@@ -1881,8 +1881,8 @@
    ],
    "onRiverMean": 1.78,
    "slotsMax": 24,
-   "genMs": 78.4,
-   "verMs": 311.1
+   "genMs": 59.1,
+   "verMs": 261.1
   },
   {
    "name": "6x5 岩12 (40%)",
@@ -1930,8 +1930,8 @@
    ],
    "onRiverMean": 3.32,
    "slotsMax": 25,
-   "genMs": 333.5,
-   "verMs": 67.8,
+   "genMs": 286.4,
+   "verMs": 99.4,
    "stepsMean": 6.72,
    "boundViolations": 0,
    "tight": 13
@@ -1982,8 +1982,8 @@
    ],
    "onRiverMean": 1.8,
    "slotsMax": 26,
-   "genMs": 71.3,
-   "verMs": 173.6
+   "genMs": 70.2,
+   "verMs": 134.8
   },
   {
    "name": "6x5 岩13 (43%)",
@@ -2030,8 +2030,8 @@
    ],
    "onRiverMean": 3.29,
    "slotsMax": 27,
-   "genMs": 294.8,
-   "verMs": 87,
+   "genMs": 166.7,
+   "verMs": 46.4,
    "stepsMean": 6.76,
    "boundViolations": 0,
    "tight": 6
@@ -2084,8 +2084,8 @@
    ],
    "onRiverMean": 1.71,
    "slotsMax": 29,
-   "genMs": 170.5,
-   "verMs": 296
+   "genMs": 305.1,
+   "verMs": 432.9
   },
   {
    "name": "6x5 岩14 (47%)",
@@ -2132,8 +2132,8 @@
    ],
    "onRiverMean": 3.32,
    "slotsMax": 29,
-   "genMs": 316.5,
-   "verMs": 68.2,
+   "genMs": 553.1,
+   "verMs": 126.2,
    "stepsMean": 6.8,
    "boundViolations": 0,
    "tight": 13
@@ -2185,8 +2185,8 @@
    ],
    "onRiverMean": 1.68,
    "slotsMax": 30,
-   "genMs": 237,
-   "verMs": 467.9
+   "genMs": 303.8,
+   "verMs": 859.4
   },
   {
    "name": "6x5 岩15 (50%)",
@@ -2233,8 +2233,8 @@
    ],
    "onRiverMean": 3.32,
    "slotsMax": 31,
-   "genMs": 341.9,
-   "verMs": 116.8,
+   "genMs": 541.4,
+   "verMs": 192.8,
    "stepsMean": 6.83,
    "boundViolations": 0,
    "tight": 8
@@ -2287,8 +2287,8 @@
    ],
    "onRiverMean": 1.78,
    "slotsMax": 32,
-   "genMs": 286.3,
-   "verMs": 476
+   "genMs": 426.7,
+   "verMs": 726.5
   },
   {
    "name": "6x5 岩16 (53%)",
@@ -2335,8 +2335,8 @@
    ],
    "onRiverMean": 3.37,
    "slotsMax": 32,
-   "genMs": 349.7,
-   "verMs": 112.7,
+   "genMs": 649.1,
+   "verMs": 193.7,
    "stepsMean": 6.73,
    "boundViolations": 0,
    "tight": 15
@@ -2391,8 +2391,8 @@
    ],
    "onRiverMean": 1.72,
    "slotsMax": 34,
-   "genMs": 514.2,
-   "verMs": 894.7
+   "genMs": 729.8,
+   "verMs": 1244.5
   },
   {
    "name": "6x5 岩17 (57%)",
@@ -2440,8 +2440,8 @@
    ],
    "onRiverMean": 3.27,
    "slotsMax": 35,
-   "genMs": 290.8,
-   "verMs": 102.8,
+   "genMs": 547.6,
+   "verMs": 257.2,
    "stepsMean": 6.85,
    "boundViolations": 0,
    "tight": 11
@@ -2494,8 +2494,8 @@
    ],
    "onRiverMean": 1.78,
    "slotsMax": 36,
-   "genMs": 776.8,
-   "verMs": 1206.2
+   "genMs": 932.7,
+   "verMs": 1465.9
   },
   {
    "name": "6x5 岩18 (60%)",
@@ -2543,8 +2543,8 @@
    ],
    "onRiverMean": 3.3,
    "slotsMax": 36,
-   "genMs": 753.7,
-   "verMs": 213.5,
+   "genMs": 869.4,
+   "verMs": 197.1,
    "stepsMean": 6.69,
    "boundViolations": 0,
    "tight": 9
@@ -6447,8 +6447,8 @@
    ],
    "onRiverMean": 1.04,
    "slotsMax": 8,
-   "genMs": 5.4,
-   "verMs": 3.1
+   "genMs": 17.1,
+   "verMs": 7.7
   },
   {
    "name": "5x4 岩3 (15%)",
@@ -6492,8 +6492,8 @@
    ],
    "onRiverMean": 1.3,
    "slotsMax": 8,
-   "genMs": 774.2,
-   "verMs": 15.9,
+   "genMs": 832.2,
+   "verMs": 19.5,
    "stepsMean": 4.39,
    "boundViolations": 0,
    "tight": 97
@@ -6541,8 +6541,8 @@
    ],
    "onRiverMean": 1.16,
    "slotsMax": 9,
-   "genMs": 12.5,
-   "verMs": 22
+   "genMs": 4.9,
+   "verMs": 14.5
   },
   {
    "name": "5x4 岩4 (20%)",
@@ -6587,8 +6587,8 @@
    ],
    "onRiverMean": 1.7,
    "slotsMax": 11,
-   "genMs": 788.4,
-   "verMs": 16.2,
+   "genMs": 847.8,
+   "verMs": 9.2,
    "stepsMean": 4.64,
    "boundViolations": 0,
    "tight": 63
@@ -6637,8 +6637,8 @@
    ],
    "onRiverMean": 1.22,
    "slotsMax": 11,
-   "genMs": 22.3,
-   "verMs": 7.8
+   "genMs": 21.7,
+   "verMs": 7.5
   },
   {
    "name": "5x4 岩5 (25%)",
@@ -6684,8 +6684,8 @@
    ],
    "onRiverMean": 2.05,
    "slotsMax": 12,
-   "genMs": 374.5,
-   "verMs": 22.4,
+   "genMs": 492.9,
+   "verMs": 26,
    "stepsMean": 4.6,
    "boundViolations": 0,
    "tight": 46
@@ -6735,8 +6735,8 @@
    ],
    "onRiverMean": 1.22,
    "slotsMax": 13,
-   "genMs": 10.1,
-   "verMs": 26.9
+   "genMs": 21.1,
+   "verMs": 34.7
   },
   {
    "name": "5x4 岩6 (30%)",
@@ -6782,8 +6782,8 @@
    ],
    "onRiverMean": 2.17,
    "slotsMax": 14,
-   "genMs": 295.2,
-   "verMs": 25.3,
+   "genMs": 388.1,
+   "verMs": 32.5,
    "stepsMean": 4.84,
    "boundViolations": 0,
    "tight": 51
@@ -6832,8 +6832,8 @@
    ],
    "onRiverMean": 1.26,
    "slotsMax": 15,
-   "genMs": 12.2,
-   "verMs": 36.5
+   "genMs": 6.6,
+   "verMs": 73.8
   },
   {
    "name": "5x4 岩7 (35%)",
@@ -6879,8 +6879,8 @@
    ],
    "onRiverMean": 2.18,
    "slotsMax": 15,
-   "genMs": 164.9,
-   "verMs": 17,
+   "genMs": 297.6,
+   "verMs": 41.2,
    "stepsMean": 5.03,
    "boundViolations": 0,
    "tight": 30
@@ -6930,8 +6930,8 @@
    ],
    "onRiverMean": 1.26,
    "slotsMax": 17,
-   "genMs": 34.7,
-   "verMs": 42.7
+   "genMs": 11.4,
+   "verMs": 58.4
   },
   {
    "name": "5x4 岩8 (40%)",
@@ -6978,8 +6978,8 @@
    ],
    "onRiverMean": 2.25,
    "slotsMax": 16,
-   "genMs": 157.6,
-   "verMs": 36.2,
+   "genMs": 264,
+   "verMs": 35.5,
    "stepsMean": 5.14,
    "boundViolations": 0,
    "tight": 28
@@ -7031,8 +7031,8 @@
    ],
    "onRiverMean": 1.26,
    "slotsMax": 19,
-   "genMs": 10.9,
-   "verMs": 40.6
+   "genMs": 19,
+   "verMs": 99
   },
   {
    "name": "5x4 岩10 (50%)",
@@ -7080,8 +7080,8 @@
    ],
    "onRiverMean": 1.22,
    "slotsMax": 21,
-   "genMs": 14.9,
-   "verMs": 69.2
+   "genMs": 47.5,
+   "verMs": 80.9
   },
   {
    "name": "5x4 岩11 (55%)",
@@ -7129,8 +7129,8 @@
    ],
    "onRiverMean": 1.27,
    "slotsMax": 23,
-   "genMs": 34.9,
-   "verMs": 93.1
+   "genMs": 39.9,
+   "verMs": 168.1
   },
   {
    "name": "5x4 岩12 (60%)",
@@ -7178,8 +7178,8 @@
    ],
    "onRiverMean": 1.27,
    "slotsMax": 24,
-   "genMs": 24.1,
-   "verMs": 114.5
+   "genMs": 23.5,
+   "verMs": 206.4
   },
   {
    "name": "5x4 岩12 (60%)",
@@ -7225,8 +7225,8 @@
    ],
    "onRiverMean": 2.25,
    "slotsMax": 19,
-   "genMs": 165.4,
-   "verMs": 47.8,
+   "genMs": 322.2,
+   "verMs": 78.5,
    "stepsMean": 5.17,
    "boundViolations": 0,
    "tight": 27
@@ -7273,8 +7273,8 @@
    ],
    "onRiverMean": 1.48,
    "slotsMax": 8,
-   "genMs": 21.8,
-   "verMs": 20.9
+   "genMs": 20.8,
+   "verMs": 35.4
   },
   {
    "name": "6x5 岩4 (13%)",
@@ -7319,8 +7319,8 @@
    ],
    "onRiverMean": 2.06,
    "slotsMax": 8,
-   "genMs": 775.9,
-   "verMs": 44.8,
+   "genMs": 1592.3,
+   "verMs": 63.7,
    "stepsMean": 6.03,
    "boundViolations": 0,
    "tight": 21
@@ -7368,8 +7368,8 @@
    ],
    "onRiverMean": 1.55,
    "slotsMax": 10,
-   "genMs": 27.2,
-   "verMs": 16.5
+   "genMs": 27.8,
+   "verMs": 62.1
   },
   {
    "name": "6x5 岩5 (17%)",
@@ -7414,8 +7414,8 @@
    ],
    "onRiverMean": 2.54,
    "slotsMax": 10,
-   "genMs": 1163.8,
-   "verMs": 47,
+   "genMs": 1876.6,
+   "verMs": 59.3,
    "stepsMean": 6.2,
    "boundViolations": 0,
    "tight": 11
@@ -7464,8 +7464,8 @@
    ],
    "onRiverMean": 1.71,
    "slotsMax": 12,
-   "genMs": 27.2,
-   "verMs": 83.5
+   "genMs": 105.1,
+   "verMs": 61.2
   },
   {
    "name": "6x5 岩6 (20%)",
@@ -7510,8 +7510,8 @@
    ],
    "onRiverMean": 2.84,
    "slotsMax": 13,
-   "genMs": 904.3,
-   "verMs": 70.4,
+   "genMs": 1451.7,
+   "verMs": 108.1,
    "stepsMean": 6.08,
    "boundViolations": 0,
    "tight": 16
@@ -7560,8 +7560,8 @@
    ],
    "onRiverMean": 1.71,
    "slotsMax": 13,
-   "genMs": 21.4,
-   "verMs": 56.3
+   "genMs": 19.6,
+   "verMs": 127.9
   },
   {
    "name": "6x5 岩7 (23%)",
@@ -7607,8 +7607,8 @@
    ],
    "onRiverMean": 3.14,
    "slotsMax": 15,
-   "genMs": 655.5,
-   "verMs": 61.4,
+   "genMs": 892.2,
+   "verMs": 89.9,
    "stepsMean": 6.34,
    "boundViolations": 0,
    "tight": 11
@@ -7658,8 +7658,8 @@
    ],
    "onRiverMean": 1.7,
    "slotsMax": 15,
-   "genMs": 9.6,
-   "verMs": 80.5
+   "genMs": 33.5,
+   "verMs": 158.9
   },
   {
    "name": "6x5 岩8 (27%)",
@@ -7705,8 +7705,8 @@
    ],
    "onRiverMean": 3.21,
    "slotsMax": 18,
-   "genMs": 503.3,
-   "verMs": 59.6,
+   "genMs": 882.2,
+   "verMs": 99.1,
    "stepsMean": 6.52,
    "boundViolations": 0,
    "tight": 7
@@ -7756,8 +7756,8 @@
    ],
    "onRiverMean": 1.71,
    "slotsMax": 18,
-   "genMs": 32.8,
-   "verMs": 126.6
+   "genMs": 37.6,
+   "verMs": 227.3
   },
   {
    "name": "6x5 岩9 (30%)",
@@ -7805,8 +7805,8 @@
    ],
    "onRiverMean": 3.3,
    "slotsMax": 19,
-   "genMs": 484.9,
-   "verMs": 40.7,
+   "genMs": 737.2,
+   "verMs": 98.5,
    "stepsMean": 6.67,
    "boundViolations": 0,
    "tight": 14
@@ -7857,8 +7857,8 @@
    ],
    "onRiverMean": 1.73,
    "slotsMax": 20,
-   "genMs": 20.9,
-   "verMs": 136.9
+   "genMs": 46.4,
+   "verMs": 254.1
   },
   {
    "name": "6x5 岩10 (33%)",
@@ -7905,8 +7905,8 @@
    ],
    "onRiverMean": 3.34,
    "slotsMax": 21,
-   "genMs": 272.3,
-   "verMs": 53.6,
+   "genMs": 501.9,
+   "verMs": 85.6,
    "stepsMean": 6.83,
    "boundViolations": 0,
    "tight": 6
@@ -7958,8 +7958,8 @@
    ],
    "onRiverMean": 1.76,
    "slotsMax": 22,
-   "genMs": 35.1,
-   "verMs": 197.2
+   "genMs": 37.2,
+   "verMs": 306.9
   },
   {
    "name": "6x5 岩11 (37%)",
@@ -8006,8 +8006,8 @@
    ],
    "onRiverMean": 3.31,
    "slotsMax": 21,
-   "genMs": 241.2,
-   "verMs": 39,
+   "genMs": 456.8,
+   "verMs": 52.4,
    "stepsMean": 6.79,
    "boundViolations": 0,
    "tight": 7
@@ -8060,8 +8060,8 @@
    ],
    "onRiverMean": 1.77,
    "slotsMax": 24,
-   "genMs": 18.5,
-   "verMs": 200.3
+   "genMs": 42.3,
+   "verMs": 222
   },
   {
    "name": "6x5 岩13 (43%)",
@@ -8110,8 +8110,8 @@
    ],
    "onRiverMean": 1.79,
    "slotsMax": 27,
-   "genMs": 32.5,
-   "verMs": 246.6
+   "genMs": 25.1,
+   "verMs": 205
   },
   {
    "name": "6x5 岩14 (47%)",
@@ -8161,8 +8161,8 @@
    ],
    "onRiverMean": 1.77,
    "slotsMax": 29,
-   "genMs": 51.3,
-   "verMs": 310
+   "genMs": 49.1,
+   "verMs": 463.7
   },
   {
    "name": "6x5 岩15 (50%)",
@@ -8212,8 +8212,8 @@
    ],
    "onRiverMean": 1.72,
    "slotsMax": 31,
-   "genMs": 28.9,
-   "verMs": 426.3
+   "genMs": 71.4,
+   "verMs": 600.3
   },
   {
    "name": "6x5 岩16 (53%)",
@@ -8263,8 +8263,8 @@
    ],
    "onRiverMean": 1.7,
    "slotsMax": 33,
-   "genMs": 34.3,
-   "verMs": 718.6
+   "genMs": 80.6,
+   "verMs": 992.9
   },
   {
    "name": "6x5 岩17 (57%)",
@@ -8313,8 +8313,8 @@
    ],
    "onRiverMean": 1.75,
    "slotsMax": 34,
-   "genMs": 97.5,
-   "verMs": 760.9
+   "genMs": 76.2,
+   "verMs": 1245.5
   },
   {
    "name": "6x5 岩18 (60%)",
@@ -8362,8 +8362,8 @@
    ],
    "onRiverMean": 1.76,
    "slotsMax": 36,
-   "genMs": 91.6,
-   "verMs": 809.4
+   "genMs": 58.7,
+   "verMs": 765.1
   },
   {
    "name": "6x5 岩18 (60%)",
@@ -8411,8 +8411,8 @@
    ],
    "onRiverMean": 3.36,
    "slotsMax": 25,
-   "genMs": 468,
-   "verMs": 97.9,
+   "genMs": 476.4,
+   "verMs": 122,
    "stepsMean": 6.72,
    "boundViolations": 0,
    "tight": 9
@@ -8465,8 +8465,8 @@
    ],
    "onRiverMean": 1.31,
    "slotsMax": 28,
-   "genMs": 1496.5,
-   "verMs": 239.7
+   "genMs": 1670.7,
+   "verMs": 223.8
   },
   {
    "name": "5x4 岩14 (70%)",
@@ -8512,8 +8512,8 @@
    ],
    "onRiverMean": 2.25,
    "slotsMax": 28,
-   "genMs": 946.3,
-   "verMs": 101,
+   "genMs": 1038.3,
+   "verMs": 135.1,
    "stepsMean": 5.09,
    "boundViolations": 0,
    "tight": 58
@@ -8563,8 +8563,8 @@
    ],
    "onRiverMean": 1.26,
    "slotsMax": 31,
-   "genMs": 1940.2,
-   "verMs": 286.1
+   "genMs": 2087.4,
+   "verMs": 364.3
   },
   {
    "name": "5x4 岩16 (80%)",
@@ -8610,8 +8610,8 @@
    ],
    "onRiverMean": 2.29,
    "slotsMax": 31,
-   "genMs": 2741.7,
-   "verMs": 138.2,
+   "genMs": 2763.7,
+   "verMs": 89.1,
    "stepsMean": 5.35,
    "boundViolations": 0,
    "tight": 46
@@ -8664,8 +8664,8 @@
    ],
    "onRiverMean": 1.76,
    "slotsMax": 42,
-   "genMs": 1486.8,
-   "verMs": 1987.8
+   "genMs": 1288.4,
+   "verMs": 1597.9
   },
   {
    "name": "6x5 岩21 (70%)",
@@ -8713,8 +8713,8 @@
    ],
    "onRiverMean": 3.26,
    "slotsMax": 42,
-   "genMs": 958.5,
-   "verMs": 196.5,
+   "genMs": 1139.8,
+   "verMs": 298.2,
    "stepsMean": 6.67,
    "boundViolations": 0,
    "tight": 14
@@ -8764,8 +8764,8 @@
    ],
    "onRiverMean": 1.86,
    "slotsMax": 47,
-   "genMs": 1695.9,
-   "verMs": 2807.9
+   "genMs": 1849.7,
+   "verMs": 2878.6
   },
   {
    "name": "6x5 岩24 (80%)",
@@ -8812,8 +8812,8 @@
    ],
    "onRiverMean": 3.38,
    "slotsMax": 47,
-   "genMs": 3616.3,
-   "verMs": 335.5,
+   "genMs": 3913.2,
+   "verMs": 341.7,
    "stepsMean": 6.68,
    "boundViolations": 0,
    "tight": 12
@@ -8868,8 +8868,8 @@
    ],
    "onRiverMean": 2.06,
    "slotsMax": 16,
-   "genMs": 678.7,
-   "verMs": 35.8,
+   "genMs": 662.8,
+   "verMs": 79.8,
    "stepsMean": 7.8,
    "boundViolations": 0,
    "tight": 1
@@ -8922,8 +8922,8 @@
    ],
    "onRiverMean": 1.89,
    "slotsMax": 16,
-   "genMs": 2445.1,
-   "verMs": 89,
+   "genMs": 2309.5,
+   "verMs": 92.1,
    "stepsMean": 13.83,
    "boundViolations": 0,
    "tight": 0
@@ -8978,8 +8978,8 @@
    ],
    "onRiverMean": 2.19,
    "slotsMax": 25,
-   "genMs": 1075,
-   "verMs": 125.1,
+   "genMs": 1041.3,
+   "verMs": 127.4,
    "stepsMean": 8.09,
    "boundViolations": 0,
    "tight": 1
@@ -9033,8 +9033,8 @@
    ],
    "onRiverMean": 2.15,
    "slotsMax": 25,
-   "genMs": 2147.7,
-   "verMs": 112.5,
+   "genMs": 2915.5,
+   "verMs": 150.1,
    "stepsMean": 14.19,
    "boundViolations": 0,
    "tight": 0
@@ -9089,8 +9089,8 @@
    ],
    "onRiverMean": 3.22,
    "slotsMax": 20,
-   "genMs": 276.8,
-   "verMs": 43.4,
+   "genMs": 735.3,
+   "verMs": 135.8,
    "stepsMean": 8.07,
    "boundViolations": 0,
    "tight": 1
@@ -9145,8 +9145,8 @@
    ],
    "onRiverMean": 2.91,
    "slotsMax": 20,
-   "genMs": 1731.1,
-   "verMs": 188.2,
+   "genMs": 2136.2,
+   "verMs": 258.4,
    "stepsMean": 13.89,
    "boundViolations": 0,
    "tight": 0
@@ -9201,8 +9201,8 @@
    ],
    "onRiverMean": 3.3,
    "slotsMax": 25,
-   "genMs": 473.9,
-   "verMs": 126.1,
+   "genMs": 700,
+   "verMs": 135.2,
    "stepsMean": 8.16,
    "boundViolations": 0,
    "tight": 1
@@ -9256,8 +9256,8 @@
    ],
    "onRiverMean": 3.19,
    "slotsMax": 25,
-   "genMs": 932,
-   "verMs": 177.9,
+   "genMs": 1630.4,
+   "verMs": 330.2,
    "stepsMean": 14.13,
    "boundViolations": 0,
    "tight": 0
@@ -9311,8 +9311,8 @@
    ],
    "onRiverMean": 3.27,
    "slotsMax": 37,
-   "genMs": 814.3,
-   "verMs": 166.4,
+   "genMs": 949.2,
+   "verMs": 275,
    "stepsMean": 8.16,
    "boundViolations": 0,
    "tight": 1
@@ -9368,12 +9368,12 @@
    ],
    "onRiverMean": 3.16,
    "slotsMax": 36,
-   "genMs": 1705.9,
-   "verMs": 280.1,
+   "genMs": 2138.7,
+   "verMs": 378,
    "stepsMean": 14.23,
    "boundViolations": 0,
    "tight": 0
   }
  ],
- "totalMs": 76536
+ "totalMs": 99607
 }

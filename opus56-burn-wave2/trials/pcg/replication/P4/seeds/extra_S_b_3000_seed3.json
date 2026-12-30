@@ -1,0 +1,408 @@
+{
+ "id": "P4",
+ "title": "枯渇（新しい盤面がいつ出なくなるか）と、実質同じ問題の多さ",
+ "conditions": {
+  "seed": 3,
+  "feasible": true,
+  "n": {
+   "S": 3000
+  },
+  "checkpoints": [
+   500,
+   1000,
+   2000,
+   5000,
+   10000,
+   20000,
+   50000,
+   100000,
+   150000,
+   200000,
+   300000
+  ],
+  "definitions": {
+   "i": "元の定義（上下反転を同一視）",
+   "ii": "最短解でどの板も触れない岩を除いて同じ（板は全部残す）",
+   "ii_p": "ii に加え、最短解に要らない板も除いて同じ",
+   "ii_ps": "ii_p に加え、上下にずらせば重なるものも同じ",
+   "iii": "手順の形: 各手の（板の長さ・板の中心が動く向き8方向／岸から／岸へ）の列が同じ",
+   "iii_place": "手順の形・別の読み: 各手の（板の長さ・立っている側から見て板をかける向き4方向）の列が同じ"
+  },
+  "note": "pass・hist・meanLen は合格盤面、ship・ge3・ge5 は元の定義で重複を除いた1〜8手の盤面。verMs は初めて出た盤面だけの検証時間の合計 (同じ盤面は結果を使い回す)。statesTotal・statesMax・pass は全部の盤面で数えた"
+ },
+ "rows": [
+  {
+   "name": "S",
+   "method": "b",
+   "n": 3000,
+   "pass": 3000,
+   "ship": 1119,
+   "tooLong": 0,
+   "meanLen": 2.2096666666666667,
+   "hist": {
+    "1": 607,
+    "2": 1433,
+    "3": 684,
+    "4": 276
+   },
+   "shipHist": {
+    "1": 256,
+    "2": 603,
+    "3": 202,
+    "4": 58
+   },
+   "ge3": 260,
+   "ge5": 0,
+   "attemptsMean": 2.49,
+   "statesTotal": 19355,
+   "statesMax": 27,
+   "capped": 0,
+   "genMs": 429.7805340000027,
+   "verMs": 18.437749999994196,
+   "verifiedDistinct": 1119,
+   "stepsMean": 3.4513333333333334,
+   "boundViolations": 0,
+   "tight": 851,
+   "curve": [
+    {
+     "made": 500,
+     "pass": 500,
+     "i": 349,
+     "ii": 133,
+     "ii_p": 130,
+     "ii_ps": 95,
+     "iii": 69,
+     "iii_place": 28,
+     "ge3": {
+      "i": 96,
+      "ii": 61,
+      "ii_p": 58,
+      "ii_ps": 48,
+      "iii": 40,
+      "iii_place": 18
+     },
+     "ge5": {
+      "i": 0,
+      "ii": 0,
+      "ii_p": 0,
+      "ii_ps": 0,
+      "iii": 0,
+      "iii_place": 0
+     }
+    },
+    {
+     "made": 1000,
+     "pass": 1000,
+     "i": 567,
+     "ii": 162,
+     "ii_p": 158,
+     "ii_ps": 116,
+     "iii": 84,
+     "iii_place": 34,
+     "ge3": {
+      "i": 144,
+      "ii": 83,
+      "ii_p": 79,
+      "ii_ps": 65,
+      "iii": 53,
+      "iii_place": 23
+     },
+     "ge5": {
+      "i": 0,
+      "ii": 0,
+      "ii_p": 0,
+      "ii_ps": 0,
+      "iii": 0,
+      "iii_place": 0
+     }
+    },
+    {
+     "made": 2000,
+     "pass": 2000,
+     "i": 887,
+     "ii": 195,
+     "ii_p": 188,
+     "ii_ps": 139,
+     "iii": 96,
+     "iii_place": 37,
+     "ge3": {
+      "i": 219,
+      "ii": 112,
+      "ii_p": 105,
+      "ii_ps": 85,
+      "iii": 63,
+      "iii_place": 26
+     },
+     "ge5": {
+      "i": 0,
+      "ii": 0,
+      "ii_p": 0,
+      "ii_ps": 0,
+      "iii": 0,
+      "iii_place": 0
+     }
+    }
+   ],
+   "spread": {
+    "i": {
+     "distinct": 1119,
+     "collide": 0.0028700678003779037,
+     "effective": 348.423824645651,
+     "newRateNext": 0.20833333333333334,
+     "chao1": 2070
+    },
+    "ii": {
+     "distinct": 209,
+     "collide": 0.014254084694898299,
+     "effective": 70.15532890427623,
+     "newRateNext": 0.014666666666666666,
+     "chao1": 248
+    },
+    "ii_p": {
+     "distinct": 202,
+     "collide": 0.014599310881404912,
+     "effective": 68.49638370765132,
+     "newRateNext": 0.013666666666666667,
+     "chao1": 238
+    },
+    "ii_ps": {
+     "distinct": 149,
+     "collide": 0.0246971212626431,
+     "effective": 40.49054905490549,
+     "newRateNext": 0.011,
+     "chao1": 184
+    },
+    "iii": {
+     "distinct": 103,
+     "collide": 0.039619206402134045,
+     "effective": 25.24028345873521,
+     "newRateNext": 0.007333333333333333,
+     "chao1": 126
+    },
+    "iii_place": {
+     "distinct": 37,
+     "collide": 0.09050994776036456,
+     "effective": 11.048509304718797,
+     "newRateNext": 0.001,
+     "chao1": 38
+    }
+   },
+   "passGe3": 960,
+   "spreadGe3": {
+    "i": {
+     "distinct": 260,
+     "collide": 0.016703597497393117,
+     "effective": 59.86734295747171,
+     "newRateNext": 0.140625,
+     "chao1": 452
+    },
+    "ii": {
+     "distinct": 121,
+     "collide": 0.034751911713590544,
+     "effective": 28.775395386634994,
+     "newRateNext": 0.040625,
+     "chao1": 162
+    },
+    "ii_p": {
+     "distinct": 114,
+     "collide": 0.038125651720542234,
+     "effective": 26.22905982905983,
+     "newRateNext": 0.0375,
+     "chao1": 151
+    },
+    "ii_ps": {
+     "distinct": 92,
+     "collide": 0.054579423010079946,
+     "effective": 18.321923260627287,
+     "newRateNext": 0.03125,
+     "chao1": 128
+    },
+    "iii": {
+     "distinct": 69,
+     "collide": 0.11553267292318388,
+     "effective": 8.655560151931104,
+     "newRateNext": 0.021875,
+     "chao1": 90
+    },
+    "iii_place": {
+     "distinct": 26,
+     "collide": 0.23376346889120614,
+     "effective": 4.277828373882497,
+     "newRateNext": 0.003125,
+     "chao1": 27
+    }
+   },
+   "top": {
+    "ii_ps": [
+     [
+      "4x2|1,0;1,1;4,0|1:0,1,1,1;3:1,0,4,0",
+      0.074
+     ],
+     [
+      "4x1|1,0;2,0;3,0;4,0|1:0,0,1,0;1:3,0,4,0",
+      0.0483
+     ],
+     [
+      "4x1|1,0;3,0|1:0,0,1,0;2:1,0,3,0",
+      0.0477
+     ],
+     [
+      "4x2|1,0;1,1;3,0|1:0,1,1,1;2:1,0,3,0",
+      0.045
+     ],
+     [
+      "4x1|1,0;2,0;4,0|1:0,0,1,0;2:2,0,4,0",
+      0.034
+     ]
+    ],
+    "iii": [
+     [
+      "1d 1r",
+      0.0963
+     ],
+     [
+      "1r 1r 1r",
+      0.0937
+     ],
+     [
+      "1r 1r",
+      0.0573
+     ],
+     [
+      "2r",
+      0.054
+     ],
+     [
+      "2rd",
+      0.0507
+     ]
+    ]
+   },
+   "samePassGe3": [
+    {
+     "pass": 200,
+     "i": 103.4,
+     "ii": 66.3,
+     "ii_p": 62.7,
+     "ii_ps": 51.3,
+     "iii": 39.9,
+     "iii_place": 20
+    },
+    {
+     "pass": 500,
+     "i": 181.8,
+     "ii": 96.8,
+     "ii_p": 91.5,
+     "ii_ps": 74,
+     "iii": 56.1,
+     "iii_place": 23.7
+    },
+    {
+     "pass": 1000,
+     "i": null,
+     "ii": null,
+     "ii_p": null,
+     "ii_ps": null,
+     "iii": null,
+     "iii_place": null
+    },
+    {
+     "pass": 2000,
+     "i": null,
+     "ii": null,
+     "ii_p": null,
+     "ii_ps": null,
+     "iii": null,
+     "iii_place": null
+    }
+   ],
+   "samePass": [
+    {
+     "pass": 370,
+     "i": 270.6,
+     "ii": 115.3,
+     "ii_p": 112.7,
+     "ii_ps": 83.3,
+     "iii": 59.8,
+     "iii_place": 28.5
+    },
+    {
+     "pass": 1000,
+     "i": 564.2,
+     "ii": 160.4,
+     "ii_p": 155.9,
+     "ii_ps": 114.1,
+     "iii": 79.7,
+     "iii_place": 32.9
+    },
+    {
+     "pass": 2000,
+     "i": 883.6,
+     "ii": 191.1,
+     "ii_p": 185.2,
+     "ii_ps": 136,
+     "iii": 94.3,
+     "iii_place": 35.6
+    },
+    {
+     "pass": 5000,
+     "i": null,
+     "ii": null,
+     "ii_p": null,
+     "ii_ps": null,
+     "iii": null,
+     "iii_place": null
+    },
+    {
+     "pass": 8000,
+     "i": null,
+     "ii": null,
+     "ii_p": null,
+     "ii_ps": null,
+     "iii": null,
+     "iii_place": null
+    }
+   ],
+   "outsideEnumeration": 0,
+   "shareOfAllSolvable": 0.1391098955743411,
+   "shareOfLocalOK": 0.13977503226996127
+  }
+ ],
+ "enumS": {
+  "placements": 33573,
+  "solvable": {
+   "i": 8044,
+   "ii": 570,
+   "ii_p": 517,
+   "ii_ps": 366,
+   "iii": 232,
+   "iii_place": 87
+  },
+  "solvableHist": {
+   "1": 1901,
+   "2": 3185,
+   "3": 2155,
+   "4": 669,
+   "5": 123,
+   "6": 11
+  },
+  "solvableLocalOK": {
+   "i": 5423,
+   "ii": 525,
+   "ii_p": 502,
+   "ii_ps": 353,
+   "iii": 225,
+   "iii_place": 85
+  },
+  "solvableLocalOKHist": {
+   "1": 872,
+   "2": 2193,
+   "3": 1726,
+   "4": 542,
+   "5": 83,
+   "6": 7
+  },
+  "note": "solvable = 渡れる板の組で、最初は渡れておらず、BFSで解ける全盤面 (両方式の上限)。solvableLocalOK = そのうち (a) の局所の制約を満たす盤面 = (a) が出しうる全部"
+ },
+ "wallMs": 1935.43063
+}
