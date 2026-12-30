@@ -1,0 +1,295 @@
+<!doctype html>
+<!--
+  原理：鉄の中には、向きがばらばらの小さな磁石がたくさんある。磁石が近づくとその向きがそろい、鉄そのものが磁石になる。
+  担い手：玉の中で「まどろむ」小さな磁石たち。磁石の端を入れかえると全員が向きなおるので、鉄はどちらの端にも引き寄せられる。
+  小さな磁石を持たない木の玉は、同じだけ近づけても動かない。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#5DB7BE }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs>
+    <path id="cloud" d="M-74 0C-96-1-94-37-59-33C-49-72-4-76 16-47C36-58 57-41 57-29C89-32 95-1 72 0Z"/>
+    <g id="mini">
+      <path fill="#3F7BEA" d="M1 -11.5H-20Q-24 -11.5 -24 -7.5V7.5Q-24 11.5 -20 11.5H1Z"/>
+      <path fill="#F2405A" d="M0 -11.5H13A11.5 11.5 0 0 1 13 11.5H0Z"/>
+    </g>
+    <g id="tuft"><path d="M-34 0Q-40 -30 -20 -34Q-8 -58 8 -38Q34 -42 34 0Z"/></g>
+  </defs>
+  <rect width="960" height="540" fill="#C4ECF4"/>
+  <g fill="#F3FDFF"><use href="#cloud" transform="translate(300 190) scale(1.05)"/><use href="#cloud" transform="translate(668 160) scale(.86)"/></g>
+  <path fill="#8FD6D6" d="M0 290Q110 196 250 262Q380 190 520 258Q660 180 780 256Q880 214 960 262V540H0Z"/>
+  <path fill="#5FBCC0" d="M0 340Q130 268 300 330Q470 270 640 332Q800 276 960 336V540H0Z"/>
+  <path fill="#F5D27C" d="M0 420Q240 396 480 416T960 412V540H0Z"/>
+  <path fill="#E9BE5C" d="M0 494Q240 470 480 488T960 484V540H0Z"/>
+  <g fill="#4AA8A6"><use href="#tuft" transform="translate(262 420)"/><use href="#tuft" transform="translate(716 420) scale(1.1)"/></g>
+  <!-- the reach of the magnet -->
+  <g id="reach"><ellipse id="reachOuter" fill="#FFF3B5"/><ellipse id="reachInner" fill="#FFE687"/></g>
+  <!-- tree -->
+  <path fill="#8C5C45" d="M-20 20Q230 58 480 30T980 22V52Q720 40 480 56T-20 54Z"/>
+  <g fill="#3FA47E"><ellipse cx="60" cy="4" rx="124" ry="44"/><ellipse cx="260" cy="-6" rx="130" ry="46"/><ellipse cx="480" cy="-14" rx="140" ry="48"/><ellipse cx="700" cy="-6" rx="130" ry="46"/><ellipse cx="910" cy="2" rx="124" ry="46"/></g>
+  <g fill="#2E8867"><ellipse cx="150" cy="-10" rx="80" ry="36"/><ellipse cx="376" cy="-18" rx="84" ry="38"/><ellipse cx="592" cy="-18" rx="84" ry="38"/><ellipse cx="806" cy="-10" rx="80" ry="36"/></g>
+  <!-- wooden ball -->
+  <g id="wood">
+    <rect x="-4" y="0" width="8" height="240" rx="4" fill="#FFF1D0"/>
+    <g id="woodBall">
+      <circle r="88" fill="#9C5F3B"/><circle r="77" fill="#F0C78E"/>
+      <circle r="63" fill="#DFA768"/><circle r="51" fill="#F0C78E"/><circle cx="-3" cy="2" r="38" fill="#DFA768"/><circle cx="-4" cy="3" r="26" fill="#F0C78E"/><circle cx="-5" cy="4" r="12" fill="#DFA768"/>
+    </g>
+    <circle cy="231" r="12" fill="#9C5F3B"/>
+  </g>
+  <!-- iron ball -->
+  <g id="iron">
+    <rect x="-4" y="0" width="8" height="240" rx="4" fill="#FFF1D0"/>
+    <g id="ironBall">
+      <path id="rimL" d="M1 -88A88 88 0 0 0 1 88Z"/><path id="rimR" d="M0 -88A88 88 0 0 1 0 88Z"/>
+      <circle r="77" fill="#3C4866"/>
+      <g id="minis"/>
+    </g>
+    <circle cy="231" r="12" fill="#8D98AC"/>
+  </g>
+  <g id="princess">
+      <g id="hair"><path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+      <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/></g>
+      <g id="shoeL"><path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/><path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253"/></g>
+      <g id="shoeR"><path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/><path fill="#BD214B" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/></g>
+      <g id="dress"><path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+      <path fill="#FF7772" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+      <path fill="#BD214B" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+      <path fill="#BD214B" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+      <path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+      <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+      <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/></g>
+      <g id="head">
+      <g fill="#FFBD80">
+      <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+      <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+      <g id="look">
+      <g fill="#FF9F78">
+      <ellipse cx="-39" cy="115.5" rx="8" ry="5"/>
+      <ellipse cx="39" cy="115.5" rx="8" ry="5"/>
+      </g>
+      <g id="brows"><path fill="none" stroke="#753D32" stroke-width="3.3" stroke-linecap="round" d="M-35 81 Q-28 73 -20 78 M35 81 Q28 73 20 78"/></g>
+      <g id="eyes"><g fill="#251925">
+      <ellipse cx="-25" cy="100.5" rx="7.1" ry="13"/>
+      <ellipse cx="25" cy="100.5" rx="7.1" ry="13"/>
+      </g><g fill="#FFFEF6">
+      <circle cx="-26.5" cy="96" r="2.7"/>
+      <circle cx="23.5" cy="96" r="2.7"/>
+      </g></g>
+      <path id="mouth" fill="none" stroke="#632D32" stroke-width="3.5" stroke-linecap="round" d="M-15.5 122 C-8 130 8 130 15.5 122"/>
+      </g>
+      <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+      <path fill="#B75730" d="M-69.9 90 C-69.9 52 -42 24 0 24 Q17 24 28 33 C19 56 -11 67 -44 68 Q-62 71 -69 89"/>
+      <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+      <path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+      <g fill="#FFCE34">
+      <circle cy="5" r="5"/>
+      <circle cx="-33.5" cy="14.5" r="4.7"/>
+      <circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+      </g>
+      </g>
+  <g id="mag"><path id="magBlue" fill="#2E6BE0"/><path id="magRed" fill="#EC2F45"/></g>
+  <g id="arms">
+      <g id="handL"><path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/><path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/></g>
+      <g id="sleeveL"><path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/></g>
+      <g id="handR"><path fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/><path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/></g>
+      <g id="sleeveR"><path fill="#FF7772" d="M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/></g>
+      </g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration=34;
+  const get = id => document.getElementById(id);
+  const set = (id,name,value) => get(id).setAttribute(name, value);
+  const tr = (id,value) => set(id,'transform',value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    tr(id,`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = v => Math.max(0,Math.min(1,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = u => u*u*(3-2*u);
+  const step = (t,a,b) => ease(ramp(t,a,b));
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const bump = (t,a,b) => { const u=step(t,a,b); return 4*u*(1-u); };
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      const [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  const blink = (t,...at) => 1-.93*Math.max(0,...at.map(b=>hold(t,b-.12,b-.02,b+.02,b+.14)));
+
+  // The princess is the reference drawing itself: parts are only moved and turned.
+  // Each arm (hand, cuff, sleeve) turns about the middle of its puff sleeve.
+  const PX=41, PY=162, REACH=37.5, REST=Math.atan2(28,25), DEG=180/Math.PI;
+  let body={x:0,y:0,s:1};
+  const shoulder = side => [body.x+side*PX*body.s, body.y+PY*body.s];
+  function arm(side,[X,Y]) {
+    const [sx,sy]=shoulder(side), id=side<0?'L':'R';
+    let a=(Math.atan2(Y-sy,side*(X-sx))-REST)*DEG;
+    if (a<-180) a+=360;
+    tr('hand'+id,`rotate(${side*a} ${side*PX} ${PY})`);
+    tr('sleeve'+id,`rotate(${side*Math.max(-16,Math.min(10,a*.22))} ${side*PX} ${PY})`);
+  }
+  // Where the palm rests when the arms hang as drawn.
+  const rest = (side,dx=0,dy=0) => [body.x+side*(66+dx)*body.s, body.y+(190+dy)*body.s];
+  function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=1,brow=0,breath=0,stride=0,lean=0}) {
+    body={x,y,s};
+    const all=`translate(${x} ${y}) scale(${s}) rotate(${lean} 0 262)`;
+    tr('princess',all); tr('arms',all);
+    const nod=`translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    tr('hair',nod); tr('head',nod);
+    move('look',look,down); move('brows',0,-brow);
+    tr('eyes',`translate(0 ${100.5*(1-eyes)}) scale(1 ${eyes})`);
+    const c=122+2.2*(1-smile), d=122+8*smile;
+    set('mouth','d',`M-15.5 ${c} C-8 ${d} 8 ${d} 15.5 ${c}`);
+    tr('shoeL',`translate(${-6*stride} ${-7*Math.max(0,stride)})`);
+    tr('shoeR',`translate(${6*stride} ${7*Math.min(0,stride)})`);
+  }
+  // A two-coloured bar seen from the front, turned by angle f about its upright axis.
+  // f=0: red end on the right. Returns the span of each colour, relative to the middle.
+  function barSpans(f,L,D) {
+    const c=Math.cos(f), s=Math.sin(f), side=c<0?-1:1, end=s<0?-1:1;
+    const off=-side*D/2*s;
+    const span=v=>[Math.min(...v),Math.max(...v)];
+    const red=[off,L/2*c+off], blue=[off,-L/2*c+off];
+    (end>0?red:blue).push(end*L/2*c-D/2*s,end*L/2*c+D/2*s);
+    return {red:span(red),blue:span(blue)};
+  }
+  function barPath([a,b],H,ra,rb) {
+    const h=H/2, w=Math.max(0,b-a); ra=Math.min(ra,w); rb=Math.min(rb,w);
+    return `M${a+ra} ${-h}H${b-rb}Q${b} ${-h} ${b} ${-h+rb}V${h-rb}Q${b} ${h} ${b-rb} ${h}H${a+ra}Q${a} ${h} ${a} ${h-ra}V${-h+ra}Q${a} ${-h} ${a+ra} ${-h}Z`;
+  }
+  // The red end is round, the blue end is square: the ends differ in shape as well as in colour.
+  function drawBar(id,f,L,H,D) {
+    const {red,blue}=barSpans(f,L,D), R=H*.42, B=H*.13;
+    const lo=Math.min(red[0],blue[0]), hi=Math.max(red[1],blue[1]);
+    const r=(v,k)=>[Math.abs(v[0]-lo)<.01?k:0,Math.abs(v[1]-hi)<.01?k:0];
+    set(id+'Red','d',red[1]-red[0]>.3?barPath(red,H,...r(red,R)):'');
+    set(id+'Blue','d',blue[1]-blue[0]>.3?barPath(blue,H,...r(blue,B)):'');
+    return {lo,hi};
+  }
+
+  const NS='http://www.w3.org/2000/svg', S=1.45, Y0=112, L=180, H=68, D=62, R=88;
+  const TOP=28, CORD=319, WOOD=108, IRON=852;
+  // One in the middle, six around it; each dozes at its own angle.
+  const seats=[[0,0,152],[-52,0,38],[-26,-45,-118],[26,-45,64],[52,0,-152],[26,45,-44],[-26,45,104]];
+  const minis=seats.map(()=>{ const e=document.createElementNS(NS,'use'); e.setAttribute('href','#mini'); get('minis').appendChild(e); return e; });
+  const tint=(a,b,u)=>'rgb('+a.map((v,i)=>Math.round(mix(v,b[i],u))).join(' ')+')';
+  const GREY=[141,152,172], REDC=[236,47,69], BLUEC=[46,107,224];
+
+  // side: -1 = held out to the left, 0 = in front with both hands, 1 = held out to the right.
+  const sideAt=t=>keys(t,[[0,0],[2.4,0],[5.4,-1],[8.6,-1],[10.4,0],[13,1],[18.2,1],[20.6,0],[23,0],[25.2,1],[29.4,1],[31.5,0],[34,0]]);
+  const walkAt=t=>keys(t,[[0,480],[2.4,480],[5.4,470],[8.6,470],[13,474],[18.2,474],[20.6,462],[23,462],[25.2,474],[29.4,474],[31.5,476],[34,480]]);
+  // The bar is turned end for end between the two visits to the iron ball.
+  const turnAt=t=>Math.PI*(step(t,20.9,23)-step(t,31.6,33.6));
+
+  function magnet(t) {
+    const side=sideAt(t), px=walkAt(t), r=REACH*S, out=Math.abs(side), d=side<0?-1:1;
+    const th=mix(120,0,out)/DEG, sx=px+d*PX*S, sy=Y0+PY*S;
+    const palm=[sx+d*r*Math.cos(th),sy+r*Math.sin(th)];
+    return {px,side,d,out,palm,x:palm[0]+d*mix(r*.5-PX*S,60,out),y:palm[1],palmTo:(k)=>[px+k*(PX*S-r*.5),palm[1]]};
+  }
+  // How far the iron ball has swung towards the magnet (0..1).
+  function swingAt(t) {
+    const pull=(a,b)=>Math.pow(ramp(t,a,b),2.2);
+    if (t<14.2) return .05*Math.exp(-t*.5)*Math.sin(t*3.1+.4);
+    if (t<16.4) return pull(14.2,16.4);
+    if (t<18.2) return 1;
+    if (t<26) { const u=t-18.9; return u<0?1:Math.cos(u*3.1)*Math.exp(-u*.62); }
+    if (t<28) return mix(Math.cos(7.1*3.1)*Math.exp(-7.1*.62),1,pull(26,28));
+    if (t<29.4) return 1;
+    const u=t-30.05; return u<0?1:Math.cos(u*3.1)*Math.exp(-u*.72);
+  }
+
+  function draw(t) {
+    const m=magnet(t), f=turnAt(t), c=Math.cos(f);
+    const nudge=m.side<0?-3*Math.max(0,Math.sin((t-5.6)*3.4))*hold(t,5.6,5.9,8.2,8.5):0;
+    const x=m.x+nudge, {hi}=drawBar('mag',f,L,H,D);
+    move('mag',x,m.y);
+    // The reach goes with the magnet; it is the same towards the wood and the iron.
+    const puff=1+.025*Math.sin(t*2.2), w=mix(.5,1,Math.abs(c));
+    for (const [id,a,b] of [['reachOuter',232,138],['reachInner',164,92]]) {
+      set(id,'cx',x); set(id,'cy',m.y); set(id,'rx',a*puff*w); set(id,'ry',b*puff*w);
+    }
+    // ---- wooden ball: only grain inside, nothing to turn
+    move('wood',WOOD,TOP,1.1*Math.sin(t*.9)*.5); move('woodBall',0,CORD);
+
+    // ---- iron ball
+    const touch=x+hi+R+1, goal=Math.min(IRON,touch);
+    const sw=swingAt(t), near=m.side>.98&&t>14?goal:474+PX*S+REACH*S+60+L/2+R+1;
+    const ix=mix(IRON,near,sw), lean=Math.asin((ix-IRON)/CORD);
+    move('iron',IRON,TOP,-lean*DEG); move('ironBall',0,CORD);
+    const edge=x+232*w, first=t<21, heading=first?0:180;
+    let sum=0;
+    seats.forEach(([sx,sy,doze],i)=>{
+      const here=IRON+(ix-IRON)+sx;
+      const late=.1*i;
+      // Turned while the reach covers it, dozing again once it has gone.
+      const a=ease(clamp((edge-here+72)/64))*(first?step(t,10.6+late,11.8+late*2):step(t,23.2+late,24.4+late*2));
+      sum+=a/seats.length;
+      let base=doze+7*Math.sin(t*1.3+i*2.1)*(1-a);
+      let to=heading; while (to-base>180) to-=360; while (to-base<-180) to+=360;
+      const settle=9*Math.sin(t*5+i)*(1-a)*a;
+      minis[i].setAttribute('transform',`translate(${sx} ${sy}) rotate(${mix(base,to,a)+settle})`);
+    });
+    // When all point the same way the whole ball has two ends of its own.
+    const whole=ease(clamp((sum-.6)/.4));
+    set('rimL','fill',tint(GREY,first?BLUEC:REDC,whole)); set('rimR','fill',tint(GREY,first?REDC:BLUEC,whole));
+
+    // ---- princess
+    const puzzled=hold(t,6.4,7.2,8.6,9.6), wonder=hold(t,11.6,12.6,15.6,16.4)+hold(t,24.4,25.2,27.2,28);
+    const happy=hold(t,16.2,17,18.6,19.6)+hold(t,27.8,28.6,30,31);
+    const lead=clamp(Math.abs(m.side))*Math.sign(m.side);
+    pose({x:m.px,y:Y0-2.5*happy*Math.abs(Math.sin(t*3)),s:S,
+      look:6*lead, down:mix(3,0,Math.abs(lead))-1.5*happy,
+      tilt:-9*puzzled+4*lead+3*wonder-7*happy*.6, brow:2*puzzled+2.4*wonder+2*happy,
+      eyes:blink(t,1.5,4.6,7.4,10.2,13.6,17.6,21.8,26.4,29,32.8), smile:1-.55*puzzled-.3*wonder+.45*happy,
+      breath:1.1*Math.sin(t*2.1)});
+    const free=(k)=>{ const u=Math.pow(1-m.out,1.6), a=m.palmTo(k), b=rest(k,6*happy,-22*happy-8*wonder);
+      // swing the idle arm along its own circle
+      const [sx,sy]=shoulder(k), A=Math.atan2(a[1]-sy,k*(a[0]-sx)), B=Math.atan2(b[1]-sy,k*(b[0]-sx)), q=mix(B,A,u);
+      return [sx+k*Math.cos(q)*50,sy+Math.sin(q)*50]; };
+    arm(m.d,m.palm); arm(-m.d,free(-m.d));
+  }
+  // Keep the same point in the story when the app goes into the background.
+  let origin=performance.now(), last=origin;
+  function tick() {
+    const now=performance.now();
+    if (!document.hidden) draw(((now-origin)/1000)%duration);
+    last=now;
+  }
+  function frame() { tick(); requestAnimationFrame(frame); }
+  let hiddenAt=document.hidden?origin:null;
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) hiddenAt=performance.now();
+    else if (hiddenAt!==null) { origin+=performance.now()-hiddenAt; hiddenAt=null; tick(); }
+  });
+  draw(0);
+  requestAnimationFrame(frame);
+  // Some embedded views pause frame callbacks while still showing the page.
+  setInterval(()=>{ if (!document.hidden && performance.now()-last>90) tick(); },50);
+})();
+</script>
+</body>
+</html>
