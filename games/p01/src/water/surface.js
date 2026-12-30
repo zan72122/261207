@@ -9,7 +9,7 @@ float rdg(float n){return 1.-abs(n*2.-1.);}
 float foamTex(vec2 p,float A,float B,float t){
   vec2 w=p+.22*(vec2(noise(p*2.3+t*.20),noise(p*2.3+19.-t*.16))-.5)+.07*(vec2(noise(p*8.),noise(p*8.+7.))-.5);
   float n1=noise(w*2.6-t*.10),n2=noise(w*6.7+t*.22),n3=noise(w*16.-t*.5),n4=noise(w*39.+t*.9); float n=n1*.34+n2*.30+n3*.22+n4*.14;
-  float solid=smoothstep(.0,.26,A*1.15+(n-.5)*1.5-.34); solid*=.82+.18*smoothstep(.25,.6,n3*.5+n4*.5);
+  float solid=smoothstep(.0,.26,A*1.15+(n-.5)*1.5-.34); solid*=smoothstep(.02,.34,A+(n4-.5)*.10)*(.82+.18*smoothstep(.25,.6,n3*.5+n4*.5)); /* 泡がほとんど無い所に、紙くずのような破片を残さない */
   float lace=smoothstep(.80,.97,rdg(noise(w*3.4+t*.07))*.55+rdg(noise(w*7.9-t*.05))*.45)*smoothstep(.34,.66,n1*.5+B*.75+(n4-.5)*.5);
   float lace2=smoothstep(.72,.95,rdg(noise(w*13.+t*.1))*.6+n4*.4)*smoothstep(.10,.6,A+B*.4+(n2-.5)*.6);
   return clamp(max(solid,max(lace*smoothstep(.05,.40,B)*.55,lace2*smoothstep(.05,.5,A)*.6)),0.,1.);}`;

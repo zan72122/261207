@@ -47,7 +47,7 @@ vec3 waterLight(vec3 wp,vec3 n,inout vec3 alb,inout float rough,float sunV,out f
       float wl=texture2D(tWave,poolUV(i,wp.xz)).r; float edge=lv+wl*.8+.035*noise(wp.xz*7.+wp.y*3.);
       float wet=smoothstep(edge+.16,edge-.02,wp.y); float damp=smoothstep(mx+.12,mx-.05,wp.y)*step(.01,act)*.0; wet=max(wet,damp);
       alb*=mix(1.,.62,wet*(1.-step(wp.y,edge)*.35)); rough=mix(rough,.16,wet*.85);
-      float dp=edge-wp.y; if(dp>0.){under=1.; vec2 o=uSunDir.xz/uSunDir.y*min(dp,2.); vec2 u=poolUV(i,wp.xz+o*.75); vec2 e=uPoolTile[i].zw/(r.zw*2.)*.10;
+      float dp=edge-wp.y; if(dp>0.){under=1.; alb*=mix(vec3(1.),vec3(.36,.46,.47),smoothstep(.015,.09,alb.r-alb.b)*smoothstep(.0,.30,dp)); /* 水の中の石は、ぬれて深い色に沈む（モザイクの青はそのまま） */ vec2 o=uSunDir.xz/uSunDir.y*min(dp,2.); vec2 u=poolUV(i,wp.xz+o*.75); vec2 e=uPoolTile[i].zw/(r.zw*2.)*.10;
         float c=texture2D(tWave,u).r*4.-texture2D(tWave,u+vec2(e.x,0)).r-texture2D(tWave,u-vec2(e.x,0)).r-texture2D(tWave,u+vec2(0,e.y)).r-texture2D(tWave,u-vec2(0,e.y)).r;
         float foc=clamp(1.+c*(6.+7.*min(dp,1.5)),.25,3.2); float web=causAt(wp.xz*.21+uTime*.013+c*.4)*causAt(wp.zx*.16-uTime*.010)*2.6; float k=(.35+web*1.5)*foc;
         add+=vec3(.55,.95,.92)*(.10+.42*sunV)*k*act*exp(-dp*.28); }

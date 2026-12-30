@@ -83,6 +83,7 @@ for i, (x, dz) in enumerate(HC):
     for j, (y, z) in enumerate(HJ): bone(f'hr{i}_{j}', 'head' if j == 0 else f'hr{i}_{j-1}', (x*(1+.06*j), y, z+dz))
 for i, x in enumerate((-1, 1)):
     for j in range(3): bone(f'bw{i}_{j}', 'hips' if j == 0 else f'bw{i}_{j-1}', (x*(2.2+1.6*j), -36-13*j, -7.6-4.6*j))
+for s, k in ((1, 'L'), (-1, 'R')): bone('slv'+k, 'clav'+k, SH*A([s, 1, 1]))
 BI = {b[0]: i for i, b in enumerate(BONES)}
 def rigid(n, name): return np.tile([BI[name], 0, 0, 0], (n, 1)), np.tile([1., 0, 0, 0], (n, 1))
 def blend(V, specs):
@@ -226,7 +227,7 @@ def dress():
         if k == 'skirt': b[i0:i1], w[i0:i1] = skirt_weights(V)
         elif k == 'body': V2 = V.copy(); V2[:, 0] = np.clip(V2[:, 0], -4.9, 4.9); b[i0:i1], w[i0:i1] = body_weights(V2)
         elif k == 'hips': b[i0:i1], w[i0:i1] = blend(V, [('hips', np.full(len(V), .45)), ('spine', np.full(len(V), .55))])
-        elif k.startswith('sleeve'): s = k[-1]; b[i0:i1], w[i0:i1] = blend(V, [('arm'+s, np.full(len(V), .62)), ('chest', np.full(len(V), .38))])
+        elif k.startswith('sleeve'): s = k[-1]; b[i0:i1], w[i0:i1] = blend(V, [('slv'+s, np.ones(len(V)))])  # 袖だけの骨。腕の回りの半分だけついていく（二つの骨を混ぜると、腕を上げた時に縮む）
         elif k.startswith('bow'): b[i0:i1], w[i0:i1] = skirt_weights(V)  # すその動きにぴったりついていく（布にめりこまない）
         i0 = i1
     return d, (b, w)
