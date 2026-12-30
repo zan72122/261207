@@ -85,81 +85,81 @@
  "after": {
   "which": "after",
   "scenes": {
-   "lamps 2": 204.8,
-   "ride 6.2": 334.2,
-   "ride 15": 339.1
+   "lamps 2": 206.4,
+   "ride 6.2": 330.2,
+   "ride 15": 333.9
   },
   "laps": [
    {
     "秒": 39.2,
-    "記憶_MB": 10.98,
+    "記憶_MB": 10.94,
     "gl": {
      "Texture": 46,
      "Buffer": 1632,
      "Framebuffer": 23,
      "Renderbuffer": 2,
      "VertexArray": 839,
-     "Query": 698
+     "Query": 541
     }
    },
    {
     "秒": 113.1,
-    "記憶_MB": 11.26,
+    "記憶_MB": 11.22,
     "gl": {
      "Texture": 46,
      "Buffer": 1632,
      "Framebuffer": 23,
      "Renderbuffer": 2,
      "VertexArray": 839,
-     "Query": 708
+     "Query": 550
     }
    },
    {
     "秒": 112.9,
-    "記憶_MB": 11.53,
+    "記憶_MB": 11.48,
     "gl": {
      "Texture": 46,
      "Buffer": 1632,
      "Framebuffer": 23,
      "Renderbuffer": 2,
      "VertexArray": 839,
-     "Query": 709
+     "Query": 551
     }
    },
    {
     "秒": 112.9,
-    "記憶_MB": 11.62,
+    "記憶_MB": 11.57,
     "gl": {
      "Texture": 46,
      "Buffer": 1632,
      "Framebuffer": 23,
      "Renderbuffer": 2,
      "VertexArray": 839,
-     "Query": 709
+     "Query": 551
     }
    },
    {
     "秒": 114.7,
-    "記憶_MB": 11.7,
+    "記憶_MB": 11.66,
     "gl": {
      "Texture": 46,
      "Buffer": 1632,
      "Framebuffer": 23,
      "Renderbuffer": 2,
      "VertexArray": 839,
-     "Query": 709
+     "Query": 551
     }
    },
    {
     "秒": 112.7,
-    "記憶_MB": 11.73,
+    "記憶_MB": 11.69,
     "gl": {
      "Texture": 46,
      "Buffer": 1632,
      "Framebuffer": 23,
      "Renderbuffer": 2,
      "VertexArray": 839,
-     "Query": 709
+     "Query": 551
     }
    }
   ],
