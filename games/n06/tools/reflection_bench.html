@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>反射の比較（計測用）</title>
+<style>body{font:15px/1.6 system-ui,sans-serif;margin:16px;background:#f6f8f4;color:#243}table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #bcc9bc;padding:4px 10px;text-align:right}th{background:#e4eee2}td:first-child{text-align:left}iframe{position:fixed;left:0;top:0;border:0;opacity:.01;pointer-events:none}button{font:inherit;padding:8px 18px}</style></head><body>
+<!-- 遊びの画面ではなく、制作者が端末で数値をとるためのページ。本体の index.html を読みこみ、反射だけを切りかえて測る -->
+<h1>水たまりの反射：平面反射と環境マップの比較</h1><p id="msg">「計測」を押してください（1分ほど）。</p><button id="go">計測</button><div id="out"></div>
+<script>
+const Q=new URLSearchParams(location.search),W=+Q.get('w')||1194,H=+Q.get('h')||834,N=Q.has('n')?+Q.get('n'):6,HI=Q.has('hi');
+const MODES=[['平面反射（採用）',0,1],['平面反射・一辺を半分',0,.5],['環境マップ',1,1],['MatCap',2,1]];
+const med=a=>{if(!a.length)return 0;a=[...a].sort((x,y)=>x-y);return a[a.length>>1];},$=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* sRGB → OKLab */
+const LIN=new Float32Array(256).map((_,i)=>{const v=i/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
+function lab(d,i){const r=LIN[d[i]],g=LIN[d[i+1]],b=LIN[d[i+2]],l=Math.cbrt(.4122*r+.5363*g+.0514*b),m=Math.cbrt(.2119*r+.6807*g+.1074*b),s=Math.cbrt(.0883*r+.2817*g+.63*b);return [.2105*l+.7936*m-.0041*s,1.978*l-2.4286*m+.4506*s,.0259*l+.7828*m-.8087*s];}
+async function main(){
+  $('go').hidden=true;$('msg').textContent='計測中…';const f=document.createElement('iframe');f.width=W;f.height=H;f.src='../index.html';document.body.append(f);await new Promise(r=>f.onload=r);
+  const w=f.contentWindow;while(!w.__game)await wait(50);const G=w.__game,D=G.dbg,gl=D.renderer.getContext(),cv=D.renderer.domElement,px=new Uint8Array(4);G.sim(.1);
+  if(HI)D.fixPx(+Q.get('px')||1.79);
+  const sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px),c2=document.createElement('canvas'),x2=c2.getContext('2d',{willReadFrequently:true});c2.width=cv.width;c2.height=cv.height;
+  const grab=()=>{D.draw(0);x2.drawImage(cv,0,0);return x2.getImageData(0,0,c2.width,c2.height);};
+  const poke=n=>{for(let k=0;k<n;k++)for(const p of D.puds){D.ripple(p,p.x+.3*Math.sin(k*2+p.i),p.z+.12*Math.cos(k*3));G.sim(.06,1/30);}};
+  const SC=[['はじまり',()=>{G.sim(1);D.ripple(D.puds[0],-2.2,3.4);G.sim(.5);}],['にぎやかになった所',()=>{poke(3);G.sim(4);D.ripple(D.puds[1],2.3,3.4);G.sim(.4);}],['虹のあと',()=>{for(let i=0;i<60&&D.game.phase!=='joy';i++){if(D.game.phase==='play')poke(1);G.sim(1);}G.sim(11.4);for(let i=0;i<4;i++)D.draw(1.5);D.ripple(D.puds[3],0,1.2);G.sim(.4);}]].filter((_,i)=>!Q.has('s')||Q.get('s').includes(i));
+  const out={ua:navigator.userAgent,gpu:(e=>e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'')(gl.getExtension('WEBGL_debug_renderer_info')),size:[cv.width,cv.height],scenes:[],img:{}};
+  for(const [name,go] of SC){
+    go();const t0=performance.now();D.bakeCube();sync();const bake=performance.now()-t0,T=MODES.map(()=>[]),R=[];
+    D.setReflect(9);let m=grab().data;const mask=new Uint8Array(c2.width*c2.height);let area=0;for(let i=0;i<mask.length;i++)if(m[i*4]>190&&m[i*4+2]>190&&m[i*4+1]<120){mask[i]=1;area++;}
+    const I=MODES.map(([,k,s])=>{D.setReflect(k,s);const g=grab();if(Q.has('img'))out.img[out.scenes.length+'_'+k+(s<1?'h':'')]=c2.toDataURL('image/png');return g;});await wait(0);
+    if(Q.has('img')){x2.putImageData(I[0],0,0);}
+    for(let r=0;r<N;r++)for(let q=0;q<MODES.length;q++){const j=(q+r)%MODES.length,[,k,s]=MODES[j];D.setReflect(k,s);D.draw(0);sync();for(let z=0;z<2;z++){const a=performance.now();D.draw(0);sync();T[j].push(performance.now()-a);}if(q===3)await wait(0);}
+    MODES.forEach(([n,k,s],j)=>{D.setReflect(k,s);D.draw(0);const info=D.renderer.info.render,A=I[0].data,B=I[j].data;let sum=0,big=0;const L=[];
+      for(let i=0;i<mask.length;i++)if(mask[i]){const a=lab(A,i*4),b=lab(B,i*4),e=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);sum+=e;L.push(e);if(e>.05)big++;}L.sort((a,b)=>a-b);
+      let ss=0,sn=0;const cw=c2.width;for(let y=0;y+8<=c2.height;y+=8)for(let x=0;x+8<=cw;x+=8){let ok=1,ma=0,mb=0,va=0,vb=0,co=0;for(let u=0;u<64&&ok;u++)ok=mask[(y+(u>>3))*cw+x+(u&7)];if(!ok)continue;const a=[],b=[];for(let u=0;u<64;u++){const i=((y+(u>>3))*cw+x+(u&7))*4;a.push(A[i]*.299+A[i+1]*.587+A[i+2]*.114);b.push(B[i]*.299+B[i+1]*.587+B[i+2]*.114);ma+=a[u]/64;mb+=b[u]/64;}for(let u=0;u<64;u++){va+=(a[u]-ma)**2/63;vb+=(b[u]-mb)**2/63;co+=(a[u]-ma)*(b[u]-mb)/63;}ss+=(2*ma*mb+6.5)*(2*co+58.5)/((ma*ma+mb*mb+6.5)*(va+vb+58.5));sn++;}
+      R.push({n,ms:+med(T[j]).toFixed(1),lo:+Math.min(...T[j],1e9).toFixed(1),hi:+Math.max(...T[j],0).toFixed(1),dE:+(sum/L.length).toFixed(4),p95:+(L[Math.floor(L.length*.95)]||0).toFixed(3),big:+(big/L.length*100).toFixed(1),ssim:+(ss/sn).toFixed(3),calls:info.calls+(k?0:D.mirror.calls),tris:info.triangles+(k?0:D.mirror.tris),px:k?0:D.mirror.rt.width*D.mirror.rt.height});});
+    out.scenes.push({name,bake:+bake.toFixed(1),area:+(area/mask.length*100).toFixed(1),animals:D.animals.length,R});D.setReflect(0);
+    $('out').insertAdjacentHTML('beforeend',`<h2>${name}</h2><p>水面は画面の ${(area/mask.length*100).toFixed(1)}%、環境の焼きこみ ${bake.toFixed(0)} ms</p><table><tr><th>方式</th><th>1こま ms（中央値）</th><th>最小〜最大</th><th>色差 平均</th><th>色差0.05超の面積</th><th>SSIM</th><th>描画命令</th><th>三角形</th></tr>${R.map(r=>`<tr><td>${r.n}</td><td>${r.ms}</td><td>${r.lo}〜${r.hi}</td><td>${r.dE}</td><td>${r.big}%</td><td>${r.ssim}</td><td>${r.calls}</td><td>${r.tris}</td></tr>`).join('')}</table>`);await wait(0);
+  }
+  $('msg').textContent=`${out.gpu}　${cv.width}×${cv.height}`;f.remove();window.__result=out;
+}
+$('go').onclick=main;if(Q.has('auto'))main();
+</script></body></html>
