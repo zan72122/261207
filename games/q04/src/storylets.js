@@ -41,7 +41,7 @@ export const STORYLETS = [
   { id: 'tanuki_taiko', kind: 'patient', cast: 'tanuki', win: [2, 3], ja: 'たべすぎ たぬき', net: true,
     care: ['listen', 'taiko', 'rub'], eff: ['friend:tanuki', 'gift:taiko'] },
   { id: 'hotaru_hikari', kind: 'patient', cast: 'hotaru', win: [3, 3], ja: 'ひかりの よわい ほたる', net: true,
-    care: ['dew', 'glow'], eff: ['friend:hotaru', 'gift:lantern'] },
+    care: ['glow'], eff: ['friend:hotaru', 'gift:lantern'] },
   // ---- よる：積み重ねが呼ぶ子 ----
   { id: 'hoshinoko',    kind: 'patient', cast: 'hoshi',  win: [3, 3], ja: 'おちてきた ほしのこ',
     all: ['flag:starfall'], soon: true, care: ['listen', 'wrap', 'rub'], eff: ['friend:hoshi', 'gift:hoshi'] },
