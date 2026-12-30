@@ -7,12 +7,19 @@ import { waterMaterial, fallMaterial, moonMaterial, Nature } from './nature.js';
 
 // 素材表：図版・粗さ・凹凸の強さ
 export const MATS = {
-  ashlar: { t: 'ashlar', bump: 1.2 }, flags: { t: 'flags', rough: .92, bump: 1.1 }, setts: { t: 'setts', bump: 1.0 }, mossstone: { t: 'mossstone' }, cliff: { t: 'cliff', bump: 1.2 }, meadow: { t: 'meadow' }, woodland: { t: 'woodland' }, sand: { t: 'sand' }, bark: { t: 'bark', bump: 1.2 },
+  ashlar: { t: 'ashlar', bump: 1.2 }, flags: { t: 'flags', rough: .92, bump: 1.1 }, setts: { t: 'setts', bump: 1.0 }, mossstone: { t: 'mossstone' }, cliff: { t: 'cliff', bump: 1.2, two: 1 }, boulder: { t: 'boulder', bump: 1.1 }, plainseed: { t: 'linen', flat: 1, rough: .75, tint: [1.5, 1.45, 1.4] }, meadow: { t: 'meadow' }, woodland: { t: 'woodland' }, sand: { t: 'sand' }, bark: { t: 'bark', bump: 1.2 },
   oak: { t: 'oak', rough: .9 }, walnut: { t: 'walnut', rough: .82 }, rug_a: { t: 'rug_a', sheen: .35 }, rug_b: { t: 'rug_b', sheen: .35 }, dome_night: { t: 'dome_night', metal: 1 }, star_floor: { t: 'star_floor', metal: 1 }, trim: { t: 'trim' }, panel: { t: 'panel' }, net: { t: 'net' }, brass: { t: 'brass', metal: 1, rough: 1 },
-  leather: { t: 'leather' }, velvet: { t: 'linen', sheen: 1.1, tint: [1.2, 1.2, 1.2] }, linen: { t: 'linen' }, seed: { t: 'sand', tint: [1.0, .72, .36] }, paper: { t: 'paper', flat: 1, rough: 1.15 }, globe: { t: 'globe', flat: 1, rough: .5 }, iron: { t: 'iron', flat: 1, rough: .8 }, copper: { t: 'copper' },
+  leather: { t: 'leather' }, velvet: { t: 'linen', sheen: 1.1, tint: [1.2, 1.2, 1.2] }, linen: { t: 'linen' }, seed: { t: 'sand', tint: [.95, .82, .62] }, paper: { t: 'paper', flat: 1, rough: 1.15 }, globe: { t: 'globe', flat: 1, rough: .5 }, gold: { t: 'brass', metal: 1, metalK: .55, rough: .8, bump: .3, tint: [1.5, 1.22, .72] }, iron: { t: 'iron', flat: 1, rough: .8 }, copper: { t: 'copper' },
   fern: { t: 'linen', two: 1, trans: .8, bump: .4, tint: [1.5, 1.5, 1.5] }, coral: { t: 'sand', bump: 1.6, sheen: .6, tint: [1.5, 1.55, 1.75] }, shell: { t: 'sand', bump: .35, rough: .5, sheen: .4, two: 1, tint: [1.45, 1.6, 1.85] },
 };
 const CLAMP = new Set(['trim', 'dome_night', 'glass', 'panel', 'net', 'bindings']);
+
+// 図書館の大きな形を、真上から見た 8 方位 × 内外の区画に分ける。画面の外の区画は描かずにすむ
+function sectors(g, m) {
+  const I = g.index.array, P = g.attributes.position.array, k = m.scale / 32767, B = Array.from({ length: 16 }, () => []), c = m.center;
+  for (let i = 0; i < I.length; i += 3) { let x = 0, z = 0; for (let j = 0; j < 3; j++) { x += P[I[i + j] * 4]; z += P[I[i + j] * 4 + 2]; } x = x / 3 * k + c[0]; z = z / 3 * k + c[2]; B[(Math.floor((Math.atan2(x, z) / Math.PI + 1) * 4 + 1e-6) & 7) + (Math.hypot(x, z) > 9.6 ? 8 : 0)].push(I[i], I[i + 1], I[i + 2]); }
+  return B.filter((b) => b.length).map((b) => { const h = new THREE.BufferGeometry(); for (const n in g.attributes) h.setAttribute(n, g.attributes[n]); h.setIndex(new THREE.BufferAttribute(new I.constructor(b), 1)); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const v of b) for (let j = 0; j < 3; j++) { const q = P[v * 4 + j] / 32767; if (q < lo[j]) lo[j] = q; if (q > hi[j]) hi[j] = q; } const q = lo.map((v, j) => (v + hi[j]) / 2); h.boundingSphere = new THREE.Sphere(new THREE.Vector3(...q), Math.hypot(...lo.map((v, j) => (hi[j] - v) / 2)) + 1e-3); return h; });
+}
 
 export class World {
   constructor(R, sky) { this.R = R; this.sky = sky; this.groups = {}; this.nodes = {}; this.tex = {}; this.grow = {}; this.wake = {}; this.waves = [0, 1, 2, 3].map(() => new THREE.Vector4(0, -99, 0, 99)); this.waveI = 0; this.ripples = [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, -99, 0)); this.moonGlow = { value: .35 }; this.show = {}; }
@@ -39,14 +46,14 @@ export class World {
       const node = m.group.startsWith('node:') ? m.group.slice(5) : null, area = node ? null : m.group; let mat;
       const grow = m.anchor && area ? this.growU(area) : null;
       if (m.mat === 'glass') mat = windowGlass(this.tex.glass_c); else if (m.mat === 'lampglass') mat = lampGlass(this.sky.lampOn, grow); else if (m.mat === 'water') mat = waterMaterial(grow, this.ripples); else if (m.mat === 'fall') mat = fallMaterial(grow); else if (m.mat === 'moon') mat = moonMaterial(this.moonGlow);
-      else { const d = MATS[m.mat]; if (!d) { console.warn('no material', m.mat); continue; } mat = stdMaterial({ map: this.tex[d.t + '_c'], nrm: d.flat ? null : this.tex[d.t + '_n'], lm: m.light === 'lm', lightmap: this.light, metal: d.metal, rough: d.rough, bump: d.bump, sheen: d.sheen, tint: d.tint, two: d.two, trans: d.trans, grow: !!grow, growU: grow, wake: area && area !== 'base' && (m.mat === 'meadow' || m.mat === 'mossstone' || m.mat === 'woodland' || m.mat === 'cliff'), wakeU: this.wakeU((area || '').split('.')[0]) }); }
-      const o = new THREE.Mesh(g, mat); o.name = m.group + '/' + m.mat; o.position.set(...m.center); o.scale.setScalar(m.scale); o.userData.mat = m.mat;
+      else { const d = MATS[m.mat]; if (!d) { console.warn('no material', m.mat); continue; } mat = stdMaterial({ map: this.tex[d.t + '_c'], nrm: d.flat ? null : this.tex[d.t + '_n'], lm: m.light === 'lm', lightmap: this.light, metal: d.metal, metalK: d.metalK, rough: d.rough, bump: d.bump, sheen: d.sheen, tint: d.tint, two: d.two, trans: d.trans, grow: !!grow, growU: grow, wake: area && area !== 'base' && (m.mat === 'meadow' || m.mat === 'mossstone' || m.mat === 'woodland' || m.mat === 'cliff' || m.mat === 'boulder'), wakeU: this.wakeU((area || '').split('.')[0]) }); }
+      for (const g2 of area === 'base' && g.index.count > 30000 ? sectors(g, m) : [g]) { const g = g2, o = new THREE.Mesh(g, mat); o.name = m.group + '/' + m.mat; o.position.set(...m.center); o.scale.setScalar(m.scale); o.userData.mat = m.mat;
       if (node) { const h = this.node(node); h.add(o); o.layers.enable(L_DYN); o.userData.depth = depthMaterial(DEPTH_STATIC); this.R.dynamics.push(o); }
       else {
         this.R.scene.add(o); (this.groups[area] ??= []).push(o);
         if (m.mat === 'glass') { o.layers.enable(L_GLASS); o.userData.tint = tintMaterial(this.tex.glass_c); this.R.glass.push(o); }
         else if (m.mat === 'water' || m.mat === 'fall') { o.renderOrder = m.mat === 'fall' ? 62 : 55; } else { o.layers.enable(L_STATIC); o.userData.depth = depthMaterial(DEPTH_STATIC, grow ? { GROW: 1 } : {}, grow ? { uGrow: grow } : {}); this.R.statics.push(o); }
-      }
+      } }
     }
   }
   node(name) { if (this.nodes[name]) return this.nodes[name]; const i = this.info.nodes[name], g = new THREE.Group(); g.position.set(...i.pos); g.rotation.y = i.yaw; g.userData.yaw = i.yaw; this.R.scene.add(g); return (this.nodes[name] = g); }

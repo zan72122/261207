@@ -231,16 +231,14 @@ def icosphere(sub=3):
     return V, F
 
 
-def rock(size, seed, sub=3, rough=0.32, facet=0.55):
-    """岩：球を平面で削り、ノイズで荒らす"""
-    V, F = icosphere(sub); r = np.random.default_rng(seed); D = V.copy(); R = np.ones(len(V))
-    for _ in range(11):
-        n = norm(r.normal(size=3)); d = r.uniform(0.62, 0.95); k = D @ n
-        R = np.minimum(R, np.where(k > 1e-3, d / np.maximum(k, 1e-3), 9))
-    R = lerp(1.0, R, facet)
-    P = D * R[:, None] * (1 + rough * 0.5 * fbm3(D * 1.7 + seed * 3.1, 5, seed)[:, None])
-    P = P * np.asarray(size, float)
-    return Patch(P, tri_normals(P, F), boxuv(P, tri_normals(P, F), 4.0), F)
+def rock(size, seed, sub=3, rough=0.30, facet=0.88, tile=1.5):
+    """岩：球を平面で割り、割れ口の角だけ欠けさせ、細かく荒らす。模様は面の向きごとに三方向から貼る"""
+    V, F = icosphere(sub); r = np.random.default_rng(seed); D = V.copy(); R = np.ones(len(V)) * 1.02; ns = [norm(r.normal(size=3) * np.array([1, .8, 1])) for _ in range(9)] + [np.array([0, 1., 0]) + r.normal(size=3) * .16]
+    for n in ns:
+        n = norm(n); d = r.uniform(0.60, 0.88); k = D @ n; q = np.where(k > 1e-3, d / np.maximum(k, 1e-3), 9); w = np.clip((R - q) / .05 * .5 + .5, 0, 1); R = np.minimum(R, q) - .0125 * 4 * w * (1 - w)
+    R = lerp(1.0, R, facet); P = D * R[:, None]; P = P * (1 + rough * (.30 * fbm3(P * 1.6 + seed * 3.1, 3, seed) + .16 * fbm3(P * np.array([4.5, 8, 4.5]) + seed, 3, seed + 1))[:, None]); P = P * np.asarray(size, float); N = tri_normals(P, F)
+    fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); ax = np.argmax(np.abs(fn), 1); key = F * 3 + ax[:, None]; u, inv = np.unique(key.ravel(), return_inverse=True); vi, va = u // 3, u % 3; Q = P[vi]; o = r.uniform(0, 1, 2)
+    uv = np.where((va == 0)[:, None], Q[:, [2, 1]], np.where((va == 1)[:, None], Q[:, [0, 2]], Q[:, [0, 1]])) / tile + o; return Patch(Q, N[vi], uv, inv.reshape(-1, 3))
 
 
 def boxuv(P, N, tile):

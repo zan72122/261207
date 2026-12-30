@@ -30,9 +30,9 @@ export function makeFlock(n, cond, search) {
   }
   return f;
 }
-export function feed(f, cond) {
+export function feed(f, cond, gap = GAP) {
   const c = CONDITIONS[cond]; if (!c.feed) return;
-  const k = c.slots(f.n), pts = sunflower(k, GAP);
+  const k = c.slots(f.n), pts = sunflower(k, gap);
   for (let i = 0; i < f.n; i++) { const s = i % k; f.goTo(i, pts[s * 2], 0.1, pts[s * 2 + 1]); }
 }
 
@@ -53,6 +53,9 @@ export function crowding(f) {
 
 const pct = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
 
+// 上下 1 割を捨てた平均。ブラウザの時計は 0.1 ミリ秒刻みなので、中央値では粗すぎる
+export const trim = (a) => { const s = [...a].sort((x, y) => x - y), k = Math.floor(s.length * 0.1), t = s.slice(k, s.length - k); return t.reduce((x, y) => x + y, 0) / t.length; };
+
 // 1 条件を測る。散らばり 3 秒 → 集まる 5 秒 → 落ち着いた 3 秒。60 Hz 固定刻み
 export function measure(n, cond, search, opt = {}) {
   const f = makeFlock(n, cond, search), dt = 1 / 60;
@@ -60,8 +63,9 @@ export function measure(n, cond, search, opt = {}) {
   const limit = opt.limitMs ?? 4000; // 遅い条件は途中で切り上げ、測れたステップ数を残す
   // 暖機と分散
   const warm0 = now();
-  for (let i = 0; i < settle && now() - warm0 < limit; i++) f.step(dt);
-  feed(f, cond);
+  const free0 = []; for (let i = 0; i < settle && now() - warm0 < limit; i++) { const a = now(); f.step(dt); free0.push(now() - a); }
+  const free = trim(free0.slice(-90)); // 集まる直前の、散らばって飛んでいるときの値
+  feed(f, cond, opt.gap);
   const all = [], pairs = []; let worst = [], win = [], landed = 0;
   const t0 = now();
   for (let i = 0; i < gather + hold; i++) {
@@ -79,8 +83,8 @@ export function measure(n, cond, search, opt = {}) {
   for (let i = 0; i < n; i++) if (f.state[i] === LANDED) landed++;
   const sorted = [...all].sort((x, y) => x - y);
   return {
-    n, cond, search, steps: all.length, mean: all.reduce((a, b) => a + b, 0) / all.length,
-    p95: pct(sorted, 0.95), peak, hold: tail[tail.length >> 1],
+    n, cond, search, steps: all.length, free, mean: all.reduce((a, b) => a + b, 0) / all.length,
+    p95: pct(sorted, 0.95), peak, hold: trim(tail),
     peakPairs: Math.round(peakPairs), landed, ...crowding(f),
   };
 }

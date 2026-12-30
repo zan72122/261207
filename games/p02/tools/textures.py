@@ -125,6 +125,6 @@ def iron():
     n = 256; g = noise(n, n, (12, 12), 4, 31); c = np.array([46, 44, 50.]) * (1 + .18 * g[..., None]); save(Image.fromarray(np.clip(c, 0, 255).astype('u1')), 'iron_c')
 
 
-jobs = [(n, lambda n=n: sheet(n)) for n in 'ashlar flags setts mossstone cliff meadow woodland sand bark oak walnut rug_a rug_b dome_night star_floor trim panel net bindings brass leather linen'.split()] + [('glass', glass), ('globe', globe), ('copper', copper), ('paper', paper), ('iron', iron)]
+jobs = [(n, lambda n=n: sheet(n)) for n in 'ashlar flags setts mossstone cliff boulder meadow woodland sand bark oak walnut rug_a rug_b dome_night star_floor trim panel net bindings brass leather linen'.split()] + [('glass', glass), ('globe', globe), ('copper', copper), ('paper', paper), ('iron', iron)]
 with ThreadPoolExecutor(4) as ex: list(ex.map(lambda j: j[1](), [j for j in jobs if not only or j[0] in only]))
 print(sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)) / 1e6, 'MB')

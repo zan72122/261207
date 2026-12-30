@@ -44,8 +44,8 @@ uniform sampler2D tCol, tBloom, tAdapt, tRays; uniform float uExp, uFade, uBloom
 vec3 aces(vec3 c){ const mat3 a = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777), b = mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); c = a * c; vec3 n = c * (c + .0245786) - .000090537, d = c * (.983729 * c + .4329510) + .238081; return clamp(b * (n / d), 0., 1.); }
 vec3 tone(vec3 c){ float l = max(c.r, max(c.g, c.b)); vec3 a = aces(c * 1.35); float m = 1.35 * l; float n = (m * (m + .0245786) - .000090537) / (m * (.983729 * m + .4329510) + .238081); vec3 h = l > 0. ? c / l * n * .96 : vec3(0.); h = mix(h, vec3(n), smoothstep(.75, 1.05, n) * .55); return mix(a, h, .55); }
 void main(){ vec3 c = texture(tCol, vUv).rgb; c += texture(tRays, vUv).rgb; vec3 b = texture(tBloom, vUv).rgb; c = mix(c, b, uBloomK); float ad = texture(tAdapt, vec2(.5)).r; c *= uExp * pow(.16 / max(ad, .012), uAd);
-  c = tone(c); vec2 q = vUv - .5; c *= 1. - dot(q, q) * .32; float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.06); c = c + (uGrade * .5) * (1. - l) * (1. - l) * .08; c = mix(vec3(.018, .016, .030), c, .985);
-  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); c = mix(c, c * c * (3. - 2. * c), .12); float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); c += (n - .5) / 255.; c = mix(vec3(.98, .955, .90), c, uFade); o = vec4(c, 1.); }`,
+  c = tone(c); vec2 q = vUv - .5; c *= 1. - dot(q, q) * .32; float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.06); c = c + (uGrade * .5) * (1. - l) * (1. - l) * .08; c = max(c - vec3(.010, .011, .008), 0.) * 1.012;
+  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); c = mix(c, c * c * (3. - 2. * c), .30); float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); c += (n - .5) / 255.; c = mix(vec3(.98, .955, .90), c, uFade); o = vec4(c, 1.); }`,
       { tCol: T(), tBloom: T(), tAdapt: T(), tRays: T(), uExp: { value: 1 }, uFade: { value: 1 }, uBloomK: { value: .075 }, uTime: U.uTime, uGrade: { value: new THREE.Vector3(.4, .3, .9) }, uPx: { value: new THREE.Vector2() }, uAd: { value: .60 } });
   }
 
@@ -74,7 +74,7 @@ void main(){ vec3 c = texture(tCol, vUv).rgb; c += texture(tRays, vUv).rgb; vec3
     const auto = this.scene.matrixWorldAutoUpdate; this.scene.matrixWorldAutoUpdate = false;
     if (this.shadowDirty) { this.shadowDirty = false; this._fit(this.camS, this.worldC ?? new THREE.Vector3(0, 0, 0), this.worldR ?? 40, 0, 140, U.uShSM.value); this._depth(this.statics, this.camS, this.shS); this.camG.copy(this.camS, false); this.camG.layers.set(L_GLASS); this._depth2(); }
     if (U.uSunCol.value.lengthSq() > 1e-4) { this._fit(this.camD, this.focus, this.shadowR, 0, 60, U.uShDM.value); this._depth(this.dynamics, this.camD, this.shD); }
-    if (this.envDirty) { this.envDirty = false; this._env(); }
+    if (this.envDirty && !this._envQ?.length) { this.envDirty = false; if (this.spread && this._envC) this._envQ = [...Array(12).keys()]; else this._env(); } if (this._envQ?.length) this._envFace(this._envQ.shift());
     this._targets();
     r.setRenderTarget(this.main); r.clear(true, true, false); r.render(this.scene, cam); this.drawInfo = { calls: r.info.render.calls, tris: r.info.render.triangles };
     // 光の筋
@@ -89,10 +89,12 @@ void main(){ vec3 c = texture(tCol, vUv).rgb; c += texture(tRays, vUv).rgb; vec3
     this.scene.matrixWorldAutoUpdate = auto;
   }
   _depth2() { const keep = []; for (const m of this.glass) { keep.push(m.material); m.material = m.userData.tint; } this.r.setRenderTarget(this.tint); this.r.setClearColor(0xffffff, 1); this.r.clear(true, true, false); this.r.render(this.scene, this.camG); this.r.setClearColor(0, 0); this.glass.forEach((m, i) => { m.material = keep[i]; }); }
-  _env() {
-    const go = (rt, p) => { const c = new THREE.CubeCamera(.1, 400, rt); c.position.copy(p); c.children.forEach((k) => { k.layers.disableAll(); k.layers.enable(0); k.layers.enable(L_STATIC); k.layers.enable(L_GLASS); }); const keep = U.uCam.value.clone(); U.uCam.value.copy(p); c.update(this.r, this.scene); U.uCam.value.copy(keep); };
-    const a = U.uEnvIn.value, b = U.uEnvOut.value; U.uEnvIn.value = U.uEnvOut.value = this.dummyCube.texture; const k = U.uEnvK.value.clone();
-    go(this.envB, new THREE.Vector3(0, 3.0, 17.5)); U.uEnvOut.value = this.envB.texture; go(this.envA, new THREE.Vector3(0, 2.6, 5.4)); U.uEnvIn.value = this.envA.texture; U.uEnvK.value.copy(k); void a; void b;
+  // 映りこみ用の全天。遊んでいる間は 1 コマに 1 面だけ描いて、12 コマで入れかえる
+  _env() { for (let i = 0; i < 12; i++) this._envFace(i); }
+  _envFace(i) {
+    const C = this._envC ??= [[this.envB, [0, 3.0, 17.5]], [this.envA, [0, 2.6, 5.4]]].map(([rt, p]) => { const c = new THREE.CubeCamera(.1, 400, rt); c.position.set(...p); c.children.forEach((k) => { k.layers.disableAll(); k.layers.enable(0); k.layers.enable(L_STATIC); k.layers.enable(L_GLASS); }); c.coordinateSystem = this.r.coordinateSystem; c.updateCoordinateSystem(); c.updateMatrixWorld(true); return { c, rt, p }; });
+    const { c, rt, p } = C[i / 6 | 0], f = i % 6, keep = U.uCam.value.clone(), a = U.uEnvIn.value, b = U.uEnvOut.value; U.uEnvIn.value = U.uEnvOut.value = this.dummyCube.texture; U.uCam.value.set(...p); rt.texture.generateMipmaps = f === 5; this.r.setRenderTarget(rt, f); this.r.clear(true, true, false); this.r.render(this.scene, c.children[f]); U.uCam.value.copy(keep); U.uEnvIn.value = a; U.uEnvOut.value = b;
+    if (i === 5) U.uEnvOut.value = this.envB.texture; if (i === 11) U.uEnvIn.value = this.envA.texture;
   }
   // 動きを見て解像度を決める（1 秒ごと）
   tune(ms) { if (!this.auto) return; this._acc = (this._acc ?? 0) + ms; this._n = (this._n ?? 0) + 1; if (this._acc < 1200) return; const avg = this._acc / this._n; this._acc = this._n = 0; if (avg > 19.5 && this.scale > this.minScale) this.scale = Math.max(this.minScale, this.scale - .12); else if (avg < 17.2 && this.scale < this.maxScale) { this._up = (this._up ?? 0) + 1; if (this._up > 6) { this._up = 0; this.scale = Math.min(this.maxScale, this.scale + .06); } } }

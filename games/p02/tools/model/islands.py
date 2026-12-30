@@ -5,6 +5,7 @@
 """
 from arch import *
 import hall
+from hall import skirt
 
 SPOT = dict(forest=(np.pi * 1.5, 30.0, .55), sea=(np.pi * .5, 30.0, -.55), star=(np.pi, 30.5, 1.7))   # 方角・距離・高さ
 
@@ -26,7 +27,7 @@ class Isle:
     def walk(s, inside, h):
         """inside(x,z), h(x,z) は局所座標。橋も歩ける所に加える"""
         x, z = s.local(s.nav.X, s.nav.Z); keep = s.nav.tag; s.nav.tag = s.tag
-        d0 = np.hypot(s.c[0], s.c[2]) - 14.1; m = (np.abs(x) < .72) & (z < d0) & (z > s.R - 1.4); t = np.clip((d0 - .4 - z) / (d0 - .4 - (s.R - .9)), 0, 1); hb = smooth(0, 1, t) * s.c[1] + .42 * np.sin(t * np.pi); s.nav.put(m, hb)
+        d0 = np.hypot(s.c[0], s.c[2]) - 14.1; m = (np.abs(x) < .72) & (z < d0 + 1.6) & (z > s.R - 2.8) & ((z < d0) | (s.nav.ok == 0)); t = np.clip((d0 - .4 - z) / (d0 - .4 - (s.R - .9)), 0, 1); hb = smooth(0, 1, t) * s.c[1] + .42 * np.sin(t * np.pi); s.nav.put(m, hb)
         m2 = inside(x, z); s.nav.put(m2, h(x, z) + s.c[1]); s.nav.tag = keep
     def lamp(s, pos, k, r=.08): s.sc.lamps.append((*s.W(pos), k, r))
     def leaves(s, lv, name):
@@ -38,7 +39,7 @@ class Isle:
 
 def ground(isl, h, radius, mat, tile, density=.8, nr=26, na=120, r0=0.0, tint=None):
     A = np.linspace(0, TAU, na + 1); t = np.linspace(0, 1, nr) ** .85; R = r0 + (radius(A)[:, None] - r0) * t[None]; X, Z = np.sin(A)[:, None] * R, np.cos(A)[:, None] * R; Y = h(X, Z)
-    e = np.clip((t[None] - .93) / .07, 0, 1); Y = Y - .7 * e ** 2; P = np.stack([X, Y, Z], -1); isl.add(grid(P, P[..., [0, 2]] / tile, flip=True), mat, 0, 'lm', density=density, tint=tint)
+    e = np.clip((t[None] - .93) / .07, 0, 1); Y = Y - hall.YDROP * e ** 2; P, UV = skirt(np.stack([X, Y, Z], -1), tile); isl.add(grid(P, UV, flip=True), mat, 0, 'lm', density=density, tint=tint)
 
 
 def path_strip(isl, pts, w, h, mat, step=0, lift=.022, tile=2.4):
@@ -48,7 +49,7 @@ def path_strip(isl, pts, w, h, mat, step=0, lift=.022, tile=2.4):
     P = np.stack([XZ[..., 0], h(XZ[..., 0], XZ[..., 1]) + lift - .03 * np.abs(u)[None] ** 6, XZ[..., 1]], -1); isl.add(orient(grid(P, P[..., [0, 2]] / tile), P - np.array([0, 1, 0])), mat, step, 'lm')
 
 
-def scatter_rocks(isl, h, spots, mat='cliff', step=0, moss=.8, seed=1):
+def scatter_rocks(isl, h, spots, mat='boulder', step=0, moss=.8, seed=1):
     for i, (x, z, s) in enumerate(spots):
         q = rock((s, s * .72, s * .9), seed * 31 + i, 3); up = smooth(.25, .8, q.nrm[:, 1])[:, None]; q.tint(lerp(np.array([1, .98, .95]), np.array([.62, .84, .42]), up * moss)); y = h(np.array(x), np.array(z)); isl.add(q.move(x, float(y) + s * .18, z), mat, step, anchor=(x, float(y), z))
 
@@ -128,7 +129,7 @@ def forest(I):
         fern(I, h, x, z, r.uniform(.45, .8), 1, i)
     # 泉
     sx, sz = 3.7, .4; a = np.linspace(0, TAU, 41); RR = np.linspace(0, 1.05, 5); P = np.stack([sx + np.sin(a)[:, None] * RR[None], .075 + 0 * a[:, None] * RR[None], sz + np.cos(a)[:, None] * RR[None] * .85], -1); I.add(grid(P, P[..., [0, 2]], flip=True), 'water', 1, anchor=(sx, 0, sz), tint=(.30, .62, .55))
-    for i in range(13): aa = i / 13 * TAU + r.uniform(-.1, .1); s = r.uniform(.20, .36); q = rock((s, s * .62, s), 300 + i, 2); up = smooth(.2, .8, q.nrm[:, 1])[:, None]; q.tint(lerp(np.array([1, .98, .95]), np.array([.62, .84, .42]), up * .7)); I.add(q.move(sx + np.sin(aa) * 1.16, .04, sz + np.cos(aa) * 1.0), 'cliff', 1, anchor=(sx, 0, sz))
+    for i in range(13): aa = i / 13 * TAU + r.uniform(-.1, .1); s = r.uniform(.20, .36); q = rock((s, s * .62, s), 300 + i, 2); up = smooth(.2, .8, q.nrm[:, 1])[:, None]; q.tint(lerp(np.array([1, .98, .95]), np.array([.62, .84, .42]), up * .7)); I.add(q.move(sx + np.sin(aa) * 1.16, .04, sz + np.cos(aa) * 1.0), 'boulder', 1, anchor=(sx, 0, sz))
     I.block(sx, sz, 1.25); I.touch('spring', 'water', (sx, .15, sz), r=1.0, stand=(sx - 1.75, 0, sz + .5))
     # 花のつぼみ（大きな一輪）と花畑
     bx, bz = 3.1, 3.7; I.sc.data['bud'] = [(*I.W((bx, float(h(np.array(bx), np.array(bz))), bz)), I.yaw)]; I.block(bx, bz, .45); I.touch('bud', 'bud', (bx, .75, bz), r=.75, stand=(bx - 1.15, 0, bz + .35))
@@ -159,7 +160,11 @@ def grass(I, h, rad, n, ok, avoid=(), kind=0):
         a, d = r.uniform(0, TAU), np.sqrt(r.uniform(0, 1)); d *= float(rad(np.array(a))) - .25; x, z = np.sin(a) * d, np.cos(a) * d
         if not ok(x, z) or any(np.hypot(x - ax, z - az) < ar for ax, az, ar in avoid): continue
         if r.random() > .35 + .65 * smooth(2.5, 6.5, d): continue
-        out.append((x, float(h(np.array(x), np.array(z))) - .7 * max(0, (d / float(rad(np.array(a))) - .93) / .07) ** 2, z, r.uniform(.45, 1.05) * (.7 + .5 * smooth(4, 8, d)), r.uniform(0, TAU), kind))
+        out.append((x, float(h(np.array(x), np.array(z))) - hall.YDROP * max(0, (d / float(rad(np.array(a))) - .93) / .07) ** 2, z, r.uniform(.45, 1.05) * (.7 + .5 * smooth(4, 8, d)), r.uniform(0, TAU), kind))
+    for a in np.linspace(0, TAU, 460): # 縁から垂れる草
+        a = a + r.normal() * .01; R1 = float(rad(np.array(a))); d = R1 - .02 - .60 * r.random(); x, z = np.sin(a) * d, np.cos(a) * d
+        if abs(x) < .95 and z > 0: continue
+        out.append((x, float(h(np.array(x), np.array(z))) - hall.YDROP * max(0, (d / R1 - .93) / .07) ** 2, z, r.uniform(.6, 1.1), r.uniform(0, TAU), kind))
     I.put('grass_' + I.name, out)
 
 
@@ -208,7 +213,7 @@ def sea(I):
     def h(x, z):
         d = np.hypot(x, z); q = pool(x, z); ch = np.maximum(np.abs(x - .9) - .75, z + 3.6)   # 溝
         q2 = np.minimum(q, ch); base = .16 + .26 * smooth(5.0, 8.3, d) * (.55 + .45 * np.sin(np.arctan2(x, z) * 2 + 2)) + .015 * np.sin((x * .6 + z) * 7) * smooth(0, .8, q2); path = np.exp(-(x / 1.4) ** 2) * smooth(3, 5, z); base = base * (1 - .75 * path); return lerp(np.where(q2 < 0, -.55 * smooth(0, -1.5, q2) - .02, base), base * smooth(-.1, .9, q2), smooth(-.1, .1, q2))
-    ground(I, h, rad, 'sand', 1.6, .8, nr=40, na=144); hall.underside(I.sc, rad, 9.5, 31, -.45, I.c[0], I.c[2], I.c[1], 'sea', na=96, nt=20)
+    ground(I, h, rad, 'sand', 1.6, .8, nr=40, na=144); hall.underside(I.sc, rad, 9.5, 31, -.45, I.c[0], I.c[2], I.c[1], 'sea', na=96, nt=20, moss=.12, base=(1.25, 1.08, .86))
     scatter_rocks(I, h, [(-4.4, 5.6, .6), (4.6, 5.2, .7), (7.4, .8, 1.0), (-7.3, -1.2, .95), (-6.0, -5.4, 1.1), (6.2, -5.2, 1.05), (2.4, -8.3, .8), (-.8, -8.2, .7), (-3.9, 6.0, .3), (7.2, 1.9, .45)], moss=.12, seed=9)
     # 水面：潟＋溝＋滝
     a = np.linspace(0, TAU, 73); q = np.linspace(0, 1, 9); rr = np.array([next(k for k in np.linspace(lr * 1.35, lr * .6, 200) if pool(lx + np.sin(t) * k, lz + np.cos(t) * k) < .10) for t in a]); P = np.stack([lx + np.sin(a)[:, None] * rr[:, None] * q[None], .055 + 0 * a[:, None] * q[None], lz + np.cos(a)[:, None] * rr[:, None] * q[None]], -1); I.add(grid(P, np.stack([P[..., 0], 0 * P[..., 2]], -1), flip=True), 'water', 1, anchor=(lx, -.4, lz), tint=(.10, .62, .66))
@@ -229,7 +234,7 @@ def sea(I):
         for i in range(n): th = r.uniform(.032, .055); bh = r.uniform(.20, .27); I.put('books_sea', [(bx + th / 2, y0 + H + bh / 2, cz + dz + .05, I.yaw + .1, 0, th, bh, .19, r.integers(0, 16), 0, -2)]); bx += th + .002
     I.sc.data['coralbook'] = [(*I.W((cx + .12, y0 + .57 + .16, cz + .22)), I.yaw + .35)]; I.block(cx, cz, .95); I.touch('coralshelf', 'coralshelf', (cx, y0 + .85, cz), r=.95, stand=(cx + 1.65, 0, cz + .75))
     # 大きな二枚貝：砂の上、潟のほとり
-    kx, kz = 4.0, 1.6; y0 = float(h(np.array(kx), np.array(kz))) + .10; ky = -.95; I.node('clamLow', (kx, y0 + .13, kz), ky, [(clam_half(.82, False), 'shell')]); I.node('clamUp', (kx, y0 + .13, kz), ky, [(clam_half(.82, True), 'shell')]); I.sc.data['clam'] = [(*I.W((kx, y0 + .10, kz)), I.yaw + ky)]; I.block(kx + .1, kz + .25, .95); d = rot_y(np.array([0, 0, .5]), ky); I.touch('clam', 'clam', (kx + d[0], y0 + .28, kz + d[2]), r=.95, stand=(kx + d[0] * 3.3, 0, kz + d[2] * 3.3))
+    kx, kz = 4.0, 1.6; y0 = float(h(np.array(kx), np.array(kz))) + .10; ky = -.95; I.node('clamLow', (kx, y0 + .13, kz), ky, [(clam_half(.82, False), 'shell'), (ball(.40, 24, 12, .34).scale(1).move(0, -.13, .50).tint((.95, .66, .62)), 'shell')]); I.node('clamUp', (kx, y0 + .13, kz), ky, [(clam_half(.82, True), 'shell')]); I.sc.data['clam'] = [(*I.W((kx, y0 + .10, kz)), I.yaw + ky)]; I.block(kx + .1, kz + .25, .95); d = rot_y(np.array([0, 0, .5]), ky); I.touch('clam', 'clam', (kx + d[0], y0 + .28, kz + d[2]), r=.95, stand=(kx + d[0] * 3.3, 0, kz + d[2] * 3.3))
     # 貝・ひとで
     for i, (x, z, s) in enumerate([(-1.9, 4.8, .22), (2.3, 5.5, .17), (-3.4, 4.0, .15), (5.7, 4.6, .20), (-6.6, 4.6, .18)]): y0 = float(h(np.array(x), np.array(z))); I.node(f'conch{i}', (x, y0 + s * .32, z), i * 1.7, [(conch(s, i), 'shell')]); I.touch(f'conch{i}', 'shell', (x, y0 + .15, z), r=.34, stand=(x * .8, 0, z * .8 + .3), node=f'conch{i}')
     for i, (x, z, s, c) in enumerate([(-2.6, 3.4, .20, (1.1, .42, .20)), (3.0, 3.8, .17, (.95, .30, .34)), (5.9, 1.5, .22, (1.1, .62, .22)), (-5.0, 5.5, .18, (.70, .34, .60)), (1.6, 6.8, .13, (1.1, .5, .25))]): y0 = float(h(np.array(x), np.array(z))); I.add(starfish(s).turn(i).move(x, y0 + .01, z).tint(c), 'coral', 3, anchor=(x, y0, z))
@@ -271,7 +276,7 @@ def star(I):
     ax, az = 0.0, -1.0; base = lathe([(.62, 0), (.62, .12), (.50, .16), (.34, .24), (.22, .40), (.18, .62), (.24, .74), (.30, .78)], n=40, uv=(1, np.linspace(.72, .98, 8))); I.add(base.move(ax, .16, az), 'trim', 2, anchor=(ax, .16, az)); C = 1.95
     def hoop(rr, w, th, n=72): a = np.linspace(0, TAU, n + 1); return orient(sweep([(-w, -th), (w, -th), (w, th), (-w, th), (-w, -th)], np.stack([np.cos(a) * rr, np.sin(a) * rr, 0 * a], 1), up=np.stack([np.cos(a), np.sin(a), 0 * a], 1), uv=(1, 1)), np.broadcast_to(np.stack([np.cos(a) * rr, np.sin(a) * rr, 0 * a], 1)[:, None], (n + 1, 5, 3))) if True else None
     st = join([tube(np.array([(ax + s * .22, .90, az), (ax + s * .62, 1.05, az), (ax + s * .98, 1.45, az), (ax + s * 1.06, C, az)]), .035, n=8, uv=(.2, 1)) for s in (-1, 1)]); I.add(st, 'brass', 2, anchor=(ax, .16, az))
-    I.node('arm0', (ax, C, az), 0, [(hard(hoop(1.02, .045, .014)), 'brass')]); I.node('arm1', (ax, C, az), .6, [(hard(hoop(.90, .035, .012)), 'brass')]); I.node('arm2', (ax, C, az), 1.4, [(hard(hoop(.78, .060, .010)), 'brass')]); I.node('armCore', (ax, C, az), 0, [(ball(.17, 28, 16), 'brass'), (tube(np.array([(0, -.98, 0), (0, .98, 0)]), .010, n=6, uv=(.1, 1)), 'brass')])
+    I.node('arm0', (ax, C, az), 0, [(hard(hoop(1.02, .045, .014)), 'gold')]); I.node('arm1', (ax, C, az), .6, [(hard(hoop(.90, .035, .012)), 'gold')]); I.node('arm2', (ax, C, az), 1.4, [(hard(hoop(.78, .060, .010)), 'gold')]); I.node('armCore', (ax, C, az), 0, [(ball(.17, 28, 16), 'gold'), (tube(np.array([(0, -.98, 0), (0, .98, 0)]), .010, n=6, uv=(.1, 1)), 'brass')])
     I.block(ax, az, 1.05); I.touch('armillary', 'armillary', (ax, C, az), r=1.10, stand=(ax, .16, az + 2.0)); I.sc.data['armillary'] = [(*I.W((ax, C, az)), I.yaw)]
     # 望遠鏡
     tx, tz = 3.0, 1.5; y0 = .16; legs = [tube(np.array([(tx + np.sin(a) * .50, y0, tz + np.cos(a) * .50), (tx + np.sin(a) * .06, y0 + 1.05, tz + np.cos(a) * .06)]), .028, n=7, uv=(.2, .6)) for a in np.arange(3) / 3 * TAU + .4]; I.add(legs, 'oak', 2, anchor=(tx, y0, tz)); I.add(lathe([(.09, 1.0), (.10, 1.04), (.07, 1.10), (.05, 1.16)], n=20, uv=(.5, 1)).move(tx, y0, tz), 'brass', 2, anchor=(tx, y0, tz))

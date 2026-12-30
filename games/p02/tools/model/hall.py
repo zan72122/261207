@@ -248,9 +248,9 @@ def outside(sc, nav):
     # 縁の草地と南の庭
     A = np.linspace(0, TAU, 241); Rm = island_radius(A); t = np.linspace(0, 1, 14); R = lerp(13.04, Rm[:, None], t[None])
     X, Z = np.sin(A)[:, None] * R, np.cos(A)[:, None] * R
-    Y = .02 + .10 * smooth(0, .15, t)[None] * (.5 + .5 * fbm3(np.stack([X, 0 * X, Z], -1) * .6, 3, 4)) - .75 * np.clip((t[None] - .90) / .10, 0, 1) ** 2
+    Y = .02 + .10 * smooth(0, .15, t)[None] * (.5 + .5 * fbm3(np.stack([X, 0 * X, Z], -1) * .6, 3, 4)) - YDROP * np.clip((t[None] - .90) / .10, 0, 1) ** 2
     lob = (R > 13.4); Y = np.where(np.abs((A[:, None] + np.pi) % TAU - np.pi) < 1.15 / np.maximum(R, 1), .012, Y)  # 庭の小道は平ら
-    P = np.stack([X, Y, Z], -1); sc.add(grid(P, P[..., [0, 2]] / 2.0, flip=True), 'meadow', 'lm', density=.75)
+    P, UV = skirt(np.stack([X, Y, Z], -1), 2.0); sc.add(grid(P, UV, flip=True), 'meadow', 'lm', density=.75)
     # 小道
     s = np.linspace(12.9, 21.4, 20); x = np.linspace(-1.12, 1.12, 7); wob = .10 * fbm3(np.stack([s, 0 * s, 0 * s], -1) * .9, 2, 8)
     P = np.stack(np.broadcast_arrays(x[:, None] * (1 + wob[None]), .034 - .03 * np.abs(x[:, None] / 1.12) ** 6, s[None]), -1); sc.add(grid(P, P[..., [0, 2]] / 2.4, flip=True), 'mossstone', 'lm', density=1.0)
@@ -258,7 +258,17 @@ def outside(sc, nav):
     underside(sc, island_radius, 17.0, 3, -.55)
 
 
-def underside(sc, radius, depth, seed, y0=-.5, cx=0, cz=0, cy=0, group=None, anchor=None, na=120, nt=26):
+YDROP = .34
+
+
+def skirt(P, tile):
+    """地面の縁を下へ折り返して、岩とのすきまをふさぐ"""
+    c = P[:, -1:]; o = c * np.array([1, 0, 1]); k = [c * np.array([f, 1, f]) + np.array([0, -d, 0]) for f, d in ((1.003, .10), (.994, .26), (.968, .46), (.92, .60))]; Q = np.concatenate([P] + k, 1); UV = Q[..., [0, 2]] / tile; r = np.maximum(np.linalg.norm(o[..., [0, 2]], axis=-1), 1e-3)
+    for i, d in enumerate((.10, .26, .46, .60)): UV[:, P.shape[1] + i] = P[:, -1][:, [0, 2]] / tile * (1 + (d / r))
+    return Q, UV
+
+
+def underside(sc, radius, depth, seed, y0=-.5, cx=0, cz=0, cy=0, group=None, anchor=None, na=120, nt=26, moss=1.0, base=(1.0, .97, .93)):
     """島の裏：地層のある逆さの山と、つららのように下がる岩"""
     A = np.linspace(0, TAU, na + 1); t = np.linspace(0, 1, nt); R0 = radius(A)
     prof = np.where(t < .12, lerp(1.0, 1.045, t / .12), 1.045 * (1 - (np.maximum(t - .12, 0) / .88) ** 1.55) + .02)
@@ -266,15 +276,16 @@ def underside(sc, radius, depth, seed, y0=-.5, cx=0, cz=0, cy=0, group=None, anc
     P = np.stack([np.sin(A)[:, None] * R, y0 - depth * t[None] ** 1.05 + 0 * R, np.cos(A)[:, None] * R], -1)
     d = fbm3(P * .28 + seed, 5, seed)[..., None]; s = fbm3(P * np.array([.12, .9, .12]) + seed * 2, 4, seed + 5)[..., None]
     out = norm(P * np.array([1, .15, 1])); amp = smooth(0, .10, t)[None, :, None]; P = P + out * (d * 2.2 + s * 1.1) * amp; P[..., 1] += (d[..., 0] * 1.4 * amp[..., 0]); P[-1] = P[0]
-    g = orient(grid(P, P[..., [0, 1]] / 4, flip=False), (0, y0 - depth * .3, 0)); q = P.reshape(-1, 3)
-    m = smooth(-.2, .5, g.nrm[:, 1]) * .8 + smooth(y0 - 1.6, y0, q[:, 1]) * .8; g.tint(lerp(np.array([1.0, .97, .93]), np.array([.55, .78, .36]), np.clip(m, 0, 1)[:, None]))
+    lid = P[:, :1] * np.array([.78, 1, .78]) + np.array([0, .12, 0]); P = np.concatenate([lid, P], 1) # 縁の内側に棚をつけて、草とのすきまから裏が見えないようにする
+    L = np.concatenate([np.zeros((na + 1, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1).mean(0); g = orient(grid(P, np.stack(np.broadcast_arrays(A[:, None] / TAU * round(TAU * R0.mean() / 4), -L[None] / 4), -1), flip=False), (0, y0 - depth * .3, 0)); q = P.reshape(-1, 3)
+    m = smooth(-.2, .5, g.nrm[:, 1]) * .8 + smooth(y0 - 1.6, y0, q[:, 1]) * .8; g.tint(lerp(np.array(base), np.array([.55, .78, .36]), np.clip(m * moss, 0, 1)[:, None]))
     r = np.random.default_rng(seed); ps = [(g, 'cliff')]
     for i in range(16):
-        a = r.uniform(0, TAU); f = r.uniform(.15, .8); rr = radius(np.array([a]))[0] * f; h = r.uniform(1.6, 4.6) * (1.2 - f * .5); w = r.uniform(.6, 1.4); q = rock((w, h, w * r.uniform(.8, 1.2)), seed * 50 + i, 3)
+        a = r.uniform(0, TAU); f = r.uniform(.15, .8); rr = radius(np.array([a]))[0] * f; h = r.uniform(1.6, 4.6) * (1.2 - f * .5); w = r.uniform(.6, 1.4); q = rock((w, h, w * r.uniform(.8, 1.2)), seed * 50 + i, 3, tile=4.0)
         q.pos[:, 0] *= 1 - .55 * np.clip(-q.pos[:, 1] / h, 0, 1); q.pos[:, 2] *= 1 - .55 * np.clip(-q.pos[:, 1] / h, 0, 1); q.nrm = tri_normals(q.pos, q.tri); q.move(np.sin(a) * rr, y0 - depth * (1 - f) ** .75 - h * .2, np.cos(a) * rr); ps.append((q, 'cliff'))
     for i in range(int(radius(np.array([0.])).mean() * 1.1) + 8):
         a = i / (int(radius(np.array([0.])).mean() * 1.1) + 8) * TAU + r.uniform(-.1, .1); rr = radius(np.array([a]))[0]
-        w = r.uniform(.35, .95); q = rock((w, w * r.uniform(.5, .9), w), seed * 90 + i, 3); up = smooth(.2, .8, q.nrm[:, 1])[:, None]; q.tint(lerp(np.array([1, .98, .95]), np.array([.62, .82, .42]), up * .8)); q.move(np.sin(a) * (rr - .1), y0 + .15 + r.uniform(-.1, .1), np.cos(a) * (rr - .1)); ps.append((q, 'cliff'))
+        w = r.uniform(.35, .95); q = rock((w, w * r.uniform(.5, .9), w), seed * 90 + i, 3); up = smooth(.2, .8, q.nrm[:, 1])[:, None]; q.tint(lerp(np.array(base), np.array([.62, .82, .42]), up * .8 * moss)); q.move(np.sin(a) * (rr - .1), y0 + .15 + r.uniform(-.1, .1), np.cos(a) * (rr - .1)); ps.append((q, 'boulder'))
     for p, m in ps: p.move(cx, cy, cz); sc.add(p, m, 'vl', group, anchor=anchor)
 
 
@@ -444,7 +455,11 @@ def garden_props(sc, nav):
     # 種の鉢（鳥の餌場）：低い石の水盤。まわりが広く空いている
     c = v(0, 0, 18.7)
     bowl = join([lathe([(.30, 0), (.30, .08), (.20, .14), (.13, .22), (.12, .40), (.17, .48), (.44, .60), (.50, .68), (.52, .72)], n=40, uv=(1, np.linspace(.72, .98, 9))), lathe([(.52, .72), (.49, .735), (.45, .70), (.30, .63), (.0, .60)], n=40, uv=(1, np.linspace(.8, .9, 5)))])
-    sc.add(bowl.move(c), 'trim'); seed = lathe([(.455, .700), (.30, .735), (.02, .755)], n=32, uv=(2, 1)); seed.pos += (np.random.default_rng(1).random(seed.pos.shape) - .5) * .006; sc.add(seed.move(c), 'seed'); nav.block_disk(c[0], c[2], .62)
+    sc.add(bowl.move(c), 'trim'); sc.add(lathe([(.455, .698), (.38, .722), (.28, .742), (.14, .757), (.0, .762)], n=32, uv=(2, 1)).tint((.22, .19, .17)).move(c), 'seed')
+    r = np.random.default_rng(12); O = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float); OT = np.array([(0, 2, 4), (4, 2, 1), (1, 2, 5), (5, 2, 0), (4, 3, 0), (1, 3, 4), (5, 3, 1), (0, 3, 5)])[:, ::-1]; ps = []; cols = [(.70, .46, .16), (.86, .66, .30), (.16, .12, .10), (.52, .27, .13), (.92, .82, .60)]
+    for i in range(620):
+        q = .435 * np.sqrt(r.random()); a = r.uniform(0, TAU); k = r.integers(0, 5); sz = np.array([(.020, .009, .012), (.013, .011, .012), (.022, .008, .012), (.017, .009, .011), (.021, .008, .013)][k]) * r.uniform(.85, 1.2); w = Patch(O * sz, O, O[:, :2] * .02, OT).tilt((0, 0, 1), r.normal() * .5).tilt((1, 0, 0), r.normal() * .4).turn(r.uniform(0, TAU)); ps.append(w.tint(np.array(cols[k]) * r.uniform(.8, 1.15)).move(np.sin(a) * q, .762 - .062 * (q / .455) ** 1.7 + .004 + r.random() * .008, np.cos(a) * q))
+    sc.add(join(ps).move(c), 'plainseed'); nav.block_disk(c[0], c[2], .62)
     sc.touch('seedbowl', 'seeds', c + v(0, .6, 0), r=.62, stand=c + v(0, 0, 1.15))
     # 鐘
     c = polar(.40, 16.6); posts = [tube(np.stack([np.full(6, x), np.linspace(0, 1.95, 6), np.full(6, 0)], 1), np.linspace(.055, .042, 6), n=9, uv=(.3, .6)) for x in (-.55, .55)]
@@ -492,7 +507,11 @@ def lawn(sc):
         if z > 0 and abs(x) < 1.25 or np.hypot(x, z - 18.7) < 2.5: continue
         if any(abs((a - k * np.pi / 2 + np.pi) % TAU - np.pi) < .12 for k in (1, 2, 3)): continue
         if r.random() > .55 + .45 * smooth(1.6, 4, abs(x)): continue
-        g.append((x, .05 - .75 * max(0, ((d - 13.04) / (R1 - 13.04) - .90) / .10) ** 2, z, r.uniform(.45, 1.0), r.uniform(0, TAU), 0))
+        g.append((x, .05 - YDROP * max(0, ((d - 13.04) / (R1 - 13.04) - .90) / .10) ** 2, z, r.uniform(.45, 1.0), r.uniform(0, TAU), 0))
+    for a in np.linspace(-np.pi, np.pi, 620): # 縁から垂れる草
+        a = a + r.normal() * .01; R1 = float(island_radius(a)); q = r.random(); d = R1 - .02 - .75 * q
+        if abs(np.sin(a) * d) < 1.0 and np.cos(a) > 0 or any(abs((a - k * np.pi / 2 + np.pi) % TAU - np.pi) < .10 for k in (1, 2, 3)): continue
+        g.append((np.sin(a) * d, .05 - YDROP * max(0, ((d - 13.04) / (R1 - 13.04) - .90) / .10) ** 2, np.cos(a) * d, r.uniform(.6, 1.15), r.uniform(0, TAU), 0))
     sc.inst['grass_base'] = np.array(g)
     for b, (a, d) in enumerate(beds):
         c = polar(a, d); k = 1.15 if d > 16 else .72
@@ -504,7 +523,7 @@ def lawn(sc):
 def lamps(sc):
     b, g = sconce(); cols = [(k + .5) * BAY for k in range(12)]
     for i, a in enumerate(cols):
-        T = lambda p: p.copy().turn(a + np.pi).move(polar(a, 8.47, 2.75)); sc.add(T(b), 'brass'); sc.add(T(g), 'lampglass'); q = polar(a, 8.23, 2.875); sc.lamps.append((*q, 1.35, .075)); sc.touch(f'sconce{i}', 'lamp', q, r=.30, stand=polar(a, 7.3), lamp=len(sc.lamps) - 1)
+        T = lambda p: p.copy().turn(a + np.pi).move(polar(a, 8.47, 2.75)); sc.add(T(b), 'brass'); sc.add(T(g), 'lampglass'); q = polar(a, 8.23, 2.875); sc.lamps.append((*q, 1.35, .075)); sc.touch(f'sconce{i}', 'lamp', q, r=.30, stand=polar(a - .2618 if i in (1, 10) else a, 7.3), lamp=len(sc.lamps) - 1)
     for a in (0, np.pi / 2, np.pi, np.pi * 1.5):  # 外の入口
         for s in (-1, 1):
             aa = a + s * .245; sc.add(b.copy().turn(aa).move(polar(aa, 10.24, 2.6)), 'brass'); sc.add(g.copy().turn(aa).move(polar(aa, 10.24, 2.6)), 'lampglass'); q = polar(aa, 10.48, 2.725); sc.lamps.append((*q, 1.0, .075))

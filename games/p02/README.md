@@ -1,0 +1,28 @@
+# 空飛ぶ図書館と姫
+
+雲の上の図書館を、姫になって歩く。本を目ざめさせると鳥が集まり、その重さで次の世界への橋がかかる。
+iPad 横画面、指でのタップとドラッグだけで遊ぶ。
+
+- 遊ぶ：`dist/index.html`（静的ファイルだけで動く。`file://` ではなく配信して開く）
+- 群れを実機で測る：`dist/bench/index.html`
+- 最初からやり直す：`dist/index.html?new`
+
+| 文書 | 中身 |
+|---|---|
+| [WORLDVIEW.md](WORLDVIEW.md) | この世界の約束事 |
+| [SEMANTIC_MAP.md](SEMANTIC_MAP.md) | 触れるもの全件の意味と反応、照合の結果 |
+| [METHOD.md](METHOD.md) | 鳥の群れの密集時の設計と実測 |
+| [PROGRESS.md](PROGRESS.md) | 世代と進み方、監査の記録、既知の制限 |
+| [CREDITS.md](CREDITS.md) | 使ったもの |
+
+手もとで動かす：
+
+```bash
+cd games/p02 && npm ci && npm run build && node tools/serve.mjs dist 8092
+```
+
+検査：
+
+```bash
+node games/p02/tools/check_semantics.mjs
+```

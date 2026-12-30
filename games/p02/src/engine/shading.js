@@ -137,6 +137,9 @@ void main(){
   vec3 t = texture(uNrm, uv).rgb;
  #ifdef METALPACK
   s.metal = smoothstep(.49, .515, t.b); ro = t.b > .5 ? (t.b - .5) * 2. : t.b * 2.;
+  #ifdef METALK
+  s.metal = METALK;
+  #endif
  #else
   ro = t.b;
  #endif
@@ -154,17 +157,19 @@ void main(){
   outC = fogged(lit(s, vP), vP); }
 `;
 
+// 輪郭の画素で補間値が三角形の外へはみ出すと、黒や白の点になる（MSAA）。はみ出さない位置で補間する
+const cen = (s, d) => s.replace(new RegExp(`(flat )?\\b${d} (vec[234]|float) (?=v[A-Z])`, 'g'), (m, f) => f ? m : 'centroid ' + m);
 export function program(vert, frag, { defines = {}, uniforms = {}, probe = false, light = true, ...rest } = {}) {
   const m = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3, defines,
-    vertexShader: COMMON + (probe ? PROBE_VERT : '') + vert, fragmentShader: COMMON + (light ? LIGHT_FRAG : '') + frag,
+    vertexShader: COMMON + (probe ? PROBE_VERT : '') + cen(vert, 'out'), fragmentShader: COMMON + (light ? LIGHT_FRAG : '') + cen(frag, 'in'),
     uniforms: { ...U, ...uniforms }, ...rest,
   });
   return m;
 }
 
 export function stdMaterial(o) {
-  const d = {}; if (o.lm) d.LM = 1; if (o.nrm) d.NMAP = 1; if (o.metal) d.METALPACK = 1; if (o.two) d.TWO = 1; if (o.grow) d.GROW = 1; if (o.wake) d.WAKE = 1; if (o.sway) d.SWAY = o.sway;
+  const d = {}; if (o.lm) d.LM = 1; if (o.nrm) d.NMAP = 1; if (o.metal) d.METALPACK = 1; if (o.metalK) d.METALK = o.metalK.toFixed(2); if (o.two) d.TWO = 1; if (o.grow) d.GROW = 1; if (o.wake) d.WAKE = 1; if (o.sway) d.SWAY = o.sway;
   return program(VERT_STATIC, FRAG_STD, { defines: d, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { uMap: { value: o.map }, uNrm: { value: o.nrm }, uLight: { value: o.lightmap }, uK: { value: new THREE.Vector4(o.rough ?? 1, o.bump ?? 1, o.sheen ?? 0, o.trans ?? 0) }, uTintC: { value: new THREE.Vector3(...(o.tint ?? [1, 1, 1])) }, uGrow: o.growU ?? { value: 1 }, uWake: o.wakeU ?? { value: 1 } } });
 }
 

@@ -36,8 +36,8 @@ const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
 
 // ---- 壁：円い図書館（内側 r=9.0、外側 r=10.2）と 4 つの出入口 ------------------------------------------
 export const DOORW = 1.25, DOORH = 3.45;
-export function inDoor(x, y, z) { return y < DOORH - Math.max(0, Math.min(Math.abs(x), Math.abs(z)) - .6) * .9 && Math.min(Math.abs(x), Math.abs(z)) < DOORW - .12; }
+export function inDoor(x, y, z, m = .12) { return y < DOORH - Math.max(0, Math.min(Math.abs(x), Math.abs(z)) - .6) * .9 && Math.min(Math.abs(x), Math.abs(z)) < DOORW - m; }
 function cyl(o, d, r) { const a = d.x * d.x + d.z * d.z, b = o.x * d.x + o.z * d.z, c = o.x * o.x + o.z * o.z - r * r, q = b * b - a * c; if (q < 0 || a < 1e-9) return null; const s = Math.sqrt(q); return [(-b - s) / a, (-b + s) / a]; }
-export function wallT(o, d, top = 15) { // 視線が壁に当たるまでの距離
-  let best = Infinity; const test = (t) => { if (t > .02 && t < best) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (y < top && y > -3 && !inDoor(x, y, z)) best = t; } }; const a = cyl(o, d, 9.0), b = cyl(o, d, 10.2), r = Math.hypot(o.x, o.z); if (a) { if (r < 9) test(a[1]); else { const t = a[0]; if (t > 0) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (inDoor(x, y, z)) test(a[1]); } } } if (b && r > 10.2) test(b[0]); return best;
+export function wallT(o, d, top = 15, m = .12, ri = 9.0) { // 視線が壁に当たるまでの距離
+  let best = Infinity; const test = (t) => { if (t > .02 && t < best) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (y < top && y > -3 && !inDoor(x, y, z, m)) best = t; } }; const a = cyl(o, d, ri), b = cyl(o, d, 10.2), r = Math.hypot(o.x, o.z); if (a) { if (r < ri) test(a[1]); else { const t = a[0]; if (t > 0) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (inDoor(x, y, z, m)) test(a[1]); } } } if (b && r > 10.2) test(b[0]); return best;
 }

@@ -219,6 +219,29 @@ fn cliff() -> Sheet {
     s
 }
 
+/// Loose stones lying on the islands: the same rock as the cliff, broken small, so no joints cross it.
+fn boulder() -> Sheet {
+    let p = RockParams {
+        size_m: 1.5,
+        sets: vec![JointSet { angle: 0.3, spread: 0.9, count: 5, length: 60.0, aperture: 0.35 }],
+        block_step: 0.0, facet_tilt: 0.0, facets: 6, rough_amp: 0.055, round_r: 4.0, round_d: 0.030, joint_d: 0.004, stain_w: 3.0, chips: 40.0,
+        rock: [[0.215, 0.185, 0.150], [0.275, 0.238, 0.192], [0.345, 0.302, 0.245]], chip: [[0.29, 0.26, 0.21], [0.42, 0.36, 0.28]],
+        ..rock::rock_face(9)
+    };
+    let mut s = Sheet::from_material(&rock::grow(&p, 1024));
+    let n = s.w;
+    for i in 0..s.col.len() {
+        let (u, v) = ((i % n) as f32 / n as f32, (i / n) as f32 / n as f32);
+        let l = smooth(0.22, 0.30, fbm(u, v, 4, 7, 0.55, 23)) * (0.7 + 0.3 * fbm(u, v, 40, 3, 0.5, 5));
+        s.col[i] = mixv(s.col[i], [0.47, 0.46, 0.37], 0.75 * l);
+        let o = smooth(0.34, 0.40, fbm(u, v, 6, 6, 0.55, 61));
+        s.col[i] = mixv(s.col[i], [0.52, 0.34, 0.12], 0.45 * o);
+        let m = smooth(0.24, 0.40, fbm(u, v, 4, 6, 0.6, 33));
+        s.col[i] = mixv(s.col[i], [0.115, 0.150, 0.045], 0.5 * m);
+    }
+    s
+}
+
 // ---- ground -----------------------------------------------------------------------------------
 
 fn meadow() -> Sheet {
@@ -727,7 +750,7 @@ fn main() {
     std::fs::create_dir_all(&out).expect("out");
     let want: Vec<String> = args.collect();
     let list: Vec<(&str, fn() -> Sheet)> = vec![
-        ("ashlar", ashlar_wall), ("flags", flags), ("setts", setts), ("mossstone", moss_stone), ("cliff", cliff),
+        ("ashlar", ashlar_wall), ("flags", flags), ("setts", setts), ("mossstone", moss_stone), ("cliff", cliff), ("boulder", boulder),
         ("meadow", meadow), ("woodland", woodland), ("sand", sand), ("bark", bark),
         ("oak", || boards([1.0, 0.86, 0.70], 3, true)), ("walnut", || boards([0.52, 0.35, 0.235], 51, false)),
         ("rug_a", || rug(Design::Medallion, [2.4, 3.6], 1, 1024)), ("rug_b", || rug(Design::Blossom, [1.5, 4.6], 4, 512)),
