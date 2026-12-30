@@ -1,0 +1,120 @@
+diff --git a/src/cast.js b/src/cast.js
+index 0eb026b..328deb3 100644
+--- a/src/cast.js
++++ b/src/cast.js
+@@ -8,57 +8,81 @@ const mesh = (g, mat = lmMaterial()) => { const m = new THREE.Mesh(g.isBufferGeo
+ const pivot = (parent, x, y, z, ...kids) => { const p = new THREE.Group(); p.position.set(x, y, z); kids.forEach((k) => p.add(k)); parent.add(p); return p; };
+ 
+ // ---- 犬。「ここほれワンワン」の案内役。正面は +z ---------------------------------------
++// 毛の材質: 輪郭に近いほど深い茶へ寄せ、明るい砂や枯れ草の上でも形が切り抜かれて見えるようにする。夜の島では、ほんのり明るい
++let furMat; const fur = () => { if (furMat) return furMat; const m = furMat = uber({ side: THREE.DoubleSide }), old = m.onBeforeCompile; m.onBeforeCompile = (s) => { old(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;') /* 裏返りの黒い点を出さない */ .replace('#include <opaque_fragment>', '{ float e = 1. - saturate(dot(normal, normalize(vViewPosition))); outgoingLight = outgoingLight * mix(vec3(1.), vec3(.7, .47, .4), smoothstep(.45, 1.12, e)) + diffuseColor.rgb * uGlow * uGlow * .013; }\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'fur'; return m; };
++// 足うらの高さ(胴の中心を 0 とする)。胴を b、脚 i を a だけ振った時の値。これで胴の高さを決め、足を必ず地面に着ける
++const LEGS = [[-0.1, -0.085, 0.2], [0.1, -0.085, 0.2], [-0.105, -0.075, -0.2], [0.105, -0.075, -0.2]];
++const sole = (i, b, a) => { const c = Math.cos(b + a), s = Math.sin(b + a); return LEGS[i][1] * Math.cos(b) - LEGS[i][2] * Math.sin(b) - 0.215 * c - 0.022 * s - Math.hypot(0.047 * c, 0.078 * s); };
++// 待っている間のしぐさ: 1 こちらを見る 2 耳をぴくっ 3 あくび 4 のび 5 ぶるぶる 6 すわって待つ。数字は長さ(秒)
++const ACT = [0, 2, 0.6, 1.9, 1.7, 0.8, 6];
+ export class Dog {
+   constructor() {
+-    const T = ok(0.76, 0.135, 62), T2 = ok(0.68, 0.13, 55), W = ok(0.965, 0.025, 85), K = ok(0.22, 0.03, 40), PK = ok(0.78, 0.12, 15), RED = ok(0.58, 0.21, 25), o = { m: FUR };
+-    this.root = new THREE.Group(); this.body = pivot(this.root, 0, 0.33, 0);
+-    const b = new Geo().sdf([ell(0, 0.0, 0.14, 0.185, 0.19, 0.2, T, o), ell(0, -0.01, -0.13, 0.17, 0.17, 0.2, T, { ...o, k: 0.12 }), cap(0, 0.08, 0.2, 0, 0.2, 0.27, 0.13, 0.12, T, { ...o, k: 0.09 }),
+-      ell(0, -0.07, 0.29, 0.13, 0.17, 0.13, W, { paint: 1, soft: 0.07, m: FUR }), ell(0, -0.17, 0.03, 0.13, 0.08, 0.3, W, { paint: 1, soft: 0.07, m: FUR }), ell(0, -0.04, -0.33, 0.09, 0.09, 0.07, W, { paint: 1, soft: 0.06, m: FUR }), ell(0, 0.17, -0.02, 0.09, 0.06, 0.25, T2, { paint: 1, soft: 0.1, m: FUR })], 0.032, 0.11);
+-    this.body.add(mesh(b));
+-    // 赤いバンダナ
+-    const bd = new Geo(); bd.sdf([fn((x, y, z) => { const yy = y - 0.175 - z * 0.35, r = Math.hypot(x, z - 0.24); return Math.hypot(Math.max(Math.abs(r - 0.155) - 0.01, 0), Math.max(Math.abs(yy) - 0.03, 0)) - 0.018; }, [-0.2, 0.05, 0.02, 0.2, 0.35, 0.46], RED, { m: [0.75, 0, 0.02] }), cap(0, 0.18, 0.4, 0, 0.0, 0.39, 0.085, 0.012, RED, { k: 0.05, m: [0.75, 0, 0.02] })], 0.026, 0.06);
+-    for (const [x, y, z] of [[0.04, 0.17, 0.478], [-0.05, 0.15, 0.468], [0.0, 0.1, 0.455], [0.12, 0.235, 0.39], [-0.12, 0.235, 0.39]]) bd.add(ball(0.013, 8, 6), { at: [x, y, z], s: [1, 1, 0.5], c: W, m: CLAY });
++    const T = ok(0.695, 0.15, 54), T2 = ok(0.6, 0.14, 45), W = ok(0.965, 0.025, 85), K = ok(0.22, 0.03, 40), PK = ok(0.78, 0.12, 15), BL = ok(0.5, 0.17, 252), o = { m: FUR };
++    this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.body = pivot(this.root, 0, 0.33, 0);
++    const b1 = ell(0, 0.0, 0.14, 0.185, 0.19, 0.2, T, o), b2 = ell(0, -0.01, -0.13, 0.17, 0.17, 0.2, T, { ...o, k: 0.12 }), b3 = cap(0, 0.08, 0.2, 0, 0.2, 0.27, 0.13, 0.12, T, { ...o, k: 0.09 });
++    const b = new Geo().sdf([b1, b2, b3,
++      ell(0, 0.17, -0.02, 0.1, 0.07, 0.27, T2, { paint: 1, soft: 0.12, m: FUR }), ell(0, -0.07, 0.29, 0.14, 0.18, 0.13, W, { paint: 1, soft: 0.06, m: FUR }), ell(0, -0.17, 0.03, 0.14, 0.1, 0.32, W, { paint: 1, soft: 0.06, m: FUR }), ell(0, -0.02, -0.33, 0.1, 0.11, 0.07, W, { paint: 1, soft: 0.05, m: FUR })], 0.032, 0.11);
++    this.body.add(mesh(b, fur()));
++    // バンダナ: 首の輪、胸の三角、背中へたらした大きな三角(上からの眺めで犬の目印になる)
++    const bd = new Geo(), BM = [0.75, 0, 0.02]; bd.sdf([fn((x, y, z) => { const yy = y - 0.175 - z * 0.35, r = Math.hypot(x, z - 0.24); return Math.hypot(Math.max(Math.abs(r - 0.155) - 0.01, 0), Math.max(Math.abs(yy) - 0.03, 0)) - 0.018; }, [-0.2, 0.05, 0.02, 0.2, 0.35, 0.46], BL, { m: BM }), cap(0, 0.18, 0.4, 0, 0.0, 0.39, 0.085, 0.012, BL, { k: 0.05, m: BM })], 0.026, 0.06);
++    for (const [x, y, z] of [[0.036, 0.165, 0.474], [-0.038, 0.155, 0.47], [0.004, 0.1, 0.452]]) bd.add(ball(0.013, 8, 6), { at: [x, y, z], s: [1, 1, 0.5], c: W, m: CLAY });
++    const mn = (p, q, w) => { const v = clamp(0.5 + 0.5 * (p - q) / w); return lerp(p, q, v) - w * v * (1 - v); }, on = (a, z, h) => { let r = 0.36; const x = Math.sin(a), y = Math.cos(a); while (r > 0.05 && mn(mn(b1.d(x * r, y * r, z), b2.d(x * r, y * r, z), 0.12), b3.d(x * r, y * r, z), 0.09) > h) r -= 0.003; return [x * r, y * r, z]; }; /* 背中の丸みに沿わせる: 向き a、前後 z、浮かせる高さ h */
++    { const N = 9, M = 12, P = (u, v, h) => on(1.42 * (1 - v) * u, lerp(0.09 + 0.1 * u * u, -0.235, v), h), p = [], ix = [], e = []; for (let j = 0; j <= N; j++) for (let i = 0; i <= M; i++) { p.push(...P(i / M * 2 - 1, j / N, 0.017)); if (j < N && i < M) { const q = j * (M + 1) + i; ix.push(q, q + 1, q + M + 1, q + 1, q + M + 2, q + M + 1); } } for (let j = -N; j <= N; j++) e.push(P(Math.sign(j), 1 - Math.abs(j) / N, 0.012)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); bd.add(g, { c: BL, m: BM }); bd.add(tube(e, 0.014, 40, 6), { c: W, m: BM }); }
++    for (const [a, z] of [[0, -0.13], [-0.4, -0.05], [0.4, -0.05], [0, 0.025], [-0.8, 0.045], [0.8, 0.045]]) bd.add(ball(0.02, 9, 6), { at: on(a, z, 0.008), c: W, m: CLAY });
+     this.body.add(mesh(bd));
+     // 頭: ほほと口まわりの白(裏白)、麻呂まゆ
+     this.head = pivot(this.body, 0, 0.27, 0.27);
+     const h = new Geo().sdf([ell(0, 0.13, 0.02, 0.265, 0.235, 0.235, T, o), ell(-0.15, 0.06, 0.07, 0.13, 0.115, 0.13, T, { ...o, k: 0.08 }), ell(0.15, 0.06, 0.07, 0.13, 0.115, 0.13, T, { ...o, k: 0.08 }), ell(0, 0.055, 0.21, 0.105, 0.085, 0.125, W, { ...o, k: 0.06 }),
+-      ell(-0.155, 0.02, 0.14, 0.12, 0.1, 0.13, W, { paint: 1, soft: 0.07, m: FUR }), ell(0.155, 0.02, 0.14, 0.12, 0.1, 0.13, W, { paint: 1, soft: 0.07, m: FUR }), ell(0, -0.05, 0.12, 0.2, 0.1, 0.2, W, { paint: 1, soft: 0.06, m: FUR }), ell(-0.092, 0.262, 0.195, 0.036, 0.026, 0.06, W, { paint: 1, soft: 0.022, m: FUR }), ell(0.092, 0.262, 0.195, 0.036, 0.026, 0.06, W, { paint: 1, soft: 0.022, m: FUR }), sph(-0.175, 0.075, 0.18, 0.036, PK, { paint: 1, soft: 0.05, m: FUR }), sph(0.175, 0.075, 0.18, 0.036, PK, { paint: 1, soft: 0.05, m: FUR })], 0.026, 0.09);
++      ell(0, 0.33, -0.1, 0.16, 0.12, 0.2, T2, { paint: 1, soft: 0.14, m: FUR }), ell(-0.175, 0.03, 0.13, 0.13, 0.115, 0.15, W, { paint: 1, soft: 0.05, m: FUR }), ell(0.175, 0.03, 0.13, 0.13, 0.115, 0.15, W, { paint: 1, soft: 0.05, m: FUR }), ell(0, -0.05, 0.12, 0.2, 0.1, 0.2, W, { paint: 1, soft: 0.06, m: FUR }), ell(-0.092, 0.265, 0.195, 0.038, 0.028, 0.06, W, { paint: 1, soft: 0.028, m: FUR }), ell(0.092, 0.265, 0.195, 0.038, 0.028, 0.06, W, { paint: 1, soft: 0.028, m: FUR }), sph(-0.175, 0.075, 0.18, 0.036, PK, { paint: 1, soft: 0.05, m: FUR }), sph(0.175, 0.075, 0.18, 0.036, PK, { paint: 1, soft: 0.05, m: FUR })], 0.026, 0.09);
+     h.add(ball(0.042, 16, 12), { at: [0, 0.098, 0.325], s: [1.15, 0.82, 0.8], c: K, m: [0.18, 0, 0] }); h.add(ball(0.011, 8, 6), { at: [-0.012, 0.115, 0.352], c: W, m: [0.2, 0, 0.4] });
+-    this.head.add(mesh(h));
++    this.head.add(mesh(h, fur()));
+     const mouth = new Geo(); for (const s of [-1, 1]) mouth.add(tube([[0, 0.052, 0.338], [s * 0.018, 0.034, 0.336], [s * 0.045, 0.032, 0.322], [s * 0.066, 0.05, 0.3]], 0.0068, 10, 6), { c: K, m: CLAY }); this.mouth = mesh(mouth); this.head.add(this.mouth);
+     const open = new Geo().sdf([ell(0, 0.01, 0.285, 0.05, 0.045, 0.035, ok(0.42, 0.13, 20), { m: [0.4, 0, 0] })], 0.02, 0.02); open.add(ball(0.034, 12, 9), { at: [0, -0.008, 0.302], s: [1, 0.7, 0.8], c: ok(0.75, 0.15, 12), m: [0.3, 0, 0] }); this.open = mesh(open); this.open.visible = false; this.head.add(this.open);
+-    this.eyes = [-1, 1].map((s) => { const e = new Geo().add(ball(0.037, 18, 14), { s: [0.92, 1.12, 0.6], c: K, m: EYE }); e.add(ball(0.0125, 10, 8), { at: [0.012, 0.016, 0.019], c: W, m: [0.1, 0, 0.8] }); e.add(ball(0.006, 8, 6), { at: [-0.012, -0.013, 0.02], c: W, m: [0.1, 0, 0.6] }); return pivot(this.head, s * 0.105, 0.155, 0.222, mesh(e)); });
++    this.eyes = [-1, 1].map((s) => { const e = new Geo().add(ball(0.037, 18, 14), { s: [0.92, 1.12, 0.6], c: K, m: EYE }); e.add(ball(0.0125, 10, 8), { at: [0.012, 0.016, 0.018], s: [1, 1, 0.5], c: W, m: [0.1, 0, 0.8] }); e.add(ball(0.006, 8, 6), { at: [-0.012, -0.013, 0.0205], s: [1, 1, 0.5], c: W, m: [0.1, 0, 0.6] }); return pivot(this.head, s * 0.105, 0.155, 0.222, mesh(e)); });
+     this.shut = [-1, 1].map((s) => { const m = mesh(new Geo().add(tube([[-0.035, -0.008, 0], [0, 0.014, 0.008], [0.035, -0.008, 0]], 0.008, 10, 6), { c: K, m: CLAY })); m.position.set(s * 0.105, 0.155, 0.243); m.rotation.y = s * 0.25; m.visible = false; this.head.add(m); return m; });
+-    const earG = new Geo().sdf([cap(0, 0, 0, 0, 0.13, -0.005, 0.078, 0.02, T, { m: FUR }), ell(0, 0.045, 0.06, 0.036, 0.065, 0.035, PK, { paint: 1, soft: 0.025, m: FUR })], 0.022, 0.05).build();
+-    this.ears = [-1, 1].map((s) => { const e = mesh(earG), p = pivot(this.head, s * 0.165, 0.295, -0.005, e); p.rotation.z = -s * 0.32; e.scale.set(1, 1, 0.72); return p; });
++    const earG = new Geo().sdf([cap(0, 0, 0, 0, 0.165, -0.008, 0.1, 0.022, T, { m: FUR }), ell(0, 0.17, -0.03, 0.08, 0.1, 0.05, T2, { paint: 1, soft: 0.08, m: FUR }), ell(0, 0.06, 0.08, 0.05, 0.085, 0.045, PK, { paint: 1, soft: 0.025, m: FUR })], 0.024, 0.05).build();
++    this.ears = [-1, 1].map((s) => { const e = mesh(earG, fur()), p = pivot(this.head, s * 0.165, 0.285, -0.005, e); p.rotation.z = -s * 0.34; e.scale.set(1, 1, 0.74); return p; });
+     // くるんと巻いたしっぽ
+     const tp = []; for (let i = 0; i <= 9; i++) { const t = i / 9, a = -0.5 + t * 4.3, r = 0.115 * (1 - t * 0.42); tp.push([0, 0.1 + Math.sin(a) * r, -0.02 - Math.cos(a) * r + 0.02]); }
+-    const tail = new Geo().sdf(tp.slice(1).map((p, i) => cap(...tp[i], ...p, 0.062 - i * 0.002, 0.06 - i * 0.002, i > 4 ? W : T, { m: FUR, k: 0.03 })), 0.026, 0.06); this.tail = pivot(this.body, 0, 0.06, -0.3, mesh(tail));
+-    const leg = (back) => new Geo().sdf([cap(0, 0, 0, 0, -0.17, 0, back ? 0.082 : 0.07, 0.052, T, { m: FUR }), ell(0, -0.215, 0.022, 0.062, 0.042, 0.075, W, { k: 0.05, m: FUR }), sph(0, -0.2, 0, 0.085, W, { paint: 1, soft: 0.05, m: FUR })], 0.026, 0.05).build();
+-    const lf = leg(false), lb = leg(true); this.legs = [[-0.1, -0.085, 0.2, lf], [0.1, -0.085, 0.2, lf], [-0.105, -0.075, -0.2, lb], [0.105, -0.075, -0.2, lb]].map(([x, y, z, g]) => pivot(this.body, x, y, z, mesh(g)));
+-    this.root.scale.setScalar(1.18); this.state = 'idle'; this.t = 0; this.st = 0; this.yaw = 0; this.speed = 0; this.blink = 2; this.pos = this.root.position; this.wag = 1; this.look = null; this.gait = 0; this.barkT = 0;
++    const tail = new Geo().sdf(tp.slice(1).map((p, i) => cap(...tp[i], ...p, 0.062 - i * 0.002, 0.06 - i * 0.002, i > 5 ? W : T, { m: FUR, k: 0.03 })), 0.026, 0.06); this.tail = pivot(this.body, 0, 0.06, -0.3, mesh(tail, fur()));
++    const leg = (back) => new Geo().sdf([cap(0, 0, 0, 0, -0.17, 0, back ? 0.082 : 0.07, 0.052, T, { m: FUR }), ell(0, -0.215, 0.022, 0.062, 0.042, 0.075, W, { k: 0.05, m: FUR }), sph(0, -0.212, 0, 0.078, W, { paint: 1, soft: 0.04, m: FUR })], 0.026, 0.05).build();
++    const lf = leg(false), lb = leg(true); this.legs = LEGS.map(([x, y, z], i) => pivot(this.body, x, y, z, mesh(i < 2 ? lf : lb, fur())));
++    this.root.scale.setScalar(1.18); this.state = 'idle'; this.t = 0; this.st = 0; this.yaw = 0; this.speed = 0; this.blink = 2; this.pos = this.root.position; this.wag = 1; this.look = null; this.gait = 0; this.barkT = 0; this.act = 0; this.actT = 0; this.next = 1; this.air = 0; this.low = -0.35; this.lr = [0, 0, 0, 0]; this.side = 1; this.probe = null; // (x, z) => 地面の高さ。入れると、坂や砂山の上で胴を地面に沿わせる
+   }
+-  set(s) { if (this.state !== s) { this.state = s; this.st = 0; } }
++  set(s) { if (this.state !== s) { this.state = s; this.st = 0; this.act = 0; this.next = 0.9; } }
+   bark() { this.barkT = 0.26; }
++  // 次のしぐさを選ぶ。まずこちらを見て、続けて同じ物は出さず、長く待つと、あくびをしたり、すわったりする
++  gesture() { const w = this.st; let a = 1; if (w > 1.5) do a = w > 6 && Math.random() < 0.4 ? 6 : 1 + ((Math.random() * 5) | 0); while (a === this.act0 || (a === 3 && w < 5)); this.act = this.act0 = a; this.actT = 0; this.side = Math.random() < 0.5 ? -1 : 1; }
+   update(dt, ground) {
+-    this.t += dt; this.st += dt; const t = this.t, s = this.state, L = this.legs, k = 1 - Math.exp(-dt * 12);
+-    this.blink -= dt; if (this.blink < -0.13) this.blink = 1.6 + Math.random() * 3.4; const closed = this.blink < 0 || s === 'happy' || (s === 'sleepy'); this.eyes.forEach((e) => (e.visible = !closed)); this.shut.forEach((e) => (e.visible = closed));
+-    let by = 0.33, bx = 0, bz = 0, hx = 0, hy = 0, hz = 0, lr = [0, 0, 0, 0], wag = Math.sin(t * 9) * 0.3 * this.wag, ear = 0, jump = 0, lift = 0;
+-    if (s === 'run') { this.gait += dt * (5.5 + this.speed * 3.6); const g = this.gait; lr = [Math.sin(g), Math.sin(g + 0.7), Math.sin(g + Math.PI), Math.sin(g + Math.PI + 0.7)].map((v) => v * 0.85); by += Math.abs(Math.sin(g)) * 0.07; bx = Math.sin(g + 0.6) * 0.12; hx = -bx * 0.7 + 0.05; ear = 0.4 + Math.sin(g * 2) * 0.12; wag = Math.sin(t * 16) * 0.4; }
+-    else if (s === 'dig') { const g = t * 24; lr = [Math.sin(g) * 0.75 - 0.5, -Math.sin(g) * 0.75 - 0.5, 0.42, 0.42]; bx = 0.44; by -= 0.055; hx = 0.18 + Math.sin(g) * 0.06; wag = Math.sin(t * 22) * 0.6; ear = 0.25; lift = 0.02 * Math.sin(g); }
+-    else if (s === 'sniff') { bx = 0.2; hx = 0.62 + Math.sin(t * 16) * 0.07; by -= 0.03; lr = [-0.1, 0.1, 0.12, -0.12]; wag = Math.sin(t * 13) * 0.45; }
+-    else if (s === 'happy') { const j = Math.abs(Math.sin(this.st * 7.6)); jump = j * 0.2; hz = Math.sin(this.st * 7.6) * 0.16; lr = [-j * 0.6, -j * 0.6, j * 0.5, j * 0.5]; hx = -0.18; wag = Math.sin(t * 24) * 0.75; }
+-    else if (s === 'listen') { hz = 0.33 * smooth(0, 0.3, this.st); hx = -0.12; ear = -0.12; wag = Math.sin(t * 4) * 0.15; }
+-    else if (s === 'sit') { bx = -0.42; by -= 0.075; lr = [0.42, 0.42, -0.95, -0.95]; hx = 0.36; }
+-    else { by += Math.sin(t * 2.1) * 0.006; hx = Math.sin(t * 1.3) * 0.04; hz = Math.sin(t * 0.63) * 0.07; }
++    this.t += dt; this.st += dt; const t = this.t, s = this.state, L = this.legs, lr = this.lr, k = 1 - Math.exp(-dt * 12); let A = 0, u = 0, e = 0;
++    if (s === 'idle') { if (this.act) { u = this.actT += dt; if (u > ACT[this.act]) { this.act = 0; this.next = this.st + 0.7 + Math.random() * 1.8; } else { A = this.act; e = smooth(0, 0.22, u) * (1 - smooth(ACT[A] - 0.28, ACT[A], u)); } } else if (this.st > this.next) this.gesture(); }
++    this.blink -= dt; if (this.blink < -0.13) this.blink = Math.random() < 0.2 ? 0.14 : 1.6 + Math.random() * 3.4; const closed = this.blink < 0 || s === 'happy' || s === 'sleepy' || (A === 3 && e > 0.5) || A === 5 || (A === 4 && e > 0.8); this.eyes.forEach((q) => (q.visible = !closed)); this.shut.forEach((q) => (q.visible = closed));
++    let bx = 0, bz = 0, hx = 0, hy = 0, hz = 0, wag = Math.sin(t * 9) * 0.3 * this.wag, ear = 0, eL = 0, eR = 0, tx = 0, jump = 0, gape = 0; lr[0] = lr[1] = lr[2] = lr[3] = 0;
++    // 子ども(手前の画面)の方を向く角度。背を向けている時は無理にひねらない
++    let me = Math.atan2(Math.sin(-this.yaw), Math.cos(-this.yaw)); me = clamp(me, -0.95, 0.95) * (1 - smooth(2.2, 2.8, Math.abs(me)));
++    if (s === 'run') { this.gait += dt * (5.5 + this.speed * 3.6); const g = this.gait; for (let i = 0; i < 4; i++) lr[i] = Math.sin(g + (i & 1) * 0.7 + (i > 1 ? Math.PI : 0)) * 0.85; jump = Math.abs(Math.sin(g)) * 0.1; bx = Math.sin(g + 0.6) * 0.12; hx = -bx * 0.7 + 0.05; ear = 0.4 + Math.sin(g * 2) * 0.12; wag = Math.sin(t * 16) * 0.4; tx = -0.25; }
++    else if (s === 'dig') { const g = t * 24; bx = 0.5; lr[0] = Math.sin(g) * 0.55 - 1.5; lr[1] = -Math.sin(g) * 0.55 - 1.5; lr[2] = lr[3] = -0.42; hx = -0.1 + Math.sin(g) * 0.07; wag = Math.sin(t * 22) * 0.6; ear = 0.25; tx = 0.35; }
++    else if (s === 'sniff') { bx = 0.24; hx = 0.6 + Math.sin(t * 16) * 0.07; hz = Math.sin(t * 5) * 0.1; lr[0] = -1.36; lr[1] = -1.24; lr[2] = -0.14; lr[3] = -0.34; wag = Math.sin(t * 13) * 0.5; ear = -0.3; tx = 0.3; }
++    else if (s === 'happy') { const q = this.st * 7.6, j = Math.abs(Math.sin(q)); jump = j * 0.22; hz = Math.sin(q) * 0.18; bx = -0.24 * j; lr[0] = lr[1] = -j * 0.95; lr[2] = lr[3] = j * 0.75; hx = -0.12; ear = Math.cos(q * 2) * 0.45; eL = eR = -j * 0.3; wag = Math.sin(t * 24) * 0.75; }
++    else if (s === 'listen') { const q = smooth(0, 0.3, this.st); hz = 0.4 * q; hx = -0.16; ear = -0.25; eL = eR = 0.2 * q; bx = -0.05; lr[1] = -1.3 * q; lr[2] = -0.1; wag = Math.sin(t * 4) * 0.12; tx = 0.2; }
++    else if (s === 'sit') { bx = -0.42; lr[0] = lr[1] = 0.42; lr[2] = lr[3] = -0.95; hx = 0.36; }
++    else { const v = this.side; hx = Math.sin(t * 1.3) * 0.04; hz = Math.sin(t * 0.63) * 0.07; hy = me * 0.4 + Math.sin(t * 0.47) * 0.14;
++      if (A === 1) { hy = lerp(hy, me, e); hz += v * 0.26 * e; hx -= 0.1 * e; wag *= 1 + e * 1.1; }
++      else if (A === 2) { const f = Math.sin(u * 46) * 0.4 * e; v > 0 ? (eR = f) : (eL = f); hz += v * 0.08 * e; }
++      else if (A === 3) { gape = e; hx = -0.42 * e; ear = 0.5 * e; eL = eR = -0.25 * e; wag *= 1 - e; }
++      else if (A === 4) { bx = 0.36 * e; lr[0] = lr[1] = -1.68 * e; lr[2] = lr[3] = -0.36 * e; hx = -0.5 * e; ear = 0.4 * e; tx = 0.35 * e; }
++      else if (A === 5) { const f = Math.sin(u * 40) * e; bz = f * 0.13; hz = -f * 0.34; hy += f * 0.2; eL = eR = 0.3 * f; wag = f * 0.8; }
++      else if (A === 6) { bx = -0.42 * e; lr[0] = lr[1] = 0.42 * e; lr[2] = lr[3] = -0.95 * e; hx += 0.36 * e; hy = me * 0.8; hz += Math.sin(t * 1.1) * 0.12 * e; } }
+     if (this.look && s !== 'dig' && s !== 'run') { let a = Math.atan2(this.look.x - this.pos.x, this.look.z - this.pos.z) - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); hy = clamp(a, -0.95, 0.95); }
+-    if (this.barkT > 0) { this.barkT -= dt; const b = Math.sin(clamp(this.barkT / 0.26) * Math.PI); hx -= b * 0.32; bx -= b * 0.09; jump += b * 0.05; this.open.visible = true; } else this.open.visible = s === 'happy';
+-    this.mouth.visible = !this.open.visible;
+-    const B = this.body, H = this.head; B.position.y = lerp(B.position.y, by + jump + lift, s === 'run' || s === 'happy' ? 0.7 : k); B.rotation.x = lerp(B.rotation.x, bx, k); B.rotation.z = lerp(B.rotation.z, bz, k);
+-    H.rotation.x = lerp(H.rotation.x, hx, k); H.rotation.y = lerp(H.rotation.y, hy, k * 0.6); H.rotation.z = lerp(H.rotation.z, hz, k);
+-    L.forEach((l, i) => (l.rotation.x = lerp(l.rotation.x, lr[i], s === 'run' || s === 'dig' ? 0.8 : k))); this.tail.rotation.y = wag; this.tail.rotation.x = s === 'run' ? -0.25 : 0; this.ears.forEach((e) => (e.rotation.x = lerp(e.rotation.x, -ear, k)));
++    if (this.barkT > 0) { this.barkT -= dt; const b = Math.sin(clamp(this.barkT / 0.26) * Math.PI); hx -= b * 0.32; bx -= b * 0.09; jump += b * 0.05; gape = 1; } else if (s === 'happy') gape = 1;
++    this.open.visible = gape > 0.15; this.open.scale.y = gape > 0 && s === 'idle' && A === 3 ? 0.6 + gape * 0.9 : 1; this.mouth.visible = !this.open.visible;
++    const B = this.body, H = this.head; B.rotation.x = lerp(B.rotation.x, bx, s === 'happy' ? 0.5 : k); B.rotation.z = lerp(B.rotation.z, bz, A === 5 ? 0.8 : k); let low = 0; L.forEach((l, i) => { l.rotation.x = lerp(l.rotation.x, lr[i], s === 'run' || s === 'dig' ? 0.8 : s === 'happy' ? 0.5 : k); if (s !== 'dig' || i > 1) low = Math.min(low, sole(i, B.rotation.x, l.rotation.x)); });
++    this.air = lerp(this.air, jump, s === 'run' || s === 'happy' ? 0.7 : k); this.low = lerp(this.low, low, 1 - Math.exp(-dt * 30)); B.position.y = this.air - this.low - 0.014; // いちばん低い足が、いつも地面に着く高さ
++    H.rotation.x = lerp(H.rotation.x, hx, k); H.rotation.y = lerp(H.rotation.y, hy, A === 5 ? 0.7 : k * 0.6); H.rotation.z = lerp(H.rotation.z, hz, A === 5 ? 0.7 : k); H.scale.y = 1 + Math.sin(t * 2.1) * 0.012;
++    this.tail.rotation.y = wag; this.tail.rotation.x = lerp(this.tail.rotation.x, tx, k); this.ears.forEach((q, i) => { q.rotation.x = lerp(q.rotation.x, -ear, k); q.rotation.z = lerp(q.rotation.z, (i ? -1 : 1) * (0.34 - (i ? eR : eL)), 0.6); });
+     let da = this.yaw - this.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); this.root.rotation.y += da * Math.min(1, dt * 13);
+-    if (ground !== undefined) this.pos.y = lerp(this.pos.y, ground, Math.min(1, dt * 14));
++    let px = 0, rz = 0; if (ground !== undefined) { this.pos.y = lerp(this.pos.y, ground, Math.min(1, dt * 14)); if (this.probe) { const y = this.root.rotation.y, c = Math.cos(y), q = Math.sin(y), { x, z } = this.pos, h = (f, r) => this.probe(x + q * f + c * r, z + c * f - q * r); px = clamp(Math.atan2(h(-0.24, 0) - h(0.24, 0), 0.48), -0.3, 0.3); rz = clamp(Math.atan2(h(0, 0.12) - h(0, -0.12), 0.24), -0.2, 0.2); } }
++    const R = this.root.rotation, m = Math.min(1, dt * 10); R.x += (px - R.x) * m; R.z += (rz - R.z) * m;
+   }
+ }
+ 

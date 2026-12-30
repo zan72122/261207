@@ -1,0 +1,199 @@
+diff --git a/src/main.js b/src/main.js
+index d08fe03..026be82 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -49,8 +49,24 @@ class Game {
+     this.resize(); this.want = null; this.queue = null; this.busy = false; this.phase = 'intro'; this.dragging = null; this.dog.look = null; clock.value = this.t; this.lastPaw = null; this.flies = th.stars > 0.5;
+   }
+   // 砂山の上の赤い×。地図の×とそのまま対応する
+-  marks(w) { const g = new Geo(), R = ok(0.52, 0.2, 27), r = rand(3); for (const s of [-1, 1]) g.add(box(0.82, 0.035, 0.215, 0.016, 2), { at: [0, 0.012 + (s > 0 ? 0.004 : 0), 0], rot: [0, s * 0.74, 0], c: ok(0.95, 0.035, 85), m: [0.7, 0, 0.12] }); for (const s of [-1, 1]) g.add(box(0.74, 0.05, 0.135, 0.018, 2), { at: [0, 0.03 + (s > 0 ? 0.042 : 0), 0], rot: [0, s * 0.74, s * 0.03], c: (p) => mixc(R, ok(0.62, 0.17, 33), Math.abs(p.x) > 0.34 ? 0.8 : r() * 0.15), m: [0.62, 0, 0.05] }); g.add(cyl(0.03, 0.03, 0.03, 12), { at: [0, 0.105, 0], c: PAL.gold, m: [0.3, 0.5, 0.05] }); const im = (this.xs = new THREE.InstancedMesh(g.build(), uber(), this.spots.length)); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; this.spots.forEach((s) => { s.xr = (Math.random() - 0.5) * 0.35; s.xy = s.y + 0.015; this.putX(s, 0, 1); }); w.add(im); }
+-  putX(s, h, k, a = 0) { const M = this._m || (this._m = new THREE.Matrix4()), Q = this._qq || (this._qq = new THREE.Quaternion()), E = this._e || (this._e = new THREE.Euler()); M.compose({ x: s.x + h * 0.3, y: s.xy + h, z: s.z - h * 0.2 }, Q.setFromEuler(E.set(a, s.xr + a * 0.6, a * 0.8)), { x: k, y: k, z: k }); this.xs.setMatrixAt(s.i, M); this.xs.instanceMatrix.needsUpdate = true; }
++  marks(w) {
++    const g = new Geo(), R = ok(0.57, 0.21, 28), W = ok(0.95, 0.035, 85), D = this.theme.sandA, r = rand(3), T = this.T, sag = (x) => 0.2 * x * x; // 板は砂山の丸みに沿って、先が少し下がる
++    for (const s of [-1, 1]) g.add(this.plank(0.84, 0.04, 0.24, 0.016, s * 0.05, sag), { at: [0, 0.01 + (s > 0 ? 0.004 : 0), 0], rot: [0, s * 0.74, 0], c: (p) => mixc(W, D, p.y < -sag(p.x) - 0.005 ? 0.6 : smooth(0.33, 0.42, Math.abs(p.x)) * 0.25), m: [0.7, 0, 0.12] });
++    for (const s of [-1, 1]) g.add(this.plank(0.74, 0.05, 0.135, 0.018, s * -0.07, (x) => sag(x) - (s > 0 ? 0.03 * Math.exp(-x * x / 0.03) : 0)), { at: [0, 0.042, 0], rot: [0, s * 0.74, 0], c: (p) => mixc(R, ok(0.63, 0.18, 33), Math.abs(p.x) > 0.34 ? 0.7 : r() * 0.3), m: [0.62, 0, 0.05] });
++    g.add(cyl(0.024, 0.032, 0.03, 12), { at: [0, 0.106, 0], c: PAL.gold, m: [0.3, 0.5, 0.05] });
++    const im = (this.xs = new THREE.InstancedMesh(g.build(), uber(), this.spots.length)); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; const up = new THREE.Vector3(0, 1, 0);
++    this.spots.forEach((s) => { /* 砂の傾きに合わせて寝かせ、板の下がわを砂にうずめる */
++      const e = 0.3, a = (T.heightAt(s.x + e, s.z) - T.heightAt(s.x - e, s.z)) / (2 * e), b = (T.heightAt(s.x, s.z + e) - T.heightAt(s.x, s.z - e)) / (2 * e); s.tilt = new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(-a, 1, -b).normalize()); s.xr ??= (Math.random() - 0.5) * 0.35;
++      let y = 0, n = 0; for (const t of [-0.74, 0.74]) for (const k of [-0.36, -0.24, -0.12, 0.12, 0.24, 0.36]) { const x = Math.cos(t + s.xr) * k, z = -Math.sin(t + s.xr) * k; y += T.heightAt(s.x + x, s.z + z) - a * x - b * z + sag(k); n++; } s.xy = y / n - 0.012; this.putX(s, 0, 1);
++    }); w.add(im);
++  }
++  // 角の丸い板。長さの向きにも区切りがあるので、曲げられる。skew は切り口のななめ、sag は中央からの下がり
++  plank(L, H, W, r, skew, sag) {
++    const g = new THREE.BoxGeometry(L, H, W, 8, 3, 3), p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(), q = new THREE.Vector3(), cut = (a, l, k) => { const i = Math.round((a / l + 0.5) * k); return i === 0 ? -l / 2 : i === k ? l / 2 : lerp(-l / 2 + r, l / 2 - r, (i - 1) / (k - 2)); };
++    for (let i = 0; i < p.count; i++) { v.set(cut(p.getX(i), L, 8), cut(p.getY(i), H, 3), cut(p.getZ(i), W, 3)); q.set(clamp(v.x, r - L / 2, L / 2 - r), clamp(v.y, r - H / 2, H / 2 - r), clamp(v.z, r - W / 2, W / 2 - r)); v.sub(q).normalize(); n.setXYZ(i, v.x, v.y, v.z); v.multiplyScalar(r).add(q); v.x += v.z * skew * 2 * v.x / L * 2; p.setXYZ(i, v.x, v.y - sag(v.x), v.z); }
++    return g;
++  }
++  putX(s, h, k, a = 0) { const M = this._m || (this._m = new THREE.Matrix4()), Q = this._qq || (this._qq = new THREE.Quaternion()), E = this._e || (this._e = new THREE.Euler()); M.compose({ x: s.x + h * 0.3, y: s.xy + h, z: s.z - h * 0.2 }, Q.setFromEuler(E.set(a, s.xr + a * 0.6, a * 0.8)).premultiply(s.tilt), { x: k, y: k, z: k }); this.xs.setMatrixAt(s.i, M); this.xs.instanceMatrix.needsUpdate = true; }
+   *flingX(s) { yield* this.tween(0.75, (k) => this.putX(s, Math.sin(k * 2.4) * 1.5, Math.max(0.001, 1 - k * k), k * 9)); }
+   disposeWorld() { const w = this.world; if (!w) return; w.remove(this.dog.root, this.crab.root, this.ship.root, this.sand.im, this.sprites.mesh, ...this.jewels.air); const shared = new Set(this.landmarks.flatMap((l) => l.def.parts.flatMap((p) => [p.geo, ...(p.kids || []).map((k) => k.geo)]))); w.traverse((o) => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.T.mesh.material.dispose(); this.water.material.dispose(); this.T.htex.dispose(); this.T.tracks.dispose(); this.env.dispose(); this.sun.shadow.map?.dispose(); this.sand.list = []; this.sprites.list = []; }
+   pier(w) { const L = this.lay, g = new Geo(), x = L.pier.x, z0 = -L.b + 0.55, z1 = -L.b - 1.0, n = 8, r = rand(5); for (let i = 0; i < n; i++) g.add(box(0.72, 0.055, 0.17, 0.015), { at: [x, 0.36 + (r() - 0.5) * 0.02, lerp(z0, z1, i / (n - 1))], rot: [0, (r() - 0.5) * 0.06, (r() - 0.5) * 0.03], c: mixc(PAL.woodL, PAL.wood, r()), m: [0.75, 0, 0] }); for (const s of [-1, 1]) for (const z of [z0 - 0.25, z1 + 0.1]) { g.add(cyl(0.055, 0.06, 1.0, 10), { at: [x + s * 0.37, 0.12, z], c: PAL.woodD, m: [0.75, 0, 0] }); g.add(cyl(0.066, 0.066, 0.05, 12), { at: [x + s * 0.37, 0.5, z], c: PAL.rope, m: [0.9, 0, 0] }); } w.add(castMesh(g)); }
+diff --git a/src/world.js b/src/world.js
+index 57d2c5a..8c4ce72 100644
+--- a/src/world.js
++++ b/src/world.js
+@@ -45,39 +45,55 @@ function makeEdge(st, seed) {
+ 
+ export class Terrain {
+   constructor(st, theme, seed, landmarks, spots) {
+-    const L = layout(st), step = 0.078, M = 2.6;
++    const L = layout(st), step = 0.064, M = 2.6, even = (v) => 2 * Math.ceil(v / step / 2) + 1;
+     this.x0 = -L.a - M; this.z0 = -L.b - M; this.w = L.a * 2 + M * 2 + 2.2; this.d = L.b * 2 + M * 2;
+-    this.nx = Math.ceil(this.w / step) + 1; this.nz = Math.ceil(this.d / step) + 1; this.sx = this.w / (this.nx - 1); this.sz = this.d / (this.nz - 1);
++    this.nx = even(this.w); this.nz = even(this.d); this.sx = this.w / (this.nx - 1); this.sz = this.d / (this.nz - 1);
+     const N = this.nx * this.nz; this.h = new Float32Array(N); this.edge = makeEdge(st, seed); this.theme = theme;
+     this.pos = new Float32Array(N * 3); this.nor = new Float32Array(N * 3); this.splat = new Float32Array(N * 4); this.lit = new Float32Array(N * 3);
+     const bump = (x, z) => fbm(x * 0.42 + 31, z * 0.42 + 7, 3) - 0.5;
+     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
+       const x = this.x0 + i * this.sx, z = this.z0 + j * this.sz, q = j * this.nx + i, d = this.edge(x, z);
+-      let h = d > 0 ? 0.47 * (1 - Math.exp(-d / 0.62)) + bump(x, z) * 0.3 * smooth(0.4, 1.8, d) : Math.max(d * 0.5 - d * d * 0.03, -1.7);
++      let h = d > 0 ? 0.47 * (1 - Math.exp(-d / 0.62)) + (d > 0.4 ? bump(x, z) * 0.3 * smooth(0.4, 1.8, d) : 0) : Math.max(d * 0.5 - d * d * 0.03, -1.7);
+       const onSpit = Math.hypot(x - L.spit.x, z - L.spit.z) < 1.7;
+-      let g = smooth(0.95, 1.75, d + (fbm(x * 0.9 + 3, z * 0.9 + 5, 3) - 0.5) * 1.5) * theme.grass;
+-      if (theme.grass < 0.6) g = Math.max(0, g - smooth(0.42, 0.62, fbm(x * 0.5 + 50, z * 0.5 + 20, 2)) * 0.6) * 1.6;
++      let g = d > 0.2 ? smooth(0.95, 1.75, d + (fbm(x * 0.9 + 3, z * 0.9 + 5, 3) - 0.5) * 1.5) * theme.grass : 0;
++      if (theme.grass < 0.6 && g > 0) g = Math.max(0, g - smooth(0.42, 0.62, fbm(x * 0.5 + 50, z * 0.5 + 20, 2)) * 0.6) * 1.6;
+       if (onSpit) g = 0;
+       let ao = 1;
+       for (const m of landmarks) { const r = Math.hypot(x - m.x, z - m.z); ao -= 0.24 * (1 - smooth(0.12, 0.72, r)); h = lerp(h, m.y0 ?? h, 0); }
+-      for (const s of spots) { const r = Math.hypot(x - s.x, (z - s.z) * 1.05), n = noise2(x * 4, z * 4) * 0.14; g *= smooth(0.5, 0.74, r + n - 0.07); h += 0.2 * Math.pow(1 - smooth(0.05, 0.58, r + n * 0.4), 1.1) - 0.02 * (1 - smooth(0.5, 0.75, Math.abs(r - 0.62) * 4)); }
++      for (const s of spots) { const r = Math.hypot(x - s.x, (z - s.z) * 1.05); if (r > 0.95) continue; g *= smooth(0.5, 0.74, r + noise2(x * 4, z * 4) * 0.14 - 0.07); h += this.heap(s, x - s.x, z - s.z); }
+       this.h[q] = h; this.splat[q * 4] = clamp(g); this.splat[q * 4 + 1] = d; this.splat[q * 4 + 2] = 0; this.splat[q * 4 + 3] = clamp(ao, 0.45, 1);
+     }
+-    for (const s of spots) this.paintMound(s, 0.5);
++    for (const s of spots) this.paintMound(s, 0.62);
+     this.base = this.h.slice();
+     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) { const q = j * this.nx + i; this.pos[q * 3] = this.x0 + i * this.sx; this.pos[q * 3 + 2] = this.z0 + j * this.sz; }
+     this.refresh(0, 0, this.nx - 1, this.nz - 1);
+     const g = this.geo = new THREE.BufferGeometry(), dyn = (a, n) => { const t = new THREE.BufferAttribute(a, n); t.setUsage(THREE.DynamicDrawUsage); return t; };
+     g.setAttribute('position', dyn(this.pos, 3)); g.setAttribute('normal', dyn(this.nor, 3)); g.setAttribute('aSplat', dyn(this.splat, 4)); g.setAttribute('aLit', new THREE.BufferAttribute(this.lit, 3));
+-    const idx = new Uint32Array((this.nx - 1) * (this.nz - 1) * 6); let k = 0;
+-    for (let j = 0; j < this.nz - 1; j++) for (let i = 0; i < this.nx - 1; i++) { const a = j * this.nx + i, b = a + 1, c = a + this.nx, d = c + 1; if (Math.max(this.h[a], this.h[b], this.h[c], this.h[d]) < -1.55) continue; idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d; }
+-    g.setIndex(new THREE.BufferAttribute(idx.slice(0, k), 1)); g.computeBoundingSphere();
++    g.setIndex(new THREE.BufferAttribute(this.faces(), 1)); g.computeBoundingSphere();
+     // 海の深さを知らせる絵(波打ちぎわの泡と、穴に入る水の判定に使う)
+     this.hw = 160; this.hd = Math.round(160 * this.d / this.w); this.htex = new THREE.DataTexture(new Uint16Array(this.hw * this.hd), this.hw, this.hd, THREE.RedFormat, THREE.HalfFloatType);
+     this.htex.magFilter = this.htex.minFilter = THREE.LinearFilter; this.writeDepth();
+     this.tracks = new Tracks(this);
+     this.mesh = new THREE.Mesh(g, this.material()); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
+   }
++  // 面の張り方: 2×2マスを1組にして、中心から放射状に張る(斜めのくせが出ず、丸い穴が丸く見える)。海の底は粗く、水で見えない深さは張らない
++  faces() {
++    const { h, nx, nz } = this, W = (nx - 1) / 2, H = (nz - 1) / 2, lv = new Uint8Array(W * H), out = new Uint32Array(W * H * 24), ring = [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [2, 1], [2, 0], [1, 0]]; let k = 0;
++    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let m = -9; for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) m = Math.max(m, h[(j * 2 + b) * nx + i * 2 + a]); lv[j * W + i] = m < -1.45 ? 0 : m < -0.3 ? 1 : 2; }
++    const fine = (i, j) => i >= 0 && j >= 0 && i < W && j < H && lv[j * W + i] === 2;
++    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
++      const l = lv[j * W + i], q = j * 2 * nx + i * 2; if (!l) continue; const mid = [fine(i - 1, j), fine(i, j + 1), fine(i + 1, j), fine(i, j - 1)];
++      if (l === 1 && !mid.some(Boolean)) { out.set([q, q + 2 * nx, q + 2, q + 2, q + 2 * nx, q + 2 * nx + 2], k); k += 6; continue; }
++      const P = ring.filter((_, n) => l === 2 || n % 2 === 0 || mid[(n - 1) / 2]); P.forEach(([a, b], n) => { const [c, d] = P[(n + 1) % P.length]; out[k++] = q + nx + 1; out[k++] = q + b * nx + a; out[k++] = q + d * nx + c; });
++    }
++    return out.slice(0, k);
++  }
++  // ×の下の砂山: 板が乗る平らな頂上と、板の先にかぶさる小さな砂の寄せ。板の向き(xr)はここで決める
++  heap(s, x, z) {
++    s.xr ??= (Math.random() - 0.5) * 0.35; const r = Math.hypot(x, z * 1.05), a = Math.atan2(z, x); let h = 0.2 * (1 - smooth(0.26, 0.7, r * (1 + 0.05 * Math.sin(a * 2 + s.x * 5) + 0.04 * Math.sin(a * 3 + s.z * 7))));
++    for (let i = 0; i < 4; i++) { const t = -(s.xr + (i % 2 ? 0.74 : -0.74)) + (i > 1 ? Math.PI : 0), k = 0.5 + 0.5 * Math.sin(s.x * 13 + s.z * 17 + i * 2.4); const o = k > 0.5 ? 0.085 : -0.085; h += (0.02 + 0.06 * k) * Math.exp(-(Math.pow(x - Math.cos(t) * 0.43 + Math.sin(t) * o, 2) + Math.pow(z - Math.sin(t) * 0.43 - Math.cos(t) * o, 2)) / 0.0128); }
++    return h;
++  }
+   idx(x, z) { return [clamp((x - this.x0) / this.sx, 0, this.nx - 1.001), clamp((z - this.z0) / this.sz, 0, this.nz - 1.001)]; }
+   heightAt(x, z) { const [u, v] = this.idx(x, z), i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * this.nx + i, h = this.h; return lerp(lerp(h[q], h[q + 1], a), lerp(h[q + this.nx], h[q + this.nx + 1], a), b); }
+   splatAt(x, z, k) { const [u, v] = this.idx(x, z); return this.splat[(Math.round(v) * this.nx + Math.round(u)) * 4 + k]; }
+@@ -91,13 +107,20 @@ export class Terrain {
+   }
+   // 掘る: 中をへこませ、ふちに砂を盛る。1回ごとに少しずれるので手で掘ったような形になる。
+   dig(x, z, R, depth, rim = 0.3) {
++    const f1 = x * 3 + z * 5, f2 = x * 4 - z * 3, wob = (a) => 1 + 0.055 * Math.sin(a * 2 + f1) + 0.04 * Math.sin(a * 3 + f2) + 0.02 * Math.sin(a * 5 - f1); // 丸からのゆがみは向きで決める(格子のくせが出ない)
++    const low = (q, t) => Math.max(this.base[q] - 0.62, Math.min(this.base[q], 0.07 + 0.09 * smooth(0.1, 0.9, t))); /* 海より深くは掘らない(穴の底に波が出てしまう)。底は平らにせず、すり鉢にする */
+     const box = this.each(x, z, R * 1.75, (q, r, px, pz) => {
+-      const w = r * (1 + (noise2(px * 5, pz * 5) - 0.5) * 0.3), t = w / R;
+-      const floor = Math.max(this.base[q] - 0.62, Math.min(this.base[q], 0.07)); /* 海より深くは掘らない(穴の底に波が出てしまう) */
+-      this.h[q] = Math.max(floor, this.h[q] - depth * (1 - smooth(0.25, 1.02, t))) + depth * rim * Math.exp(-Math.pow((t - 1.2) / 0.22, 2)) * (0.7 + 0.6 * noise2(px * 7, pz * 7));
+-      const k = q * 4; this.splat[k + 3] = Math.min(this.splat[k + 3], 1 - 0.5 * clamp((this.base[q] - this.h[q]) / 0.55)); this.splat[k] *= smooth(0.95, 1.45, t); this.splat[k + 2] = Math.max(this.splat[k + 2], 1 - smooth(0.9, 1.4, t));
++      const a = Math.atan2(pz - z, px - x), t = r * wob(a) / R;
++      this.h[q] = Math.max(Math.min(this.h[q], low(q, t)), this.h[q] - depth * (1 - smooth(0.12, 1.02, t))) + depth * rim * Math.exp(-Math.pow((t - 1.2) / 0.22, 2)) * (0.8 + 0.2 * Math.sin(a * 4 + f2) + 0.4 * (noise2(px * 3.1, pz * 3.1) - 0.5));
++      const k = q * 4; this.splat[k] *= smooth(0.95, 1.45, t); this.splat[k + 2] = Math.max(this.splat[k + 2], 1 - smooth(0.92, 1.28, t));
+     });
+-    this.refresh(...box); this.push(box); this.writeDepth(); return box;
++    this.slump(x, z, R * 1.6, low); this.refresh(...box); this.push(box); this.writeDepth(box); return box;
++  }
++  // 砂が少しくずれて、角が取れる
++  slump(x, z, R, low) {
++    const { h, nx } = this, tmp = this.tmp ||= new Float32Array(h.length);
++    this.each(x, z, R, (q, r) => { tmp[q] = Math.max(low(q, 0), lerp(h[q], (h[q - 1] + h[q + 1] + h[q - nx] + h[q + nx]) * 0.25, 0.55 * (1 - smooth(0.7, 1, r / R)))); });
++    this.each(x, z, R, (q) => { h[q] = tmp[q]; const k = q * 4 + 3; this.splat[k] = Math.min(this.splat[k], 1 - 0.5 * clamp((this.base[q] - h[q]) / 0.55)); });
+   }
+   refresh(i0, j0, i1, j1) {
+     i0 = Math.max(0, i0 - 1); j0 = Math.max(0, j0 - 1); i1 = Math.min(this.nx - 1, i1 + 1); j1 = Math.min(this.nz - 1, j1 + 1);
+@@ -110,11 +133,11 @@ export class Terrain {
+   }
+   push([, j0, , j1]) {
+     j0 = Math.max(0, j0 - 1); j1 = Math.min(this.nz - 1, j1 + 1);
+-    for (const [k, n] of [['position', 3], ['normal', 3], ['aSplat', 4]]) { const a = this.geo.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(j0 * this.nx * n, (j1 - j0 + 1) * this.nx * n); a.needsUpdate = true; }
++    for (const [k, n] of [['position', 3], ['normal', 3], ['aSplat', 4]]) { const a = this.geo.attributes[k]; a.addUpdateRange(j0 * this.nx * n, (j1 - j0 + 1) * this.nx * n); a.needsUpdate = true; }
+   }
+-  writeDepth() {
+-    const D = this.htex.image.data;
+-    for (let j = 0; j < this.hd; j++) for (let i = 0; i < this.hw; i++) D[j * this.hw + i] = THREE.DataUtils.toHalfFloat(this.heightAt(this.x0 + (i + 0.5) / this.hw * this.w, this.z0 + (j + 0.5) / this.hd * this.d));
++  writeDepth([i0, j0, i1, j1] = [0, 0, this.nx - 1, this.nz - 1]) { // 掘った時は、変わった所だけ書き直す
++    const D = this.htex.image.data, u = this.hw / (this.nx - 1), v = this.hd / (this.nz - 1), x1 = Math.min(this.hw - 1, Math.ceil(i1 * u) + 1), y1 = Math.min(this.hd - 1, Math.ceil(j1 * v) + 1);
++    for (let j = Math.max(0, Math.floor(j0 * v) - 1); j <= y1; j++) for (let i = Math.max(0, Math.floor(i0 * u) - 1); i <= x1; i++) D[j * this.hw + i] = THREE.DataUtils.toHalfFloat(this.heightAt(this.x0 + (i + 0.5) / this.hw * this.w, this.z0 + (j + 0.5) / this.hd * this.d));
+     this.htex.needsUpdate = true;
+   }
+   material() {
+@@ -126,22 +149,24 @@ export class Terrain {
+ varying vec4 vS; varying vec3 vL, vW; uniform sampler2D uNoise, uTrack; uniform vec3 uSandA, uSandB, uWet, uDirt, uGrA, uGrB; uniform vec4 uRect; uniform float uT, uNight; float gMask, wetK; vec2 tGrad;`)
+         .replace('#include <color_fragment>', `
+ vec2 p = vW.xz; vec4 n1 = texture2D(uNoise, p * .11), n2 = texture2D(uNoise, p * .43 + .3), n3 = texture2D(uNoise, p * 1.7), n4 = texture2D(uNoise, p * 5.3);
+-vec2 tuv = (p - uRect.xy) / uRect.zw, px = vec2(1. / 1024., 1. / 1024.); float tr = texture2D(uTrack, tuv).r;
++vec2 tuv = (p - uRect.xy) / uRect.zw, px = vec2(1. / 2048., 1. / 2048.) * 1.5; float tr = texture2D(uTrack, tuv).r;
+ tGrad = vec2(texture2D(uTrack, tuv + vec2(px.x, 0.)).r - tr, texture2D(uTrack, tuv + vec2(0., px.y)).r - tr);
+ gMask = smoothstep(.42, .58, vS.x + (n2.r - .5) * .55 + (n3.g - .5) * .3);
+-float ripple = sin(p.x * 5. + p.y * 9. + n1.r * 16. + n2.r * 5.) * .5 + .5;
+-vec3 sand = mix(uSandA, uSandB, smoothstep(.3, .75, n1.r * .55 + n2.r * .45) * .8 + ripple * .16);
++float ph = p.x * 8. + p.y * 19. + n1.r * 20. + n2.r * 5., rip = smoothstep(.46, .62, n1.r); // 風紋は、ところどころにだけ出る
++vec3 sand = mix(uSandA, uSandB, smoothstep(.3, .75, n1.r * .55 + n2.r * .45) * .8 + (sin(ph) * .5 + .5) * rip * .28);
+ sand *= 1. + (n4.g - .5) * .26 + (n3.g - .5) * .14; sand += smoothstep(.83, .9, n4.g) * .22 * uSandA;
+ vec3 grass = mix(uGrB, uGrA, smoothstep(.25, .75, n2.r * .6 + n3.g * .5)); grass *= .9 + (n4.g - .5) * .5 + (n1.r - .5) * .35;
+-float dig = smoothstep(.1, .95, vS.z + (n3.r - .5) * .3);
++float dig = smoothstep(.1, .95, vS.z + (n3.r - .5) * .3 + (n3.g - .5) * .25);
+ float line = sin(uT * .55 + n1.r * 9.) * .035; wetK = 1. - smoothstep(.02, .15, vW.y + (n2.r - .5) * .07 + line);
+-vec3 col = mix(sand, uDirt * (1. + (n4.g - .5) * .5 + (n3.g - .5) * .4), dig * .85);
+-col = mix(col, uWet * (1. + (n4.g - .5) * .16), wetK * .85); col = mix(col, grass, gMask * (1. - wetK));
++sand = mix(sand, uWet * 1.12, (1. - smoothstep(.09, .27, vW.y + (n2.r - .5) * .16 + line)) * .42); // 波が引いたあとの、しめった帯
++vec3 soil = mix(mix(uDirt, sand, .12), uDirt * .94, smoothstep(.99, .74, vS.w)) * (1. + (n4.g - .5) * .5 + (n3.g - .5) * .4); // ふちは乾いた砂がまじり、底ほどしめった土の色
++vec3 col = mix(sand, soil, dig * .88);
++col = mix(col, mix(uWet, uDirt * .8, dig) * (1. + (n4.g - .5) * .16), wetK * .85); col = mix(col, grass, gMask * (1. - wetK));
+ col = mix(col, col * vec3(.62, .58, .66), clamp(tr, 0., 1.) * .75 * (1. - gMask * .6));
+-diffuseColor.rgb = col * mix(vec3(.2, .16, .32), vec3(1.), vS.w);`)
+-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.95, .82, gMask), .32, wetK * (1. - smoothstep(-.02, -.12, vW.y)));')
++diffuseColor.rgb = col * mix(vec3(.2, .16, .32), vec3(1.), mix(vS.w, 1., uNight * .3));`)
++        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.95, .82, gMask), .36, wetK * (1. - smoothstep(-.02, -.12, vW.y)));')
+         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+-{ vec2 b = (n4.ba - .5) * mix(1.1, 1.7, gMask) * (1. - wetK * .8) + (n3.ba - .5) * .9 * (1. - wetK * .6); b += vec2(5., 9.) * cos(p.x * 5. + p.y * 9. + n1.r * 16. + n2.r * 5.) * .012 * (1. - gMask) * (1. - dig) * (1. - wetK); b -= tGrad * 2.2 * (1. - gMask * .7);
++{ vec2 b = (n4.ba - .5) * mix(1.1, 1.7, gMask) * (1. - wetK * .92) + (n3.ba - .5) * (.9 + dig * .8) * (1. - wetK * .75); b += vec2(.39, .92) * cos(ph) * .25 * rip * (1. - gMask) * (1. - dig) * (1. - wetK); b -= tGrad * 1.7 * (1. - gMask * .7);
+ normal = normalize(normal + mat3(viewMatrix) * vec3(-b.x, 0., -b.y)); }`)
+         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vL * diffuseColor.rgb * (1.2 + uNight);');
+     };
+@@ -152,16 +177,16 @@ normal = normalize(normal + mat3(viewMatrix) * vec3(-b.x, 0., -b.y)); }`)
+ // 足あとを描きためる絵。消さないので、歩いた分だけ島に残る。
+ class Tracks {
+   constructor(T) {
+-    this.T = T; this.rt = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false });
++    this.T = T; this.rt = new THREE.WebGLRenderTarget(2048, 2048, { type: THREE.UnsignedByteType, format: THREE.RedFormat, depthBuffer: false }); // 1色だけなので、細かさを倍にしても使う量は同じ
+     this.cam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1); this.scene = new THREE.Scene(); this.q = []; this.cleared = false;
+-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+-    const dot = (x, y, rx, ry, a = 0) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0.55, 0, 0, 1); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
+-    dot(32, 42, 17, 13); dot(14, 26, 7.5, 10, -0.5); dot(25, 14, 7.5, 10.5, -0.15); dot(39, 14, 7.5, 10.5, 0.15); dot(50, 26, 7.5, 10, 0.5);
++    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
++    const dot = (x, y, rx, ry, a = 0) => { g.save(); g.scale(2, 2); g.translate(x, y); g.rotate(a); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0.55, 0, 0, 1); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
++    dot(32, 45, 15, 12); dot(21, 48, 8, 8); dot(43, 48, 8, 8); dot(10, 28, 7, 9.5, -0.45); dot(23.5, 14, 7.2, 10.5, -0.12); dot(40.5, 14, 7.2, 10.5, 0.12); dot(54, 28, 7, 9.5, 0.45);
+     this.tex = new THREE.CanvasTexture(c);
+     this.im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, toneMapped: false }), 16);
+     this.im.frustumCulled = false; this.scene.add(this.im);
+   }
+-  stamp(x, z, a, s) { this.q.push([x, z, a, s]); }
++  stamp(x, z, a, s) { this.q.push([x, z, a, s * 1.25]); }
+   flush(r) {
+     if (this.cleared && !this.q.length) return;
+     const T = this.T, old = r.getRenderTarget(), ac = r.autoClear, cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), n = Math.min(16, this.q.length), m = new THREE.Matrix4(), R = new THREE.Matrix4();

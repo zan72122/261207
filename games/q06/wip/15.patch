@@ -1,0 +1,411 @@
+diff --git a/data/webkit.json b/data/webkit.json
+new file mode 100644
+index 0000000..5febcae
+--- /dev/null
++++ b/data/webkit.json
+@@ -0,0 +1,197 @@
++{
++ "jobs": {
++  "island0": {
++   "ok": true,
++   "notes": [],
++   "起動ms": 15981,
++   "画面": [
++    1194,
++    834,
++    2
++   ],
++   "遊び": {
++    "ok": true,
++    "candidates": "111",
++    "drags": 1,
++    "next": "1:bottle",
++    "digs": 3,
++    "voice": null,
++    "wrong": 0
++   },
++   "描画": {
++    "size": [
++     2388,
++     1668
++    ],
++    "error": 0,
++    "lost": false
++   },
++   "音": [
++    "running",
++    null
++   ],
++   "例外と警告": [],
++   "シェーダの通知": [],
++   "コンソール": [],
++   "秒": 36
++  },
++  "island1": {
++   "ok": true,
++   "notes": [],
++   "起動ms": 19440,
++   "画面": [
++    1194,
++    834,
++    2
++   ],
++   "遊び": {
++    "ok": true,
++    "candidates": "1111",
++    "drags": 1,
++    "next": "2:bottle",
++    "digs": 4,
++    "voice": null,
++    "wrong": 0
++   },
++   "描画": {
++    "size": [
++     2388,
++     1668
++    ],
++    "error": 0,
++    "lost": false
++   },
++   "音": [
++    "running",
++    null
++   ],
++   "例外と警告": [],
++   "シェーダの通知": [],
++   "コンソール": [],
++   "秒": 46
++  },
++  "island3": {
++   "ok": true,
++   "notes": [],
++   "起動ms": 19618,
++   "画面": [
++    1194,
++    834,
++    2
++   ],
++   "遊び": {
++    "ok": true,
++    "candidates": "111111",
++    "drags": 1,
++    "next": "0:finale",
++    "digs": 6,
++    "voice": null,
++    "wrong": 0
++   },
++   "メモリMB": [
++    1371,
++    1378
++   ],
++   "描画": {
++    "size": [
++     2388,
++     1668
++    ],
++    "error": 0,
++    "lost": false
++   },
++   "音": [
++    "running",
++    null
++   ],
++   "例外と警告": [],
++   "シェーダの通知": [],
++   "コンソール": [],
++   "秒": 43
++  },
++  "live": {
++   "ok": false,
++   "notes": [
++    "中断"
++   ],
++   "起動ms": 8356,
++   "びんの場面まで自動で進む": true,
++   "こま数": {
++    "幕": "0",
++    "進む速さ": 0.1,
++    "fps": 2.2
++   },
++   "音は触る前": "まだ作っていない",
++   "1回のタップで届く事象": "pointerdown[touch] touchstart pointerup[touch] touchend pointerdown[mouse] pointerup[mouse] click[mouse]",
++   "びんが開く": "busy",
++   "音は触った後": [
++    "running",
++    null
++   ],
++   "札を×まで引っぱって掘る": {
++    "digs": 0,
++    "busy": true,
++    "事象": "pointerdown[touch]×1 touchstart×1 pointermove[touch]×10 pointerup[touch]×1 touchend×1 pointerdown[mouse]×1 pointermove[mouse]×1 pointerup[mouse]×1 click[mouse]×1"
++   },
++   "窓の大きさ変え": [
++    [
++     700,
++     500,
++     700,
++     500,
++     700,
++     500
++    ],
++    [
++     447,
++     597,
++     447,
++     597,
++     447,
++     597
++    ],
++    [
++     597,
++     417,
++     597,
++     417,
++     597,
++     417
++    ]
++   ],
++   "大きさを変えた後のタップで掘る": true,
++   "隠して戻す": {
++    "前": {
++     "phase": "play",
++     "t": 9.61,
++     "sound": "running",
++     "hidden": false
++    },
++    "隠した直後": {
++     "phase": "play",
++     "t": 9.66,
++     "sound": "running",
++     "hidden": true
++    },
++    "2.5秒後": {
++     "phase": "play",
++     "t": 9.66,
++     "sound": "suspended",
++     "hidden": true
++    },
++    "隠れている間のこま": 0,
++    "戻した後": {
++     "phase": "play",
++     "t": 9.79,
++     "sound": "running",
++     "hidden": false
++    }
++   },
++   "中断": "Error: execute/sync: 37442 undefined\n    at wd (file:///tmp/claude-0/s/351906214741/scratchpad/w/15/tools/webkit/wk.mjs:31:209)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async Object.live (file:///tmp/claude-0/s/351906214741/scratchpad/w/15/tools/webkit/run.mjs:62:195)\n    at async file:///tmp/claude-0/s/351906214741/scratchpad/w/15/tools/webkit/run.mjs:86:9",
++   "秒": 66
++  }
++ },
++ "html": "/tmp/claude-0/s/351906214741/scratchpad/w/15/index.html",
++ "when": "2026-12-30T07:30:51.458Z",
++ "dpr": 2
++}
+\ No newline at end of file
+diff --git a/tools/webkit/compare.py b/tools/webkit/compare.py
+new file mode 100644
+index 0000000..394095d
+--- /dev/null
++++ b/tools/webkit/compare.py
+@@ -0,0 +1,15 @@
++# 同じ場面の Chromium / WebKit / 差(4倍に強めた物)を並べ、数字も出す。 compare.py 出力 [Chromium WebKit]...
++import sys, json
++from PIL import Image, ImageChops, ImageStat
++out, f = sys.argv[1], sys.argv[2:]; W = 1000; rows = []; res = []
++for a, b in zip(f[::2], f[1::2]):
++    A, B = Image.open(a).convert('RGB'), Image.open(b).convert('RGB')
++    if A.size != B.size: res.append({'size': [A.size, B.size]}); B = B.resize(A.size)
++    D = ImageChops.difference(A, B); g = D.convert('L'); n = A.width * A.height; h = g.histogram()
++    res.append({'scene': a.split('-')[-1][:-4], 'meanDiff': [round(v, 2) for v in ImageStat.Stat(D).mean], 'over16': round(sum(h[17:]) / n * 100, 2), 'over48': round(sum(h[49:]) / n * 100, 2), 'meanColor': [[round(v, 1) for v in ImageStat.Stat(x).mean] for x in (A, B)]})
++    H = round(W * A.height / A.width); R = Image.new('RGB', (W * 3, H))
++    for i, m in enumerate((A, B, D.point(lambda v: min(255, v * 4)))): R.paste(m.resize((W, H), Image.LANCZOS), (i * W, 0))
++    rows.append(R)
++S = Image.new('RGB', (W * 3, sum(r.height for r in rows))); y = 0
++for r in rows: S.paste(r, (0, y)); y += r.height
++S.save(out); print(json.dumps(res))
+diff --git a/tools/webkit/run.mjs b/tools/webkit/run.mjs
+new file mode 100644
+index 0000000..2c07159
+--- /dev/null
++++ b/tools/webkit/run.mjs
+@@ -0,0 +1,93 @@
++// WebKit(iPad の Safari と同じ系統のエンジン)で『たからの ちず』を動かし、起動・4段階の遊び・普通の開き方・音・見た目を調べる。
++//
++// 用意(Ubuntu 24.04。どれも公式の置き場にある。WebKitGTK 2.52.6 で確かめた):
++//   apt-get install -y --no-install-recommends webkit2gtk-driver libwebkit2gtk-4.1-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good xdotool xvfb gcc libc6-dev python3-pil
++//   (gstreamer は音、xdotool と gcc は「本物の指の入力」を作るために使う。Chromium との見比べには、ふだんの Playwright の Chromium を使う)
++// 使い方:
++//   node tools/webkit/run.mjs <html> [出力先=out] [--jobs=raw,live,sound,island0,island1,island2,island3] [--par=3] [--dpr=2] [--no-chromium]
++//   納品版でも --dev の版でもよい。全部で5分以内(3つ同時)。結果は data/webkit.json(--jobs で一部だけ流すと、その分だけ書きかえる)、絵は 出力先/webkit-*.png。
++//   計算機を分け合う時は、1つずつ `slot node tools/webkit/run.mjs <html> out --jobs=island0 --par=1` のように流す。
++// 仕事の中身:
++//   raw      … 渡された HTML を1文字も変えずに普通に開く。幕が開くか、コンソールに何か出ないか、さわって進むか。使える機能の一覧
++//   live     … 普通の開き方(ハッシュなし)+のぞき窓。指でびんを開け、札を引っぱって掘り、窓の大きさ変え・縦向き・隠して戻す・描画の取り上げと復帰をはさんで、次の島に着くまで
++//   sound    … 音の入口が 使える/ない/作ると失敗/鳴り出さない の4通りで、1島を最後まで。使える時は音の大きさも測る
++//   island0〜3 … 段階ごとに1島を、札に見えている手がかりだけで(正解は読まずに)指でたどる。同じ盤面・同じ乱数で Chromium も撮り、並べた絵を作る
++import { execFileSync, spawn } from 'node:child_process'; import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join, resolve } from 'node:path'; import { fileURLToPath } from 'node:url';
++import { instrument, open } from './wk.mjs';
++const [html0, out0 = 'out'] = process.argv.slice(2).filter((a) => !a.startsWith('--')), arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d; if (!html0) { console.error('使い方: node tools/webkit/run.mjs <html> [出力先] [--jobs=…]'); process.exit(2); }
++const html = resolve(html0), out = resolve(out0), dpr = +arg('dpr', 2), one = arg('one'), DATA = fileURLToPath(new URL('../../data/webkit.json', import.meta.url)); mkdirSync(out, { recursive: true });
++const nap = (ms) => new Promise((r) => setTimeout(r, ms)), T0 = Date.now(), R = { ok: true, notes: [] }, say = (k, v, pass = true) => { R[k] = v; if (!pass) { R.ok = false; R.notes.push(k); } console.error(`${one} ${((Date.now() - T0) / 1000).toFixed(0)}s ${pass ? '' : '【だめ】'}${k}: ${JSON.stringify(v)}`); };
++const BOARD = [2, 3, 9, 8]; // 納品した静止画と同じ盤面
++
++// ---- どのブラウザでも同じ遊び方(g.js / g.tap / g.drag / g.grab だけを使う) ----
++const ff = (g, n) => g.js((n) => { for (let i = 0; i < n; i++) __G.update(1 / 60); return __G.phase; }, n);
++const till = (g, cond, max = 1800) => g.js(`const G = __G; for (let i = 0; i < ${max}; i += 10) { const L = G.hud.loose, r = (${cond}); if (r) return r; for (let k = 0; k < 10; k++) G.update(1 / 60); } return '';`);
++const READY = `G.phase !== 'play' && G.phase !== 'busy' ? 'end' : G.phase === 'play' && L && !L.busy && !G.busy ? 'ready' : ''`;
++// 札に描かれた目印(または鳴った音)と、島に見えている目印の位置だけから、合う×を選ぶ。tools/bot.mjs と同じ考え方
++async function choose(g) {
++  const see = await g.js(() => { const G = __G, L = G.hud.loose, c = L.clue; return { clue: c.kind === 's' ? { heard: L.dots.map((d) => d.type) } : { seen: c.seen.map((o) => ({ type: o.type, a: Math.atan2(o.dr, o.dc) })) }, card: { x: L.x, y: L.y }, marks: G.landmarks.map((m) => ({ type: m.type, x: m.group.position.x, z: m.group.position.z })), spots: G.spots.filter((s) => !s.dug).map((s) => ({ ...G.screen(s.x, s.y, s.z), wx: s.x, wz: s.z })) }; });
++  const cand = see.spots.filter((s) => { const near = see.marks.filter((m) => Math.abs(m.x - s.wx) < 2.2 && Math.abs(m.z - s.wz) < 2.1).map((m) => ({ type: m.type, a: Math.atan2((m.z - s.wz) / 1.42, (m.x - s.wx) / 1.5) })); if (see.clue.heard) return see.clue.heard.every((t) => near.some((m) => m.type === t));
++    const fit = (k, used) => k === see.clue.seen.length || near.some((m, i) => { const w = see.clue.seen[k]; if (used.includes(i) || m.type !== w.type) return false; let d = Math.abs(m.a - w.a); d = Math.min(d, 2 * Math.PI - d); return d < 1.12 && fit(k + 1, [...used, i]); }); return fit(0, []); });
++  return { card: see.card, cand, heard: !!see.clue.heard };
++}
++async function island(g, { still, dragAt = -1, start = true } = {}) {
++  const r = { ok: false, candidates: '', drags: 0 }; if (start) { await g.js(() => { __G.stats = { digs: 0, wrong: 0, free: 0 }; __seed(7); }); await till(g, `G.phase === 'bottle' && !G.busy ? 1 : 0`); const { w, h } = await g.js(() => ({ w: __G.w, h: __G.h })); await g.tap(w * 0.53, h * 0.67); }
++  for (let turn = 0; turn < 9; turn++) {
++    const s = await till(g, READY); if (s !== 'ready') { r.ok = s === 'end'; break; } if (turn === 0 && still) { await g.js(() => __seed(11)); await ff(g, 40); await still('clue'); }
++    const { card, cand } = await choose(g); r.candidates += cand.length; if (cand.length !== 1) break; const c = cand[0]; if (turn === dragAt) { await g.drag(card, { x: c.x, y: c.y }); r.drags++; } else await g.tap(c.x, c.y);
++    await ff(g, 30); if (!(await g.js(() => __G.busy || __G.phase !== 'play'))) r.stuck = `${turn}手目の${turn === dragAt ? '引っぱり' : 'タップ'}が掘る動きにならない`;
++  }
++  if (r.ok && still) { await g.js(() => __seed(23)); if (await till(g, `!!G.big`)) { await ff(g, 76); await still('treasure'); } } r.next = await till(g, `G.phase === 'bottle' || G.phase === 'finale' ? G.stage + ':' + G.phase : ''`, 6000); Object.assign(r, await g.js(() => ({ digs: __G.stats.digs, wrong: __G.stats.wrong, voice: __G.snd.failed || null }))); return r;
++}
++const wkGL = (g) => g.js(() => { const c = document.querySelector('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl'); return { error: gl.getError(), lost: gl.isContextLost(), size: [c.width, c.height] }; });
++const noise = (l) => l.filter((s) => !/dbus-launch|D-Bus|libEGL warning|Gtk-WARNING.*(theme|module)|MESA/.test(s));
++
++const jobs = {
++  async raw() {
++    const g = await open(html, { w: 597, h: 417 }); say('起動ms', g.loaded); say('引擎', { browser: g.browser, ua: await g.js('return navigator.userAgent'), finger: g.finger ? '本物の touch' : 'マウスで代用' });
++    say('機能', await g.js(() => { const c = document.createElement('canvas'), gl = c.getContext('webgl2'), P = (n) => gl.getParameter(gl[n]), a = { webgl2: !!gl, OffscreenCanvas: typeof OffscreenCanvas, createImageBitmap: typeof createImageBitmap, AudioContext: typeof window.AudioContext, webkitAudioContext: typeof window.webkitAudioContext, audioSession: 'audioSession' in navigator, PointerEvent: typeof PointerEvent, setPointerCapture: 'setPointerCapture' in Element.prototype, ontouchstart: 'ontouchstart' in window, at: 'at' in Array.prototype, wakeLock: 'wakeLock' in navigator };
++      if (gl) Object.assign(a, { maxTexture: P('MAX_TEXTURE_SIZE'), maxSamples: P('MAX_SAMPLES'), units: P('MAX_TEXTURE_IMAGE_UNITS'), varyings: P('MAX_VARYING_VECTORS'), vertexUniforms: P('MAX_VERTEX_UNIFORM_VECTORS'), fragmentUniforms: P('MAX_FRAGMENT_UNIFORM_VECTORS'), extensions: gl.getSupportedExtensions() }); gl?.getExtension('WEBGL_lose_context')?.loseContext(); const q = document.createElement('canvas').getContext('2d'); a.shadowBlur = 'shadowBlur' in q; a.canvasFilter = 'filter' in q; a.imageSmoothingQuality = 'imageSmoothingQuality' in q; return a; }));
++    const veil = await g.wait(() => +getComputedStyle(document.getElementById('veil')).opacity < 0.02, 30000); say('幕が開く', veil, !!veil); await nap(9000); await g.shot(`${out}/webkit-raw-1.png`);
++    for (let i = 0; i < 4; i++) { await g.tap(320, 280); await nap(1500); } await nap(5000); await g.shot(`${out}/webkit-raw-2.png`); const l = noise(g.log()); say('コンソール', l.slice(0, 20), !l.length); await g.close();
++  },
++  async live() {
++    const g = await open(html, { w: 597, h: 417, cfg: { seed: 5 } }), V = () => g.js(() => ({ hidden: document.hidden, sound: __G.snd.ctx?.state, t: +__G.t.toFixed(2), phase: __G.phase })); say('起動ms', g.loaded);
++    await g.js(() => { window.__f = 0; const l = () => { __f++; requestAnimationFrame(l); }; l(); window.__t0 = performance.now(); window.__g0 = __G.t; }); const b = await g.wait(() => __G.phase === 'bottle' && !__G.busy, 25000); say('びんの場面まで自動で進む', b, !!b);
++    say('こま数', await g.js(() => { const s = (performance.now() - __t0) / 1000; return { fps: +(__f / s).toFixed(1), 進む速さ: +((__G.t - __g0) / s).toFixed(2), 幕: getComputedStyle(document.getElementById('veil')).opacity }; })); await g.js(() => { __G.stats = { digs: 0, wrong: 0, free: 0 }; __in.length = 0; });
++    say('音は触る前', await g.js(() => __G.snd.ctx?.state ?? 'まだ作っていない')); await g.tap(300, 270); await nap(300); const ev = await g.js(() => __in); say('1回のタップで届く事象', ev.map((e) => `${e.n}${e.k ? '[' + e.k + ']' : ''}${e.c > 1 ? '×' + e.c : ''}`).join(' ')); say('びんが開く', await g.js(() => __G.phase), (await g.js(() => __G.phase)) !== 'bottle'); say('音は触った後', await g.js(() => [__G.snd.ctx?.state, __G.snd.failed || null]));
++    await till(g, READY); let k = await choose(g); if (k.cand.length === 1) { await g.js(() => (__in.length = 0)); await g.drag(k.card, { x: k.cand[0].x, y: k.cand[0].y }, 10, 40); await nap(200); const s = await g.js(() => ({ busy: __G.busy, digs: __G.stats.digs })); say('札を×まで引っぱって掘る', { ...s, 事象: (await g.js(() => __in)).map((e) => `${e.n}${e.k ? '[' + e.k + ']' : ''}×${e.c}`).join(' ') }, s.busy); }
++    await till(g, READY); const sizes = []; for (const [w, h] of [[700, 500], [417, 597], [597, 417]]) { await g.size(w, h); await g.wait(`return __G.w === ${w}`, 5000); sizes.push(await g.js(() => { const c = document.querySelector('canvas'); return [innerWidth, innerHeight, c.width, c.height, __G.w, __G.h]; })); if (h > w) await g.shot(`${out}/webkit-live-portrait.png`); } say('窓の大きさ変え', sizes, sizes.every((s) => s[0] === s[4] && s[1] === s[5] && s[2] === s[0] && s[3] === s[1]));
++    k = await choose(g); await g.tap(k.cand[0].x, k.cand[0].y); await nap(200); say('大きさを変えた後のタップで掘る', await g.js(() => __G.busy), await g.js(() => __G.busy)); await ff(g, 20);
++    const h0 = await V(), f0 = await g.js(() => __f); await g.hide(); const h1 = await V(), f1 = await g.js(() => __f); await nap(2500); const h2 = await V(), f2 = await g.js(() => __f); await g.show(); await nap(1200); const h3 = await V(); say('隠して戻す', { 前: h0, 隠した直後: h1, '2.5秒後': h2, 隠れている間のこま: f2 - f1, 戻した後: h3 }, h1.hidden && !h3.hidden && h3.sound === 'running' && h3.t > h2.t && h3.t - h2.t < 2);
++    await g.js(() => { const c = document.querySelector('canvas'); window.__lx = c.getContext('webgl2').getExtension('WEBGL_lose_context'); __lx.loseContext(); }); await nap(700); const lost = (await wkGL(g)).lost; await g.js(() => __lx.restoreContext()); await nap(2500); const gl = await wkGL(g); say('描画の取り上げと復帰', { 取り上げ中: lost, 復帰後: gl }, lost && !gl.lost); await till(g, READY); await nap(900); await g.shot(`${out}/webkit-live-restored.png`);
++    const r = await island(g, { start: false }); say('次の島に着くまで', r, r.ok && r.next === '1:bottle'); await nap(1200); await g.shot(`${out}/webkit-live-next-island.png`);
++    const er = await g.errors(); say('例外と警告', er.filter((e) => !/CONTEXT_LOST|context lost|Context Lost|Context Restored/i.test(e)), !er.some((e) => /^(uncaught|reject|error job)/.test(e))); say('コンソール', noise(g.log()).slice(0, 20)); say('シェーダの通知', await g.js(() => [...new Set(__gl)].slice(0, 12))); await g.close();
++  },
++  async sound() {
++    const g = await open(html, { w: 597, h: 417, hash: '#test&s=1&b=3', cfg: { seed: 1 } }); const pre = await g.js(() => { const c = new AudioContext(), s = c.state; c.close(); return s; });
++    const real = await island(g, { dragAt: 1 }); const m = await g.jsa(async () => { const S = __G.snd, c = S.ctx, a = c.createAnalyser(), d = new Float32Array(a.fftSize = 2048); S.master.connect(a); S.music(-1); const W = (ms) => new Promise((r) => setTimeout(r, ms)), peak = async (ms) => { let p = 0; for (const t = performance.now(); performance.now() - t < ms;) { a.getFloatTimeDomainData(d); for (const v of d) p = Math.max(p, Math.abs(v)); await W(15); } return +p.toFixed(3); };
++      await W(1500); const quiet = await peak(300), v = {}; for (const k of ['bell', 'frog', 'windmill']) { S.voice(k); v[k] = await peak(900); } S.music(1); const t0 = c.currentTime; for (let i = 0; i < 60; i++) { S.update(); await W(25); } return { state: c.state, rate: c.sampleRate, 進んだ秒: +(c.currentTime - t0).toFixed(2), 静か: quiet, 声: v, 曲: await peak(500), failed: S.failed || null }; });
++    say('触る前に作った時の状態', pre); say('音が使える時', { ...real, 音量: m }, real.ok && !m.failed && m.声.bell > 0.01);
++    for (const [k, n] of [['none', '音の入口がない時'], ['throw', '作ると失敗する時'], ['stuck', '鳴り出さない時']]) { await g.goto('#test&s=1&b=3', { seed: 1, audio: k }); const r = await island(g, { dragAt: 1 }); say(n, { ...r, ctx: await g.js(() => __G.snd.ctx ? __G.snd.ctx.state : null), 例外: await g.errors() }, r.ok && !(await g.errors()).length); } say('コンソール', noise(g.log()).slice(0, 10)); await g.close();
++  },
++};
++for (const s of [0, 1, 2, 3]) jobs['island' + s] = async () => {
++  const cfg = { seed: 1 }, hash = `#test&s=${s}&b=${BOARD[s]}`, g = await open(html, { dpr, hash, cfg }); say('起動ms', g.loaded); say('画面', await g.js(() => [innerWidth, innerHeight, devicePixelRatio]));
++  const r = await island(g, { dragAt: 1, still: (n) => g.grab(`${out}/webkit-${s}-${n}.png`) }); say('遊び', r, r.ok && !r.wrong && !r.stuck && r.drags === 1 && /^1+$/.test(r.candidates)); say('メモリMB', g.mem()); const gl = await wkGL(g); say('描画', gl, !gl.error && !gl.lost); say('音', await g.js(() => [__G.snd.ctx?.state, __G.snd.failed || null])); const er = await g.errors(); say('例外と警告', er, !er.length); say('シェーダの通知', await g.js(() => [...new Set(__gl)].slice(0, 12))); const l = noise(g.log()); say('コンソール', l.slice(0, 20), !l.length); await g.close();
++};
++async function chromium(s) { // 同じ前置き・同じ盤面・同じ乱数で、同じ場面を撮る
++  const { open: play } = await import('../play.mjs'), tmp = mkdtempSync(join(tmpdir(), 'q06cr-')); const f = instrument(html, join(tmp, 'page.html'), { seed: 1 }), p = await play(f, { dpr, hash: `#test&s=${s}&b=${BOARD[s]}` });
++  const g = { js: (f, ...a) => p.p.evaluate(typeof f === 'string' ? `(() => { ${f} })()` : `(${f}).apply(null, ${JSON.stringify(a)})`), tap: (x, y) => p.p.touchscreen.tap(x, y), async drag(a, b) { const c = await p.p.context().newCDPSession(p.p), t = (type, q) => c.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q.x, y: q.y }] : [] }); await t('touchStart', a); for (let i = 1; i <= 8; i++) await t('touchMove', { x: a.x + (b.x - a.x) * i / 8, y: a.y + (b.y - a.y) * i / 8 }); await t('touchEnd'); }, async grab(n) { writeFileSync(n, Buffer.from((await g.js(() => { __q06.draw(); return document.querySelector('canvas').toDataURL('image/png'); })).split(',')[1], 'base64')); } };
++  const r = await island(g, { dragAt: 1, still: (n) => g.grab(`${out}/chromium-${s}-${n}.png`) }); say('遊び', r, r.ok); say('例外と警告', p.errors); await p.b.close(); rmSync(tmp, { recursive: true, force: true });
++}
++for (const s of [0, 1, 2, 3]) jobs['chromium' + s] = () => chromium(s);
++
++if (one) { // 1つの仕事を1つの過程で
++  try { await jobs[one](); } catch (e) { say('中断', String(e.stack || e).slice(0, 900), false); } R.秒 = Math.round((Date.now() - T0) / 1000); console.log(JSON.stringify(R)); process.exit(0);
++} else {
++  const cr = !process.argv.includes('--no-chromium'), list = arg('jobs', 'raw,live,sound,island0,island1,island2,island3').split(',').flatMap((j) => cr && /^island/.test(j) ? [j, j.replace('island', 'chromium')] : [j]);
++  const run = (j) => new Promise((ok) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), html, out, `--one=${j}`, `--dpr=${dpr}`], { stdio: ['ignore', 'pipe', 'inherit'] }); let t = ''; const late = setTimeout(() => p.kill('SIGTERM'), +arg('limit', 105) * 1000); p.stdout.on('data', (d) => (t += d)); p.on('exit', () => { clearTimeout(late); try { ok([j, JSON.parse(t)]); } catch (_) { ok([j, { ok: false, notes: ['時間切れか異常終了'] }]); } }); });
++  const queue = [...list], res = {}; await Promise.all(Array.from({ length: +arg('par', 3) }, async () => { while (queue.length) { const [j, r] = await run(queue.shift()); res[j] = r; } }));
++  const all = existsSync(DATA) ? JSON.parse(readFileSync(DATA, 'utf8')) : { jobs: {} }; Object.assign(all, { html, when: new Date().toISOString(), dpr }); all.jobs = Object.fromEntries(Object.entries({ ...all.jobs, ...res }).sort()); for (const s of [0, 1, 2, 3]) { const f = ['clue', 'treasure'].flatMap((n) => [`${out}/chromium-${s}-${n}.png`, `${out}/webkit-${s}-${n}.png`]); if (f.every(existsSync) && list.includes('island' + s)) try { (all.diff ||= {})[s] = JSON.parse(execFileSync('python3', ['-I', fileURLToPath(new URL('compare.py', import.meta.url)), `${out}/webkit-vs-chromium-${s}.png`, ...f])); } catch (e) { all.diff[s] = String(e).slice(0, 300); } }
++  mkdirSync(join(DATA, '..'), { recursive: true }); writeFileSync(DATA, JSON.stringify(all, null, 1)); for (const [j, r] of Object.entries(res)) console.log(`${r.ok ? '○' : '×'} ${j} ${r.秒 ?? '-'}秒 ${r.notes.join(' / ')}`); console.log(`全部で ${Math.round((Date.now() - T0) / 1000)}秒`); process.exit(Object.values(res).every((r) => r.ok) ? 0 : 1);
++}
+diff --git a/tools/webkit/touch.c b/tools/webkit/touch.c
+new file mode 100644
+index 0000000..db831b8
+--- /dev/null
++++ b/tools/webkit/touch.c
+@@ -0,0 +1,19 @@
++// WebKitGTK の WebDriver は touch を頼んでもマウスの事象に変えて送る。iPad と同じ道すじ(touchstart → pointerdown[touch])を通すため、
++// xdotool が X に送った本物の入力を MiniBrowser が GTK へ渡す所で横取りし、GdkEventTouch に作りかえる。画面に触れる機器がある、とも答える。
++//   gcc -shared -fPIC -o touch.so touch.c -ldl   → LD_PRELOAD で読ませる(wk.mjs が自動でする。gcc か xdotool がなければマウスのまま動く)
++#define _GNU_SOURCE
++#include <dlfcn.h>
++typedef struct { int type; void *window; signed char send; unsigned time; double x, y; double *axes; unsigned state; unsigned button; void *device; double xr, yr; } Btn;     // GdkEventButton
++typedef struct { int type; void *window; signed char send; unsigned time; double x, y; double *axes; unsigned state; short hint; void *device; double xr, yr; } Mov;            // GdkEventMotion
++typedef struct { int type; void *window; signed char send; unsigned time; double x, y; double *axes; unsigned state; void *seq; int emu; void *device; double xr, yr; } Tch;     // GdkEventTouch
++#define F(r, n, ...) ((r (*)(__VA_ARGS__))dlsym(RTLD_NEXT, n))
++int gdk_seat_get_capabilities(void *seat) { return F(int, "gdk_seat_get_capabilities", void *)(seat) | 2; } // 2 = GDK_SEAT_CAPABILITY_TOUCH
++static int down; static long id = 1000; static void (*next)(void *, void *);
++static void on(void *ev, void *data) {
++  int t = *(int *)ev; if (t < 3 || t > 7) { if (t != 10 && t != 11) next(ev, data); return; } // 3=動き 4〜6=押す 7=離す 10,11=出入り(指にはない)
++  Btn *b = ev; Mov *m = ev; int k; if (t == 3) { if (!down) return; k = 38; } else if (t == 7) { if (!down) return; down = 0; k = 39; } else { if (down) return; down = 1; id++; k = 37; } // 指は触れている間しか動きを送らない
++  Tch *e = F(void *, "gdk_event_new", int)(k); void *dev = F(void *, "gdk_event_get_device", void *)(ev), *w = 0; e->window = F(void *, "g_object_ref", void *)(b->window); e->send = 1; e->time = b->time; e->x = b->x; e->y = b->y; e->seq = (void *)id; e->emu = 1;
++  e->xr = t == 3 ? m->xr : b->xr; e->yr = t == 3 ? m->yr : b->yr; if (dev) F(void, "gdk_event_set_device", void *, void *)(e, dev);
++  F(void, "gdk_window_get_user_data", void *, void **)(b->window, &w); if (w) F(int, "gtk_widget_event", void *, void *)(w, e); F(void, "gdk_event_free", void *)(e);
++}
++void gdk_event_handler_set(void *f, void *data, void *free) { if (f) { next = (void (*)(void *, void *))f; f = (void *)on; } F(void, "gdk_event_handler_set", void *, void *, void *)(f, data, free); }
+diff --git a/tools/webkit/wk.mjs b/tools/webkit/wk.mjs
+new file mode 100644
+index 0000000..4500133
+--- /dev/null
++++ b/tools/webkit/wk.mjs
+@@ -0,0 +1,56 @@
++// WebKitGTK(Safari と同じ系統のエンジン)を W3C WebDriver で動かす薄い土台。tools/play.mjs の open() と似た形で使う。
++// 必要な物と使い方は run.mjs の先頭に書いてある。
++import { spawn, spawnSync } from 'node:child_process'; import { createServer } from 'node:net'; import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
++const MB = ['/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', '/usr/lib/aarch64-linux-gnu/webkit2gtk-4.1/MiniBrowser', '/usr/libexec/webkit2gtk-4.1/MiniBrowser'].find(existsSync);
++const nap = (ms) => new Promise((r) => setTimeout(r, ms)), kids = new Set(); const kill = (p) => { if (p.exitCode === null) try { process.kill(-p.pid, 'SIGKILL'); } catch (_) { /* もういない */ } kids.delete(p); };
++process.on('exit', () => kids.forEach(kill)); for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => process.exit(1)); // 時間切れで止められても、自分が起こした物は残さない
++const freePort = () => new Promise((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
++
++// ページの台本より先に走る前置き。ゲームの中身は1文字も変えず、のぞき窓と乱数の種だけを足す(納品物そのままの起動は run.mjs の raw で別に見る)
++function prelude(cfg) {
++  const E = (window.__err = []), put = (k, a) => E.push(k + ' ' + [...a].map((x) => x?.stack || String(x)).join(' ').slice(0, 900));
++  for (const k of ['error', 'warn']) { const f = console[k]; console[k] = (...a) => { put(k, a); f.apply(console, a); }; } addEventListener('error', (e) => put('uncaught', [e.message, e.error?.stack || ''])); addEventListener('unhandledrejection', (e) => put('reject', [e.reason]));
++  let s = 1; if (cfg.seed) { Math.random = () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; } window.__seed = (v) => { s = v; };
++  // ゲーム本体(G)は起動の最後に G.voyage へ書き込む。その瞬間につかまえる(ハッシュなしの普通の開き方でも中を読める)
++  Object.defineProperty(Object.prototype, 'voyage', { configurable: true, set(v) { delete Object.prototype.voyage; this.voyage = v; window.__G = this; } });
++  window.__in = []; for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'mousedown', 'click', 'visibilitychange', 'resize', 'pagehide', 'pageshow']) addEventListener(n, (e) => { const l = __in.at?.(-1) || __in[__in.length - 1]; if (l && l.n === n) l.c++; else __in.push({ n, c: 1, k: e.pointerType, trusted: e.isTrusted, h: document.hidden || undefined }); }, true);
++  const L = (window.__gl = []), P = window.WebGL2RenderingContext?.prototype; if (P) for (const n of ['getShaderInfoLog', 'getProgramInfoLog']) { const f = P[n]; P[n] = function (o) { const r = f.call(this, o); if (r && r.trim().replace(/\0/g, '')) L.push(n + ': ' + r.slice(0, 600)); return r; }; }
++  if (cfg.audio === 'none') { delete window.AudioContext; delete window.webkitAudioContext; window.AudioContext = window.webkitAudioContext = undefined; }
++  if (cfg.audio === 'throw') window.AudioContext = window.webkitAudioContext = function () { throw new Error('検査: 音の入口が作れない'); };
++  if (cfg.audio === 'stuck') { const P2 = (window.AudioContext || window.webkitAudioContext).prototype; Object.defineProperty(P2, 'state', { get: () => 'suspended' }); Object.defineProperty(Object.getPrototypeOf(P2), 'currentTime', { get: () => 0 }); P2.resume = () => new Promise(() => {}); }
++}
++export const instrument = (html, out, cfg = {}) => { const s = readFileSync(html, 'utf8'), i = s.indexOf('<script>'); writeFileSync(out, s.slice(0, i) + `<script>(${prelude})(${JSON.stringify(cfg)})</script>\n` + s.slice(i)); return out; };
++
++export async function open(html, { w = 1194, h = 834, dpr = 1, hash = '', cfg = null, env = {}, touch = true } = {}) {
++  if (!MB) throw new Error('MiniBrowser がない: apt-get install webkit2gtk-driver libwebkit2gtk-4.1-0'); const dir = mkdtempSync(join(tmpdir(), 'q06wk-')), out = join(dir, 'log.txt'), up = (cmd, a, o) => { const p = spawn(cmd, a, { detached: true, ...o }); kids.add(p); return p; };
++  const X = up('Xvfb', ['-displayfd', '3', '-screen', '0', `${w * dpr + 200}x${h * dpr + 300}x24`, '-nolisten', 'tcp'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe'] }), disp = ':' + String(await new Promise((ok) => X.stdio[3].once('data', ok))).trim();
++  const so = join(dir, 'touch.so'), finger = touch && !spawnSync('xdotool', ['version']).error && spawnSync('gcc', ['-shared', '-fPIC', '-O1', '-o', so, fileURLToPath(new URL('touch.c', import.meta.url)), '-ldl']).status === 0;
++  const run = join(dir, 'browser.sh'); writeFileSync(run, `#!/bin/sh\n${finger ? `export LD_PRELOAD=${so}\n` : ''}exec ${MB} "$@" >>${out} 2>&1\n`); chmodSync(run, 0o755); const port = await freePort();
++  const e = { ...process.env, DISPLAY: disp, GDK_BACKEND: 'x11', GDK_SCALE: String(dpr), LIBGL_ALWAYS_SOFTWARE: '1', NO_AT_BRIDGE: '1', XDG_CACHE_HOME: join(dir, 'c'), XDG_DATA_HOME: join(dir, 'd'), XDG_CONFIG_HOME: join(dir, 'f'), ...env }; delete e.WAYLAND_DISPLAY;
++  const D = up('WebKitWebDriver', ['-p', String(port)], { env: e, stdio: 'ignore' });
++  const wd = async (m, p, b) => { const r = await fetch(`http://127.0.0.1:${port}${p}`, { method: m, body: m === 'POST' ? JSON.stringify(b || {}) : undefined }), j = await r.json(); if (j.value?.error) throw new Error(`${p.split('/').slice(3).join('/')}: ${j.value.error} ${j.value.message}`.slice(0, 500)); return j.value; };
++  for (let i = 0; ; i++) try { await wd('GET', '/status'); break; } catch (x) { if (i > 50) throw x; await nap(100); }
++  const ses = await wd('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: run, args: ['--automation', '--enable-write-console-messages-to-stdout=true'] } } } }), S = '/session/' + ses.sessionId;
++  const js = (f, ...a) => wd('POST', S + '/execute/sync', { script: typeof f === 'string' ? f : `return (${f}).apply(null, arguments)`, args: a }), jsa = (f, ...a) => wd('POST', S + '/execute/async', { script: `const done = arguments[arguments.length - 1]; (${f}).apply(null, [].slice.call(arguments, 0, -1)).then(done, (e) => done({ failed: String(e) }))`, args: a });
++  const size = async (w, h) => { let got; for (let i = 0; i < 4; i++) { const r = await wd('GET', S + '/window/rect'); got = await js('return [innerWidth, innerHeight]'); if (got[0] === w && got[1] === h) break; await wd('POST', S + '/window/rect', { x: 0, y: 0, width: r.width + w - got[0], height: r.height + h - got[1] }); await nap(150); } return js('return [innerWidth, innerHeight, devicePixelRatio]'); };
++  await size(w, h); let nth = 0; const goto = async (hash, cfg) => { const f = cfg ? instrument(html, join(dir, `page${nth++}.html`), cfg) : html, t = Date.now(); await wd('POST', S + '/url', { url: pathToFileURL(f).href + hash }); if (hash.startsWith('#test') && !(await W.wait(() => !!window.READY))) throw new Error('起動しない: ' + W.log().slice(-5).join(' / ')); W.loaded = Date.now() - t; };
++  const ups = () => js('return window.__in ? __in.reduce((n, o) => n + (o.n === "pointerup" ? o.c : 0), 0) : -1');
++  const W = { ses, goto, finger, disp, js, jsa, wd: (m, p, b) => wd(m, S + p, b), size, dir, browser: `${ses.capabilities.browserName} ${ses.capabilities.browserVersion}`, log: () => readFileSync(out, 'utf8').split('\n').filter((l) => l.trim()), errors: () => js('return window.__err || []'),
++    // 指の入力。xdotool の本物の X 入力 →(touch.c が作りかえ)→ touchstart / pointerdown[touch]。使えない時は WebDriver のマウスで送る
++    async press(a, path = [], ms = 25) {
++      if (W.finger) { const n0 = await ups(), r = await wd('GET', S + '/window/rect'), [iw, ih] = await js('return [innerWidth, innerHeight]'), ox = r.x + (r.width - iw) / 2, oy = r.y + r.height - ih, p = (q) => [Math.round((q.x + ox) * dpr), Math.round((q.y + oy) * dpr)];
++        const c = ['mousemove', ...p(a), 'mousedown', '1', 'sleep', '0.05', ...path.flatMap((q) => ['mousemove', ...p(q), 'sleep', String(ms / 1000)]), 'mouseup', '1']; await new Promise((ok, ng) => spawn('xdotool', c.map(String), { env: e, stdio: 'ignore' }).on('exit', ok).on('error', ng)); for (let i = 0; i < 40; i++) { await nap(60); if (n0 < 0 || (await ups()) > n0) break; } return; }
++      const mv = (q, d) => ({ type: 'pointerMove', duration: d, x: Math.round(q.x), y: Math.round(q.y) }); await wd('POST', S + '/actions', { actions: [{ type: 'pointer', id: 'f', parameters: { pointerType: 'touch' }, actions: [mv(a, 0), { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 30 }, ...path.map((q) => mv(q, ms)), { type: 'pointerUp', button: 0 }] }] });
++    },
++    tap: (x, y) => W.press({ x, y }), drag: (a, b, n = 8, ms = 25) => W.press(a, Array.from({ length: n }, (_, i) => ({ x: a.x + (b.x - a.x) * (i + 1) / n, y: a.y + (b.y - a.y) * (i + 1) / n })), ms),
++    async shot(f) { writeFileSync(f, Buffer.from(await wd('GET', S + '/screenshot'), 'base64')); }, // 画面に出ている物(幕や重なりを含む)
++    async grab(f) { writeFileSync(f, Buffer.from((await js(() => { __q06.draw(); return document.querySelector('canvas').toDataURL('image/png'); })).split(',')[1], 'base64')); }, // 描画面そのもの(#test の時だけ)
++    async wait(f, ms = 60000, every = 120) { const t = Date.now(); for (;;) { const r = await js(f); if (r || Date.now() - t > ms) return r; await nap(every); } },
++    // 画面を描く過程(WebKitWebProcess)の使っている量と山(MB)。GPU がないので絵の分もここに入る
++    mem() { for (const p of readdirSync('/proc')) if (/^\d+$/.test(p)) try { const t = readFileSync(`/proc/${p}/status`, 'utf8'); if (/^Name:\s*WebKitWebProc/.test(t) && readFileSync(`/proc/${p}/environ`, 'utf8').includes(`DISPLAY=${disp}\0`)) return ['VmRSS', 'VmHWM'].map((k) => Math.round(+t.match(new RegExp(k + ':\\s*(\\d+)'))[1] / 1024)); } catch (_) { /* 途中で消えた */ } return null; },
++    async close() { await wd('DELETE', S).catch(() => {}); kill(D); kill(X); rmSync(dir, { recursive: true, force: true }); } };
++  // 隠す・戻す。X の窓を外して付け直す(ホーム画面へ戻った時・画面を消した時と同じ visibilitychange が起きる)
++  const wins = () => String(spawnSync('xdotool', ['search', '--class', 'MiniBrowser'], { env: e }).stdout).trim().split('\n').filter(Boolean); let hid = []; const x = (c, id) => spawnSync('xdotool', [c, id], { env: e }); W.hide = async () => { for (const id of wins()) { x('windowunmap', id); hid.push(id); } await nap(300); }; W.show = async () => { for (const id of hid) { x('windowmap', id); await nap(200); if (!(await js('return document.hidden'))) break; } hid = []; };
++  try { await goto(hash, cfg); } catch (x) { await W.close(); throw x; }
++  return W;
++}

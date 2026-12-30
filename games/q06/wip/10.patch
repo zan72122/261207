@@ -1,0 +1,211 @@
+diff --git a/src/main.js b/src/main.js
+index d08fe03..57f5283 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -247,7 +247,7 @@ class Game {
+     const sp = this.ship.root.position; this.water.material.uniforms.uShip.value.set(sp.x, sp.z, 1, 0); for (const m of this.landmarks) { m.cool -= dt; m.near = (m.near || 0) - dt; m.update(dt, t); if (m.beam) m.beam.rotation.y = t * 0.55; if (m.def.steam && Math.random() < dt * 2.2) this.sprites.add({ kind: PUFF, x: m.x + (Math.random() - 0.5) * 0.15, y: m.group.position.y + 0.5, z: m.z, v: [0.12, 0.5, 0], life: 1.7, size: [0.25, 0.9], color: WHITE, add: 0, a: 0.32, spin: 0.3 }); }
+     for (const s of this.spots) { s.near = (s.near || 0) - dt; if (s.dug) continue; s.g -= dt; if (s.g < 0) { s.g = 2.6 + Math.random() * 4.5; if (this.phase === 'play') this.sprites.add({ kind: STAR, x: s.x + (Math.random() - 0.5) * 0.35, y: s.y + 0.14, z: s.z + (Math.random() - 0.5) * 0.2, color: WHITE, size: [0.12, 0.42], life: 0.7, fade: 'in', spin: 1.5 }); } }
+     { const Q = this.lit; if (Q) { Q.t -= dt; Q.p = (Q.p || 0) - dt; if (Q.t < 0 || this.phase !== 'play') this.lit = null; else if (Q.p < 0) { Q.p = 0.55; for (const s of Q.list) if (!s.dug && !s.fly) { this.sprites.add({ kind: GLOW, x: s.x, y: s.y + 0.12, z: s.z, color: GOLDC, size: [1.5, 1.9], life: 1.1, a: 0.5, fade: 'in', flat: true }); this.ring(s.x, s.y + 0.1, s.z, Q.c, 1.7, true, 0, 0.9); } } } }
+-    if (this.flies && Math.random() < dt * 9) { const L = this.lay; this.sprites.add({ kind: GLOW, x: (Math.random() * 2 - 1) * L.a, y: 0.5 + Math.random() * 0.9, z: (Math.random() * 2 - 1) * L.b, v: [(Math.random() - 0.5) * 0.4, (Math.random() - 0.4) * 0.2, (Math.random() - 0.5) * 0.4], life: 2.8, size: [0.2, 0.24], color: ok(0.9, 0.17, 118), fade: 'in', a: 0.9 }); }
++    if (this.flies && Math.random() < dt * 5 && this.flora.roost.length) { /* ほたる: 草むらの決まった場所のまわりで、息をするように灯る。小さな芯とやわらかいにじみの2枚 */ const p = this.flora.roost[(Math.random() * this.flora.roost.length) | 0], a = Math.random() * TAU, o = { kind: GLOW, x: p.x + Math.cos(a) * 0.22, y: p.y + 0.22 + Math.random() * 0.45, z: p.z + Math.sin(a) * 0.22, life: 3.2, color: (this.flyC ||= ok(0.92, 0.19, 122)), fade: 'in' }, v = () => [Math.sin(a) * 0.13, 0.05, -Math.cos(a) * 0.13]; this.sprites.add({ ...o, v: v(), size: [0.5, 0.56], a: 0.4 }); this.sprites.add({ ...o, v: v(), size: [0.15, 0.15], add: 0.25, a: 1 }); }
+     if (this.big && this.phase !== 'finale') { /* 掲げた宝物は、正面を向いたままゆっくり左右にゆれる */ if (this.big.parent === this.world && this.sway) this.big.rotation.y = Math.sin((this.sway += dt) * 1.7) * 0.42; } if (this.finaleOn) { this.finT += dt; for (const c of this.ship.shelf.children) { const f = c.userData.f; if (!f) continue; const e = ease.back(clamp(this.finT * 0.7 - 1.1 - f[2] * 0.35)); c.position.set(f[0] * e, f[1] * e + Math.sin(t * 1.5 + f[2] * 1.4) * 0.07 * e, -0.25 * e); c.rotation.y = Math.PI + Math.sin(t * 1.1 + f[2]) * 0.4; if (e > 0.9 && Math.random() < dt * 1.6) { const w = c.getWorldPosition(this._w ||= new THREE.Vector3()); this.sprites.add({ kind: STAR, x: w.x + (Math.random() - 0.5) * 0.8, y: w.y + Math.random() * 0.9, z: w.z + 0.3, color: WHITE, size: [0.1, 0.4], life: 0.7, fade: 'in', spin: 1.5 }); } } this.goal.az = 0.12 + Math.sin(this.finT * 0.18) * 0.26; this.goal.d = 11.8 * Math.max(1, 1.42 / (this.w / this.h)); /* 縦向きでも、びんと宝物が画面に入る距離まで引く */ this.bow.material.uniforms.a.value = smooth(1, 4, this.finT); this.bow.position.x = -2 - Math.sin(this.view.az) * 44; const k = smooth(9.4, 10.4, this.finT), B = this.bottle; if (this.phase !== 'finale') this.hud.hand.visible = false; B.visible = k > 0; B.position.x = -2.15 + (1 - k) * -1.6; B.position.z = 131.3; B.scale.setScalar(1.75); if (k === 1) { this.demo -= dt; if (!(this.demo > 0)) { this.demo = 1.6; this.ring(B.position.x, 0.1, B.position.z, GOLDC, 1.6, true); this.spark(B.position.x, 0.5, B.position.z, 4); } const p = this.screen(B.position.x, 0.2, B.position.z), H = this.hud.hand; if (this.finT > 13 && this.phase === 'finale') this.point(p.x, p.y, ((t * 0.9) % 1)); } }
+     const b = this.bottle; if (b && this.phase !== 'play') { b.position.y = 0.16 + Math.sin(t * 1.8) * 0.05; b.rotation.set(0.25 + Math.sin(t * 1.3) * 0.1, 0.35 + Math.sin(t * 0.5) * 0.3, 1.15 + Math.sin(t * 1.6) * 0.1); } if (this.phase === 'bottle') { this.idle += dt; this.demo -= dt; if (!(this.demo > 0)) { this.demo = 1.5; this.ring(b.position.x, 0.12, b.position.z, GOLDC, 2.4, true); this.spark(b.position.x, 0.6, b.position.z, 5); this.snd.gem(2); } const p = this.screen(b.position.x, 0.25, b.position.z), H = this.hud.hand, k = (t * 0.9) % 1; if (this.idle > 0.6) this.point(p.x, p.y, k); else H.visible = false; }
+     this.jewels.size = this.phase === 'chest' ? 1.6 : 2.5; this.jewels.update(dt, this.ship, (f) => this.snd.gem(f.kind), () => { this.snd.coinLand(); this.ship.heel = Math.max(this.ship.heel, 0.12); }); this.sand.update(dt, (x, z) => this.T.heightAt(x, z)); this.sprites.update(dt); this.camera(dt); this.rings(dt); this.hud.update(dt, t); this.coach(dt); this.snd.update();
+diff --git a/src/world.js b/src/world.js
+index 57d2c5a..7fc34cc 100644
+--- a/src/world.js
++++ b/src/world.js
+@@ -243,59 +243,161 @@ export function makeEnv(renderer, theme) {
+ 
+ // ---- 草花と小物。1種類1回の描画でまとめて置く ---------------------------------------
+ export const dogPos = { value: new THREE.Vector3(99, 0, 99) };
++// aMat の2番目(金属)は草花では使わないので「株ごとの色を塗らない」印にする。茎と花の芯は、花びらが何色でも緑と黄のまま
++const keepTint = (s) => s.replace('vMat = aMat;', 'vMat = vec3(aMat.x, 0., aMat.z);').replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = color * mix(instanceColor.rgb, vec3(1.), aMat.y);\n#endif');
++const bothSides = (s) => s.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); // 葉の裏も表と同じ明るさにする
+ function plantMat() {
+   const m = uber({ grain: 0.4, side: THREE.DoubleSide }), old = m.onBeforeCompile;
+   m.onBeforeCompile = (s) => {
+-    old(s); s.uniforms.uDog = dogPos; s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); // 葉の裏も表と同じ明るさにする
+-    s.vertexShader = s.vertexShader.replace('uniform float uT;', 'uniform float uT; uniform vec3 uDog;').replace('#include <project_vertex>', `
++    old(s); s.uniforms.uDog = dogPos; s.fragmentShader = bothSides(s.fragmentShader);
++    // 風は島を渡る波、犬よけは犬と反対の向き。どちらも島の向きで計算し、株の向きへ直してから足す
++    s.vertexShader = keepTint(s.vertexShader).replace('uniform float uT;', 'uniform float uT; uniform vec3 uDog;').replace('#include <project_vertex>', `
+ #ifdef USE_INSTANCING
+-{ vec3 w = instanceMatrix[3].xyz; float k = max(position.y, 0.); float g = sin(uT * 1.7 + w.x * .9 + w.z * .6) * .5 + sin(uT * 3.1 + w.x * 2.3) * .2; transformed.x += g * k * k * 2.2; vec2 d = w.xz - uDog.xz; float r = length(d); transformed.xz += (d / (r + .01)) * k * 1.3 * smoothstep(.62, .15, r); transformed.y -= k * .4 * smoothstep(.5, .1, r); }
++{ mat3 R = mat3(instanceMatrix); R /= max(length(R[0]), 1e-4); vec3 w = instanceMatrix[3].xyz; float k = max(position.y, 0.), b = w.x * .9 + w.z * .6;
++  float g = (sin(uT * 1.5 - b) * .5 + .15) * (.65 + .45 * sin(uT * .43 - b * .5)) + sin(uT * 3.1 + w.x * 2.3 + w.z * 3.7) * .14; vec3 o = vec3(g, 0., g * .45) * k * k * 2.2;
++  vec2 d = w.xz - uDog.xz; float r = length(d); o.xz += (d / (r + .01)) * k * 1.3 * smoothstep(.62, .15, r); transformed += o * R; transformed.y -= k * .4 * smoothstep(.5, .1, r); }
+ #endif
+ #include <project_vertex>`);
+   };
+   m.customProgramCacheKey = () => 'plant'; return m;
+ }
+ const WHITE = new THREE.Color(1, 1, 1);
+-function tuftGeo() {
+-  const g = new Geo(), r = rand(5);
+-  for (let i = 0; i < 6; i++) {
+-    const a = i / 6 * TAU + r(), h = 0.15 + r() * 0.13, w = 0.02 + r() * 0.008, lean = 0.05 + r() * 0.09, b = new THREE.BufferGeometry(), p = [], n = [], c = Math.cos(a), s = Math.sin(a), rows = 3;
+-    for (let j = 0; j <= rows; j++) { const t = j / rows, ww = w * (1 - t * t * 0.96), o = lean * t * t + 0.025; for (const e of [-1, 1]) { p.push(c * o - s * ww * e, h * t, s * o + c * ww * e); n.push(c * 0.25, 1, s * 0.25); } }
+-    const ix = []; for (let j = 0; j < rows; j++) { const k = j * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+-    b.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); b.setIndex(ix);
+-    g.add(b, { c: (q) => WHITE.clone().multiplyScalar(lerp(0.66, 1.1, q.y / 0.26)), m: [0.75, 0, 0] });
++const surf = (p, n, ix) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); b.setIndex(ix); if (n) b.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); else b.computeVertexNormals(); return b; };
++// 草の株。葉は根もとと先が細く、外へしなる。葉の幅の両はしで法線を開き、丸みのある葉に見せる。lo/hi は根もとと先の色みの倍率、pale は先が株の色から離れて白む割合
++function tuftGeo(lo = new THREE.Color(0.6, 0.66, 0.7), hi = new THREE.Color(1.22, 1.16, 1), pale = 0.05) {
++  const g = new Geo(), r = rand(5), N = 7;
++  for (let i = 0; i < N; i++) {
++    const a = i / N * TAU * 2 + r() * 0.7, out = i / N, h = lerp(0.29, 0.15, out) + r() * 0.03, w = 0.021 + r() * 0.006, lean = lerp(0.03, 0.13, out) + r() * 0.03, p = [], n = [], c = Math.cos(a), s = Math.sin(a), ix = [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6];
++    for (const [t, ww] of [[0, 0.5], [0.36, 1], [0.72, 0.72], [1, 0]]) { const o = lean * t * t + 0.012 + out * 0.014, y = h * (t - 0.16 * t * t * out) - 0.012; for (const e of ww ? [-1, 1] : [0]) { p.push(c * o - s * w * ww * e, y, s * o + c * w * ww * e); n.push(c * 0.3 - s * e * 0.5, 1, s * 0.3 + c * e * 0.5); } }
++    g.add(surf(p, n, ix), { c: (q) => mixc(lo, hi, q.y / 0.25), m: (q) => [0.68, pale * smooth(0.06, 0.26, q.y), 0] });
+   }
+   return g.build();
+ }
+-function flowerGeo() {
+-  const g = new Geo(), st = ok(0.6, 0.13, 135);
+-  g.add(new THREE.CylinderGeometry(0.008, 0.012, 0.2, 5), { at: [0, 0.1, 0], c: st });
+-  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; g.add(ball(0.042, 8, 6), { at: [Math.cos(a) * 0.046, 0.205, Math.sin(a) * 0.046], s: [1, 0.42, 1], c: WHITE, m: [0.7, 0, 0.08] }); }
+-  g.add(ball(0.03, 8, 6), { at: [0, 0.222, 0], s: [1, 0.7, 1], c: ok(0.86, 0.16, 85), m: [0.7, 0, 0.05] });
++// ふっくらした1枚。外形 n 点×2段で、上から見て卵形。花びらと、ちょうちょの羽に使う
++function padGeo(L, W, H, n = 10, tail = 0.72) {
++  const p = [L * 0.5, H, 0], q = [0, 1, 0], ix = [], f = (k, y, up) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, c = Math.cos(a), s = Math.sin(a) * (tail + (1 - tail) * c); p.push(L * (0.5 + 0.5 * c * k), y, W * s * k); q.push(c * (1 - up), up, Math.sin(a) * (1 - up)); } }; f(0.62, H * 0.78, 0.8); f(1, 0, 0.35);
++  for (let i = 0; i < n; i++) { const a = 1 + i, b = 1 + (i + 1) % n; ix.push(0, b, a, a, b, a + n, b, b + n, a + n); }
++  return surf(p, q, ix);
++}
++function flowerGeo(st = ok(0.6, 0.13, 135)) {
++  const g = new Geo(), pt = padGeo(0.086, 0.043, 0.02);
++  g.add(new THREE.CylinderGeometry(0.008, 0.012, 0.21, 5, 1, true), { at: [0, 0.1, 0], c: st, m: [0.7, 1, 0] });
++  for (const [a, y] of [[0.5, 0.03], [3.3, 0.06]]) g.add(surf([0, 0, 0, 0.045, 0.035, -0.02, 0.05, 0.022, 0, 0.045, 0.035, 0.02, 0.105, 0.03, 0], null, [0, 2, 1, 0, 3, 2, 1, 2, 4, 2, 3, 4]), { at: [0, y, 0], rot: [0, a, 0], c: (q) => mixc(st, WHITE, q.x * 1.6), m: [0.65, 1, 0] });
++  for (let i = 0; i < 5; i++) g.add(pt, { at: [0, 0.203 + i * 0.0008, 0], rot: [0, i / 5 * TAU, 0.16], c: (q) => WHITE.clone().multiplyScalar(lerp(0.72, 1.06, smooth(0.01, 0.06, q.x))), m: [0.55, 0, 0.08] });
++  g.add(new THREE.SphereGeometry(0.03, 9, 3, 0, TAU, 0, Math.PI / 2), { at: [0, 0.208, 0], s: [1, 0.75, 1], c: (q) => mixc(ok(0.7, 0.16, 62), ok(0.9, 0.16, 92), q.y / 0.026), m: [0.6, 1, 0.06] });
++  return g.build();
++}
++
++// ---- 浜の小物: 小石、貝がら、ヒトデ、流木、海草、カニの巣穴。1つの形に焼き込み、1回の描画で出す ----
++// 赤い物・×の形・大きい物は置かない。貝とヒトデは、たまる貝(cast.js の SHELLS)より小さく淡くして、宝物と見分ける
++const TRINKET = {
++  pebble(g, r, c) { const s = [1 + r() * 0.35, 0.55 + r() * 0.2, 0.8 + r() * 0.2]; g.add(new THREE.IcosahedronGeometry(0.06, 1), { at: [0, 0.012, 0], s, c: (p) => mixc(c, WHITE, 0.06 + p.y * 2.6), m: [0.5, 0, 0] }); },
++  scallop(g, r, c) { // 二枚貝。うねの山と谷を1列おきに
++    const n = 14, p = [], ix = [], R = 0.075; for (let j = 0; j <= 3; j++) for (let i = 0; i <= n; i++) { const t = [0.1, 0.5, 0.82, 1][j], a = lerp(0.3, Math.PI - 0.3, i / n), k = i % 2 ? 1 : 0.93; p.push(Math.cos(a) * R * t * (0.96 + 0.04 * k) * 1.1, 0.03 * Math.sin(Math.min(1, t * 0.86 + 0.1) * Math.PI) * Math.pow(Math.sin(a), 0.7) * k + 0.004, R * 0.5 - Math.sin(a) * R * t * k); }
++    for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const k = j * (n + 1) + i; ix.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); }
++    g.add(surf(p, null, ix), { c: (q, _, i) => (((i % (n + 1)) % 2 ? mixc(c, WHITE, 0.4) : mixc(c, ok(0.6, 0.1, 30), 0.12))), m: [0.32, 0, 0.03] }); g.add(ball(0.014, 6, 4), { at: [0, 0.008, R * 0.47], s: [1.7, 0.8, 1], c, m: [0.35, 0, 0] });
++  },
++  top(g, r, c) { // 巻き貝。三段のうずを、かたむけて置く
++    const pts = [[0.012, 0], [0.05, 0.012], [0.056, 0.03], [0.042, 0.044], [0.043, 0.056], [0.027, 0.07], [0.027, 0.079], [0.009, 0.096], [0, 0.099]].map(([x, y]) => new THREE.Vector2(x, y)), b = new THREE.LatheGeometry(pts, 11);
++    g.add(b, { at: [0, 0.012, 0], rot: [0.9, 0, 0.35], c: (q) => mixc(c, WHITE, 0.5 + 0.5 * Math.sin(q.y * 150 + Math.atan2(q.z, q.x))), m: [0.3, 0, 0.03] });
++  },
++  star(g, r, c) { // ヒトデ。先の丸い5本の腕
++    const n = 40, R = 0.115, p = [0, 0.034, 0], ix = [], f = (k, h) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, q = 0.44 + 0.56 * Math.pow(Math.abs(Math.cos(a * 2.5)), 1.7), x = R * lerp(q, 0.4, 1 - k) * k; p.push(Math.cos(a) * x, h * (0.7 + 0.3 * q), Math.sin(a) * x); } }; f(0.62, 0.027); f(1, 0);
++    for (let i = 0; i < n; i++) { const a = 1 + i, b = 1 + (i + 1) % n; ix.push(0, b, a, a, b, a + n, b, b + n, a + n); }
++    g.add(surf(p, null, ix), { c: (q) => mixc(c, WHITE, smooth(0.015, 0.032, q.y) * 0.4), m: [0.6, 0, 0.03] });
++    for (let i = 0; i < 5; i++) g.add(new THREE.OctahedronGeometry(0.008, 0), { at: [Math.cos(i / 5 * TAU) * 0.055, 0.03, Math.sin(i / 5 * TAU) * 0.055], c: mixc(c, WHITE, 0.75), m: [0.6, 0, 0.03] });
++  },
++  wood(g, r, c) { // 流木。角ばった曲がりと枝の切り株、明るい木口
++    const D = mixc(c, ok(0.42, 0.05, 45), 0.55), bark = (q, _, i) => mixc(c, D, [0.05, 0.75, 0.2, 0.9, 0.1, 0.6, 0.35][i % 7]), P = [[-0.25, 0.034, 0.02, 0.036], [-0.08, 0.036, -0.015, 0.045], [0.09, 0.034, -0.012, 0.041], [0.25, 0.04, 0.045, 0.024]], n = 7, p = [], ix = [];
++    P.forEach(([x, y, z, R], j) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, k = R * (0.92 + 0.16 * r()); p.push(x, y + Math.sin(a) * k, z + Math.cos(a) * k); } if (j) for (let i = 0; i < n; i++) { const a = (j - 1) * n + i, b = (j - 1) * n + (i + 1) % n; ix.push(a, a + n, b, b, a + n, b + n); } }); g.add(surf(p, null, ix), { c: bark, m: [0.85, 0, 0] });
++    for (const [x, y, z, R, s] of [[...P[0], -1], [...P[3], 1]]) g.add(new THREE.SphereGeometry(R * 1.02, n, 3, 0, TAU, 0, Math.PI / 2), { at: [x, y, z], rot: [0, 0, -s * Math.PI / 2], s: [1, 0.35, 1], c: (q) => mixc(c, WHITE, 0.25 + q.y * 9), m: [0.8, 0, 0] });
++    g.add(new THREE.CylinderGeometry(0.013, 0.022, 0.09, 6), { at: [0.03, 0.075, 0.03], rot: [0.75, 0, -0.35], c: (q) => (q.y > 0.04 ? mixc(c, WHITE, 0.3) : mixc(c, D, 0.5)), m: [0.85, 0, 0] });
++  },
++  weed(g, r, c) { // 打ち上げられた海草。幅の広い葉が扇にひらく
++    for (let i = 0; i < 5; i++) { const L = 0.13 + r() * 0.05, a = (i - 2) * 0.5 + r() * 0.2, p = [], ix = []; for (let j = 0; j < 4; j++) { const t = j / 3, w = [0.01, 0.03, 0.034, 0.012][j]; for (const e of [-1, 0, 1]) p.push(L * t, 0.012 + 0.012 * Math.sin(t * 5 + i) + (e ? 0 : 0.008) + (i % 2) * 0.004, w * e); } for (let j = 0; j < 3; j++) for (let e = 0; e < 2; e++) { const k = j * 3 + e; ix.push(k, k + 1, k + 3, k + 1, k + 4, k + 3); } g.add(surf(p, null, ix), { rot: [0, a, 0], c: (q) => mixc(c, ok(0.78, 0.13, 145), q.x * 5 - Math.abs(q.z) * 6), m: [0.3, 0, 0.02] }); }
++  },
++  burrow(g, r, c) { // カニの巣穴。小さな穴と、まわりに散らばる砂だんご
++    const n = 10, p = [], ix = [], D = mixc(c, ok(0.24, 0.05, 40), 0.9); [[0.002, 0.014], [0.032, 0.015], [0.047, 0.03], [0.085, -0.002]].forEach(([R, y], j) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; p.push(Math.cos(a) * R, y, Math.sin(a) * R); if (j) { const k = (j - 1) * n, m = (i + 1) % n; ix.push(k + i, k + m, k + n + i, k + m, k + n + m, k + n + i); } } });
++    g.add(surf(p, null, ix), { c: (q, _, i) => (i < n * 2 ? D : mixc(c, WHITE, i < n * 3 ? 0.1 : 0)), m: [0.95, 0, 0] }); const a0 = r() * TAU;
++    for (let i = 0; i < 9; i++) { const a = a0 + (r() - 0.5) * 2.4, d = 0.1 + r() * 0.1; g.add(ball(0.01 + r() * 0.009, 5, 4), { at: [Math.cos(a) * d, 0.012, Math.sin(a) * d], c: mixc(c, D, 0.16), m: [0.95, 0, 0] }); }
++  },
++};
++
++// ---- ちょうちょ。花にとまって羽を休め、ふわりと飛んでは戻る。動きは全部シェーダーなので毎フレームの計算はない ----
++function flitMat() {
++  const m = uber({ grain: 0, side: THREE.DoubleSide }), old = m.onBeforeCompile;
++  m.onBeforeCompile = (s) => {
++    old(s); s.uniforms.uDog = dogPos; s.fragmentShader = bothSides(s.fragmentShader);
++    // aFly = [飛ぶ広さ, 飛び立った時刻, 個体の拍]。飛び立った時刻を過ぎたら、もう花には戻らない
++    s.vertexShader = keepTint(s.vertexShader).replace('uniform float uT;', `uniform float uT; uniform vec3 uDog; attribute vec3 aFly;
++vec3 roam(float t, float p) { return vec3(sin(t * .62 + p) + .32 * sin(t * 1.41 + p * 2.), .52 + .13 * sin(t * .9 + p) + .035 * sin(t * 6.3 + p), .85 * sin(t * .49 + p * 1.7) + .3 * cos(t * 1.13 + p)); }`).replace('#include <project_vertex>', `
++#ifdef USE_INSTANCING
++{ vec3 w = instanceMatrix[3].xyz; float p = aFly.z, e = smoothstep(-.3, .12, sin(uT * .23 + p)); e = max(e, smoothstep(1.1, .55, distance(w.xz, uDog.xz))); e = max(e, smoothstep(0., .8, uT - aFly.y));
++  float f = mix(1.02 + .34 * sin(uT * 1.5 + p), .42 + .9 * sin(uT * 15. + p), e), x = abs(transformed.x); transformed = vec3(transformed.x * cos(f), transformed.y + x * sin(f), transformed.z);
++  vec3 a = roam(uT, p), b = roam(uT + .06, p); vec2 h = mix(vec2(sin(p * 9.), cos(p * 9.)) * .04, (b - a).xz, e); h /= max(length(h), 1e-4); transformed = vec3(transformed.x * h.y + transformed.z * h.x, transformed.y, transformed.z * h.y - transformed.x * h.x);
++  transformed += a * vec3(aFly.x, 1., aFly.x) * e / max(length(instanceMatrix[0].xyz), 1e-4); }
++#endif
++#include <project_vertex>`);
++  };
++  m.customProgramCacheKey = () => 'flit'; return m;
++}
++function flitGeo() { // 丸い羽4枚と、豆のような体。ふちを少し濃くして、砂の上でも形が見えるように
++  const g = new Geo(), up = padGeo(0.165, 0.088, 0.004, 11, 0.62), lo = padGeo(0.12, 0.066, 0.003, 9, 0.7), tone = (L) => (q) => WHITE.clone().multiplyScalar(lerp(1.08, 0.62, smooth(0.6, 1, Math.hypot(q.x / L - 0.45, q.z / L * 0.9) * 2))), B = ok(0.5, 0.07, 55), m = [0.5, 0, 0.16];
++  for (const s of [1, -1]) g.in({ s: [s, 1, 1] }, () => { g.add(up, { rot: [0, -0.42, 0], at: [0.002, 0.01, 0.006], c: tone(0.165), m }); g.add(lo, { rot: [0, 0.62, 0], at: [0.002, 0.008, -0.004], c: tone(0.12), m }); });
++  g.add(ball(1, 7, 5), { s: [0.012, 0.012, 0.03], at: [0, 0.01, 0], c: B, m: [0.7, 1, 0] }); g.add(ball(0.017, 7, 5), { at: [0, 0.016, 0.032], c: B, m: [0.7, 1, 0] });
+   return g.build();
+ }
+-const pebbleGeo = () => new Geo().add(new THREE.IcosahedronGeometry(0.06, 1), { s: [1, 0.6, 0.85], c: WHITE, m: [0.7, 0, 0] }).build();
+ 
+ const GAP = { frog: 0.3, geyser: 0.3, crystal: 0.16, lighthouse: 0.2, statue: 0.1, boat: 0.3 }; // 草が突き抜けないよう、足元の広い目印のまわりを空ける
+ export class Flora {
+   constructor(T, st, theme, landmarks, spots, seed) {
+-    this.group = new THREE.Group(); this.sets = []; const r = rand(seed + 9), L = layout(st), mat = plantMat(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+-    const free = (x, z, lm, sp) => landmarks.every((m) => Math.hypot(m.x - x, m.z - z) > lm + (GAP[m.type] || 0)) && spots.every((m) => Math.hypot(m.x - x, m.z - z) > sp);
+-    const scatter = (geo, n, material, pick, scale, color, shadow) => {
++    this.group = new THREE.Group(); this.sets = []; this.T = T; const r = rand(seed + 9), L = layout(st), mat = plantMat(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), night = theme.stars > 0.5, dusk = theme.name === 'sunset';
++    const near = (list, x, z) => list.reduce((d, m) => Math.min(d, Math.hypot(m.x - x, m.z - z)), 9), free = (x, z, lm, sp) => landmarks.every((m) => Math.hypot(m.x - x, m.z - z) > lm + (GAP[m.type] || 0)) && near(spots, x, z) > sp;
++    const scatter = (geo, n, pick, scale, color, tilt = 0) => {
+       const list = [];
+-      for (let k = 0; k < n * 14 && list.length < n; k++) { const x = lerp(T.x0 + 1, T.x0 + T.w - 1, r()), z = lerp(T.z0 + 1, T.z0 + T.d - 1, r()); if (pick(x, z)) list.push({ x, z, s: scale(), a: r() * TAU, c: color(x, z) }); }
+-      const im = new THREE.InstancedMesh(geo, material, Math.max(1, list.length)); im.count = list.length; im.receiveShadow = true; im.castShadow = !!shadow; im.frustumCulled = false;
+-      list.forEach((p, i) => { M.compose(new THREE.Vector3(p.x, T.heightAt(p.x, p.z) - 0.012, p.z), Q.setFromAxisAngle(up, p.a), new THREE.Vector3(p.s, p.s, p.s)); im.setMatrixAt(i, M); im.setColorAt(i, p.c); });
+-      this.group.add(im); this.sets.push({ im, list });
++      for (let k = 0; k < n * 14 && list.length < n; k++) { const x = lerp(T.x0 + 1, T.x0 + T.w - 1, r()), z = lerp(T.z0 + 1, T.z0 + T.d - 1, r()); if (pick(x, z)) list.push({ x, z, s: scale(x, z), a: r() * TAU, c: color(x, z), tx: (r() - 0.35) * tilt, tz: (r() - 0.5) * tilt, k: 1 }); }
++      const im = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); im.count = list.length; im.receiveShadow = true; im.frustumCulled = false;
++      const put = (p, i) => { const s = p.s * p.k; M.compose({ x: p.x, y: T.heightAt(p.x, p.z) - 0.012, z: p.z }, Q.setFromEuler(E.set(p.tx, p.a, p.tz)), { x: s, y: s, z: s }); im.setMatrixAt(i, M); };
++      list.forEach((p, i) => { put(p, i); im.setColorAt(i, p.c); }); this.group.add(im); const set = { im, list, put, done: () => { im.instanceMatrix.needsUpdate = true; } }; this.sets.push(set); return set;
+     };
+-    const area = L.a * L.b * 4, g0 = theme.grass, [ta, tb] = theme.tuft;
+-    const grassy = (x, z) => T.splatAt(x, z, 0) > 0.5;
+-    scatter(tuftGeo(), Math.round(area * (g0 > 0.6 ? 8.5 : 4)), mat, (x, z) => grassy(x, z) && free(x, z, 0.42, 0.62), () => 0.65 + r() * 0.75, (x, z) => mixc(tb, ta, noise2(x * 1.3, z * 1.3) * 1.3 - 0.15 + (r() - 0.5) * 0.3));
+-    scatter(flowerGeo(), Math.round(area * (g0 > 0.6 ? 0.85 : 0.35)), mat, (x, z) => grassy(x, z) && free(x, z, 0.6, 0.72) && noise2(x * 0.8 + 40, z * 0.8) > 0.42, () => 0.8 + r() * 0.65, () => theme.flowers[(r() * theme.flowers.length) | 0]);
+-    const stone = [mixc(theme.sandB, ok(0.75, 0.03, 250), 0.6), mixc(theme.sandB, ok(0.62, 0.05, 40), 0.6), ok(0.9, 0.03, 80)].map((c) => (theme.stars > 0.5 ? c.multiplyScalar(0.55) : c));
+-    scatter(pebbleGeo(), Math.round(area * 0.7), uber(), (x, z) => { const d = T.edge(x, z); return d > -0.3 && d < 1.3 && free(x, z, 0.5, 0.72); }, () => 0.35 + r() * r() * 1.5, () => stone[(r() * 3) | 0], true);
++    const area = L.a * L.b * 4, g0 = theme.grass, [ta, tb] = theme.tuft, thin = g0 < 0.3 ? 0.27 : 0.5; // 朝の砂浜は、地面の草のしみが薄い所にも浜の草を生やす
++    const grassy = (x, z) => T.splatAt(x, z, 0) > thin;
++    // 根もとと先の色: 夕方は犬の色から離れた淡い麦わら色、夜は月に照らされた明るい先
++    const tint = night ? [new THREE.Color(0.55, 0.6, 0.72), new THREE.Color(0.9, 1.6, 1.4), 0.1] : dusk ? [new THREE.Color(0.62, 0.8, 1), new THREE.Color(1.1, 1.25, 1.12), 0.32] : [];
++    scatter(tuftGeo(...tint), Math.round(area * (g0 > 0.6 ? 8.5 : 4)), (x, z) => grassy(x, z) && free(x, z, 0.42, 0.62), (x, z) => (0.65 + r() * 0.7) * lerp(0.72, 1.06, smooth(thin, thin + 0.35, T.splatAt(x, z, 0))), (x, z) => mixc(tb, ta, noise2(x * 1.3, z * 1.3) * 1.3 - 0.15 + (r() - 0.5) * 0.3));
++    const petals = theme.flowers.map((c) => (dusk && c.r > c.g * 5 ? mixc(c, ok(0.95, 0.05, 60), 0.6) : c)); // 夕方の赤い花は×とまぎれるので、淡い桃色に
++    const bloom = scatter(flowerGeo(mixc(ok(0.6, 0.13, 135), tb, night ? 0.8 : 0.3)), Math.round(area * (g0 > 0.6 ? 0.85 : g0 < 0.3 ? 1.2 : 0.35)), (x, z) => grassy(x, z) && free(x, z, 0.6, 0.72) && noise2(x * 0.8 + 40, z * 0.8) > (g0 < 0.3 ? 0.2 : 0.42), () => 0.8 + r() * 0.65, () => petals[(r() * petals.length) | 0], 0.5).list;
++    this.beach(T, L, theme, r, free, night);
++    this.life(T, L, theme, r, bloom, (x, z) => near(landmarks, x, z), (x, z) => near(spots, x, z), grassy, night);
++  }
++  // 波打ちぎわの小物。×から 1.0 以上、桟橋の前・砂の城・カニの足元は空ける
++  beach(T, L, theme, r, free, night) {
++    const g = new Geo(), list = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Quaternion(), E = new THREE.Euler(), up = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(), dim = (c) => (night ? mixc(c, theme.sandA, 0.35).multiplyScalar(0.8) : c);
++    const open = (x, z) => Math.hypot(x - L.spit.x, z - L.spit.z) > 0.95 && Math.hypot(x - L.spit.x + 1.3, z - L.spit.z - 0.5) > 0.6 && !(Math.abs(x - L.pier.x) < 1 && z < -L.b + 1.3), spot = (d0, d1, lm, sp, gap) => { for (let k = 0; k < 160; k++) { const x = lerp(-L.a - 0.3, L.spit.x + 1.5, r()), z = lerp(-L.b - 0.3, L.spit.z + 1.5, r()), d = T.edge(x, z); if (d > d0 && d < d1 && free(x, z, lm, sp) && open(x, z) && list.every((p) => Math.hypot(p.x - x, p.z - z) > gap * (p.big ? 1 : 0.3))) return { x, z }; } return null; };
++    const put = (kind, p, s, c, a = r() * TAU, big = true) => { if (!p) return; const e = 0.06, y = T.heightAt(p.x, p.z), v0 = g.pos.length / 3; N.set(T.heightAt(p.x - e, p.z) - T.heightAt(p.x + e, p.z), e * 2, T.heightAt(p.x, p.z - e) - T.heightAt(p.x, p.z + e)).normalize(); E.setFromQuaternion(Q.setFromUnitVectors(up, N).multiply(Y.setFromAxisAngle(up, a))); g.in({ at: [p.x, y - 0.006, p.z], rot: [E.x, E.y, E.z], s }, () => TRINKET[kind](g, r, c)); list.push({ ...p, y, kind, big, v0, v1: g.pos.length / 3, k: 1 }); };
++    const pick = (a) => a[(r() * a.length) | 0], round = L.a + L.b, sand = mixc(theme.sandA, theme.sandB, 0.6), tones = [ok(0.93, 0.04, 75), ok(0.88, 0.06, 40), ok(0.87, 0.05, 330), ok(0.9, 0.05, 95)].map(dim), stars = [ok(0.76, 0.1, 305), ok(0.88, 0.1, 88), ok(0.82, 0.08, 275)].map(dim);
++    put('wood', spot(0.28, 0.6, 0.85, 1.1, 1), 1 + r() * 0.15, dim(ok(0.76, 0.07, 66)), (r() - 0.5) * 0.9); if (round > 9) put('wood', spot(0.28, 0.6, 0.85, 1.1, 2.5), 0.8 + r() * 0.15, dim(ok(0.72, 0.075, 58)), (r() - 0.5) * 0.9 + Math.PI);
++    for (let i = 0; i < 2 + (round > 9); i++) put('star', spot(0.14, 0.5, 0.7, 1.02, 0.9), 0.9 + r() * 0.35, stars[i % 3]);
++    for (let i = 0; i < Math.round(round * 0.3); i++) put('weed', spot(0.1, 0.34, 0.7, 1.02, 0.7), 0.8 + r() * 0.4, dim(ok(0.46 + r() * 0.07, 0.1, 150)));
++    for (let i = 0; i < 2; i++) { const p = spot(0.3, 0.62, 0.75, 1.05, 0.8); if (p) { put('burrow', p, 1, sand); const a = r() * TAU, q = { x: p.x + Math.cos(a) * 0.24, z: p.z + Math.sin(a) * 0.24 }; if (T.edge(q.x, q.z) > 0.2 && free(q.x, q.z, 0.7, 1.02) && open(q.x, q.z)) put('burrow', q, 0.7, sand); } }
++    for (let i = 0; i < Math.round(round * 0.75); i++) put(r() < 0.62 ? 'scallop' : 'top', spot(0.1, 0.6, 0.65, 1.02, 0.35), 0.75 + r() * 0.45, pick(tones));
++    const stone = [mixc(theme.sandB, ok(0.75, 0.03, 250), 0.6), mixc(theme.sandB, ok(0.62, 0.05, 40), 0.6), ok(0.9, 0.03, 80)].map((c) => (night ? c.multiplyScalar(0.8) : c));
++    for (let i = 0, n = Math.round(L.a * L.b * 0.62); i < n; i++) { const p = spot(-0.25, 1.1, 0.5, 0.78, 0.2), s = 0.45 + r() * r() * 1.35; put('pebble', p, s, pick(stone), r() * TAU, false); /* 大きい石のそばに、小さい石が寄る */ if (p && s > 0.8) for (let j = 0; j < 2; j++) { const a = r() * TAU, d = 0.09 + s * 0.05 + r() * 0.06, q = { x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d }; if (free(q.x, q.z, 0.5, 0.78)) put('pebble', q, 0.3 + r() * 0.25, pick(stone), r() * TAU, false); } }
++    const b = g.build(), im = new THREE.Mesh(b, uber({ side: THREE.DoubleSide })), P = b.attributes.position; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; this.group.add(im);
++    this.sets.push({ im, list, put: (p) => { const y = T.heightAt(p.x, p.z), up1 = y - p.y; p.y = y; for (let i = p.v0; i < p.v1; i++) { if (p.k > 0) P.setY(i, P.getY(i) + up1); else P.setXYZ(i, p.x, -3, p.z); } }, done: () => { P.needsUpdate = true; } });
++  }
++  // 生き物の気配。昼はちょうちょ、夜はほたるの集まる場所(roost)を決めておく。どちらも、画面で見て×に重なる所には居つかない(浮いている分、奥の×にかぶる)
++  life(T, L, theme, r, bloom, toMark, toSpot, grassy, night) {
++    this.roost = []; if (night) { for (let k = 0; k < 600 && this.roost.length < 16; k++) { const x = (r() * 2 - 1) * L.a, z = (r() * 2 - 1) * L.b; if (grassy(x, z) && toMark(x, z) > 0.8 && toSpot(x, z) > 0.95 && toSpot(x, z - 0.5) > 0.95 && this.roost.every((p) => Math.hypot(p.x - x, p.z - z) > 0.7)) this.roost.push({ x, y: T.heightAt(x, z), z }); } return; }
++    const home = []; for (const p of bloom.map((q) => ({ q, d: Math.min(toMark(q.x, q.z), toSpot(q.x, q.z) + 0.15) })).sort((a, b) => b.d - a.d)) if (home.length < 4 && p.d > 0.9 && home.every((h) => Math.hypot(h.q.x - p.q.x, h.q.z - p.q.z) > 1.4)) home.push(p);
++    if (!home.length) return; const im = (this.flit = new THREE.InstancedMesh(flitGeo(), flitMat(), home.length)), M = new THREE.Matrix4(), f = new Float32Array(home.length * 3), C = [ok(0.9, 0.16, 98), ok(0.8, 0.11, 235), ok(0.96, 0.03, 90), ok(0.82, 0.1, 300)];
++    home.forEach(({ q, d }, i) => { const s = 1 + r() * 0.2; M.makeScale(s, s, s).setPosition(q.x, T.heightAt(q.x, q.z) + 0.215 * q.s, q.z); im.setMatrixAt(i, M); im.setColorAt(i, C[i % 4]); f.set([clamp(Math.min(toMark(q.x, q.z) - 0.5, toSpot(q.x, q.z) - 0.4) / 1.2, 0.25, 0.8), 1e6, r() * TAU + i * 1.6], i * 3); });
++    im.geometry.setAttribute('aFly', new THREE.InstancedBufferAttribute(f, 3)); im.frustumCulled = false; im.receiveShadow = true; this.flit.homes = home.map((h) => h.q); this.group.add(im);
++  }
++  // 掘った所の草花は抜ける。すぐ外の草は短くして、切り口をなだらかに。まわりは、盛り上がった地面に座り直す
++  clear(x, z, R) {
++    for (const set of this.sets) { let hit = false; set.list.forEach((p, i) => { const d = Math.hypot(p.x - x, p.z - z); if (p.k <= 0 || d > R * 1.4) return; if (d < R) p.k = 0; else if (p.s) p.k = Math.min(p.k, lerp(0.55, 1, (d / R - 1) / 0.4)); set.put(p, i); hit = true; }); if (hit) set.done(); }
++    const F = this.flit; if (F) { const A = F.geometry.attributes.aFly; F.homes.forEach((q, i) => { if (q.k < 1 && A.getY(i) > 1e5) { A.setY(i, clock.value); A.needsUpdate = true; } }); }
+   }
+-  // 掘った所の草花は抜ける
+-  clear(x, z, R) { const M = new THREE.Matrix4().makeScale(0, 0, 0); for (const { im, list } of this.sets) { let hit = false; list.forEach((p, i) => { if (!p.gone && Math.hypot(p.x - x, p.z - z) < R) { p.gone = true; im.setMatrixAt(i, M); hit = true; } }); if (hit) im.instanceMatrix.needsUpdate = true; } }
+ }
+ export { islandCells, clamp };

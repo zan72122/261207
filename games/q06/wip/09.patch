@@ -1,0 +1,168 @@
+diff --git a/src/world.js b/src/world.js
+index 57d2c5a..28ceec7 100644
+--- a/src/world.js
++++ b/src/world.js
+@@ -9,18 +9,22 @@ export const cellPos = (st, q) => ({ x: (q.c - (st.cols - 1) / 2) * CW, z: (q.r
+ // 朝 → 昼 → 夕 → 夜。段階が進むと一日が進む。
+ export const THEMES = [
+   { name: 'morning', sun: ok(0.97, 0.05, 85), sunI: 3.3, sunDir: [-5.5, 8.5, 4.6], hemiS: ok(0.86, 0.07, 235), hemiG: ok(0.8, 0.07, 75), hemiI: 0.75, envI: 0.5, exposure: 0.98,
++    low: [0.52, 0.2], lowC: ok(0.88, 0.11, 78),
+     skyT: ok(0.62, 0.15, 244), skyH: ok(0.9, 0.075, 218), skyG: ok(0.75, 0.06, 190), cloud: ok(0.985, 0.035, 60),
+     shallow: ok(0.87, 0.1, 186), mid: ok(0.73, 0.125, 205), deep: ok(0.5, 0.115, 238), foam: ok(0.99, 0.012, 200),
+     sandA: ok(0.905, 0.075, 82), sandB: ok(0.84, 0.098, 72), wet: ok(0.67, 0.068, 68), dirt: ok(0.62, 0.075, 62), grassA: ok(0.76, 0.16, 128), grassB: ok(0.64, 0.14, 138), grass: 0.25, tuft: [ok(0.8, 0.17, 122), ok(0.7, 0.16, 135)], flowers: [ok(0.75, 0.17, 15), ok(0.93, 0.13, 95), ok(0.97, 0.02, 90)], glow: 0.6, stars: 0 },
+   { name: 'noon', sun: ok(0.985, 0.03, 95), sunI: 3.4, sunDir: [-4.2, 10, 3.4], hemiS: ok(0.84, 0.09, 240), hemiG: ok(0.75, 0.1, 125), hemiI: 0.75, envI: 0.5, exposure: 0.95,
++    low: [0.52, 0.26], lowC: ok(0.8, 0.03, 95),
+     skyT: ok(0.6, 0.16, 246), skyH: ok(0.9, 0.05, 220), skyG: ok(0.7, 0.09, 160), cloud: ok(1, 0.008, 220),
+     shallow: ok(0.86, 0.12, 178), mid: ok(0.7, 0.14, 200), deep: ok(0.48, 0.13, 245), foam: ok(0.99, 0.01, 200),
+     sandA: ok(0.9, 0.08, 86), sandB: ok(0.83, 0.1, 76), wet: ok(0.66, 0.07, 72), dirt: ok(0.5, 0.075, 52), grassA: ok(0.77, 0.185, 130), grassB: ok(0.63, 0.165, 141), grass: 0.95, tuft: [ok(0.82, 0.19, 124), ok(0.68, 0.17, 138)], flowers: [ok(0.72, 0.19, 0), ok(0.9, 0.16, 92), ok(0.7, 0.15, 300)], glow: 0.6, stars: 0 },
+   { name: 'sunset', sun: ok(0.89, 0.095, 70), sunI: 3.7, sunDir: [-8.4, 5.4, 1.6], hemiS: ok(0.68, 0.1, 300), hemiG: ok(0.66, 0.08, 50), hemiI: 1.0, envI: 0.62, exposure: 1.0,
++    low: [0.6, 0.05], lowC: ok(0.86, 0.15, 62),
+     skyT: ok(0.45, 0.13, 292), skyH: ok(0.84, 0.15, 58), skyG: ok(0.55, 0.12, 330), cloud: ok(0.83, 0.13, 30),
+     shallow: ok(0.8, 0.095, 40), mid: ok(0.62, 0.12, 350), deep: ok(0.39, 0.12, 293), foam: ok(0.95, 0.055, 60),
+     sandA: ok(0.89, 0.05, 80), sandB: ok(0.81, 0.07, 64), wet: ok(0.6, 0.075, 45), dirt: ok(0.45, 0.075, 40), grassA: ok(0.72, 0.13, 95), grassB: ok(0.6, 0.12, 80), grass: 0.42, tuft: [ok(0.8, 0.14, 88), ok(0.66, 0.13, 70)], flowers: [ok(0.7, 0.2, 30), ok(0.88, 0.15, 80), ok(0.65, 0.17, 340)], glow: 1.1, stars: 0.25 },
+   { name: 'night', sun: ok(0.86, 0.055, 245), sunI: 2.1, sunDir: [-5, 8.6, 5.2], hemiS: ok(0.66, 0.1, 268), hemiG: ok(0.52, 0.085, 215), hemiI: 1.35, envI: 0.75, exposure: 1.16,
++    low: [0.6, 0.06], lowC: ok(0.86, 0.06, 95),
+     skyT: ok(0.24, 0.09, 275), skyH: ok(0.48, 0.12, 255), skyG: ok(0.3, 0.08, 240), cloud: ok(0.5, 0.09, 280),
+     shallow: ok(0.68, 0.13, 195), mid: ok(0.44, 0.115, 232), deep: ok(0.26, 0.09, 268), foam: ok(0.86, 0.13, 195),
+     sandA: ok(0.76, 0.03, 285), sandB: ok(0.67, 0.045, 282), wet: ok(0.47, 0.06, 268), dirt: ok(0.34, 0.06, 300), grassA: ok(0.6, 0.12, 175), grassB: ok(0.48, 0.11, 200), grass: 0.9, tuft: [ok(0.68, 0.135, 170), ok(0.5, 0.12, 195)], flowers: [ok(0.85, 0.13, 200), ok(0.8, 0.15, 320), ok(0.9, 0.1, 110)], glow: 3.2, stars: 1 },
+@@ -174,62 +178,100 @@ class Tracks {
+ }
+ 
+ // ---- 海 -----------------------------------------------------------------
++// 海と雲のための継ぎ目のない絵。RG=丸い波の傾き B=泡と光の網(1=筋 0=目の中心) A=もこもこのむら。1枚に詰めて、読む回数を減らす
++let waveTex;
++function waveTexture() {
++  if (waveTex) return waveTex;
++  const N = 256, C = 8, h = new Float32Array(N * N), d = new Uint8Array(N * N * 4), r = rand(41), pt = (n) => Array.from({ length: n * n * 2 }, () => 0.12 + r() * 0.76), P1 = pt(C), P2 = pt(5), P3 = pt(11), P4 = pt(23), F = [0, 0];
++  const cell = (P, n, u, v) => { u = (u % 1 + 1) % 1 * n; v = (v % 1 + 1) % 1 * n; const i = u | 0, j = v | 0; let a = 9, b = 9; for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) { const q = ((j + y + n) % n * n + (i + x + n) % n) * 2, e = i + x + P[q] - u, f = j + y + P[q + 1] - v, l = e * e + f * f; if (l < a) { b = a; a = l; } else if (l < b) b = l; } F[0] = Math.sqrt(a); F[1] = Math.sqrt(b); return F; };
++  const wn = (x, y, a, b) => { // 縦横で細かさのちがう、つながるノイズ
++    const u = x / N * a, v = y / N * b, i = Math.floor(u), j = Math.floor(v), s = (t) => t * t * t * (t * (t * 6 - 15) + 10), g = (p, q) => noise2((p + a) % a + a * 7, (q + b) % b + b * 13); return lerp(lerp(g(i, j), g(i + 1, j), s(u - i)), lerp(g(i, j + 1), g(i + 1, j + 1), s(u - i)), s(v - j)); };
++  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) h[y * N + x] = wn(x, y, 7, 11) * 0.62 + wn(x, y, 15, 23) * 0.3;
++  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
++    const i = y * N + x, gx = h[y * N + (x + N - 1) % N] - h[y * N + (x + 1) % N], gy = h[((y + N - 1) % N) * N + x] - h[((y + 1) % N) * N + x], u = x / N, v = y / N;
++    d[i * 4] = clamp(0.5 + gx * 6) * 255; d[i * 4 + 1] = clamp(0.5 + gy * 6) * 255;
++    const wu = Math.sin(v * TAU * 3 + Math.sin(u * TAU * 2)) * 0.012, wv = Math.sin(u * TAU * 3 + 1 + Math.sin(v * TAU * 2)) * 0.012; let c = cell(P1, C, u + wu, v + wv); d[i * 4 + 2] = clamp(1 - (c[1] - c[0]) * 1.25) * 255;
++    let m = 0; c = cell(P2, 5, u, v); m += Math.max(0, 1 - c[0] * 1.15) * 0.55; c = cell(P3, 11, u, v); m += Math.max(0, 1 - c[0] * 1.15) * 0.3; c = cell(P4, 23, u, v); m += Math.max(0, 1 - c[0] * 1.15) * 0.15; d[i * 4 + 3] = clamp(m * 1.25) * 255;
++  }
++  waveTex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); waveTex.wrapS = waveTex.wrapT = THREE.RepeatWrapping; waveTex.magFilter = THREE.LinearFilter; waveTex.minFilter = THREE.LinearMipmapLinearFilter; waveTex.generateMipmaps = true; waveTex.anisotropy = 4; waveTex.needsUpdate = true;
++  return waveTex;
++}
++// 水平線の近くに置く、低いお日さま・お月さまの向き。海にのびる光の道と、空のほのかな明るさに使う
++const lowDir = (t) => new THREE.Vector3(-Math.sin(t.low[0]) * Math.cos(t.low[1]), Math.sin(t.low[1]), -Math.cos(t.low[0]) * Math.cos(t.low[1]));
+ export function makeWater(T, theme) {
++  const U = { uWave: { value: waveTexture() }, uH: { value: T.htex }, uRect: { value: new THREE.Vector4(T.x0, T.z0, T.w, T.d) }, uT: clock, uSh: { value: theme.shallow }, uMid: { value: theme.mid }, uDeep: { value: theme.deep }, uFoam: { value: theme.foam }, uSky: { value: theme.skyH }, uTop: { value: theme.skyT }, uL: { value: new THREE.Vector3(...theme.sunDir).normalize() }, uLow: { value: lowDir(theme) }, uLowC: { value: theme.lowC }, uShip: { value: new THREE.Vector4(0, 0, 0, 0) }, uWake: { value: 0 }, uOpen: { value: 0 }, uCalm: { value: 1 } };
+   const m = new THREE.ShaderMaterial({
+-    transparent: true, depthWrite: false,
+-    uniforms: { uNoise: { value: noiseTexture() }, uH: { value: T.htex }, uRect: { value: new THREE.Vector4(T.x0, T.z0, T.w, T.d) }, uT: clock, uSh: { value: theme.shallow }, uMid: { value: theme.mid }, uDeep: { value: theme.deep }, uFoam: { value: theme.foam }, uSky: { value: theme.skyH }, uTop: { value: theme.skyT }, uSun: { value: theme.sun }, uL: { value: new THREE.Vector3(...theme.sunDir).normalize() }, uNight: { value: theme.stars }, uShip: { value: new THREE.Vector4(0, 0, 0, 0) }, uCalm: { value: 1 } },
++    transparent: true, depthWrite: false, uniforms: U,
+     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+     fragmentShader: `
+-varying vec3 vW; uniform sampler2D uNoise, uH; uniform vec4 uRect, uShip; uniform float uT, uNight, uCalm; uniform vec3 uSh, uMid, uDeep, uFoam, uSky, uTop, uSun, uL;
++varying vec3 vW; uniform sampler2D uWave, uH; uniform vec4 uRect, uShip; uniform float uT, uCalm, uWake, uOpen; uniform vec3 uSh, uMid, uDeep, uFoam, uSky, uTop, uL, uLow, uLowC;
+ void main(){
+-  vec2 p = vW.xz, uv = (p - uRect.xy) / uRect.zw; vec2 q = max(abs(uv - .5) - .5, 0.) * uRect.zw; float out_ = length(q);
+-  float h = texture2D(uH, clamp(uv, .004, .996)).r; float depth = max(0., -h + out_ * .5);
+-  vec4 a = texture2D(uNoise, p * .06 + vec2(uT * .006, uT * .004)), b = texture2D(uNoise, p * .17 - vec2(uT * .013, -uT * .009)), c = texture2D(uNoise, p * .45 + vec2(-uT * .02, uT * .017));
+-  vec2 nn = (b.ba - .5) * 1.5 + (c.ba - .5) * .9; float dist = length(cameraPosition - vW); nn *= mix(1., .1, smoothstep(14., 70., dist)) * mix(1., .62, uNight) * uCalm;
+-  vec3 N = normalize(vec3(nn.x, 1., nn.y)), V = normalize(cameraPosition - vW);
+-  float k = 1. - exp(-depth * 2.1), k2 = 1. - exp(-max(depth - .55, 0.) * 1.05);
+-  vec3 col = mix(mix(uSh, uMid, k), uDeep, k2); col *= .92 + (a.r - .5) * .4;
+-  // 浅瀬にゆれる光の網
+-  float w1 = texture2D(uNoise, p * .33 + vec2(uT * .021, 0.)).r, w2 = texture2D(uNoise, p * .29 - vec2(0., uT * .018) + .4).r;
+-  float net = pow(1. - abs(w1 - w2) * 3.4, 6.); net = max(net, 0.) * (1. - smoothstep(.15, 1.25, depth)) * smoothstep(.02, .2, depth); col += uSh * net * mix(.34, .3, uNight);
+-  float fr = .03 + .97 * pow(1. - max(dot(N, V), 0.), 5.); col = mix(col, mix(uTop, uSky, .55), clamp(fr * 1.1, 0., .85));
+-  vec3 H = normalize(uL + V); float sp = pow(max(dot(N, H), 0.), 260.) * 1.9 + pow(max(dot(N, H), 0.), 40.) * .1; sp *= smoothstep(.5, .62, a.g + (b.r - .5) * .6); col += uSun * sp * mix(1., .55, uNight);
+-  // 寄せる波: 岸へ向かって3本、呼吸するように
+-  float edge = depth + (b.r - .5) * .1 + (c.g - .5) * .05; float ph = uT * .34 + a.r * 2.4; float foam = 0.;
+-  for (int i = 0; i < 3; i++) { float f = fract(ph + float(i) / 3.); float d0 = mix(.62, -.02, f), wd = mix(.012, .05, f); foam += smoothstep(wd, wd * .3, abs(edge - d0)) * smoothstep(0., .35, f) * smoothstep(.42, .6, c.g + f * .28) * mix(.35, .95, f); }
+-  foam += smoothstep(.055, .012, edge) * .9; foam += smoothstep(.66, .74, c.g * .5 + b.r * .5) * smoothstep(1.6, .5, depth) * .16;
+-  vec2 sd = p - uShip.xy; sd *= vec2(.6, 1.42); float sr = length(sd); foam += uShip.z * smoothstep(.16, .02, abs(sr - 1.12 - (c.g - .5) * .3 - .06 * sin(uT * 1.6))) * .8 * smoothstep(.3, .6, c.g + .1);
+-  foam = clamp(foam, 0., 1.); col = mix(col, uFoam * mix(1., 1.25, uNight), foam);
+-  float al = max(smoothstep(.0, .5, depth) * .62 + .3, foam); al = mix(al, 1., smoothstep(.45, 1.4, depth)); al *= smoothstep(-.03, .015, -h + out_);
+-  col = mix(col, mix(uMid, uSky, .35), smoothstep(22., 60., dist) * .55); col = mix(col, uSky, smoothstep(45., 150., dist));
++  vec2 p = vW.xz, uv = (p - uRect.xy) / uRect.zw, q = max(abs(uv - .5) - .5, 0.) * uRect.zw; float out_ = length(q), h = texture2D(uH, clamp(uv, .004, .996)).r - uOpen, depth = max(0., -h + out_ * .5);
++  // 丸い波を2枚、向きと速さを変えて重ねる。3枚目は波で曲げて、光の網と泡の両方に使う
++  vec4 a = texture2D(uWave, p * .115 + uT * vec2(.004, .009)), b = texture2D(uWave, vec2(p.x * .8 + p.y * .6, p.y * .8 - p.x * .6) * .203 + uT * vec2(.007, .012));
++  vec2 s2 = b.rg - .5, nn = ((a.rg - .5) + vec2(s2.x * .8 - s2.y * .6, s2.y * .8 + s2.x * .6) * .7) * uCalm; vec4 c = texture2D(uWave, p * .19 + nn * .045 + uT * vec2(-.006, .004));
++  vec3 e = cameraPosition - vW; float dist = length(e); vec3 V = e / dist; nn *= mix(1., .45, smoothstep(14., 80., dist)); vec3 N = normalize(vec3(nn.x, 1.5, nn.y));
++  // 深さの色と、波のまるみ
++  float d2 = max(depth - .4, 0.), k = depth / (depth + .3), k2 = min(1., d2 / (d2 + .75) * 1.15);
++  vec3 col = mix(mix(uSh, uMid, k * k * 1.1), uDeep, k2); float lit = dot(nn, uL.xz); col *= .98 + lit * .42 + (a.a - .4) * .16; col += uSh * (max(lit, 0.) * .14 + .16 * smoothstep(.2, 0., depth));
++  float net = smoothstep(.7, 1., c.b) * smoothstep(.02, .22, depth) * smoothstep(1.35, .2, depth); col += uSh * net * (.2 + .5 * b.a);
++  // 空の映りこみと、低いお日さま・お月さまの光の道
++  float f = 1. - max(dot(N, V), 0.), f2 = f * f; col = mix(col, mix(uSky, uTop, sqrt(clamp(V.y + nn.y * .5, 0., 1.))), clamp(.02 + f2 * f2 * f, 0., .8));
++  col += uLowC * pow(max(dot(N, normalize(uLow + V)), 0.), 110.) * 1.3 * smoothstep(.34, .12, V.y);
++  // 沖のきらめき: 波の頭のつやと、場所と時を変えてまたたく小さな星
++  float gl = smoothstep(.1, .3, lit) * .1; vec2 g = floor(p * 1.1), z = fract(p * 1.1) - .5; float r1 = fract(sin(dot(g, vec2(12.99, 78.23))) * 43758.55), w1 = uT * .3 + r1 * 7., w2 = fract(w1); z += vec2(fract(r1 * 31.), fract(r1 * 57.)) * .5 - .25; w2 *= 1.5 * (1. - w2);
++  if (fract(r1 * 13.7 + floor(w1) * .37) > .76) gl += smoothstep(w2 + .001, w2 * .55, sqrt(abs(z.x)) + sqrt(abs(z.y))) * smoothstep(.4, 1.1, depth) * .9; col += uFoam * gl * smoothstep(60., 20., dist);
++  // 寄せる波: 前は丸くまとまり、うしろは網目にほどけて消える
++  float edge = depth + (b.a - .4) * .09 + (c.b - .5) * .02, foam = 0., ph = uT * .13 + a.a * .35 + p.x * .05 - p.y * .08;
++  for (int i = 0; i < 2; i++) { float w = fract(ph + float(i) * .5), r = edge - mix(.62, .0, w * (2. - w)), t = r / mix(.1, .3, w); foam = max(foam, smoothstep(-.025, .0, r) * smoothstep(t * .9 + .05, t * .9 + .35, c.b + .22) * smoothstep(0., .3, w) * smoothstep(1., .72, w)); }
++  foam = max(foam, smoothstep(.07, .035, edge));
++  // 船: 影、まわりの泡、広がる輪、走る時の引き波
++  vec2 r = p - uShip.xy; float sr = length(r * vec2(.6, 1.42));
++  if (sr < 7.) {
++    col *= 1. - .34 * uShip.z * smoothstep(1.55, .7, length((r + uL.xz * .9) * vec2(.52, 1.05)));
++    float lace = c.b * .8 + b.a * .5, t = (sr - .88) / .42; foam = max(foam, uShip.z * smoothstep(t - .08, t + .1, lace - .4)); // 船べりの泡は、外へいくほど網目にほどける
++    float o = sr * 1.25 - uT * .3; o = fract(o); foam = max(foam, uShip.z * smoothstep(.72, .86, o) * smoothstep(1., .9, o) * smoothstep(2.6, 1.3, sr) * .34 * smoothstep(.35, .6, lace));
++    float x = r.x + .7, y = abs(abs(r.y) - .42 - x * .27) / (.16 + x * .07); foam = max(foam, uWake * smoothstep(-.6, .4, x) * smoothstep(6.5, 3., x) * smoothstep(.0, .16, lace - .28 - y * .55 - x * .05)); }
++  foam = clamp(foam, 0., 1.); col = mix(col, uFoam * 1.25, foam);
++  float al = mix(mix(mix(.74, .96, smoothstep(.0, .34, depth)), 1., smoothstep(.45, 1.2, depth)), 1., foam) * smoothstep(-.03, .015, -h + out_);
++  col = mix(col, uSky, smoothstep(50., 205., dist));
+   gl_FragColor = vec4(col, al);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+ }`,
+   });
+   const g = new THREE.PlaneGeometry(420, 420); g.rotateX(-Math.PI / 2);
+-  const w = new THREE.Mesh(g, m); w.renderOrder = 2; return w;
++  const w = new THREE.Mesh(g, m); w.renderOrder = 2; let x0 = 0, t0 = 0;
++  w.onBeforeRender = () => { const x = U.uShip.value.x, dt = clock.value - t0; if (dt > 0) { const v = Math.abs(x - x0) / dt; U.uWake.value += ((v < 20 ? Math.min(1, v * 0.4) : 0) - U.uWake.value) * Math.min(1, dt * 5); x0 = x; t0 = clock.value; } U.uOpen.value = w.position.z ? 9 : 0; }; // 船の速さから引き波の濃さを決める。海だけの場面(おしまい)では島の浅瀬を消す
++  return w;
+ }
+ 
+ // ---- 空 -----------------------------------------------------------------
+ export function makeSky(theme) {
+   const m = new THREE.ShaderMaterial({
+     side: THREE.BackSide, depthWrite: false,
+-    uniforms: { uNoise: { value: noiseTexture() }, uT: clock, uTop: { value: theme.skyT }, uH: { value: theme.skyH }, uG: { value: theme.skyG }, uC: { value: theme.cloud }, uSun: { value: theme.sun }, uL: { value: new THREE.Vector3(...theme.sunDir).normalize() }, uStars: { value: theme.stars }, uEnv: { value: 0 } },
++    uniforms: { uNoise: { value: noiseTexture() }, uWave: { value: waveTexture() }, uT: clock, uTop: { value: theme.skyT }, uH: { value: theme.skyH }, uG: { value: theme.skyG }, uC: { value: theme.cloud }, uSun: { value: theme.sun }, uL: { value: new THREE.Vector3(...theme.sunDir).normalize() }, uLow: { value: lowDir(theme) }, uLowC: { value: theme.lowC }, uStars: { value: theme.stars }, uEnv: { value: 0 } },
+     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * viewMatrix * vec4(position * 180. + cameraPosition, 1.); gl_Position = p.xyww; }',
+     fragmentShader: `
+-varying vec3 vD; uniform sampler2D uNoise; uniform float uT, uStars, uEnv; uniform vec3 uTop, uH, uG, uC, uSun, uL;
++varying vec3 vD; uniform sampler2D uNoise, uWave; uniform float uT, uStars, uEnv; uniform vec3 uTop, uH, uG, uC, uSun, uL, uLow, uLowC;
+ void main(){ vec3 d = normalize(vD); float y = d.y; vec3 c = mix(uH, uTop, pow(clamp(y, 0., 1.), .55)); c = mix(c, uG, smoothstep(0., -.18, y));
+-  float s = max(dot(d, uL), 0.); c += uSun * (pow(s, 900.) * 9. + pow(s, 24.) * .22);
+-  if (y > .01) { vec2 q = d.xz / (y + .22); float n = texture2D(uNoise, q * .16 + uT * .0012).r * .65 + texture2D(uNoise, q * .47 + uT * .002).r * .35; c = mix(c, uC, smoothstep(.44, .62, n) * smoothstep(.0, .1, y) * .8);
+-    vec4 st = texture2D(uNoise, d.xz / (y + .6) * 1.9); c += uStars * smoothstep(.86, .93, st.g) * smoothstep(.05, .3, y) * vec3(.9, .95, 1.2) * (1. - smoothstep(.45, .65, n)); }
+-  c += uEnv * (smoothstep(.55, .95, d.y) * uH * .7);
++  if (uEnv > .5) { // 映りこみ用の空(形より、明るさの配り方)
++    float s = max(dot(d, uL), 0.); c += uSun * (pow(s, 900.) * 9. + pow(s, 24.) * .22);
++    if (y > .01) { vec2 q = d.xz / (y + .22); float n = texture2D(uNoise, q * .16 + uT * .0012).r * .65 + texture2D(uNoise, q * .47 + uT * .002).r * .35; c = mix(c, uC, smoothstep(.44, .62, n) * smoothstep(.0, .1, y) * .8); }
++    c += smoothstep(.55, .95, y) * uH * .7;
++  } else { // 目に見える空: 水平線の光、星、もこもこの雲
++    float s = dot(d, uLow), an = atan(d.x, -d.z); c += uLowC * (pow(max(s, 0.), 30.) * .22 + pow(max(s, 0.), 260.) * .3);
++    if (uStars > 0.) { vec2 q = vec2(an, y) * 26., g = floor(q), z = fract(q) - .5; vec4 r = fract(sin(vec4(dot(g, vec2(12.99, 78.23)), dot(g, vec2(39.35, 11.14)), dot(g, vec2(73.16, 52.24)), dot(g, vec2(26.65, 94.67)))) * 43758.55);
++      float l = length(z - (r.xy - .5) * .7), w = mix(.03, .085, r.z * r.z); c += uStars * step(.45, r.w) * smoothstep(.0, .06, y) * (.55 + .45 * sin(uT * (1. + r.x * 2.) + r.y * 40.)) * (smoothstep(w, w * .35, l) + .12 * smoothstep(w * 4., 0., l)) * vec3(.95, .97, 1.1); }
++    vec2 q = vec2(an + uT * .0012, y * 2.3 + .1); float n = texture2D(uWave, q).a, n2 = texture2D(uWave, q + vec2(.014, .04)).a, m = texture2D(uWave, vec2(an * .35 + .1 + uT * .0005, y * .5 + .1)).a, t = .66 + max(y - .03, 0.) * 1.6 - (m - .45) * .7;
++    c = mix(c, mix(uC, vec3(1., .86, .74) * max(uH.r, uC.r), clamp(.35 + (n - n2) * 1.7, 0., 1.)), smoothstep(t, t + .05, n) * smoothstep(.0, .03, y));
++  }
+   gl_FragColor = vec4(c, 1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+ }`,
+   });
+-  const s = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), m); s.frustumCulled = false; s.renderOrder = -10; return s;
++  const s = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), m); s.geometry.setDrawRange(0, 2208); /* 水平線より下は海がかくすので、上の12段だけ描く */ s.frustumCulled = false; s.renderOrder = -10; return s;
+ }
+ // おしまいの空にかかる虹
+ export function makeRainbow() {
+@@ -237,7 +279,7 @@ export function makeRainbow() {
+   const r = new THREE.Mesh(new THREE.RingGeometry(16.3, 20.1, 90, 1, 0, Math.PI), m); r.renderOrder = -5; return r;
+ }
+ export function makeEnv(renderer, theme) {
+-  const sc = new THREE.Scene(), sky = makeSky(theme); sky.material.uniforms.uEnv.value = 1; sky.material.toneMapped = false; sc.add(sky);
++  const sc = new THREE.Scene(), sky = makeSky(theme); sky.geometry.setDrawRange(0, Infinity); sky.material.uniforms.uEnv.value = 1; sky.material.toneMapped = false; sc.add(sky);
+   const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(sc, 0.02); pm.dispose(); sky.geometry.dispose(); sky.material.dispose(); return rt;
+ }
+ 
