@@ -13,6 +13,7 @@ export const WEAVES = {
   twill31: { repeat: 4, up: (i, j) => (mod(i - j, 4) === 0 ? -1 : 1) },
   twill22: { repeat: 4, up: (i, j) => (mod(i - j, 4) < 2 ? 1 : -1) },
   satin5: { repeat: 5, up: (i, j) => (mod(i * 2 - j, 5) === 0 ? -1 : 1) },
+  knit: { repeat: 1 }, // 編み地。交差ではなく V 字の輪の列なので knitStitch で別に解く
   basket: { repeat: 4, up: (i, j) => (mod((mod(i, 4) >> 1) + (mod(j, 4) >> 1), 2) === 0 ? 1 : -1) },
 };
 const fit = (n, r) => Math.max(1, Math.round(n / r)) * r;
@@ -84,6 +85,41 @@ export function compileFabric(p, seed, ctx) {
     return found;
   }
 
+  // 天竺編みの表目：1 目は 2 本の足が V 字に開き、上端は次の目の下へもぐる
+  function knitStitch(c0, c1, best) {
+    const i = Math.floor(c0);
+    const j = Math.floor(c1);
+    const cx = c0 - i - 0.5;
+    const cy = c1 - j;
+    const own = cx < 0 ? -1 : 1;
+    let found = best;
+    for (let s = 0; s < 2; s += 1) { // 自分の足と、はみ出してくる隣の目の足
+      const wale = mod(i + s * own, N[0]);
+      const ax = s === 0 ? cx * own : 1 - cx * own;
+      const side = s === 0 ? own : -own;
+      for (let n = 0; n < 2; n += 1) {
+        const t = (cy + n) / 1.75;
+        if (t >= 1) continue;
+        const course = mod(j - n, N[1]);
+        const thick = 1 + p.slub * (0.22 * noise1(sSl, course, wale / 6, Math.max(1, Math.round(N[0] / 6))) + 0.16 * noise1(sSl + 5, course * 2 + (side > 0 ? 1 : 0), wale, N[0]));
+        const off = 0.045 * noise1(sJ, course, wale, N[0]);
+        const ctr = 0.075 + 0.33 * (1 - (1 - t) * (1 - t)) + off;
+        const dx = (ax - ctr) / (0.185 * p.warpFill * thick);
+        const d2 = dx * dx;
+        if (d2 >= 1) continue;
+        const round = Math.sqrt(1 - d2);
+        const arch = 1 - (2 * t - 0.8) * (2 * t - 0.8); // 手前で一番高く、上端で沈む
+        const z = amp * 1.3 * arch + rad[0] * 0.5 * thick * round;
+        if (z > found) {
+          found = z;
+          hit.z = z; hit.dx = dx * side; hit.q = course; hit.k = 1; hit.crown = round * clamp01(arch); hit.a = wale + 0.5 + t * 0.5 * side; hit.thick = thick;
+        }
+      }
+    }
+    return found;
+  }
+
+  const knit = p.weave === 'knit';
   const cP = 4;
   return (x, y, out) => {
     const u = (x + 0.5) / size;
@@ -93,8 +129,8 @@ export function compileFabric(p, seed, ctx) {
     const c1 = v * N[1];
     const floorZ = -amp - rad[0] * 0.55;
     hit.k = -1;
-    let z = yarn(0, c0, c1, floorZ);
-    z = yarn(1, c1, c0, z);
+    let z = knit ? knitStitch(c0, c1, floorZ) : yarn(0, c0, c1, floorZ);
+    if (!knit) z = yarn(1, c1, c0, z);
     const cloud = fbm2(sCloud, u * cP, v * cP, cP, cP, 3);
     let R, G, B, rough = p.roughness;
     if (hit.k < 0) { // 糸のすき間：奥は暗い
@@ -108,9 +144,10 @@ export function compileFabric(p, seed, ctx) {
       const tq = hit.a * pr.tw / along[k] + hit.dx * 0.55 * (1 + 0.35 * hit.dx * hit.dx);
       const fib = fiberSeen * (0.65 * noise2(sF + q * 7, tq * 3, hit.dx * 1.4, pr.tw * 3, 0) + 0.5 * noise2(sF + q * 7 + 3, tq * 7, hit.dx * 2.2, pr.tw * 7, 0));
       const dye = p.variation * (0.30 * (unit2(sYarn, q, 1) - 0.5) + 0.22 * noise1(sDye, q, hit.a * pr.dye / along[k], pr.dye));
-      const col = cols[k];
+      const main = k === 0 || knit;
+      const col = cols[main ? 0 : 1];
       R = col[0]; G = col[1]; B = col[2];
-      if (k === 0 && p.fade > 0) { // 摩擦の当たる頂点から芯の色が出る
+      if (main && p.fade > 0) { // 摩擦の当たる頂点から芯の色が出る
         const f = p.fade * smooth(0.45, 1.02, hit.crown + 0.30 * fib + 0.22 * cloud) * (0.8 + 0.6 * dye);
         R = mix(R, core[0], f); G = mix(G, core[1], f); B = mix(B, core[2], f);
       }

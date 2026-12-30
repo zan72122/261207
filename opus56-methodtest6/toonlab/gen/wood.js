@@ -36,6 +36,7 @@ export function compileWood(p, seed, ctx) {
         ring: p.ringWidth * (0.7 + 0.7 * u(6)),
         tone: (u(7) + u(8) - 1) * p.variation,
         warm: (u(9) - 0.5) * p.variation,
+        con: 1 + p.variation * (1.5 * u(16) * u(16) * u(16) - 0.45), // 年輪がくっきり出る板と、ほとんど見えない板
         lift: (u(10) - 0.5) * 0.25,
         dir: u(11) < 0.5 ? -1 : 1,
         knot: u(12) < p.knots ? { s: (0.15 + 0.7 * u(13)) * L, t: (u(14) - 0.5) * W * 0.7, r: Math.min(W * 0.16, 3 + 9 * u(15)) } : null,
@@ -116,7 +117,7 @@ export function compileWood(p, seed, ctx) {
     const streak = noise2(sTone ^ bd.n, s / 420, tl / 13);
     const cloud = noise2(derive(sTone, 3) ^ bd.n, s / 110, tl / 45);
 
-    const m = clamp01(lateW * p.ringContrast + 0.10 + 0.16 * streak * p.ringContrast + 0.10 * f2);
+    const m = clamp01(lateW * p.ringContrast * bd.con + 0.10 + 0.16 * streak * p.ringContrast + 0.10 * f2);
     let g = 1 + bd.tone * 0.42 + 0.17 * f1 + 0.10 * f2 + 0.07 * cloud;
     let R = mix(early[0], late[0], m);
     let G = mix(early[1], late[1], m);

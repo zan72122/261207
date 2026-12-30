@@ -1,6 +1,10 @@
 // 見本のレシピ。既定値との差分だけを書く。
 
 export const PRESETS = {
+  // 比較用：基準素材とタイル寸法・板幅・目数・色味を揃えたもの
+  'laminated-wood': { material: 'wood', seed: 11, params: { tile: 1200, rows: 48, boards: 4, lengthJitter: 0.6, gap: 0.12, bevel: 0.35, ringWidth: 2.6, cut: 0.25, figure: 0.6, pores: 0.5, knots: 0.02, variation: 0.45, ringContrast: 0.5, roughness: 0.48, roughVar: 0.35, wear: 0.12, early: '#d08a49', late: '#96551f', pore: '#5a3010' } },
+  'blue-cloth': { material: 'fabric', seed: 14, params: { tile: 200, weave: 'knit', warpCount: 400, weftCount: 533, warpFill: 1.05, warpColor: '#4a8cba', weftColor: '#6fa6cb', coreColor: '#a8cbe2', fade: 0.12, slub: 0.5, fuzz: 0.35, variation: 0.35, crimp: 0.45, roughness: 0.88 } },
+  'satin-metal': { material: 'metal', seed: 4, params: {} },
   'oak-floor': { material: 'wood', seed: 7, params: {} },
   'walnut-board': { material: 'wood', seed: 12, params: { early: '#8a5e3c', late: '#4c2f1d', pore: '#24140c', ringWidth: 4, rows: 6, pores: 0.45, roughness: 0.36 } },
   'pine-weathered': { material: 'wood', seed: 21, params: { early: '#b3a994', late: '#7d715f', pore: '#3c342b', pores: 0.1, ringContrast: 0.75, ringWidth: 4.5, wear: 0.7, knots: 0.6, gap: 3, bevel: 3, rows: 7, roughness: 0.78 } },

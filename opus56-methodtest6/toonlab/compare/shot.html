@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>matgen shot</title>
+<style>html,body{margin:0;background:#8d8f92}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<script type="module">
+import { createStage, VIEWS } from './scene.js';
+import { matgenMaterial, refMaterial } from './materials.js';
+// tools/shoot.mjs から呼ばれる。{key, source, view, recipe} を受けて 1 枚描く。
+let stage;
+const cache = new Map();
+window.shoot = async ({ key, source, view, recipe, w = 1280, h = 860, size = 2048 }) => {
+  stage ??= createStage(document.getElementById('c'), w, h, 1);
+  const id = JSON.stringify([key, source, recipe, size]);
+  if (!cache.has(id)) cache.set(id, source === 'ref' ? await refMaterial(stage.THREE, key) : await matgenMaterial(stage.THREE, key, { recipe, size }));
+  const { material, ms } = cache.get(id);
+  stage.setMaterial(material);
+  stage.view(view);
+  stage.render();
+  return { ms, dataUrl: document.getElementById('c').toDataURL('image/png') };
+};
+window.ready = true;
+</script>

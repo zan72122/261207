@@ -37,8 +37,8 @@ export const SCHEMA = {
   },
   fabric: {
     ...common({ tile: 100, roughness: 0.92, roughVar: 0.3 }),
-    weave: select('織り', ['plain', 'twill31', 'twill22', 'satin5', 'basket'], 'twill31', '平織・3/1 綾・2/2 綾・5 枚朱子・斜子'),
-    warpCount: num('たて糸本数', 8, 400, 1, 200, 'タイル内の本数（組織の繰り返しに自動で揃える）'),
+    weave: select('織り', ['plain', 'twill31', 'twill22', 'satin5', 'basket', 'knit'], 'twill31', '平織・3/1 綾・2/2 綾・5 枚朱子・斜子・天竺編み'),
+    warpCount: num('たて糸本数', 8, 400, 1, 200, 'タイル内の本数（組織の繰り返しに自動で揃える）。編みでは目の列数'),
     weftCount: num('よこ糸本数', 8, 400, 1, 160, 'タイル内の本数（同上）'),
     warpFill: num('たて糸の太さ', 0.4, 1.3, 0.01, 1.02, '1 = すき間なし'),
     weftFill: num('よこ糸の太さ', 0.4, 1.3, 0.01, 0.92, '1 = すき間なし'),
