@@ -84,11 +84,14 @@ function addNote(b, i) { if (notes.length > 14) return; notes.push({ x: b.x + .3
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const LS = [{ f: .98, z: 0 }, { f: .43, z: 1 }, { f: -.5, z: 1 }, { f: 0, z: 1 }]; // resting spots for friends who walk alongside
 function cast(first) { G.pool = first ? ['cake', 'bear', 'ice', ...shuffle(KEYS.filter(k => !['cake', 'bear', 'ice'].includes(k)))] : shuffle(KEYS.slice()); G.lane = []; G.line = []; G.hidden = []; G.nextIn = 0; }
-function enter(imm) { const used = G.lane.map(b => b.spot), spot = [1, 0, 2, 3].find(i => !used.includes(i)); if (spot === undefined || !G.pool.length) return; const b = bud(G.pool.shift()); b.spot = spot; b.st = 'lane'; b.rig.root.visible = true; b.scale = b.tscale = 1; b.jy = b.jv = 0; b.slot = -1; b.y = 0; b.ground = 0; const v = view(); b.z = b.tz = LANE_Z[LS[spot].z]; b.tx = v.cx + v.hw * LS[spot].f; b.x = imm ? b.tx : v.cx + v.hw + 2.2; b.tyaw = -.1; b.yaw = 0; b.wave = true; G.lane.push(b); return b; }
+// a friend in a hand keeps the place beside the road, and whoever comes back never shares one
+const waiting = () => [...G.lane, ...[...PT.values()].filter(T => T.mode === 'drag' && T.b).map(T => T.b)], freeSpot = me => [1, 0, 2, 3].find(i => !waiting().some(b => b !== me && b.spot === i));
+function toLane(b) { b.st = 'lane'; b.jy = b.y; b.y = 0; b.jv = 0; if (!(b.spot >= 0) || waiting().some(q => q !== b && q.spot === b.spot)) b.spot = freeSpot(b) ?? 0; G.lane.push(b); }
+function enter(imm) { const spot = freeSpot(); if (spot === undefined || !G.pool.length) return; const b = bud(G.pool.shift()); b.spot = spot; b.st = 'lane'; b.rig.root.visible = true; b.scale = b.tscale = 1; b.jy = b.jv = 0; b.slot = -1; b.y = 0; b.ground = 0; const v = view(); b.z = b.tz = LANE_Z[LS[spot].z]; b.tx = v.cx + v.hw * LS[spot].f; b.x = imm ? b.tx : v.cx + v.hw + 2.2; b.tyaw = -.1; b.yaw = 0; b.wave = true; G.lane.push(b); return b; }
 function view() { return { cx: camS.x, hw: camS.d * Math.tan(cam.fov * Math.PI / 360) * cam.aspect }; }
 
 function join(b, idx = G.line.length) {
-  const li = G.lane.indexOf(b); if (li >= 0) G.lane.splice(li, 1); const fresh = !b.wasIn; b.wasIn = true;
+  const li = G.lane.indexOf(b); if (li >= 0) G.lane.splice(li, 1); const fresh = !b.wasIn; b.wasIn = true; b.spot = -1;
   idx = clamp(idx, 0, G.line.length); G.line.splice(idx, 0, b); b.st = 'arc'; b.arcT = 0; b.arcD = .56; b.ax = b.x; b.ay = b.y + b.jy; b.az = b.z; b.jy = 0; b.jv = 0; b.wave = false; b.tyaw = .5; b.happy = .8; relabel(); au.sfx('whoosh'); au.sfx('voice', b.key);
   if (fresh) { G.nextIn = Math.max(G.nextIn, G.line.length < 3 ? 2.2 : 3.2); if (G.title > 0 && G.title === 1) G.title = .999; }
 }
@@ -174,7 +177,7 @@ function bloom() { G.phase = 'bloom'; G.t = 0; G.bloom = 1; const used = [...new
 // ---- phases --------------------------------------------------------------
 const seat = i => { const s = i % 2 ? 1 : -1, k = i / 2 | 0; return [PC + s * (2.9 + k * 1.62), -2.1 + k * .62]; };
 function toPlaza() { // the whole line hops into an arc in front of the castle
-  for (const T of PT.values()) if (T.mode === 'drag') { const b = T.b; T.b = null; T.mode = 'done'; G.gap = -1; b.st = 'lane'; b.jy = b.y; b.y = 0; b.jv = 0; b.spot = [1, 0, 2, 3].find(i => !G.lane.some(q => q.spot === i)) ?? 0; G.lane.push(b); } // nobody stays in a hand
+  for (const T of PT.values()) if (T.mode === 'drag') { const b = T.b; T.b = null; T.mode = 'done'; G.gap = -1; toLane(b); } // nobody stays in a hand
   G.phase = 'arrive'; G.t = 0; stage.go('eve', 5); au.sfx('fan'); }
 function startRound(first) {
   princess.rig.root.visible = pony.rig.root.visible = wag.root.visible = true; G.phase = 'march'; G.t = 0; G.run = 1; G.near = 0; G.arrive = 0; G.knocks = 0; G.blown = 0; G.bloom = 0; G.shots = 0; G.peak = 0; G.parts = new Array(13).fill(0); G.whole = false; G.served = 0; feed++; splats = []; crowd.clear(); bal.list.length = 0; for (const b of Object.values(buds)) b.bal = null; G.lights = 0; G.dark = 0; G.kidP = ''; au.night = false; planStops(first); bites.length = 0; if (cake) for (const p of cake.parts) { scene.remove(p.m); p.m.geometry && p.m.geometry.dispose(); } /* slices already eaten hang on the scene, not on the cake */ G.S = Math.round(G.S / TILE) * TILE + (au.beat % 1) * TILE; moon.rig.root.visible = false; if (cake) { scene.remove(cake.root); cake.root.traverse(o => o.geometry && o.geometry.dispose()); cake = null; }
@@ -360,7 +363,7 @@ function openFlower(f) { f.t = 1; au.sfx('note', f.i % 5); fx('star', f.x, .8, f
 function touchUp(id, cancel) {
   const T = PT.get(id); if (!T) return; PT.delete(id); const b = T.b; if (!b) return; b.held = false;
   if (T.mode === 'press' && !cancel) { if (b.st === 'lane') { if (G.phase === 'march' && G.line.length < FULL) { join(b); } else perform(b); } else if (b.st === 'line' || b.st === 'plaza') { perform(b); if (G.bloom) serve(bites.some(q => q.b === b) && onCake(T.x, T.y) ? undefined : b); } }
-  if (T.mode === 'drag') { const i = G.gap >= 0 ? G.gap : T.from; G.gap = -1; if (i >= 0 && G.line.length < FULL && G.phase === 'march') { if (T.from >= 0) { b.wasIn = true; } join(b, i); } else if (T.from >= 0 && G.line.length < FULL) join(b, T.from); else { b.st = 'lane'; b.jy = b.y; b.y = 0; b.z = b.tz; b.jv = 0; G.lane.push(b); } }
+  if (T.mode === 'drag') { const i = G.gap >= 0 ? G.gap : T.from; G.gap = -1; if (i >= 0 && G.line.length < FULL && G.phase === 'march') { if (T.from >= 0) { b.wasIn = true; } join(b, i); } else if (T.from >= 0 && G.line.length < FULL) join(b, T.from); else { toLane(b); b.z = b.tz; } }
 }
 const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) { /* synthetic */ } touchDown(e.pointerId, ...pos(e)); });
@@ -388,7 +391,7 @@ function update(dt, real) {
   for (let i = Q.length - 1; i >= 0; i--) if ((Q[i].t -= dt) <= 0) { const f = Q[i].f; Q.splice(i, 1); f(); }
   stage.update(dt); const n = G.line.length, dS = dB * TILE * G.run; G.S += dS; let dZ = 0;
   // phase machine
-  if (G.phase === 'march') { G.nextIn -= dt; if (G.nextIn <= 0 && G.lane.length < 3 && G.pool.length && n + G.lane.length < 10) { enter(false); G.nextIn = 3; } G.nextAmb -= dt; if (G.nextAmb < 0 && G.touched) { G.nextAmb = rnd(1.3, 2.6); const v = view(); sweet(rnd(NK) | 0, v.cx + v.hw + 1, .17, Math.random() < .6 ? rnd(1.3, 2.3) : rnd(3.2, 4.2), 0, 0, 0, { st: 'rest', s: 1 }); } }
+  if (G.phase === 'march') { G.nextIn -= dt; if (G.nextIn <= 0 && G.pool.length && waiting().length < 3 && n + waiting().length < 10) { enter(false); G.nextIn = 3; } G.nextAmb -= dt; if (G.nextAmb < 0 && G.touched) { G.nextAmb = rnd(1.3, 2.6); const v = view(); sweet(rnd(NK) | 0, v.cx + v.hw + 1, .17, Math.random() < .6 ? rnd(1.3, 2.3) : rnd(3.2, 4.2), 0, 0, 0, { st: 'rest', s: 1 }); } }
   if (G.phase === 'full' && G.t > 4.1 && !(river.on && river.x > -13 && river.x < 9)) toPlaza();
   if (G.phase === 'arrive') { const e = ss(0, 5.2, G.t); G.near = e; dZ = dS * 1.1 * Math.sin(e * Math.PI); G.arrive = ss(1.4, 5.4, G.t); if (G.t > 4.9) G.run = damp(G.run, 0, 5, dt); if (G.t > 3.4 && !G.seated) { G.seated = true; for (const b of [...G.lane]) { b.st = 'run'; G.hidden.push(b); b.wave = true; b.tscale = 1; } while (G.hidden.length < 2 && G.pool.length) { const b = bud(G.pool.shift()); b.rig.root.visible = true; b.x = view().cx + view().hw + 2; b.z = 1; b.y = 0; b.st = 'run'; b.scale = b.tscale = 1; b.jy = b.jv = 0; G.hidden.push(b); } G.lane = [];
       G.hidden.forEach((b, i) => { b.tx = PC + (i % 2 ? .75 : -.75); b.tz = -5; b.tyaw = 0; b.go = 3.2; }); }
