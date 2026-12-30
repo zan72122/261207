@@ -26,7 +26,7 @@ if '--hair' in sys.argv or not os.path.exists(cf):
     for k in range(b):s=float(ss(0,1,(k+.5)/b));G_[k]=O[NF+k]*(1-s)+O[k]*s
     np.savez(cf,G=G_.astype(np.float32));log('髪の計算 済')
 G_=np.load(cf)['G'].astype(float);log('導き毛',G_.shape,G_.min((0,1,2)).round(2),G_.max((0,1,2)).round(2),'動き(cm)',round(float(np.linalg.norm(G_-G_.mean(0),axis=-1).mean()*100),2))
-# 大きな房：根の近い導き毛を 13 の房に分け、先へ行くほど房の芯へ寄せ、房ごとにゆるい S 字を付ける。長さの差は毛ごと・房ごとに付ける
+# 大きな房：根の近い導き毛を 9 の房に分け、先へ行くほど房の芯へ寄せ、房ごとにゆるい S 字を付ける。長さの差は毛ごと・房ごとに付ける
 NT=9;_t=[int(np.argmax(gr[:,1]))];_d=np.linalg.norm(gr-gr[_t[0]],axis=1)
 for _ in range(NT-1):i=int(np.argmax(_d));_t.append(i);_d=np.minimum(_d,np.linalg.norm(gr-gr[i],axis=1))
 tress=np.argmin(np.linalg.norm(gr[:,None]-gr[_t][None],axis=2)+(side[:,None]!=side[_t][None])*.05,1);tress=np.where(LOCK,-1,tress);_s=np.linspace(0,1,K);_w=np.cross(WD,[0,1.,0])
