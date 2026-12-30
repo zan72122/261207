@@ -18,20 +18,26 @@ export class Skirt {
       const f = s / sub; for (let i = NU * 3; i < n * 3; i += 3) { for (let c = 0; c < 3; c++) { const v = p[i + c] - q[i + c]; q[i + c] = p[i + c]; p[i + c] += v * dr + this.wind[c] * dw * h; } p[i + 1] -= g; }
       for (let i = 0; i < NU * 3; i++) p[i] = q[i] = P0[i] + (P1[i] - P0[i]) * f;
       const cp = cap.map((c, k) => c.map((x, j) => C0[k][j] + (x - C0[k][j]) * f));
-      for (let it = 0; it < iters; it++) { this.solve(it); if (it % 2 || it === iters - 1) this.collide(cp, it === iters - 1); }
+      this.bulge(cp); for (let it = 0; it < iters; it++) { this.solve(it); if (it % 2 || it === iters - 1) this.collide(cp, it === iters - 1); }
     } this.pinP = P1; this.capP = cap.map(c => [...c]);
   }
   solve() {
     const { NU, NV, p, ds, du } = this; const con = (a, b, L, k, wa) => { a *= 3; b *= 3; const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], l = Math.sqrt(x * x + y * y + z * z) || 1e-9, m = (l - L) / l * k, ka = wa ? 0 : .5, kb = wa ? 1 : .5; p[a] += x * m * ka; p[a + 1] += y * m * ka; p[a + 2] += z * m * ka; p[b] -= x * m * kb; p[b + 1] -= y * m * kb; p[b + 2] -= z * m * kb; };
     for (let v = 1; v < NV; v++) { const o = v * NU, L = du[v], sh = Math.hypot(ds, (du[v] + du[v - 1]) / 2); for (let u = 0; u < NU; u++) { const u1 = (u + 1) % NU, dv = ds * this.lf[u]; con(o - NU + u, o + u, dv, .98, v === 1); con(o + u, o + u1, L, .9); con(o - NU + u, o + u1, sh, .22, v === 1); con(o - NU + u1, o + u, sh, .22, v === 1); con(o + u, o + (u + 2) % NU, L * 1.97, .22); if (v > 1) con(o - 2 * NU + u, o + u, dv * 2, .24, v === 2); } }
   }
+  // 脚に押される分を、膝の一点ではなく「重ね着のペチコートが丸ごとたわむ」形で受ける：段ごとの張り出し量を上下に広げてならし、左右へは cos² で薄める
+  bulge(cap) {
+    const { NU, NV, p, ax } = this; if (!ax) return; const B = this.bg ||= [0, 1].map(() => new Float64Array(NV * 3)); for (let l = 0; l < 2; l++) { const a = cap[l * 2], b = cap[l * 2 + 1], E = new Float64Array(NV), D = new Float64Array(NV * 2), o = B[l].fill(0); if (!a) continue;
+      for (let v = 1; v < NV; v++) { let y = 0; for (let u = 0; u < NU; u += 4) y += p[(v * NU + u) * 3 + 1]; y /= NU / 4; const s = v / (NV - 1), c = y > a[5] ? a : b, t = Math.max(0, Math.min(1, (c[1] - y) / (c[1] - c[5] + 1e-6))), X = c[0] + (c[4] - c[0]) * t - ax[0] - (ax[3] - ax[0]) * s, Z = c[2] + (c[6] - c[2]) * t - ax[2] - (ax[5] - ax[2]) * s, r = Math.hypot(X, Z) || 1e-6; E[v] = Math.max(0, r + .086 - this.petti(s)); D[v * 2] = X / r; D[v * 2 + 1] = Z / r; }
+      for (let v = 1; v < NV; v++) { let e = 0, W = 0, X = 0, Z = 0; for (let k = -9; k <= 9; k++) { const j = v + k; if (j < 1 || j >= NV) continue; let m = 0; for (let i = -4; i <= 4; i++) m = Math.max(m, E[Math.max(1, Math.min(NV - 1, j + i))]); const w = Math.exp(-((k / 4.6) ** 2)); e += w * m; W += w; X += w * m * D[j * 2]; Z += w * m * D[j * 2 + 1]; } const l = Math.hypot(X, Z); if (l > 1e-9) { o[v * 3] = X / l; o[v * 3 + 1] = Z / l; o[v * 3 + 2] = e / W; } } }
+  }
   collide(cap, last) {
     const { NU, NV, p, q, ax } = this;
     for (let v = 1; v < NV; v++) { const s = v / (NV - 1); for (let u = 0; u < NU; u++) { const i = (v * NU + u) * 3; let x = p[i], y = p[i + 1], z = p[i + 2];
       for (const c of cap) { const dx = c[4] - c[0], dy = c[5] - c[1], dz = c[6] - c[2]; let t = ((x - c[0]) * dx + (y - c[1]) * dy + (z - c[2]) * dz) / (dx * dx + dy * dy + dz * dz + 1e-12); t = t < 0 ? 0 : t > 1 ? 1 : t; const X = x - c[0] - dx * t, Y = y - c[1] - dy * t, Z = z - c[2] - dz * t, r = c[3] + (c[7] - c[3]) * t, l2 = X * X + Y * Y + Z * Z; if (l2 < r * r) { const l = Math.sqrt(l2) || 1e-6, k = r / l; x = c[0] + dx * t + X * k; y = c[1] + dy * t + Y * k; z = c[2] + dz * t + Z * k; if (last) { q[i] += (x - q[i]) * .25; q[i + 2] += (z - q[i + 2]) * .25; } } }
       if (this.plane) { const P = this.plane, d = (x - P[0]) * P[2] + (z - P[1]) * P[3] - P[4]; if (d < 0) { x -= P[2] * d; z -= P[3] * d; } }   // 鹿の脇腹・脚の外側の面。布を横へだけ押すので、上がる脚に裾が引っ掛からない
-      if (ax) { const bx = ax[0] + (ax[3] - ax[0]) * s, bz = ax[2] + (ax[5] - ax[2]) * s, X = x - bx, Z = z - bz, r = Math.hypot(X, Z), m = this.petti(s); if (r < m && r > 1e-5) { const k = .30 * (m / r - 1); x += X * k; z += Z * k; } }
-      if (v > NV - 7) { const h = solidH(x, z) + .012; if (y < h) { y = h; if (last) { q[i] = x - (x - q[i]) * .3; q[i + 2] = z - (z - q[i + 2]) * .3; } } } p[i] = x; p[i + 1] = y; p[i + 2] = z; } }
+      if (ax) { const bx = ax[0] + (ax[3] - ax[0]) * s, bz = ax[2] + (ax[5] - ax[2]) * s, X = x - bx, Z = z - bz, r = Math.hypot(X, Z) || 1e-6; let e = 0; for (const B of this.bg) { const c = (X * B[v * 3] + Z * B[v * 3 + 1]) / r; if (c > 0) e = Math.max(e, B[v * 3 + 2] * c * c); } const m = this.petti(s) + e; if (r < m) { const k = .24 * (m / r - 1); x += X * k; z += Z * k; } }
+      if (v > NV - 15) { const h = solidH(x, z) + .022; if (y < h) { y = h; if (last) { q[i] = x - (x - q[i]) * .3; q[i + 2] = z - (z - q[i + 2]) * .3; } } } p[i] = x; p[i + 1] = y; p[i + 2] = z; } }
   }
-  petti(s) { return .115 + .105 * Math.min(1, s * 3.2) + .205 * s; }                    // 下に重ねたペチコートの張り（釣鐘の最小半径）
+  petti(s) { return .115 + .105 * Math.min(1, s * 3.2) + .205 * s + .020 * Math.sin(Math.PI * s); }                    // 下に重ねたペチコートの張り（釣鐘の最小半径）
 }

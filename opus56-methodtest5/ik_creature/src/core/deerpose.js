@@ -98,21 +98,21 @@ export class DeerPose {
     this.headNeck(g, t, act, c2F, cF, yawT, pitch); this.tail(t, act);
     return this;
   }
-  // 比較用 (b)：単純な往復スライド。体は経路に沿って等速で滑り、脚は股関節・肩を軸に正弦で前後に振るだけ（足場計画もIKも無い）。
-  // 振り幅は「後ろへ振る半周期の平均速度＝体の速度」になる値＝この方式で滑りが最小寄りになる公平な設定。
+  // 比較用 (b)：単純な往復スライド。骨盤・胸郭・首・頭・尾は (a) とまったく同じ行列を使い、脚だけを股関節・肩を軸に正弦で前後に振る（足場計画もIKも無い）。
+  // 振り幅は「後ろへ振る半周期の平均速度＝体の速度」になる値＝この方式で滑りが最小寄りになる設定。
   solveSlide(g, t = g * this.period) {
-    this.g = g; this.t = t; const { path, plan } = this, s = this.s = plan.s(g), lane = this.gait.lane, p = path.off(s, lane), d = path.dir(s, .45), y0 = groundH(p[0], p[1]);
-    const B = new THREE.Matrix4().makeRotationY(Math.atan2(-d[1], d[0])).setPosition(p[0], y0, p[1]);
-    this.P.copy(B).multiply(this.bind[BI.pelvis]); this.T.copy(B).multiply(this.bind[BI.thorax]); for (let i = 0; i < BONES.length; i++) this.M[i].copy(B).multiply(this.bind[i]);
-    const R = new THREE.Matrix4(), A = new THREE.Matrix4(), act = clamp(plan.strideAt(g) / plan.stride, 0, 1.3);
+    this.g = g; this.t = t; const { plan } = this, sink = this.sink = this.sinkAt(g), { s, act, cF, c2F, pitch, yawT } = this.frames(g); this.s = s;
+    this.P.elements[13] -= sink[0]; this.T.elements[13] -= lerp(sink[0], sink[1], .85); this.trunk(Math.sin(t * TAU / 3.6));
+    const R = new THREE.Matrix4(), A = new THREE.Matrix4(), BP = new THREE.Matrix4().copy(this.P).multiply(this.bindInv[BI.pelvis]), BT = new THREE.Matrix4().copy(this.T).multiply(this.bindInv[BI.thorax]);
     for (const L of this.legs) {
-      const f = L.f, piv = f.hind ? L.pts[0] : L.pts[1], len = piv.y, amp = plan.stride / 4 / len * act, ph = g - f.phase - f.duty / 2, a = amp * Math.sin(TAU * ph) * -1; L.slideBack = Math.cos(TAU * ph) > 0;
+      const f = L.f, B = f.hind ? BP : BT, piv = f.hind ? L.pts[0] : L.pts[1], len = piv.y, amp = plan.stride / 4 / len * act, ph = g - f.phase - f.duty / 2, a = amp * Math.sin(TAU * ph) * -1; L.slideBack = Math.cos(TAU * ph) > 0;
+      if (!f.hind) this.M[BI['scap' + f.side]].copy(B).multiply(this.bind[BI['scap' + f.side]]);
       R.makeTranslation(piv.x, piv.y, piv.z).multiply(A.makeRotationZ(a)).multiply(A.makeTranslation(-piv.x, -piv.y, -piv.z)); R.premultiply(B);
       for (const b of f.hind ? ['fem', 'tib', 'mtar', 'hpas', 'hhoof'] : ['hum', 'rad', 'mcar', 'fpas', 'fhoof']) this.M[BI[b + f.side]].copy(R).multiply(this.bind[BI[b + f.side]]);
       const jn = f.hind ? ['fem', 'tib', 'mtar', 'hpas'] : ['hum', 'rad', 'mcar', 'fpas']; jn.forEach((b, i) => L.J[i].setFromMatrixPosition(this.M[BI[b + f.side]])); const hm = this.M[BI[(f.hind ? 'hhoof' : 'fhoof') + f.side]];
       L.toe.setFromMatrixPosition(hm); L.F = V(1, 0, 0).transformDirection(hm); L.n.set(0, 1, 0).transformDirection(hm); L.R = V(0, 0, 1).transformDirection(hm); L.st = { stance: L.slideBack, t: 0 }; L.load = 0; L.swing = 0; L.coffin = L.toe.clone();
     }
-    this.sink = [0, 0]; this.head.pos.setFromMatrixPosition(this.M[BI.head]); return this;
+    this.headNeck(g, t, act, c2F, cF, yawT, pitch); this.tail(t, act); return this;
   }
   trunk(brea) {
     const { M, P, T } = this; M[BI.pelvis].copy(P); M[BI.thorax].copy(T);
