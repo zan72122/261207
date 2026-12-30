@@ -5,13 +5,18 @@ def w2m(v):x,y,z=v;return np.array([x*np.cos(YAW)-z*np.sin(YAW),y,x*np.sin(YAW)+
 WD=w2m(nrm(np.array([.90,0,-.44])))
 Pb=B['P'][:13380];Vb=B['V'][:13380];Fb4=B['F'][B['G']=='body']
 CS=part(B,B['G']=='body',1);SD=sdf(CS['P'],CS['F']);log('体の距離場',SD['D'].shape)
-af=B['GW'][B['F']].mean(1);tor=(B['G']=='body')&(af[:,[7,8,11,12]].sum(1)<.02)&(af[:,4]<.3);TS=part(B,tor,1);TT=trimesh.Trimesh(TS['P'],TS['F'],process=False);TR=trimesh.Trimesh(TS['R'],TS['F'],process=False);TNP=normals(TS['P'],TS['F'])
+af=B['GW'][B['F']].mean(1);tor=(B['G']=='body')&(af[:,[7,8,11,12]].sum(1)<.02)&(af[:,4]<.3);TS=part(B,tor,1);TT=trimesh.Trimesh(TS['P'],TS['F'],process=False);TR=trimesh.Trimesh(TS['R'],TS['F'],process=False);TNP=normals(TS['P'],TS['F']);_fw=TS['W'][TS['F']].mean(1)[:,[6,10]].sum(1);TB_=np.where(_fw<.45)[0];TB=trimesh.Trimesh(TS['R'],TS['F'][TB_],process=False) # TB=腕を除いた胴
 def cast(M,o,d):
     t=M.ray.intersects_first(o,d);loc=np.full((len(o),3),np.nan);bc=np.zeros((len(o),3));k=t>=0;tr=M.triangles[t[k]];n=np.cross(tr[:,1]-tr[:,0],tr[:,2]-tr[:,0]);s=np.einsum('ij,ij->i',tr[:,0]-o[k],n)/np.einsum('ij,ij->i',d[k],n);loc[k]=o[k]+d[k]*s[:,None];bc[k]=trimesh.triangles.points_to_barycentric(tr,loc[k]);return t,loc,bc
 def ringat(y,n,off,cx=0.,cz=.045,yf=None):
     """安静の体の輪切り → 姿勢の体へ。θ=0 が正面、+x（本人の左）まわり"""
     a=np.arange(n)/n*2*np.pi;yy=y(a) if callable(y) else np.full(n,y);d=np.stack([np.sin(a),0*a,np.cos(a)],1);o=np.stack([np.full(n,cx),yy,np.full(n,cz)],1);
-    t,loc,bc=cast(TR,o+d*.6,-d);f=TS['F'][np.maximum(t,0)];P=np.einsum('ijk,ij->ik',TS['P'][f],bc);N=nrm(np.einsum('ijk,ij->ik',TNP[f],bc));W=np.einsum('ijk,ij->ik',TS['W'][f],bc);return P+N*off,N,W
+    def at(M,ids,tors):
+        t,loc,bc=cast(M,o+d*.6,-d);ok=(t>=0)&((np.linalg.norm(loc-o,axis=1)>.085)|(np.abs(np.sin(a))<.6)) if tors else np.ones(n,bool);t=np.maximum(t,0);f=TS['F'][ids[t] if tors else t];Q=np.concatenate([np.einsum('ijk,ij->ik',A,bc) for A in(TS['P'][f],TNP[f],TS['W'][f])],1)
+        if not ok.all():k=np.where(ok)[0];Q=np.stack([np.interp(np.arange(n),k,Q[k,c],period=n) for c in range(Q.shape[1])],1) # 腕の付け根の穴に抜けた所は両隣から補う
+        return Q
+    # 胸より下では、下ろした腕に当たらないよう胴だけを撃つ。上へ行くほど、腕を含む輪へなめらかに移る
+    k=ss(1.232,1.305,yy)[:,None];Q=at(TB,TB_,True)*(1-k)+at(TR,None,False)*k if k.min()<1 else at(TR,None,False);P,N,W=Q[:,:3],nrm(Q[:,3:6]),Q[:,6:];return P+N*off,N,W
 def smoothring(P,k):
     for _ in range(k):P=.5*P+.25*(np.roll(P,1,0)+np.roll(P,-1,0))
     return P
@@ -29,7 +34,7 @@ def armring(s,b,t,rad,n,zup):
     p0,p1=R.pt(b+s),R.pt(b+s,True);ax=nrm(p1-p0);c=p0+(p1-p0)*t;x=nrm(zup-ax*(zup@ax));y=np.cross(ax,x);a=np.arange(n)/n*2*np.pi;return c+(x*np.cos(a)[:,None]+y*np.sin(a)[:,None])*rad,c,ax
 def mk_sleeve(s):
     """袖：肩先の輪から前腕のカフスまで。長さも幅も余らせ、風と重さでたるませる"""
-    nu,nv=132,58;S0=R.pt('upperarm01.'+s);E=R.pt('lowerarm01.'+s);Wr=R.pt('wrist.'+s);sg=1 if s=='L' else -1;up=np.array([0,1.,0]);key=[S0+nrm(E-S0)*.018,S0+(E-S0)*.5,E,E+(Wr-E)*.45,E+(Wr-E)*.885];from scipy.interpolate import CubicSpline;kk=np.r_[0,np.cumsum(np.linalg.norm(np.diff(key,axis=0),axis=1))];cs=CubicSpline(kk/kk[-1],key);v=np.linspace(0,1,nv);ax=nrm(cs(v,1));cen=cs(v);x=np.zeros_like(cen);x[0]=nrm(up-ax[0]*(up@ax[0]))
+    nu,nv=132,58;S0=R.pt('upperarm01.'+s);E=R.pt('lowerarm01.'+s);Wr=R.pt('wrist.'+s);sg=1 if s=='L' else -1;up=np.array([0,1.,0]);key=[S0+nrm(E-S0)*.040,S0+(E-S0)*.5,E,E+(Wr-E)*.45,E+(Wr-E)*.885];from scipy.interpolate import CubicSpline;kk=np.r_[0,np.cumsum(np.linalg.norm(np.diff(key,axis=0),axis=1))];cs=CubicSpline(kk/kk[-1],key);v=np.linspace(0,1,nv);ax=nrm(cs(v,1));cen=cs(v);x=np.zeros_like(cen);x[0]=nrm(up-ax[0]*(up@ax[0]))
     for j in range(1,nv):q=x[j-1]-ax[j]*(x[j-1]@ax[j]);x[j]=nrm(q)
     y=np.cross(ax,x);a=np.arange(nu)/nu*2*np.pi;r=.056*(1-v)+.030*v+.018*np.sin(np.pi*v)**.8+.014*np.exp(-((v-.11)/.07)**2)+.030*np.exp(-((v-.80)/.15)**2);r[0]=.060;r[-1]=.029
     # 襟ぐり側は肩先から脇へ斜めに切る
@@ -45,7 +50,7 @@ def mk_sleeve(s):
         X[j]=smoothring(X[j],3)
     w=np.interp(v,[0,.06,.25,.50,.70,.84,.93,1],[.34,.38,.40,.41,.47,.50,.42,.24]);lu=w*1.0/nu;Ls=kk[-1]*1.13;lv=np.full(nv-1,Ls/(nv-1));C,L,A_,T_=gridcloth(nu,nv,lu,lv,True,(0.,3e-6,2.2e-4));ar=np.repeat(lu*np.r_[lv[0]/2,lv[1:]*.5+lv[:-1]*.5,lv[-1]/2],nu);pin=np.r_[np.arange(nu),np.arange(nu*(nv-1),nu*nv)];return X.reshape(-1,3),pin,C,L,A_,T_,ar,(nu,nv)
 NECK=lambda a:1.318+.020*np.abs(np.sin(a))**2-.030*np.cos(a)-.010*np.cos(2*a)
-CTOP=lambda a:1.226+.010*(1-np.cos(a))-.030*np.exp(-((np.abs(np.angle(np.exp(1j*a)))-1.50)/.42)**2)-.012*np.exp(-(np.angle(np.exp(1j*a))/.30)**2)
+CTOP=lambda a:1.226-.024*np.exp(-((np.abs(np.angle(np.exp(1j*a)))-1.70)/.62)**2)-.012*np.exp(-(np.angle(np.exp(1j*a))/.30)**2)
 def fitring(P,ax,off,it=24,sm=2):
     """輪の各点を、軸に垂直な面の中で、体の面から off の所へ寄せる"""
     P=P.copy();o=np.broadcast_to(off,len(P));f=lambda p:sd(SD['D'],SD['lo'],SD['h'],*p);E=np.eye(3)*.004
