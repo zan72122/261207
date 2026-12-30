@@ -28,7 +28,7 @@ export class Ducks {
       K.at(o + 3); const kh = .062 * S; K.add(new THREE.CylinderGeometry(.0062 * S, .0062 * S, kh, 12), M.gold, T(0, ky + kh / 2, kz)); addRaw(K, key[i ? 1 : 0], mul(T(0, ky + kh + .020 * S * (i ? 1.0 : 1.3), kz), RY(PI / 2)), o + 3);
       const h = home[i]; this.D.push({ i, b, S, x: h[0], z: h[1], yaw: h[2], y: 0, v: 0, ph: i * .7, off: [0, 0], key: i, kv: 0, hop: 0, s: 0, lean: 0, wag: 0, look: 0, pit: 0, L: i ? .115 : .20 });
     }
-    this.r = new Rigid(K, DN * PP, { wear: .55, scale: 3.2, cells: 150, ao: .75 }); this.mesh = this.r.mesh; this.prop = this.r.prop; this.e = 0; this.trail = null; this.m = new THREE.Matrix4(); this.awake = 0; this.used = false; for (const d of this.D) d.y = game.ground(d.x, d.z); this.write(0);
+    this.r = new Rigid(K, DN * PP, { solid: true, wear: .55, scale: 3.2, cells: 150, ao: .75 }); this.mesh = this.r.mesh; this.prop = this.r.prop; this.e = 0; this.trail = null; this.m = new THREE.Matrix4(); this.awake = 0; this.used = false; for (const d of this.D) d.y = game.ground(d.x, d.z); this.write(0);
   }
   get max() { return 46; }
   pos(i) { const d = this.D[i]; return V(d.x, d.y + .16 * d.S + .06, d.z); }

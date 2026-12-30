@@ -34508,8 +34508,8 @@ Wear wear(inout vec3 a,inout float ro,inout float me,vec3 q,vec3 qn,float bev,fl
  vec4 A=tri(q,qn,.83),B=tri(q+7.3,qn,3.9);float n1=A.r*.62+B.r*.38,n2=A.a*.45+B.a*.55;
  if(me>.5){
   // (e) \u66C7\u308A\uFF1A\u96F2\u306E\u3088\u3046\u306A\u6FC3\u6DE1\u3002\u771F\u936E\u3068\u91D1\u306F\u8336\u3068\u30AA\u30EA\u30FC\u30D6\u3078\u3001\u8D64\u9285\u306F\u7126\u3052\u8336\u3078\u3001\u92FC\u306F\u3054\u304F\u5F31\u304F\u7070\u9752\u3078
-  float t=smoothstep(.40,.72,n1)*fd;vec3 base=a;vec3 olive=a*vec3(.60,.56,.40),brown=a*vec3(.56,.44,.34);vec3 tar=mix(mix(olive,brown,smoothstep(.35,.65,B.r)),a*vec3(.42,.32,.29),cu);tar=mix(tar,a*vec3(.80,.86,.96),steel);
-  a=mix(a,tar,t*mix(.78,.36,steel));ro=mix(ro,min(.72,ro+.20),t);
+  float t=smoothstep(.40,.72,n1)*fd;vec3 base=a;vec3 olive=a*vec3(.72,.64,.44),brown=a*vec3(.66,.50,.36);vec3 tar=mix(mix(olive,brown,smoothstep(.35,.65,B.r)),a*vec3(.42,.32,.29),cu);tar=mix(tar,a*vec3(.80,.86,.96),steel);
+  a=mix(a,tar,t*mix(.72,.36,steel));ro=mix(ro,min(.72,ro+.20),t);
   // (d) \u62ED\u3044\u305F\u8DE1\uFF1A\u5E2F\u72B6\u306B\u623B\u3063\u305F\u8276\u3002\u64E6\u308A\u50B7\uFF1A\u5411\u304D\u306E\u305D\u308D\u3063\u305F\u7D30\u3044\u7DDA
   float wipe=smoothstep(.60,.70,tri(q.yzx*vec3(1.,.35,1.)+2.1,qn.yzx,.55).r)*fd;a=mix(a,base*1.05,wipe*.6);ro=mix(ro,max(.14,ro-.13),wipe);
   if(D<9.){float near=smoothstep(9.,3.,D);vec3 u=abs(qn.y)>.7?q.xzy:abs(qn.x)>.7?q.zyx:q;float s1=texture(uTexN,vec2(u.x*17.+u.y*5.1,u.y*.41-u.x*.13)).a,s2=texture(uTexN,vec2(u.y*23.-u.x*9.,u.x*.37+u.y*.12)+.37).a;float s=smoothstep(.80,.93,s1)+.7*smoothstep(.82,.94,s2);w.lines=s*near*k;a*=1.+.30*w.lines*(1.-t);ro=clamp(ro+.16*w.lines*(B.g-.35),.10,.9);}
@@ -34521,7 +34521,7 @@ Wear wear(inout vec3 a,inout float ro,inout float me,vec3 q,vec3 qn,float bev,fl
  if(me>.5){vec3 lit=mix(a,vec3(1.)*max(a.r,max(a.g,a.b)),.0);lit=clamp(a*1.55+.03*vec3(1.,.86,.62),0.,.97);a=mix(a,lit,e*.80*fd);ro=mix(ro,.17,e*.72*fd);me=mix(me,1.,e*fd);}
  else{/* \u5857\u308A\u3068\u743A\u746F\uFF1A\u89D2\u304C\u6B20\u3051\u3001\u9244\u306E\u5730\u304C\u51FA\u308B\u3002\u307E\u308F\u308A\u306F\u5C11\u3057\u6697\u3044 */float c0=bev*(A.r*.6+B.a*.5);float chip=smoothstep(.585,.60,c0)*k,ring=smoothstep(.54,.585,c0)*(1.-chip)*k;a=mix(a,a*.55,ring*.6);a=mix(a,mix(vec3(.33,.30,.27),vec3(.30,.135,.060),smoothstep(.5,.75,B.r)),chip*.92);ro=mix(ro,.46,chip);me=mix(me,.75*(1.-smoothstep(.5,.75,B.r)),chip);}
  // (f) \u7DD1\u9752\u306F\u771F\u936E\u3068\u8D64\u9285\u306E\u6E7F\u308B\u9685\u306B\u3001\u8D64\u9306\u306F\u92FC\u306E\u9685\u306B\u3002\u5C11\u3057\u3060\u3051
- float wet=smoothstep(.86,.40,ao+(B.r-.5)*.5)*smoothstep(.52,.72,A.b*.35+B.a*.42+A.r*.30);if(me>.3){float g=wet*(1.-steel)*(.34+.52*cu)*fd;a=mix(a,mix(vec3(.105,.225,.165),vec3(.20,.37,.29),B.a),g);ro=mix(ro,.78,g);me*=1.-g*.9;float r=wet*steel*.55*fd;a=mix(a,vec3(.205,.082,.032),r);ro=mix(ro,.80,r);me*=1.-r*.85;}
+ float wet=smoothstep(.86,.40,ao+(B.r-.5)*.5)*smoothstep(.48,.80,A.b*.35+B.a*.42+A.r*.30);if(me>.3){float g=wet*(1.-steel)*(.10+.24*cu)*fd;a=mix(a,mix(vec3(.105,.225,.165),vec3(.20,.37,.29),B.a),g);ro=mix(ro,.78,g);me*=1.-g*.9;float r=wet*steel*.55*fd;a=mix(a,vec3(.205,.082,.032),r);ro=mix(ro,.80,r);me*=1.-r*.85;}
  // (c) \u57C3\uFF1A\u6B62\u307E\u3063\u3066\u3044\u308B\u4E0A\u5411\u304D\u306E\u9762\u306B\u8584\u304F\u3002\u89D2\u3068\u62ED\u3044\u305F\u6240\u306B\u306F\u6B8B\u3089\u306A\u3044
  float du=up*smoothstep(.30,.70,n1*.6+B.a*.4)*(1.-w.edge)*.42*fd;a=mix(a,vec3(.44,.365,.27),du);ro=mix(ro,.86,du);me*=1.-du*.8;return w;}
 // \u4E38\u3081\u305F\u89D2\uFF1A\u6CD5\u7DDA\u306E\u66F2\u304C\u308A\u306E\u901F\u3055\u304B\u3089\u3002\u5E73\u3089\u306A\u9762 0\u3001\u534A\u5F84 1\u301C2 cm \u306E\u89D2\u3067 1
@@ -34576,7 +34576,7 @@ uniform vec4 uRip[${NR}],uRipC[${NR}],uPulse[4];uniform float uLamp;uniform samp
 vec3 ringLight(vec3 p,vec3 c){vec3 o=vec3(0.);for(int i=0;i<${NR};i++){float t=uRip[i].w;if(t>2.6)continue;float r=distance(p,uRip[i].xyz),f=r-t*4.2;float k=exp(-f*f*(f>0.?16.:2.2))*exp(-t*1.5)*uRipC[i].w;o+=uRipC[i].rgb*k;}
  for(int i=0;i<4;i++){vec4 u=uPulse[i];if(u.w<=0.)continue;float r=distance(p.xz,u.xy),f=r-u.z;float k=exp(-f*f*(f>0.?1.2:.10))*u.w;o+=vec3(1.25,.80,.30)*k;}return (c*2.2+vec3(.05,.035,.02))*o;}
 vec3 shadeDyn(vec3 c,vec3 p,vec3 n){float s=sunDyn(p,n);if(s<.995){float l=sunStatic(p,n)*smoothstep(-.05,.12,dot(n,uSunDir));vec3 sh=mix(vec3(1.),vec3(.40,.47,.60),l*(1.-s));c*=sh;}return c*footAO(p,n);}
-vec4 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;return texture(uTexN,p.zy*s)*w.x+texture(uTexN,p.xz*s)*w.y+texture(uTexN,p.xy*s)*w.z;}
+vec4 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;return texture(uTexN,p.zy*s+vec2(.37,.11))*w.x+texture(uTexN,p.xz*s+vec2(.71,.53))*w.y+texture(uTexN,p.xy*s)*w.z;}
 ${WEAR_F}
 `
 );
@@ -34979,10 +34979,12 @@ void main(){vec3 d=normalize(vD);float az=fract(atan(d.x,-d.z)/6.2831853),el=deg
 // viewer/src/noise.js
 function noiseTex(n = 256) {
   const rnd = (s) => {
-    let x2 = s | 0;
+    let x2 = s * 7919 | 0;
     return () => {
-      x2 = x2 * 1664525 + 1013904223 | 0;
-      return (x2 >>> 8 & 65535) / 65535;
+      x2 = x2 + 1831565813 | 0;
+      let t2 = Math.imul(x2 ^ x2 >>> 15, 1 | x2);
+      t2 = t2 + Math.imul(t2 ^ t2 >>> 7, 61 | t2) ^ t2;
+      return ((t2 ^ t2 >>> 14) >>> 0) / 4294967296;
     };
   };
   const layer = (seed, f0, oct, gain) => {
@@ -36449,7 +36451,7 @@ function propMat(o = {}) {
     u.uPg = { value: new Float32Array(N3) };
   }
   const VS4 = `in vec3 position,normal;in vec4 aC,aK;uniform mat4 modelMatrix;${N3 ? `uniform mat4 uB[${N3}];uniform float uPg[${N3}];` : ""}out vec3 vP,vN,vC,vK,vQ;out vec2 vO;void main(){mat4 M=modelMatrix${N3 ? "*uB[int(aK.w+.5)]" : ""};vec4 p=M*vec4(position,1.);vP=p.xyz;vQ=position;vN=normalize(mat3(M)*normal);vC=aC.rgb;vO=vec2(aC.a,${N3 ? "uPg[int(aK.w+.5)]" : "0."});vK=aK.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`;
-  const m = mat({ uniforms: u, vs: VS4, fs: LIT_F + `in vec3 vP,vN,vC,vK,vQ;in vec2 vO;uniform float uGlow,uEmit,uDim;uniform vec3 uTint;uniform vec4 uWr;void main(){cutAway(vP);vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.05)n=-n;vec3 qn=normalize(cross(dFdx(vQ),dFdy(vQ)));vec3 a=vC;float ro=vK.x,me=vK.y;if(vK.z>.5)a*=uTint;else if(me>.5||ro<.30)wear(a,ro,me,vQ*uWr.y+uWr.w,qn,bevelOf(vN,vP*uWr.y),clamp(.62+.38*n.y,.3,1.)*vO.x,smoothstep(.75,.97,n.y)*uWr.z,uWr.x,distance(uCam,vP));else a*=.90+tri(vQ,qn,2.6).r*.2;float s=min(sunStatic(vP,n),sunDyn(vP,n));vec3 am=ambient(n)*vO.x;vec3 c=pbr(a,ro,me,n,v,am,s);if(vK.z>.5)c+=a*uEmit*(1.2+.8*pow(max(dot(n,v),0.),2.));c+=(c*1.6+vec3(.22,.14,.04))*(uGlow+vO.y);c+=ringLight(vP,c);put(c,vP);}`, ...o });
+  const m = mat({ uniforms: u, vs: VS4, fs: LIT_F + `in vec3 vP,vN,vC,vK,vQ;in vec2 vO;uniform float uGlow,uEmit,uDim;uniform vec3 uTint;uniform vec4 uWr;void main(){${o.solid ? "" : "cutAway(vP);"}vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.05)n=-n;vec3 qn=normalize(cross(dFdx(vQ),dFdy(vQ)));vec3 a=vC;float ro=vK.x,me=vK.y;if(vK.z>.5)a*=uTint;else if(me>.5||ro<.30)wear(a,ro,me,vQ*uWr.y+uWr.w,qn,bevelOf(vN,vP*uWr.y),clamp(.62+.38*n.y,.3,1.)*vO.x,smoothstep(.75,.97,n.y)*uWr.z,uWr.x,distance(uCam,vP));else a*=.90+tri(vQ,qn,2.6).r*.2;float s=min(sunStatic(vP,n),sunDyn(vP,n));vec3 am=ambient(n)*vO.x;vec3 c=pbr(a,ro,me,n,v,am,s);if(vK.z>.5)c+=a*uEmit*(1.2+.8*pow(max(dot(n,v),0.),2.));c+=(c*1.6+vec3(.22,.14,.04))*(uGlow+vO.y);c+=ringLight(vP,c);put(c,vP);}`, ...o });
   return { m, u, depth: mat({ vs: VS4, fs: `void main(){outC=vec4(1.);}`, side: DoubleSide }) };
 }
 function bakeAO(g, k = 0.8, cells = 72) {
@@ -37385,21 +37387,39 @@ function body(chick) {
     return d * S2 * 0.8;
   };
   const white = lch(0.905, 0.03, 90), down = lch(0.86, 0.108, 92), blue = lch(0.7, 0.07, 245), tip = lch(0.55, 0.08, 250), coral = lch(0.66, 0.125, 24), cream = lch(0.9, 0.045, 88);
+  const st = (a, b, x2) => {
+    const t = clamp3((x2 - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  }, mx = (a, b, t) => a.map((v, i2) => v + (b[i2] - v) * t), dk = lch(0.58, 0.078, 248), dn = lch(0.78, 0.118, 80);
   const col = (x2, y, z, nx) => {
     x2 /= S2;
     y /= S2;
     z /= S2;
-    const ax = Math.abs(x2), wing = ax > w * 0.8 && Math.abs(y - by - 0.018 + (z + 0.02) * 0.1) < 0.06 && Math.abs(z + 0.022) < L2 * 0.68 && Math.abs(nx) > 0.45;
-    let c2 = chick ? down : white;
-    if (wing) {
-      const u = (z + 0.022) / (L2 * 0.66), v = (y - by) / 0.058, row = Math.abs(((-u * 2.6 + v * v * 0.7) % 1 + 1) % 1 - 0.5);
-      c2 = chick ? lch(0.8, 0.112, 82) : u < -0.42 ? tip : row > 0.4 ? lch(0.6, 0.075, 248) : blue;
-    } else if (!chick && Math.abs(y - 0.205 - (z - 0.14) * 0.35) < 95e-4) c2 = coral;
-    else if (y < by - 0.062) c2 = cream;
+    const ax = Math.abs(x2), dy = y - by - 0.018 + (z + 0.02) * 0.1, e = Math.hypot(dy / 0.058, (z + 0.022) / (L2 * 0.665)), wing = st(1, 0.93, e) * st(w * 0.84, w * 0.92, ax) * st(0.25, 0.5, Math.abs(nx));
+    let c2 = mx(chick ? down : white, cream, chick ? 0 : st(-0.05, -0.075, y - by));
+    if (wing > 0) {
+      const u = (z + 0.022) / (L2 * 0.66), v = dy / 0.058, r2 = Math.abs(((-u * 2.6 + v * v * 0.7) % 1 + 1) % 1 - 0.5), k = chick ? dn : mx(mx(blue, tip, st(-0.36, -0.44, u)), dk, st(0.3, 0.47, r2) * st(-0.46, -0.34, u) * 0.85);
+      c2 = mx(c2, k, wing);
+    }
     return { c: c2, r: 0.24, m: 0 };
   };
-  const g = sdfGeo(f, [-0.17 * S2, -0.02 * S2, -0.33 * S2], [0.17 * S2, 0.4 * S2, 0.3 * S2], 0.0118 * S2 / (chick ? 0.62 : 1), col);
-  return { g, S: S2, hd, hy, hz, by, w, L: L2 };
+  const g = sdfGeo(f, [-0.17 * S2, -0.02 * S2, -0.33 * S2], [0.17 * S2, 0.4 * S2, 0.3 * S2], 88e-4 * S2 / (chick ? 0.6 : 1), col);
+  let rib = null;
+  if (!chick) {
+    const p = [], c0 = [0, 0.216, 0.146], e = [0, -0.441, 0.898];
+    for (let i2 = 0; i2 < 44; i2++) {
+      const a = i2 / 44 * 2 * PI4, dx = Math.sin(a), dz = Math.cos(a), at = (r3) => [dx * r3 * S2, (c0[1] + e[1] * dz * r3) * S2, (c0[2] + e[2] * dz * r3) * S2];
+      let r2 = 0;
+      for (let k = 0; k < 80 && r2 < 0.085; k++) {
+        const d = f(...at(r2)) / S2;
+        if (d > -4e-4) break;
+        r2 += Math.max(5e-4, -d);
+      }
+      p.push(V4(...at(r2)));
+    }
+    rib = { g: new TubeGeometry(new CatmullRomCurve3(p, true), 88, 85e-4 * S2, 8, true), c: coral, f: p[0] };
+  }
+  return { g, rib, S: S2, hd, hy, hz, by, w, L: L2 };
 }
 function bowKey(r2, t) {
   const k = new Kit(), s = new Shape();
@@ -37431,6 +37451,12 @@ var Ducks = class {
       const b = this.B[i2 ? 1 : 0], S2 = b.S, o = i2 * PP;
       addRaw(K, b.g, null, o);
       K.at(o);
+      if (b.rib) {
+        K.add(b.rib.g.clone(), { c: b.rib.c, r: 0.55, m: 0 });
+        const q = b.rib.f;
+        K.add(new SphereGeometry(0.0115, 18, 14), M.gold, T(q.x, q.y - 0.01, q.z + 6e-3));
+        K.add(new TorusGeometry(0.0116, 16e-4, 6, 24), M.gold, mul(T(q.x, q.y - 0.011, q.z + 6e-3), RX(PI4 / 2)));
+      }
       const orange = { c: lch(0.7, 0.138, 58), r: 0.26, m: 0 }, eye = { c: lch(0.2, 0.035, 40), r: 0.07, m: 0 };
       const bk = (y, h2, l, t) => K.add(new SphereGeometry(1, 22, 14), orange, mul(T(0, y * S2, (b.hz + b.hd * 0.98 + l * 0.35) * S2), RX(t), new Matrix4().makeScale(b.hd * 0.52 * S2, h2 * S2, l * S2)));
       bk(b.hy - b.hd * 0.1, 0.0115, b.hd * 0.62, -0.1);
@@ -37460,7 +37486,7 @@ var Ducks = class {
       const h = home[i2];
       this.D.push({ i: i2, b, S: S2, x: h[0], z: h[1], yaw: h[2], y: 0, v: 0, ph: i2 * 0.7, off: [0, 0], key: i2, kv: 0, hop: 0, s: 0, lean: 0, wag: 0, look: 0, pit: 0, L: i2 ? 0.115 : 0.2 });
     }
-    this.r = new Rigid(K, DN * PP, { wear: 0.55, scale: 3.2, cells: 150, ao: 0.75 });
+    this.r = new Rigid(K, DN * PP, { solid: true, wear: 0.55, scale: 3.2, cells: 150, ao: 0.75 });
     this.mesh = this.r.mesh;
     this.prop = this.r.prop;
     this.e = 0;
@@ -37705,11 +37731,11 @@ var Carillon = class {
         K.add(tube(p, 0.0105, 60, 8), iron);
         K.add(new SphereGeometry(0.019, 14, 10), M.brass, T(...p[30]));
       }
-      for (const yy of [1.3, 1.88]) for (const q of [1]) {
+      for (const yy of [1.404, 2.024]) {
         const p = [];
         for (let i2 = 0; i2 <= 24; i2++) {
           const u = i2 / 24;
-          p.push([s * (1.1 - 0.26 * u), yy - 0.3 * (1 - u) ** 2 + 0.045, 0 + q * 0]);
+          p.push([s * (1.1 - 0.27 * u), yy - 0.3 * (1 - u) ** 2, 0]);
         }
         K.add(tube(p, 95e-4, 24, 8), iron);
       }
@@ -37857,7 +37883,7 @@ var Carillon = class {
       const by = hy + 0.036, g = sdfGeo(f, [-0.05, -4e-3, -0.15], [0.05, 0.14, 0.08], 42e-4, (x3, y2, z2, a, b, c2) => ({ c: y2 > 0.07 - (z2 < -0.02 ? 0.02 : 0) && !(z2 > 0.02 && c2 > -0.1 && y2 < 0.108) ? back : z2 > 4e-3 && y2 > 0.034 && y2 < 0.116 ? red : y2 < 0.062 && z2 > -0.06 ? belly : back, r: 0.3, m: 0 }));
       K.at(BIRD);
       addRaw(K, g, T(0, by, 0));
-      K.add(new ConeGeometry(65e-4, 0.024, 10), { c: lch(0.36, 0.04, 60), r: 0.3, m: 0 }, mul(T(0, by + 0.099, 0.066), RX(PI5 / 2)));
+      K.add(new ConeGeometry(78e-4, 0.03, 12), { c: lch(0.78, 0.115, 78), r: 0.3, m: 0 }, mul(T(0, by + 0.099, 0.07), RX(PI5 / 2)));
       for (const s of [-1, 1]) K.add(new SphereGeometry(52e-4, 12, 8), { c: lch(0.18, 0.03, 40), r: 0.06, m: 0 }, T(s * 0.0225, by + 0.106, 0.043));
       K.add(new CylinderGeometry(45e-4, 45e-4, 0.036, 10), M.brass, T(0, by + 2e-3, 0));
       K.add(new BoxGeometry(0.022, 6e-3, 0.34), M.brass, T(0, by - 0.014, -0.15));
@@ -37990,6 +38016,18 @@ var A1 = 132.5 * PI6 / 180;
 var WY = (a) => -0.045 - 0.055 * (a * 180 / PI6 - 30) / 176.8;
 var Boats = class {
   constructor() {
+    const both = (g, m) => {
+      const b = g.clone(), q = b.index.array;
+      for (let t = 0; t < q.length; t += 3) {
+        const v = q[t];
+        q[t] = q[t + 1];
+        q[t + 1] = v;
+      }
+      for (const h of [g, b]) {
+        h.computeVertexNormals();
+        K.add(h, m);
+      }
+    };
     const K = new Kit(), hue = [24, 232, 84], C = [0.092, 0.076, 0.112];
     this.D = [];
     for (let i2 = 0; i2 < 3; i2++) {
@@ -38002,7 +38040,7 @@ var Boats = class {
       };
       const surf = (th, flip) => {
         const g = new BufferGeometry(), P = [], I = [];
-        for (let a = 0; a <= nu; a++) for (let b = 0; b <= nv; b++) P.push(...pt2(4e-3 + 0.992 * a / nu, b / nv, th));
+        for (let a = 0; a <= nu; a++) for (let b = 0; b <= nv; b++) P.push(...pt2(5e-4 + 0.999 * a / nu, b / nv, th));
         for (let a = 0; a < nu; a++) for (let b = 0; b < nv; b++) {
           const q = a * (nv + 1) + b, r2 = q + nv + 1;
           flip ? I.push(q, q + 1, r2, r2, q + 1, r2 + 1) : I.push(q, r2, q + 1, r2, r2 + 1, q + 1);
@@ -38020,7 +38058,7 @@ var Boats = class {
       for (const s of [0, 1]) {
         const p = [];
         for (let a = 0; a <= 28; a++) {
-          const q = pt2(0.012 + 0.976 * a / 28, s ? 0 : 1, 35e-4);
+          const q = pt2(2e-3 + 0.996 * a / 28, s ? 0 : 1, 35e-4);
           p.push([q[0], q[1] + 2e-3, q[2]]);
         }
         K.add(tube2(p, 52e-4, 40, 8), cream);
@@ -38040,8 +38078,7 @@ var Boats = class {
           const u = (P.getX(q) + 0.5 + k) / 7 * 2 - 1, v = P.getY(q) + 0.5, w = 0.08 + 0.012 * v;
           P.setXYZ(q, u * w, 0.11 + 0.16 * v, 0.04 + 0.034 * Math.sin(PI6 * v) * (1 - 0.55 * u * u));
         }
-        g.computeVertexNormals();
-        K.add(g, { c: k & 1 ? lch(0.7, 0.1, hue[i2]) : lch(0.9, 0.03, 88), r: 0.75, m: 0 });
+        both(g, { c: k & 1 ? lch(0.7, 0.1, hue[i2]) : lch(0.9, 0.03, 88), r: 0.75, m: 0 });
       }
       {
         const f = new PlaneGeometry(0.052, 0.026, 8, 3), P = f.attributes.position;
@@ -38049,8 +38086,7 @@ var Boats = class {
           const u = P.getX(q) / 0.052 + 0.5, v = P.getY(q);
           P.setXYZ(q, 6e-3 * Math.sin(u * 5), 0.292 + v * (1 - 0.8 * u), 0.03 - u * 0.055);
         }
-        f.computeVertexNormals();
-        K.add(f, { c: lch(0.68, 0.12, hue[(i2 + 1) % 3]), r: 0.7, m: 0 });
+        both(f, { c: lch(0.68, 0.12, hue[(i2 + 1) % 3]), r: 0.7, m: 0 });
       }
       K.at(o + 2);
       for (const s of [-1, 1]) {
@@ -38080,7 +38116,7 @@ var Boats = class {
       }
       this.D.push({ i: i2, a: A0 + 0.045 + i2 * 0.066, v: 0, r: (i2 - 1) * 0.045, wound: 0, key: 0, kv: 0, pad: 0, hop: 0, yaw: 0, up: 0, y: -0.22 });
     }
-    this.r = new Rigid(K, 12, { wear: 0.5, scale: 3, cells: 130, ao: 0.7 });
+    this.r = new Rigid(K, 12, { solid: true, wear: 0.5, scale: 3, cells: 130, ao: 0.7 });
     this.mesh = this.r.mesh;
     this.prop = this.r.prop;
     this.t = 0;
@@ -38219,7 +38255,7 @@ void main(){float k=clamp((uOn-iC.x)*2.4,0.,1.);k=k*k*(3.-2.*k);vec3 v=iB.xyz*ve
         const j = this.J[Math.random() * this.J.length | 0];
         if (this.on < j[8] + 0.3) continue;
         const G3 = 9.2, h = j[1] - j[7], t = (j[4] + Math.sqrt(Math.max(0, j[4] ** 2 + 2 * G3 * h))) / G3, x2 = j[0] + j[3] * t, z = j[2] + j[5] * t;
-        for (let k = 0; k < 2; k++) fx.glow({ x: x2, y: j[7] + 0.02, z }, { x: (Math.random() - 0.5) * 0.9, y: 0.7 + Math.random() * 1, z: (Math.random() - 0.5) * 0.9 }, { s: 0.02 + Math.random() * 0.018, c: [0.5, 0.62, 0.68], k: 2, L: 0.3 + Math.random() * 0.2, gr: 7, dr: 0.3, a: 0.55 });
+        for (let k = 0; k < 2; k++) fx.glow({ x: x2, y: j[7] + 0.02, z }, { x: (Math.random() - 0.5) * 0.9, y: 0.7 + Math.random() * 1, z: (Math.random() - 0.5) * 0.9 }, { s: 9e-3 + Math.random() * 8e-3, c: [0.62, 0.72, 0.78], k: 2, L: 0.26 + Math.random() * 0.2, gr: 7, dr: 0.3, a: 0.5 });
       }
     }
     this.rt = (this.rt || 0) - dt;
@@ -38236,9 +38272,9 @@ var Can = class {
   constructor(x2, y, z, yaw) {
     const K = new Kit(), cu = { c: lch(0.6, 0.105, 46), r: 0.3, m: 1 };
     K.at(0);
-    K.add(creased(lathe([[0, 0], [0.05, 0], [0.052, 0.018], [0.03, 0.03], [0.022, 0.06], [0.03, 0.075], [0.018, 0.11], [0.015, 0.3], [0.024, 0.355], [0.036, 0.372], [0.026, 0.39], [0.02, 0.41], [0.06, 0.455], [0.13, 0.478], [0.15, 0.486], [0.153, 0.5], [0.146, 0.508], [0, 0.508]].map((q) => [q[0] * 1.15, q[1]]), 44)), M.stone);
-    K.add(new TorusGeometry(0.0335, 9e-3, 10, 36), M.gold, mul(T(0, 0.372, 0), RX(PI6 / 2)));
-    K.add(new TorusGeometry(0.172, 62e-4, 8, 48), M.brass, mul(T(0, 0.496, 0), RX(PI6 / 2)));
+    K.add(creased(lathe([[0, 0], [0.05, 0], [0.052, 0.018], [0.03, 0.03], [0.022, 0.06], [0.03, 0.075], [0.018, 0.11], [0.0155, 0.3], [0.015, 0.45], [0.024, 0.505], [0.036, 0.522], [0.026, 0.54], [0.02, 0.56], [0.06, 0.605], [0.13, 0.628], [0.15, 0.636], [0.153, 0.65], [0.146, 0.658], [0, 0.658]].map((q) => [q[0] * 1.15, q[1]]), 44)), M.stone);
+    K.add(new TorusGeometry(0.0335, 9e-3, 10, 36), M.gold, mul(T(0, 0.522, 0), RX(PI6 / 2)));
+    K.add(new TorusGeometry(0.172, 62e-4, 8, 48), M.brass, mul(T(0, 0.646, 0), RX(PI6 / 2)));
     K.add(creased(lathe([[0, -4e-3], [0.16, -4e-3], [0.165, 0.012], [0.15, 0.035], [0.08, 0.05], [0, 0.05]], 40)), M.stone);
     K.at(1);
     K.add(creased(lathe([[0, 4e-3], [0.092, 4e-3], [0.097, 0], [0.1, 6e-3], [0.098, 0.014], [0.101, 0.1], [0.096, 0.178], [0.088, 0.192], [0.06, 0.208], [0.056, 0.212], [0.056, 0.222], [0.062, 0.226], [0.058, 0.228], [0.05, 0.222], [0.05, 0.208], [0.086, 0.186], [0.09, 0.1], [0.088, 0.02], [0, 0.018]], 48)), cu);
@@ -38253,12 +38289,12 @@ var Can = class {
     }
     K.add(tube2([[0, 0.205, 0.062], [0, 0.262, 0.06], [0, 0.312, 0.026], [0, 0.318, -0.02], [0, 0.296, -0.08], [0, 0.235, -0.128], [0, 0.15, -0.13], [0, 0.08, -0.099]], 72e-4, 60, 12), M.brass);
     K.add(creased(lathe([[0, -0.034], [98e-4, -0.034], [0.0115, -0.026], [0.012, 0], [0.0115, 0.026], [98e-4, 0.034], [0, 0.034]], 20)), { c: lch(0.48, 0.075, 58), r: 0.5, m: 0 }, mul(T(0, 0.3185, -8e-3), RX(PI6 / 2 + 0.02)));
-    this.r = new Rigid(K, 2, { wear: 0.95, scale: 2, still: 0.4, cells: 110, ao: 0.85, seed: 9 });
+    this.r = new Rigid(K, 2, { solid: true, wear: 0.95, scale: 2, still: 0.4, cells: 110, ao: 0.85, seed: 9 });
     this.mesh = this.r.mesh;
     this.prop = this.r.prop;
     this.home = mul(T(x2, y, z), RY(yaw));
     this.r.B[0].copy(this.home);
-    this.seat = mul(T(x2, y + 0.508, z), RY(yaw));
+    this.seat = mul(T(x2, y + 0.658, z), RY(yaw));
     this.at = this.seat.clone();
     this.r.B[1].copy(this.at);
     this.yaw = yaw;
@@ -38310,7 +38346,8 @@ var Plus = class {
       return { k, x: p.x + Math.sin(a2) * 1.02, z: p.z + Math.cos(a2) * 1.02, yaw: a2 + PI7, n: 0 };
     });
     const a = Math.atan2(this.F[0].x - sd.x, this.F[0].z - sd.z);
-    this.P1 = { x: sd.x + Math.sin(a) * 0.56, z: sd.z + Math.cos(a) * 0.56, yaw: a + PI7 };
+    const y1 = a + PI7;
+    this.P1 = { x: sd.x - Math.sin(y1) * 0.5 + Math.cos(y1) * 0.16, z: sd.z - Math.cos(y1) * 0.5 - Math.sin(y1) * 0.16, yaw: y1 };
     this.can = new Can(sd.x, h(sd.x, sd.z), sd.z, this.P1.yaw);
     this.w = { st: "idle", t: 0 };
     this.group = new Group();
@@ -38333,7 +38370,7 @@ var Plus = class {
     if (i2 === I.bird) return this.car.world(0, 2.28, 0.16);
     if (i2 >= I.boat && i2 < I.boat + 3) return this.boats.pos(i2 - I.boat);
     if (i2 === I.can) return this.can.center();
-    if (i2 === I.stand) return V7(STAND.x, 0.3, STAND.z);
+    if (i2 === I.stand) return V7(STAND.x, 0.4, STAND.z);
     return null;
   }
   // 指で当てる球：[番号, 中心, 半径, 手前びいき]
@@ -38347,7 +38384,7 @@ var Plus = class {
     for (const x2 of [-0.8, -0.4, 0, 0.4, 0.8]) L2.push([I.frame, this.car.world(x2, 0.12, 0), 0.22, 0]);
     for (let i2 = 0; i2 < 3; i2++) L2.push([I.boat + i2, this.boats.pos(i2), 0.23, 0.35]);
     L2.push([I.can, this.can.center(), 0.21, 0.35]);
-    L2.push([I.stand, V7(STAND.x, 0.28, STAND.z), 0.2, 0.1]);
+    L2.push([I.stand, V7(STAND.x, 0.36, STAND.z), 0.26, 0.1]);
     return L2;
   }
   fire(i2, p, k, gen) {
@@ -38424,6 +38461,9 @@ var Plus = class {
     return false;
   }
   // ---- 花に水をやる
+  get busy() {
+    return !["idle", "loose"].includes(this.w.st);
+  }
   get holding() {
     return ["take2", "walk", "pour", "back"].includes(this.w.st);
   }
@@ -38478,6 +38518,10 @@ var Plus = class {
       if (this.nudge > 0) C.at.copy(C.seat).multiply(new Matrix4().makeRotationZ(Math.sin(this.nudge * 20) * 0.05 * this.nudge)), C.r.B[1].copy(C.at);
       return;
     }
+    if (this.busy) {
+      g.touched = g.t;
+      g.hintT = 0;
+    }
     if (w.st === "go") {
       if (!g.path && g.goal !== this) this.cancel();
       return;
@@ -38486,7 +38530,9 @@ var Plus = class {
       face(this.P1.yaw);
       slide(this.P1.x, this.P1.z);
       pr.can = { m: "reach", p: C.gripAt(), yaw: this.P1.yaw };
-      if (w.t > 0.62) {
+      if (w.t > 0.75) {
+        const a = C.gripAt(), b = this.gripPos();
+        w.o = V7(a.x - b.x, a.y - b.y, a.z - b.z);
         w.st = "take2";
         w.t = 0;
         this.g.sound.play("gear", 6, 0.4);
@@ -38594,7 +38640,7 @@ var Plus = class {
       C.at.makeTranslation(w.p.x, w.p.y, w.p.z).multiply(new Matrix4().makeRotationY(w.yaw));
       C.r.B[1].copy(C.at);
       if (w.t > 3) {
-        const q = w.p.clone().project(g.rig.cam), z = V7(STAND.x, 0.7, STAND.z).project(g.rig.cam), off = (v) => Math.abs(v.x) > 1.15 || Math.abs(v.y) > 1.2 || v.z > 1;
+        const q = w.p.clone().project(g.rig.cam), z = V7(STAND.x, 0.9, STAND.z).project(g.rig.cam), off = (v) => Math.abs(v.x) > 1.15 || Math.abs(v.y) > 1.2 || v.z > 1;
         if (off(q) && off(z)) {
           w.st = "idle";
           C.rest();
@@ -38606,7 +38652,14 @@ var Plus = class {
     return this.g.pr.gripWorld(1);
   }
   held(tilt, sl) {
-    const p = this.gripPos();
+    const p = this.gripPos(), o = this.w.o;
+    if (o) {
+      o.multiplyScalar(0.86);
+      p.x += o.x;
+      p.y += o.y;
+      p.z += o.z;
+      if (o.length() < 5e-4) this.w.o = null;
+    }
     this.can.hold(p, this.g.yaw + (this.w.st === "pour" ? 0 : 0.06), tilt, sl);
   }
   noonStart() {
@@ -38781,17 +38834,18 @@ var Game = class {
     T2.ripple(m, GOLD, 0.8);
   }
   greet() {
-    this.plus.cancel();
-    const a = ["wave", "twirl", "curtsy", "cheer"][this.gr = ((this.gr ?? -1) + 1) % 4];
-    this.stop();
-    if (this.pr) this.pr.play(a);
+    const busy = this.plus.busy, a = ["wave", "twirl", "curtsy", "cheer"][this.gr = ((this.gr ?? -1) + 1) % 4];
+    if (!busy) {
+      this.stop();
+      if (this.pr) this.pr.play(a);
+    }
     const c2 = this.addPos(this.PR), f = V8(c2.x, this.pos.y + 0.05, c2.z);
     this.touch.ripple(f, [1, 0.62, 0.66], 1);
     this.touch.bloom(f, 4.5, 12);
     this.fx.burst(c2, 20, { c: [1, 0.72, 0.62], s: 0.05, v: 1.5, k: 1 });
     this.fx.petals(V8(c2.x, c2.y + 0.5, c2.z), 22, PETAL, { w: 0.8, up: 1.6 });
     this.sound.play("bloom", 4 + this.gr, 0.9);
-    this.faceCam = 1.2;
+    if (!busy) this.faceCam = 1.2;
   }
   // ---- 歩く
   stop() {
