@@ -29188,6 +29188,7 @@ var Pipeline = class {
        c=aces(c*1.05); float L=dot(c,vec3(.25,.65,.10)); c=mix(vec3(L),c,1.14); c=mix(c,c*c*(3.-2.*c),.18); c=mix(vec3(.012,.020,.045),vec3(1.,.992,.975),c);
        c*=uFade; c=mix(12.92*c,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); c+=(hash(gl_FragCoord.xy+fract(uTime)*61.)-.5)/255.; gl_FragColor=vec4(c,1.);}`, { ...G, tC: { value: null }, tB: { value: null }, e: { value: new Vector2() }, uFade: { value: 1 }, uExp: { value: 1 } });
     this.pre = [];
+    this.mid = [];
     this.stats = {};
   }
   resize(w, h, dpr) {
@@ -29254,6 +29255,7 @@ var Pipeline = class {
     r.setClearColor(0, 0);
     r.clear();
     if (this.falls.children.some((o) => o.visible)) r.render(this.falls, cam);
+    for (const f of this.mid) f(r);
     this.copy.u.tC.value = this.rtA.texture;
     this.copy.u.tD.value = this.rtA.depthTexture;
     r.setRenderTarget(this.rtC);
@@ -31624,13 +31626,13 @@ var Falls = class {
       void main(){ q=position.xy; float off=h1(id*5.13)*uPer; float cyc=floor((uTime-off)/uPer); float b=cyc*uPer+off, age=uTime-b; float sid=id+cyc*17.; vec3 p0,v0;float u; emit(sid,b,p0,v0,u);
         float T=landT(p0.y,v0.y); float on=step(uT0,b)*step(b,uT1)*step(h1(sid*.73+2.),uFlow*1.02);
         vec3 p,v; float rad,foam,wgt; float r=h1(sid*9.1);
-        if(age<T){ p=p0+v0*age; p.y-=4.9*age*age; v=v0; v.y-=9.8*age; float f=clamp(age/uBreak,0.,1.); foam=mix(.10,.95,f*f)*(.55+.45*r); rad=uSize*mix(1.0,mix(.45,1.15,r),f); wgt=mix(1.,.80,f); }
-        else { float s=age-T; float life=.30+.34*h1(sid*4.7); if(s>life||r>.62)on=0.; vec3 l=p0+v0*T; l.y=uLand; float a=h1(sid*2.3)*6.2831; float up=(1.1+2.0*h1(sid*6.1))*min(1.,.45+.10*abs(v0.y-9.8*T)); vec3 sv=vec3(cos(a)*(.35+.9*r),up,sin(a)*(.35+.9*r)); p=l+sv*s; p.y-=4.9*s*s; v=sv; v.y-=9.8*s; foam=.95; rad=uSize*mix(.62,.20,s/life)*(.6+.6*h1(sid*8.)); wgt=.85*(1.-s/life); if(p.y<uLand-.02)on=0.; }
-        vec4 c=viewMatrix*vec4(p,1.); vec3 vv=mat3(viewMatrix)*v; vec2 d=vv.xy; float l=length(d); d=l>1e-3?d/l:vec2(0.,1.); float st=rad*.85+l*.026; ax=d; c.xy+=(d*q.y*st+vec2(d.y,-d.x)*q.x*rad)*on; vz=-c.z; k=vec4(foam*uLight,wgt,on,0.); gl_Position=on>0.?projectionMatrix*c:vec4(2.,2.,2.,1.); }`,
+        if(age<T){ p=p0+v0*age; p.y-=4.9*age*age; v=v0; v.y-=9.8*age; float f=clamp(age/uBreak,0.,1.); foam=mix(.06,.92,f*sqrt(f))*(.45+.55*r); rad=uSize*mix(mix(.75,1.15,r),mix(.16,.95,r*r*r),f); wgt=mix(1.,.62,f); }
+        else { float s=age-T; float life=.30+.34*h1(sid*4.7); if(s>life||r>.62)on=0.; vec3 l=p0+v0*T; l.y=uLand; float a=h1(sid*2.3)*6.2831; float up=(1.1+2.0*h1(sid*6.1))*min(1.,.45+.10*abs(v0.y-9.8*T)); vec3 sv=vec3(cos(a)*(.35+.9*r),up,sin(a)*(.35+.9*r)); p=l+sv*s; p.y-=4.9*s*s; v=sv; v.y-=9.8*s; foam=.95; rad=uSize*mix(.40,.12,s/life)*(.45+.75*h1(sid*8.)); wgt=.60*(1.-s/life); if(p.y<uLand-.02)on=0.; }
+        vec4 c=viewMatrix*vec4(p,1.); vec3 vv=mat3(viewMatrix)*v; vec2 d=vv.xy; float l=length(d); d=l>1e-3?d/l:vec2(0.,1.); float st=rad*.95+l*.034; ax=d; c.xy+=(d*q.y*st+vec2(d.y,-d.x)*q.x*rad)*on; vz=-c.z; k=vec4(foam*uLight,wgt,on,h1(sid*3.7)*40.); gl_Position=on>0.?projectionMatrix*c:vec4(2.,2.,2.,1.); }`,
       fragmentShader: (
         /* glsl */
         `precision highp float;uniform sampler2D tDepth;uniform vec2 uHRes,uNF;varying vec2 q;varying vec4 k;varying float vz;varying vec2 ax;
-      void main(){float r=dot(q,q);if(r>1.)discard;float z=texture2D(tDepth,gl_FragCoord.xy/uHRes).r;float zv=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));if(zv<vz-.06)discard;float w=(1.-r);w*=w*k.y;vec2 n=ax*q.y*.35+vec2(ax.y,-ax.x)*q.x;gl_FragColor=vec4(n*w,k.x*w,w);}`
+      void main(){float r=dot(q,q);if(r>1.)discard;float z=texture2D(tDepth,gl_FragCoord.xy/uHRes).r;float zv=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));if(zv<vz-.06)discard;float w=(1.-r);float a0=q.x*5.5+k.w,i0=floor(a0),f0=fract(a0);f0=f0*f0*(3.-2.*f0);float st=mix(fract(sin(i0*12.9898)*43758.5),fract(sin((i0+1.)*12.9898)*43758.5),f0);w*=w*k.y*(.38+1.24*st*(.75+.25*sin(q.y*5.+k.w)));vec2 n=ax*q.y*.35+vec2(ax.y,-ax.x)*q.x;gl_FragColor=vec4(n*w,k.x*w,w);}`
       )
     });
     const mesh = new Mesh(q2, mat2);
@@ -31853,15 +31855,15 @@ var Water = class {
     this.falls = new Falls(pipe2.falls, pipe2.trans);
     const F = this.falls;
     const add = (n, o) => F.add(n, { ...L.falls[n], w: L.falls[n].w ?? [0, 0, 0] }, o);
-    add("gate", { n: 420, size: 0.105, per: 0.75, brk: 1.2, spread: 0.5 });
-    add("lip", { n: 760, size: 0.1, per: 1.35, brk: 0.75 });
-    for (const s of ["s1", "s2", "s3"]) add(s, { n: 620, size: 0.08, per: 1.75, brk: 0.95, spread: 0.55 });
-    add("fount", { n: 620, size: 0.062, per: 1.75, brk: 0.7 });
-    add("tier", { n: 1100, size: 0.062, per: 0.95, brk: 0.8 });
+    add("gate", { n: 520, size: 0.1, per: 0.75, brk: 1.2, spread: 0.5 });
+    add("lip", { n: 1300, size: 0.092, per: 1.35, brk: 0.62 });
+    for (const s of ["s1", "s2", "s3"]) add(s, { n: 1500, size: 0.074, per: 1.75, brk: 0.85, spread: 0.62 });
+    add("fount", { n: 1200, size: 0.055, per: 1.75, brk: 0.55 });
+    add("tier", { n: 2600, size: 0.052, per: 0.95, brk: 0.55 });
     for (const s of ["bucketL", "bucketR"]) add(s, { n: 170, size: 0.05, per: 0.95, brk: 0.8 });
-    for (const s of ["great_a", "great_b"]) add(s, { n: 2700, size: 0.215, per: 2.3, brk: 1.25, spread: 1.2 });
-    add("chute", { n: 900, size: 0.085, per: 0.85, brk: 0.7 });
-    add("pearl", { n: 1150, size: 0.07, per: 2, brk: 0.8 });
+    for (const s of ["great_a", "great_b"]) add(s, { n: 5200, size: 0.2, per: 2.3, brk: 0.95, spread: 1.6 });
+    add("chute", { n: 1500, size: 0.075, per: 0.85, brk: 0.6 });
+    add("pearl", { n: 2200, size: 0.06, per: 2, brk: 0.6 });
     this.surf = POOLS.map((k, i) => {
       const m = poolMesh(this.waves.pools[i], i, pipe2.uScene);
       m.renderOrder = 2;

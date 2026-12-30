@@ -34,7 +34,7 @@ export class Pipeline {
        c+=texture2D(tB,vUv).rgb*.30; vec2 q=vUv-.5; c*=1.-dot(q,q)*.38; c*=uExp;
        c=aces(c*1.05); float L=dot(c,vec3(.25,.65,.10)); c=mix(vec3(L),c,1.14); c=mix(c,c*c*(3.-2.*c),.18); c=mix(vec3(.012,.020,.045),vec3(1.,.992,.975),c);
        c*=uFade; c=mix(12.92*c,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); c+=(hash(gl_FragCoord.xy+fract(uTime)*61.)-.5)/255.; gl_FragColor=vec4(c,1.);}`, { ...G, tC: { value: null }, tB: { value: null }, e: { value: new THREE.Vector2() }, uFade: { value: 1 }, uExp: { value: 1.0 } });
-    this.pre = []; this.stats = {};
+    this.pre = []; this.mid = []; this.stats = {};
   }
   resize(w, h, dpr) {
     this.css = [w, h]; this.dpr = dpr; const r = this.r; r.setSize(w, h, false); r.domElement.width = Math.round(w * Math.min(dpr, this.opt.maxOut ?? 2)); r.domElement.height = Math.round(h * Math.min(dpr, this.opt.maxOut ?? 2)); this.setScale(this.opt.scale);
@@ -50,7 +50,7 @@ export class Pipeline {
     // 影
     const h = G.uHero.value, s = G.uSunDir.value, c = this.shCam; c.position.set(h.x + s.x * 7, h.y + .8 + s.y * 7, h.z + s.z * 7); c.lookAt(h.x, h.y + .8, h.z); c.updateMatrixWorld(); c.updateProjectionMatrix(); G.uShadowM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); r.setRenderTarget(this.rtSh); r.setClearColor(0xffffff, 1); r.clear(); r.render(this.casters, c);
     r.setRenderTarget(this.rtA); r.setClearColor(0x06222e, 1); r.clear(); r.render(this.opaque, cam); this.stats.callsA = r.info.render.calls;
-    r.setRenderTarget(this.rtF); r.setClearColor(0, 0); r.clear(); if (this.falls.children.some(o => o.visible)) r.render(this.falls, cam);
+    r.setRenderTarget(this.rtF); r.setClearColor(0, 0); r.clear(); if (this.falls.children.some(o => o.visible)) r.render(this.falls, cam); for (const f of this.mid) f(r);
     this.copy.u.tC.value = this.rtA.texture; this.copy.u.tD.value = this.rtA.depthTexture; r.setRenderTarget(this.rtC); r.clear(); this.copy.render(r, this.rtC); r.render(this.trans, cam);
     // にじみ
     const D = this.down, U = this.up, B = this.bl; let src = this.rtC; for (let i = 0; i < B.length; i++) { D.u.t.value = src.texture; D.u.e.value.set(1 / src.width, 1 / src.height); D.u.k.value = i === 0 ? 1 : 0; D.render(r, B[i]); src = B[i]; }
