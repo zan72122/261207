@@ -5,7 +5,7 @@ const SC = [0, 2, 4, 5, 7, 9, 11];
 export const deg = (d, base = 65) => base + SC[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7); // ヘ長調の音階（0=ファ）
 const BPM = 116;
 // 失敗の音を、成功の音と同じ大きさまで持ち上げる（tools/sound.mjs で実測して決めた）
-const GAIN = { crack: 2.3, splat: 1.9, shock: 1.7, purun: 1.75, giggle: 2.5, henlaugh: 2, yolk: 1.9, up: 1.5, oops: 1.7, boing: 1.9, baa: 1.4, squeak: 1.3, pop: 1.6, ahh: 1.4, sizzle: 1.1, splash: 1.5, bubble: 1.4, blink: 1.8, flower: 1.4, tinycrack: 2, knock: 1.8, chirp: 1.4, cluck: 1.4, tap: 1.3, mofu: 1.8, huh: 1.5, mee: 1.7, atchi: 1.7, toot: 1.6, bah: 2, kusu: 1.8, step: 1.5, lay2: 1.3, place: 0.9, hatch: 1.4, roll: 2.6 };
+const GAIN = { crack: 2.3, splat: 1.9, shock: 1.7, purun: 1.75, giggle: 2.5, henlaugh: 2, yolk: 1.9, up: 1.5, oops: 1.7, boing: 1.9, baa: 1.4, squeak: 1.3, pop: 1.6, ahh: 1.4, sizzle: 1.1, splash: 1.5, bubble: 1.4, blink: 1.8, flower: 1.4, tinycrack: 2, knock: 1.8, chirp: 1.4, cluck: 1.4, tap: 1.3, mofu: 2.6, huh: 2, mee: 1.4, atchi: 2.8, toot: 1.6, bah: 2, kusu: 1.8, step: 1.5, lay2: 1.3, place: 0.9, hatch: 1.4, roll: 2.6 };
 
 export class Snd {
   constructor() { this.on = false; this.gk = 1; this.mode = 'calm'; this.tension = 0; this.choir = 0; this.party = 0; this.beat0 = 0; this.nxt = 0; this.step16 = 0; this.fake = 0; this.log = []; }
