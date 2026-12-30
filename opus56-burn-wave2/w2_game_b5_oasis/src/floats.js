@@ -17,10 +17,4 @@ export function floaters(o, P) {
   }
   return out;
 }
-// 物ごとの本当の大きさ（世界の座標の箱）と、形の番号。すわる席や持ち上げる道具の高さを決めるのに使う
-export function bounds(o, P) {
-  const M = P.meta, I = view(P, M.inst), out = new Map(), R = (q, v) => { const [x, y, z, w] = q, a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); return [v[0] + w * a + y * c - z * b, v[1] + w * b + z * a - x * c, v[2] + w * c + x * b - y * a]; };
-  for (let k = 0; k < M.protos.length; k++) { const p = M.protos[k]; for (let i = p.i[0]; i < p.i[0] + p.i[1]; i++) { const s = i * 16, g = I[s + 3]; let b = out.get(g); if (!b) out.set(g, (b = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], inst: [], q: [...I.subarray(s + 4, s + 8)], p: [I[s], I[s + 1], I[s + 2]] })); b.inst.push(i); for (let c = 0; c < 8; c++) { const v = [0, 1, 2].map((a) => ((c >> a) & 1 ? 2 * p.c[a] - p.lo[a] : p.lo[a]) * I[s + 8 + a]), r = R(b.q, v); for (let a = 0; a < 3; a++) { b.lo[a] = Math.min(b.lo[a], I[s + a] + r[a]); b.hi[a] = Math.max(b.hi[a], I[s + a] + r[a]); } } } }
-  return out;
-}
 const lerp2 = (a, b, t) => a + (b - a) * t;
