@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
-原理：どいた水はもり上がり、その重さで下から押し返す。体の重さとつりあうまで水がもり上がると、それ以上は沈まず、体がうく（浮力＝どいた水の重さ）。
-担い手：仕切りの向こうにもり上がった「みずのおもり」。底でつながったお風呂を、水でできたシーソーとして見せる。高さは重さのつりあいから計算している。
-見どころ：お姫様だけのとき、うさぎも乗ったとき、降りたときで、もり上がる水の量が重さに合わせて増えたり減ったりする。
+原理：体が入ると、その場所の水がどかされる。どかされた水は、もどろうとして同じ重さの力で下から押し返す（浮力＝どいた水の重さ）。
+担い手：まん中の部屋に集まる「水の子」と、その手。体がどかした水の玉が仕切りの下をくぐって集まり、水の子になって、足の下から持ち上げる。
+見どころ：小さなうさぎなら小さい水の子と細い手、お姫様なら大きい水の子と太い手。水の子の大きさは、水に入った体の大きさから計算している。
 -->
 <html lang="ja">
 <head>
@@ -26,33 +26,32 @@
 </g>
 <path fill="#A6E0A0" d="M0 300Q90 196 214 262Q340 150 500 250Q640 168 772 246Q880 190 960 236V540H0Z"/>
 <path fill="#6CCB7F" d="M0 330Q120 268 260 318T560 300T960 318V540H0Z"/>
-<rect x="866" y="270" width="30" height="150" rx="12" fill="#B9774A"/>
-<g fill="#3FAE78"><circle cx="820" cy="262" r="54"/><circle cx="884" cy="222" r="72"/><circle cx="946" cy="272" r="58"/></g>
 <path fill="#4DB271" d="M0 402Q200 366 480 392T960 372V540H0Z"/>
-<g fill="#2F9C66"><circle cx="800" cy="452" r="46"/><circle cx="862" cy="430" r="58"/><circle cx="934" cy="452" r="56"/><rect x="756" y="450" width="220" height="100"/></g>
-<g><circle cx="822" cy="440" r="11" fill="#FF8FA3"/><circle cx="886" cy="412" r="11" fill="#FFF3B8"/><circle cx="916" cy="462" r="11" fill="#FF8FA3"/><circle cx="858" cy="480" r="11" fill="#FFF3B8"/></g>
-<!-- the bath: one body of water, parted from above, joined at the bottom -->
-<path fill="#D9F4F2" d="M232 262H462V160H722V505H232Z"/>
-<clipPath id="inside"><path d="M232 200H468V160H722V448Q722 505 665 505H289Q232 505 232 448Z"/></clipPath>
+<!-- the bath, cut open: three rooms that share one floor of water -->
+<path fill="#D9F4F2" d="M222 274H752V462Q752 518 696 518H278Q222 518 222 462Z"/>
+<clipPath id="inside"><path d="M222 200H752V462Q752 518 696 518H278Q222 518 222 462Z"/></clipPath>
 <g clip-path="url(#inside)">
-  <rect id="leftWater" x="226" width="252" height="300" fill="#2C9DE4"/>
-  <rect id="rightWater" x="470" width="260" height="400" fill="#2C9DE4"/>
-  <rect x="440" y="440" width="80" height="80" fill="#2C9DE4"/>
-  <g id="drift" fill="#58B9F0"></g>
-  <path id="partner" fill="#8FE0FF"/>
+  <rect id="water" x="216" width="542" height="320" fill="#2C9DE4"/>
+  <g fill="#93E2FF">
+    <g id="blobs"></g>
+    <path id="armG" fill="none" stroke="#93E2FF" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="armB" fill="none" stroke="#93E2FF" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="palmG" fill="#D2F5FF"><path d="M-58-6C-58 16-30 24 0 24S58 16 58-6C58-14 46-16 40-8Q20-2 0-2T-40-8C-46-16-58-14-58-6Z"/></g>
+    <g id="palmB" fill="#D2F5FF"><path d="M-37-5C-37 11-19 16 0 16S37 11 37-5C37-11 29-12 25-6Q12-1 0-1T-25-6C-29-12-37-11-37-5Z"/></g>
+    <path id="kid"/>
+  </g>
+  <g id="kidFace"><g id="kidEyes" fill="#1D3B66"><ellipse cx="-24" rx="7.500" ry="11.500"/><ellipse cx="24" rx="7.500" ry="11.500"/></g>
+    <ellipse cx="-42" cy="17" rx="9.500" ry="6.500" fill="#5CC4EE"/><ellipse cx="42" cy="17" rx="9.500" ry="6.500" fill="#5CC4EE"/>
+    <path id="kidMouth" fill="none" stroke="#1D3B66" stroke-width="5" stroke-linecap="round"/></g>
 </g>
-<g id="partnerFace"><g id="pEyes" fill="#1D3B66"><ellipse cx="-28" rx="8" ry="12"/><ellipse cx="28" rx="8" ry="12"/></g>
-  <ellipse cx="-50" cy="17" rx="10" ry="6.5" fill="#5CC4EE"/><ellipse cx="50" cy="17" rx="10" ry="6.5" fill="#5CC4EE"/>
-  <path id="pMouth" fill="none" stroke="#1D3B66" stroke-width="5" stroke-linecap="round"/></g>
 <g id="duck"><path fill="#FFCE34" d="M-40-14C-54-30-50-40-40-38C-30-30-20-28-6-28H22C44-28 46 6 18 10H-18C-38 10-42-2-40-14Z"/><circle cx="16" cy="-42" r="24" fill="#FFCE34"/>
   <path fill="#FF8A2B" d="M36-48Q58-46 56-38Q50-30 34-34Z"/><g id="duckEye"><ellipse cx="23" cy="-48" rx="3.8" ry="6" fill="#251925"/></g><path fill="#F5AE1E" d="M-22-16Q-4-26 10-14Q2 4-14 0Q-22-4-22-16Z"/><ellipse cx="14" cy="-36" rx="5.5" ry="3.4" fill="#FF9F78"/></g>
-<path fill="#FFF6E2" d="M202 252Q202 240 217 240T232 252V448Q232 505 289 505H665Q722 505 722 448V150Q722 138 737 138T752 150V448Q752 534 666 534H288Q202 534 202 448Z"/>
-<path fill="#FFF6E2" d="M462 150Q462 138 477 138T492 150V440Q492 454 477 454T462 440Z"/>
-<rect x="450" y="126" width="54" height="24" rx="12" fill="#FF9EAE"/><rect x="710" y="126" width="54" height="24" rx="12" fill="#FF9EAE"/>
-<!-- the deck -->
-<path fill="#E9A464" d="M-10 310H200V540H-10Z"/><path fill="#D58A4B" d="M-10 362H200V374H-10ZM-10 424H200V436H-10ZM-10 486H200V498H-10Z"/>
-<rect x="-20" y="300" width="252" height="24" rx="12" fill="#FFC98B"/>
-<g id="ringBack"><ellipse rx="114" ry="27" fill="#17A596"/><ellipse cy="-6" rx="80" ry="13" fill="#0C7F78"/></g>
+<path fill="#FFF6E2" d="M194 270H222V462Q222 518 278 518H696Q752 518 752 462V270H780V466Q780 548 698 548H276Q194 548 194 466Z"/>
+<g fill="#FFF6E2"><path d="M436 270H460V402A12 12 0 0 1 436 402Z"/><path d="M606 270H630V402A12 12 0 0 1 606 402Z"/></g>
+<g fill="#FF9EAE"><rect x="184" y="256" width="48" height="24" rx="12"/><rect x="742" y="256" width="48" height="24" rx="12"/><rect x="428" y="258" width="40" height="22" rx="11"/><rect x="598" y="258" width="40" height="22" rx="11"/></g>
+<!-- two springy planks: they bend under a weight -->
+<g fill="#D58A4B"><rect x="-14" y="318" width="34" height="230" rx="10"/><rect x="160" y="318" width="30" height="230" rx="10"/><rect x="784" y="318" width="30" height="230" rx="10"/><rect x="940" y="318" width="34" height="230" rx="10"/></g>
+<path id="plankL" fill="#FFC98B"/><path id="plankR" fill="#FFC98B"/>
 <g id="bunny">
   <g id="bunnyEars" fill="#FFFDF4"><ellipse cx="-14" cy="-122" rx="11" ry="33" transform="rotate(-8 -14 -92)"/><ellipse cx="14" cy="-122" rx="11" ry="33" transform="rotate(8 14 -92)"/>
     <g fill="#FFB3B0"><ellipse cx="-14" cy="-120" rx="5" ry="22" transform="rotate(-8 -14 -92)"/><ellipse cx="14" cy="-120" rx="5" ry="22" transform="rotate(8 14 -92)"/></g></g>
@@ -116,8 +115,6 @@
     <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
 </g>
 </g>
-<g id="ringFront"><path fill="#2BC4B0" d="M-114 0A114 27 0 0 0 114 0C114-5 100-10 80-6A80 13 0 0 1-80-6C-100-10-114-5-114 0Z"/>
-  <path fill="#FFF6E2" d="M-86 17.700L-60 2.600Q-50 5-38 5.400L-50 24.300Q-70 21.500-86 17.700ZM86 17.700L60 2.600Q50 5 38 5.400L50 24.300Q70 21.500 86 17.700Z"/></g>
 </svg>
 <script>
 (() => {
@@ -178,88 +175,138 @@
     return 15271;
   }
   const duration = 32;
-  const S=1.06, REST=312, WIDE=230, FEET=270*S, WAIST=188;
-  const DECK=302, RING=347;
-  // The rise h between the two sides carries the weight; the dipped legs push aside the rest.
-  const LEGS=below(WAIST)*S*S/WIDE;
-  const GIRL=30460*S*S/WIDE-LEGS, HARE=8725/WIDE;
+  const S=1.06, B=1.28, REST=334, FREE=214+146+122;     // FREE: open width of the three rooms together
+  const GX=98, BX=872, PG=329, PB=691, CX=533, DECK=306;
+  const GO=6.8, ON=9.2, OUT=22.6, HOME=25;             // the princess
+  const HGO=1.5, HON=3, HOUT=27, HHOME=28.5;           // the hare
+  const TALL=270*S;
 
-  // A gentle dip past the balance point and back, like the end of a see-saw.
-  const settle=(t,a)=>{ const u=t-a; return u<0?0:1-Math.exp(-1.5*u)*(Math.cos(1.9*u)+.55*Math.sin(1.9*u)); };
-  const GO=2.4, ON=4.7, HOP=12.6, OFF=19.4, OUT=24.2, HOME=26.7;
-  const inside=t=>step(t,ON-.75,ON+.05)-step(t,OUT+.1,OUT+1);
-  const weight=t=>GIRL*(settle(t,ON-.2)-settle(t,OUT))+HARE*(settle(t,HOP)-settle(t,OFF));
-  const sway=t=>2*wave(t,9);
-  const ringY=t=>REST+(weight(t)-LEGS*inside(t))/2+sway(t);
-  const topY=t=>REST-(weight(t)+LEGS*inside(t))/2-sway(t);
+  // Area of the hare below a height measured from its feet.
+  const hareBelow=u=>{ const p=[[0,60],[8,491],[16,955],[24,1477],[32,2017],[40,2483],[48,2926],[56,3500],[64,4127],[80,5396]];
+    if (u<=0) return 0; for (let i=1;i<p.length;i++) if (u<=p[i][0]) return mix(p[i-1][1],p[i][1],(u-p[i-1][0])/8/(p[i][0]-p[i-1][0]>8?2:1)); return 5396; };
+  const areaG=(L,T)=>below((L-T)/S)*S*S, areaB=(L,F)=>hareBelow((F-L)/B)*B*B;
 
-  const lanes=[]; const box=get('drift');
-  for (let i=0;i<13;i++) {
-    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
-    const r=[9,14,7,11,17,8][i%6]; c.setAttribute('r',r); box.appendChild(c);
-    lanes.push({c,r,s:(i*83)%560,k:.18+.64*((i*7)%13)/12});
+  // Each one sinks a little too far until the hand arrives, is pushed up, and then rocks quietly.
+  const bobG=t=>keys(t,[[ON,0],[ON+1.1,15],[ON+2.3,15],[ON+4.1,-7],[ON+5.5,3],[ON+6.8,0],[32,0]])+4*wave(t,8)*hold(t,ON+5.5,ON+7.5,OUT-1.6,OUT-.1);
+  const bobB=t=>keys(t,[[HON,0],[HON+.9,9],[HON+1.9,9],[HON+3,-5],[HON+4,2],[HON+4.9,0],[32,0]])+3*wave(t,9,.3)*hold(t,HON+4.6,HON+6.4,HOUT-1.6,HOUT-.1);
+  const NECK=151, CHIN=47, LEVEL=292;                  // where they float once both are in
+  const floatG=LEVEL-NECK*S, fullG=areaG(LEVEL,floatG), fullB=areaB(LEVEL,LEVEL+CHIN*B);
+  const sag=(t,go,home,s)=>t<go?s:t<home?s*Math.exp(-4*(t-go))*Math.cos(9*(t-go)):s*(1-Math.exp(-2.6*(t-home))*Math.cos(6*(t-home)));
+  const sagG=t=>sag(t,GO,HOME,14), sagB=t=>sag(t,HGO,HHOME,4);
+
+  function princessAt(t) {
+    const stand=q=>DECK+sagG(q)-TALL;
+    if (t<GO||t>=HOME) return [GX,stand(t),0];
+    if (t>=ON&&t<OUT) return [PG,floatG+bobG(t),0];
+    const inn=t<ON, u=inn?ramp(t,GO,ON):ramp(t,OUT,HOME), v=inn?u:1-u;
+    const y0=inn?stand(GO):stand(HOME-.001);
+    const x=mix(GX,PG,step(v,.04,.72)), lift=9-y0;
+    const y=v<.34?y0+lift*ease(v/.34):mix(9,floatG,Math.pow(ease((v-.34)/.66),1.0));
+    return [x,y,arc(u)];
   }
-  // One lane: down the left side, under the divider, up the right side.
-  function lane(s,k) {
-    const r=mix(40,128,k), xl=477-r, xr=477+r, y=mix(466,492,k*.8+.1), leg=y-300;
-    if (s<leg) return [xl,300+s];
-    if (s<leg+2*r) { const u=(s-leg)/(2*r); return [mix(xl,xr,u),y+4*arc(u)]; }
-    return [xr,y-(s-leg-2*r)];
+  const wetG=x=>x>240&&x<430;
+  function level(volume) { let L=LEVEL; for (let i=0;i<16;i++) L=mix(L,REST-volume(L)/FREE,.6); return L; }
+  // The hare rides on whatever the level is, so it rises too when the princess gets in.
+  function floatB(t) { const [x,y]=princessAt(t); return level(L=>fullB+(wetG(x)?areaG(L,y):0))+CHIN*B; }
+  function hareAt(t) {
+    const stand=q=>DECK+sagB(q);
+    if (t<HGO||t>=HHOME) return [BX,stand(t),0];
+    if (t>=HON&&t<HOUT) return [PB,floatB(t)+bobB(t),0];
+    const inn=t<HON, u=inn?ramp(t,HGO,HON):ramp(t,HOUT,HHOME), v=inn?u:1-u, w=mix(v,ease(v),.6);
+    const y0=stand(inn?HGO:HHOME), y1=floatB(inn?HON:HOUT);
+    return [mix(BX,PB,w),mix(y0,y1,w)-4*w*(1-w)*96,arc(u)];
+  }
+
+  // The water a body pushes aside travels in equal drops; the child is made of the drops that have arrived.
+  const TRIP=1.5, drops=[];
+  const rG=26, unit=fullG/7, R=Math.sqrt(unit/Math.PI);
+  const nB=2, RB=Math.sqrt(fullB/nB/Math.PI);
+  function drop(side,out,back,i) {
+    const c=document.createElementNS('http://www.w3.org/2000/svg','ellipse'); get('blobs').appendChild(c);
+    drops.push({c,side,out,back,i});
+  }
+  for (let i=0;i<7;i++) drop('G',ON-.55+i*.24,OUT+.25+i*.17,i);
+  for (let i=0;i<nB;i++) drop('B',HON-.25+i*.32,HOUT+.15+i*.25,i);
+  // From beside the skirt, down, under the divider and into the middle room.
+  function trip(side,i,u) {
+    const s=i%2?1:-1, px=side=='G'?PG:PB, r=side=='G'?R:RB, w=side=='G'?72:42;
+    const p=[[px+s*w,side=='G'?362:342],[px+s*(w-4),470],[side=='G'?448:618,474],[CX,462]];
+    const len=[0]; for (let k=1;k<p.length;k++) len.push(len[k-1]+Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]));
+    const q=(a)=>{ const d=clamp(a)*len[3]; let k=1; while(k<3&&d>len[k]) k++; const f=(d-len[k-1])/(len[k]-len[k-1]); return [mix(p[k-1][0],p[k][0],f),mix(p[k-1][1],p[k][1],f)]; };
+    let x=0,y=0; for (let k=-3;k<=3;k++) { const a=q(ease(u)+k*.035); x+=a[0]/7; y+=a[1]/7; }
+    return [x,y];
+  }
+
+  function hand(side,k,x,y) {
+    const G=side=='G', d=G?-1:1, w=(G?38:21)*Math.min(1,k*1.8);
+    visible('arm'+side,k>.02); visible('palm'+side,k>.36);
+    if (k<=.02) return;
+    // The arm grows out of the child, passes under the divider and comes up below the feet.
+    const x0=CX+d*20, y0=472, cx=x, cy=G?506:492;
+    const at=u=>[(1-u)*(1-u)*x0+2*u*(1-u)*cx+u*u*x,(1-u)*(1-u)*y0+2*u*(1-u)*cy+u*u*y];
+    const e=at(k), c=[mix(x0,cx,k),mix(y0,cy,k)];
+    set('arm'+side,'d',`M${x0} ${y0}Q${c[0]} ${c[1]} ${e[0]} ${e[1]}`); set('arm'+side,'stroke-width',w);
+    move('palm'+side,e[0],e[1],0,step(k,.34,.9));
+  }
+
+  function plank(id,x0,x1,s) {
+    const m=(x0+x1)/2, y=DECK;
+    set(id,'d',`M${x0} ${y}Q${m} ${y+2*s} ${x1} ${y}Q${x1+12} ${y+12} ${x1} ${y+24}Q${m} ${y+24+2*s} ${x0} ${y+24}Q${x0-12} ${y+12} ${x0} ${y}Z`);
   }
 
   function draw(t) {
-    const ring=ringY(t), top=topY(t), moved=REST-top, line=ring+16;
-    set('leftWater','y',ring+4); set('rightWater','y',top);
-    tr('ringBack',`translate(${RING} ${ring}) rotate(${1.2*wave(t,7)})`); tr('ringFront',`translate(${RING} ${ring}) rotate(${1.2*wave(t,7)})`);
-    move('cloudA',300+20*wave(t),120,0,1.1); move('cloudB',640+16*wave(t,1,.3),86,0,.8);
-    for (const {c,r,s,k} of lanes) {
-      const total=2*(466-300)+256, [x,y]=lane(((s+moved*1.5)%total+total)%total,k);
-      c.setAttribute('cx',x+4*wave(t,3,s)); c.setAttribute('cy',y+3*wave(t,4,s*.3));
-      c.setAttribute('display',(x<477?y-r<ring+30:y-r<Math.max(line,top)+3)?'none':'inline');
+    const [gx,gy,airG]=princessAt(t), [bx,by,airB]=hareAt(t);
+    const wetB=bx<748, L=level(L=>(wetG(gx)?areaG(L,gy):0)+(wetB?areaB(L,by):0));
+    set('water','y',L);
+
+    let gotG=0, gotB=0;
+    for (const {c,side,out,back,i} of drops) {
+      const n=side=='G'?7:nB, r0=side=='G'?R:RB, a=(t-out)/TRIP, b=(t-back)/TRIP;
+      const got=step(a,.78,1.12)-step(b,-.1,.2); if (side=='G') gotG+=got/n; else gotB+=got/n;
+      const u=a<1.2?a:1-b, on=(a>0&&a<1.12)||(b>-.1&&b<1);
+      c.setAttribute('display',on?'inline':'none'); if (!on) continue;
+      const [x,y]=trip(side,i,clamp(u)), size=a<1.2?step(a,0,.18)*(1-step(a,.8,1.12)):step(b,-.1,.12)*(1-step(b,.72,1)), r=r0*Math.sqrt(size);
+      c.setAttribute('cx',x); c.setAttribute('cy',y); c.setAttribute('rx',r*(1+.05*Math.sin(t*6+i))); c.setAttribute('ry',r*(1-.05*Math.sin(t*6+i)));
     }
-    // The raised water: everything on the far side above the level of the ring.
-    const tall=line-top, show=clamp((tall-20)/26), low=mix(top,line,show);
-    const r=Math.max(0,Math.min(30,(low-top)/2));
-    set('partner','d',show<=0?'':`M492 ${top}H722V${low-r}Q722 ${low} ${722-r} ${low}H${492+r}Q492 ${low} 492 ${low-r}Z`);
-    const f=clamp((tall-44)/90), happy=hold(t,ON+1.6,ON+4,OUT,OUT+1.4);
-    visible('partnerFace',f>.04);
-    const lookL=keys(t,[[0,-3],[6,-8],[9.4,-8],[10.4,0],[11.4,-8],[17,-8],[18.4,0],[20,-8],[32,-3]]);
-    move('partnerFace',607+lookL,(top+low)/2-8+2*sway(t),0,.35+.72*f);
-    const pe=blink(t,7.1,10.4,14.8,18.1,22.3)*mix(1,.72,hold(t,HOP+.3,HOP+1.2,HOP+3,HOP+4.4));
-    tr('pEyes',`scale(1 ${pe})`);
-    set('pMouth','d',`M-12 20Q0 ${29+4*happy} 12 20`);
-    move('duck',612+6*wave(t,2),top+2,3*wave(t,5)+sway(t));
-    const de=blink(t,3.1,8.6,15.4,21,27.9);
-    tr('duckEye',`translate(0 ${-48*(1-de)}) scale(1 ${de})`);
+    const nowG=t>=ON&&t<OUT?areaG(L,gy):fullG, nowB=t>=HON&&t<HOUT?areaB(L,by):fullB;
+    const A=gotG*nowG+gotB*nowB, foot=mix(482,503,clamp(A/16000));
+    // A round child of exactly that area: small ones are round, a big one fills its room.
+    const w=Math.min(134,Math.sqrt(A)*1.04), r=w*.43, h=A>0?(A+.8584*r*r)/w:0, top=foot-h, k=.5522*r;
+    const l=CX-w/2, q=CX+w/2;
+    set('kid','d',A<200?'':`M${l+r} ${top}H${q-r}C${q-r+k} ${top} ${q} ${top+r-k} ${q} ${top+r}V${foot-r}C${q} ${foot-r+k} ${q-r+k} ${foot} ${q-r} ${foot}H${l+r}C${l+r-k} ${foot} ${l} ${foot-r+k} ${l} ${foot-r}V${top+r}C${l} ${top+r-k} ${l+r-k} ${top} ${l+r} ${top}Z`);
+    const f=w/134; visible('kidFace',w>26);
+    const work=hold(t,ON+1.8,ON+2.5,ON+3.6,ON+4.6)+.6*hold(t,HON+1.1,HON+1.5,HON+2.3,HON+3);
+    const lookX=keys(t,[[0,6],[HON+1,6],[6,6],[7,-6],[ON+5,-6],[16,-6],[17,6],[19,6],[20,-6],[OUT+1,-6],[26,-3],[27,6],[32,6]]);
+    move('kidFace',CX+lookX*f,mix(top+h*.44,top+60,clamp((h-90)/50)),1.5*wave(t,8),f);
+    const ke=blink(t,5.6,8.4,14.6,17.8,21.3,25.7)*(1-.3*work);
+    tr('kidEyes',`scale(1 ${ke})`);
+    set('kidMouth','d',`M${-11-3*work} 19Q0 ${31+3*work} ${11+3*work} 19`);
 
-    // The princess: over the edge and down through the ring, later up and back the same way.
-    const a=ramp(t,GO,ON), b=ramp(t,OUT,HOME), wet=inside(t);
-    const over=step(a,0,.62)-step(b,.36,1), fall=step(a,.42,1)-step(b,0,.56);
-    const deckT=DECK-FEET, seatT=ring-WAIST*S;
-    const up=11*arc(step(a,0,.6))+11*arc(step(b,.4,1));
-    const x=mix(146,RING+14,over), T=mix(deckT,seatT,fall)-up;
-    const dip=hold(t,ON-.2,ON+.7,ON+2,ON+3.2)+.7*hold(t,HOP,HOP+.6,HOP+1.8,HOP+3);
-    const joy=hold(t,6.6,8.2,OUT-1,OUT+.2), air=arc(a)+arc(b);
-    pose({x,y:T,s:S,
-      tilt:4*wave(t,4)+5*dip+3*joy*Math.sin(t*1.2),
-      look:keys(t,[[0,2],[1.6,5],[2.4,5],[4.6,2],[6.4,6],[9,6],[10,-5],[12.8,-5],[14.2,5],[17,6],[18,-5],[21,-5],[22.2,5],[23.8,2],[25,-5],[27.4,4],[30,5],[32,2]]),
-      down:keys(t,[[0,1],[2,6],[4,6],[5.6,6],[6.8,-4],[9,-3],[10.4,3],[12.6,5],[14.2,-5],[17,-4],[18.4,4],[21,3],[22.4,0],[24,4],[26.4,0],[29,0],[32,1]]),
-      brow:3.5*dip+2*joy, smile:.1-.45*dip+.85*joy,
-      left:8+34*air+34*wet+16*dip+6*joy*Math.sin(t*1.7), right:8+34*air+34*wet+16*dip+6*joy*Math.sin(t*1.7+.7),
-      footL:12*air+13*wet*Math.sin(t*2.3), footR:12*air+13*wet*Math.sin(t*2.3+2.4), breath:Math.sin(t*2),
-      eyes:blink(t,1.3,6.2,9.6,13.4,17.6,21.6,24.4,28.4,30.9)});
+    const upG=step(t,ON+.9,ON+2.4)-step(t,OUT+.15,OUT+1.1), upB=step(t,HON+1.25,HON+2.1)-step(t,HOUT+.1,HOUT+.8);
+    const feetG=t<OUT?floatG+bobG(t)+TALL:floatG+TALL, feetB=t<HOUT?hareAt(Math.max(t,HON))[1]:floatB(HOUT);
+    hand('G',upG,PG,feetG+1); hand('B',upB,PB,feetB+1);
 
-    // The hare walks up once the deck is free, joins in, and goes back the same way.
-    const c=ramp(t,HOP-1.3,HOP), e=ramp(t,OFF,OFF+1.4), on=t>=HOP&&t<OFF;
-    const walk=step(t,8.6,10.2)-step(t,OFF+2.2,OFF+3.9), wx=mix(44,182,walk);
-    const px=on?272:t<HOP?mix(wx,272,ease(c)):mix(272,wx,ease(e));
-    const hopY=6*Math.abs(Math.sin(t*6))*(bump(t,8.6,10.2)+bump(t,OFF+2.2,OFF+3.9));
-    const perch=q=>ringY(q)-13;
-    const py=on?perch(t):t<HOP?mix(DECK,perch(HOP),ease(c))-34*arc(c):mix(perch(OFF),DECK,ease(e))-42*arc(e);
-    move('bunny',px,py-hopY);
-    tr('bunnyEars',`rotate(${4*arc(c)+4*arc(e)+2.5*wave(t,8)} 0 -92)`);
-    const be=blink(t,2.4,6.9,10.8,15.1,18.6,23.2,29.6);
-    tr('bunnyEyes',`translate(${keys(t,[[0,2],[4,4],[9,4],[12,3],[14,5],[18,2],[20,4],[32,2]])} ${-72*(1-be)}) scale(1 ${be})`);
+    move('duck',CX-4+5*wave(t,2),L+2,3*wave(t,5));
+    const de=blink(t,3.1,8.6,15.4,21,27.9); tr('duckEye',`translate(0 ${-48*(1-de)}) scale(1 ${de})`);
+    move('cloudA',300+20*wave(t),120,0,1.1); move('cloudB',640+16*wave(t,1,.3),86,0,.8);
+    plank('plankL',6,190,sagG(t)); plank('plankR',790,954,sagB(t));
+
+    // The princess: heavy on the plank, light in the water.
+    const wet=step(t,ON-.4,ON+.3)-step(t,OUT,OUT+.6), wonder=hold(t,ON,ON+.6,ON+1.9,ON+2.6), joy=hold(t,ON+3,ON+4.4,OUT-1.2,OUT-.1);
+    const crouch=bump(t,GO-.8,GO+.02), kick=joy*Math.sin(t*2.1);
+    pose({x:gx,y:gy+2*crouch,s:S,
+      tilt:3*wave(t,4)+5*wonder+4*joy*Math.sin(t*1.05),
+      look:keys(t,[[0,5],[5.4,6],[6.6,5],[9,1],[10.4,3],[12,2],[13,6],[15.6,6],[16.6,-3],[18.4,-3],[19.4,6],[22,4],[24,-5],[25.6,5],[32,5]]),
+      down:keys(t,[[0,2],[2,3],[3.4,6],[6,6],[8,5],[9.8,8],[12,7],[13.6,3],[16,3],[17,-3],[18.6,-2],[20,6],[22,4],[24,5],[26,4],[28,-1],[32,2]]),
+      brow:4*wonder+2*joy, smile:.05-.4*wonder+.9*joy,
+      left:7+34*airG+26*wet+7*joy*Math.sin(t*1.6), right:7+34*airG+26*wet+7*joy*Math.sin(t*1.6+.7),
+      footL:14*airG+15*kick, footR:14*airG+15*joy*Math.sin(t*2.1+2.3), breath:Math.sin(t*2),
+      eyes:blink(t,1.2,4.8,8.1,13.2,16.4,19.8,23.6,26.5,30.3)});
+
+    move('bunny',bx,by,0,B);
+    tr('bunnyEars',`rotate(${5*airB+2.5*wave(t,8)} 0 -92)`);
+    const be=blink(t,1,5.2,9.4,12.6,17.1,20.6,24.8,30);
+    tr('bunnyEyes',`translate(${keys(t,[[0,-3],[6,-4],[12,-4],[18,-3],[26,-3],[32,-3]])} ${-72*(1-be)}) scale(1 ${be})`);
   }
 
   // Keep the same point in the story when the app goes into the background.
