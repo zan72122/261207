@@ -10,10 +10,10 @@ export function makeBot(g){const G=g.G,log=[];const step=n=>{for(let i=0;i<n;i++
   const act=()=>{const s=G.state();if(G.held){step(20);return tap(G.w*.5,G.h*.5);}if(G.busy||G.riding){step(10);return 'wait';}if(G.cine){step(10);return 'wait';}
     if(s.full&&s.drops>=s.cap){return touch('goblet');}
     const q=G.goal();if(!q){step(20);return 'nogoal';}
-    if(q.k==='fish'){const P=G.P.pos;if(q.p.y>3&&Math.hypot(q.p.x-P.x,q.p.z-P.z)>3){const r=touch('butterfly');calm(900);return r;}const r=touch('fish');step(40);return r;}
+    if(q.k==='fish'){const P=G.P.pos;if(q.p.y>3&&Math.hypot(q.p.x-P.x,q.p.z-P.z)>3){const r=touch('butterfly');calm(900);return r;}let r=touch('fish');if(r==='unseen:fish'){r=touch('butterfly');calm(900);}step(40);return r;}
     if(q.k==='lily'){const r=touch('lily',-1);step(60);return r;}
     if(q.k==='rainCloud'){const i=G.found.includes(3)?1:0;let b=0,bd=1e9;const W=g.W.ISLES[[2,3][i]];G.rains.forEach((c,k)=>{const d=Math.hypot(c.p.x-W.x,c.p.z-W.z);if(d<bd){bd=d;b=k;}});const P=G.P.pos;if(Math.hypot(P.x-W.x,P.z-W.z)>8){const w=see('point',[W.x*.5+P.x*.5,0,Math.max(W.z+4,-4)]);if(w){tap(w.x,w.y);calm();}}
       const a=see('rainCloud',b),d=g.where('dry',i);if(a&&d&&d.ok){drag(a.x,a.y,d.x,d.y,20);step(130);return 'drag';}{const P=G.P.pos,w=see('point',[(W.x+P.x)/2,0,(W.z+P.z)/2+1]);if(w)tap(w.x,w.y);calm();}return 'turn';}
     if(q.k==='column'){const k=G.up.indexOf(false);const S=g.W.STAIRS.filter(s=>s.grp===k)[1],P=G.P.pos;if(Math.hypot(S.x-P.x,S.z-P.z)>7&&k<3){touch('butterfly');calm();}else if(k>=3&&P.y<4){touch('butterfly');calm(900);}const r=touch('column',k);step(70);return r;}
-    if(q.k==='bow'){const r=touch('bow',4);step(30);return r;}step(20);return 'idle '+q.k;};
+    if(q.k==='bow'){let r=touch('bow',4);if(r!=='bow'){calm(300);r=touch('butterfly');}step(30);return r;}step(20);return 'idle '+q.k;};
   return {act,tap,drag,touch,see,calm,step,log};}

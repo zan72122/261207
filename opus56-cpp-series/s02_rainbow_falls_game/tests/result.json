@@ -7,63 +7,62 @@
    "taps": 11
   },
   {
-   "t": 29,
+   "t": 30,
    "found": 2,
    "taps": 15
   },
   {
-   "t": 43,
+   "t": 41,
    "found": 3,
    "taps": 23
   },
   {
-   "t": 73,
+   "t": 72,
    "found": 4,
    "taps": 28
   },
   {
-   "t": 114,
+   "t": 105,
    "found": 5,
-   "taps": 39
+   "taps": 38
   },
   {
-   "t": 126,
+   "t": 122,
    "found": 6,
    "taps": 47
   },
   {
-   "t": 172,
+   "t": 136,
    "found": 7,
-   "taps": 57
+   "taps": 54
   },
   {
-   "t": 175,
+   "t": 140,
    "won": true
   },
   {
-   "t": 208,
+   "t": 174,
    "ended": true,
-   "taps": 58
+   "taps": 55
   }
  ],
  "best": 30,
- "showers": 3,
- "blooms": 172,
- "roses": 153,
+ "showers": 2,
+ "blooms": 153.6,
+ "roses": 146,
  "missing": [],
  "errors": [],
  "externalRequests": [],
  "fired": {
   "lily": 8,
-  "butterfly": 8,
-  "fish": 11,
+  "butterfly": 6,
+  "fish": 10,
   "hands": 7,
   "goblet": 5,
   "water": 5,
   "rainCloud": 6,
-  "puff": 3,
+  "puff": 4,
   "column": 6,
-  "bud": 2,
   "bow": 1,
   "ground": 1,
   "bigLily": 1,
@@ -74,6 +73,7 @@
   "tiara": 1,
   "friend": 1,
   "sky": 1,
-  "dawnLily": 1
+  "dawnLily": 1,
+  "bud": 1
  }
 }
