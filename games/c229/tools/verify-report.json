@@ -1,0 +1,1673 @@
+{
+ "origin": "local",
+ "cases": {
+  "A": {
+   "SORA": {
+    "input": {
+     "state": "SORA",
+     "press": [
+      300,
+      700
+     ],
+     "release": [
+      420,
+      640
+     ],
+     "d": 134.2,
+     "far": 233.5
+    },
+    "saltAnchor": [
+     453,
+     325
+    ],
+    "camYawBefore": 0,
+    "camYawAfter": -0.54,
+    "camPosBefore": [
+     -11,
+     5.818,
+     10.188
+    ],
+    "camPosAfter": [
+     -16.875,
+     3.942,
+     9.201
+    ],
+    "saltState": "AVAILABLE",
+    "bubbles": 0,
+    "pickable": [
+     "salt",
+     "mug"
+    ],
+    "jars": [
+     [
+      -12.85,
+      0.965,
+      -3
+     ],
+     [
+      -12.3,
+      0.965,
+      -3
+     ]
+    ],
+    "jarsBefore": [
+     [
+      -12.85,
+      0.965,
+      -3
+     ],
+     [
+      -12.3,
+      0.965,
+      -3
+     ]
+    ]
+   },
+   "ICHIMIRI": {
+    "input": {
+     "state": "ICHIMIRI",
+     "press": [
+      455,
+      327
+     ],
+     "release": [
+      515,
+      327
+     ],
+     "d": 60,
+     "far": 233.5
+    },
+    "jarsBefore": [
+     [
+      -12.85,
+      0.965,
+      -3
+     ],
+     [
+      -12.3,
+      0.965,
+      -3
+     ]
+    ],
+    "jarsAfter": [
+     [
+      -12.3,
+      0.965,
+      -3
+     ],
+     [
+      -12.85,
+      0.965,
+      -3
+     ]
+    ],
+    "saltState": "USED",
+    "mamaBubbles": 1,
+    "mamaTilt": 14,
+    "mamaSuspects": "papa",
+    "log": [
+     "salt:PUZZLED:mama>papa"
+    ],
+    "pickable": [
+     "mug"
+    ]
+   },
+   "BARE": {
+    "input": {
+     "state": "BARE",
+     "press": [
+      455,
+      327
+     ],
+     "release": [
+      855,
+      327
+     ],
+     "d": 400,
+     "far": 233.5
+    },
+    "jarsBefore": [
+     [
+      -12.85,
+      0.965,
+      -3
+     ],
+     [
+      -12.3,
+      0.965,
+      -3
+     ]
+    ],
+    "jarsAt": [
+     [
+      -10,
+      0.965,
+      -3
+     ],
+     [
+      -12.3,
+      0.965,
+      -3
+     ]
+    ],
+    "jarsAfter60s": [
+     [
+      -10,
+      0.965,
+      -3
+     ],
+     [
+      -12.3,
+      0.965,
+      -3
+     ]
+    ],
+    "saltState": "BARE",
+    "bubbles": 0,
+    "exposed": 1,
+    "mamaStack": [],
+    "pickable": [
+     "mug"
+    ],
+    "pressAgain": "SORA"
+   }
+  },
+  "B": {
+   "steps": [
+    {
+     "state": "ICHIMIRI",
+     "press": [
+      453,
+      325
+     ],
+     "release": [
+      513,
+      325
+     ],
+     "d": 60,
+     "far": 233.5
+    },
+    {
+     "state": "ICHIMIRI",
+     "press": [
+      712,
+      437
+     ],
+     "release": [
+      662,
+      467
+     ],
+     "d": 58.3,
+     "far": 233.5
+    },
+    {
+     "state": "ICHIMIRI",
+     "press": [
+      537,
+      434
+     ],
+     "release": [
+      567,
+      474
+     ],
+     "d": 50,
+     "far": 233.5
+    },
+    {
+     "state": "ICHIMIRI",
+     "press": [
+      846,
+      318
+     ],
+     "release": [
+      806,
+      328
+     ],
+     "d": 41.2,
+     "far": 233.5
+    },
+    {
+     "state": "ICHIMIRI",
+     "press": [
+      529,
+      359
+     ],
+     "release": [
+      599,
+      359
+     ],
+     "d": 70,
+     "far": 233.5
+    },
+    {
+     "state": "ICHIMIRI",
+     "press": [
+      564,
+      471
+     ],
+     "release": [
+      594,
+      451
+     ],
+     "d": 36.1,
+     "far": 233.5
+    }
+   ],
+   "afterKitchen": {
+    "phase": "PLAY",
+    "stage": 0,
+    "bubbles": 2,
+    "exposed": 0,
+    "laughs": 1,
+    "finale": null,
+    "targets": {
+     "salt": "USED",
+     "mug": "USED",
+     "shoes": "AVAILABLE",
+     "key": "AVAILABLE",
+     "remote": "AVAILABLE",
+     "cushion": "AVAILABLE"
+    },
+    "suspects": {
+     "papa": null,
+     "mama": null,
+     "nee": null
+    },
+    "perMember": {
+     "papa": 1,
+     "mama": 1,
+     "nee": 0
+    },
+    "log": [
+     "salt:PUZZLED:mama>papa",
+     "mug:MUTUAL:papa>mama"
+    ],
+    "laughPairs": [
+     "papa+mama"
+    ],
+    "last": {
+     "state": "ICHIMIRI",
+     "target": "mug",
+     "press": [
+      712,
+      437
+     ],
+     "release": [
+      662,
+      467
+     ],
+     "d": 58.3,
+     "H": 834,
+     "far": 233.5,
+     "stage": 0,
+     "t": 11.25
+    },
+    "camYaw": 0,
+    "camPos": [
+     -11,
+     5.812,
+     10.174
+    ],
+    "pickable": [],
+    "meshes": {
+     "salt": [
+      [
+       -12.3,
+       0.965,
+       -3
+      ],
+      [
+       -12.85,
+       0.965,
+       -3
+      ]
+     ],
+     "mug": [
+      [
+       -10.038,
+       0.83,
+       0.176
+      ]
+     ],
+     "shoes": [
+      [
+       -1.06,
+       0.05,
+       -2
+      ],
+      [
+       -0.74,
+       0.05,
+       -2
+      ]
+     ],
+     "key": [
+      [
+       3.18,
+       1.32,
+       -2.995
+      ]
+     ],
+     "cushion": [
+      [
+       8.9,
+       0.82,
+       -2.82
+      ],
+      [
+       10.1,
+       0.82,
+       -2.82
+      ],
+      [
+       11.3,
+       0.82,
+       -2.82
+      ]
+     ],
+     "remote": [
+      [
+       10.65,
+       0.505,
+       -0.2
+      ]
+     ]
+    },
+    "stacks": {
+     "papa": [
+      "q"
+     ],
+     "mama": [
+      "q"
+     ],
+     "nee": []
+    },
+    "tilt": {
+     "papa": 14,
+     "mama": 14,
+     "nee": 0
+    },
+    "cushionOrder": [
+     0,
+     1,
+     2
+    ],
+    "tvOn": false,
+    "job": "ARE:mug:MUTUAL"
+   },
+   "afterGenkan": {
+    "phase": "PLAY",
+    "stage": 1,
+    "bubbles": 4,
+    "exposed": 0,
+    "laughs": 2,
+    "finale": null,
+    "targets": {
+     "salt": "USED",
+     "mug": "USED",
+     "shoes": "USED",
+     "key": "USED",
+     "remote": "AVAILABLE",
+     "cushion": "AVAILABLE"
+    },
+    "suspects": {
+     "papa": null,
+     "mama": null,
+     "nee": null
+    },
+    "perMember": {
+     "papa": 2,
+     "mama": 1,
+     "nee": 1
+    },
+    "log": [
+     "salt:PUZZLED:mama>papa",
+     "mug:MUTUAL:papa>mama",
+     "shoes:PUZZLED:nee>papa",
+     "key:MUTUAL:papa>nee"
+    ],
+    "laughPairs": [
+     "papa+mama",
+     "papa+nee"
+    ],
+    "last": {
+     "state": "ICHIMIRI",
+     "target": "key",
+     "press": [
+      846,
+      318
+     ],
+     "release": [
+      806,
+      328
+     ],
+     "d": 41.2,
+     "H": 834,
+     "far": 233.5,
+     "stage": 1,
+     "t": 38.4
+    },
+    "camYaw": 0,
+    "camPos": [
+     0,
+     5.812,
+     10.174
+    ],
+    "pickable": [],
+    "meshes": {
+     "salt": [
+      [
+       -12.3,
+       0.965,
+       -3
+      ],
+      [
+       -12.85,
+       0.965,
+       -3
+      ]
+     ],
+     "mug": [
+      [
+       -10.038,
+       0.83,
+       0.176
+      ]
+     ],
+     "shoes": [
+      [
+       -0.74,
+       0.05,
+       -2
+      ],
+      [
+       -1.06,
+       0.05,
+       -2
+      ]
+     ],
+     "key": [
+      [
+       2.62,
+       1.32,
+       -2.995
+      ]
+     ],
+     "cushion": [
+      [
+       8.9,
+       0.82,
+       -2.82
+      ],
+      [
+       10.1,
+       0.82,
+       -2.82
+      ],
+      [
+       11.3,
+       0.82,
+       -2.82
+      ]
+     ],
+     "remote": [
+      [
+       10.65,
+       0.505,
+       -0.2
+      ]
+     ]
+    },
+    "stacks": {
+     "papa": [
+      "q",
+      "q"
+     ],
+     "mama": [
+      "q"
+     ],
+     "nee": [
+      "q"
+     ]
+    },
+    "tilt": {
+     "papa": 28,
+     "mama": 14,
+     "nee": 14
+    },
+    "cushionOrder": [
+     0,
+     1,
+     2
+    ],
+    "tvOn": false,
+    "job": "ARE:key:MUTUAL"
+   },
+   "afterLiving": {
+    "phase": "PLAY",
+    "stage": 2,
+    "bubbles": 6,
+    "exposed": 0,
+    "laughs": 3,
+    "finale": null,
+    "targets": {
+     "salt": "USED",
+     "mug": "USED",
+     "shoes": "USED",
+     "key": "USED",
+     "remote": "USED",
+     "cushion": "USED"
+    },
+    "suspects": {
+     "papa": null,
+     "mama": null,
+     "nee": null
+    },
+    "perMember": {
+     "papa": 2,
+     "mama": 2,
+     "nee": 2
+    },
+    "log": [
+     "salt:PUZZLED:mama>papa",
+     "mug:MUTUAL:papa>mama",
+     "shoes:PUZZLED:nee>papa",
+     "key:MUTUAL:papa>nee",
+     "cushion:PUZZLED:mama>nee",
+     "remote:MUTUAL:nee>mama"
+    ],
+    "laughPairs": [
+     "papa+mama",
+     "papa+nee",
+     "nee+mama"
+    ],
+    "last": {
+     "state": "ICHIMIRI",
+     "target": "remote",
+     "press": [
+      564,
+      471
+     ],
+     "release": [
+      594,
+      451
+     ],
+     "d": 36.1,
+     "H": 834,
+     "far": 233.5,
+     "stage": 2,
+     "t": 67.7
+    },
+    "camYaw": 0,
+    "camPos": [
+     11,
+     5.812,
+     10.174
+    ],
+    "pickable": [],
+    "meshes": {
+     "salt": [
+      [
+       -12.3,
+       0.965,
+       -3
+      ],
+      [
+       -12.85,
+       0.965,
+       -3
+      ]
+     ],
+     "mug": [
+      [
+       -10.038,
+       0.83,
+       0.176
+      ]
+     ],
+     "shoes": [
+      [
+       -0.74,
+       0.05,
+       -2
+      ],
+      [
+       -1.06,
+       0.05,
+       -2
+      ]
+     ],
+     "key": [
+      [
+       2.62,
+       1.32,
+       -2.995
+      ]
+     ],
+     "cushion": [
+      [
+       8.9,
+       0.82,
+       -2.82
+      ],
+      [
+       11.3,
+       0.82,
+       -2.82
+      ],
+      [
+       10.1,
+       0.82,
+       -2.82
+      ]
+     ],
+     "remote": [
+      [
+       10.916,
+       0.428,
+       1.143
+      ]
+     ]
+    },
+    "stacks": {
+     "papa": [
+      "q",
+      "q"
+     ],
+     "mama": [
+      "q",
+      "q"
+     ],
+     "nee": [
+      "q",
+      "q"
+     ]
+    },
+    "tilt": {
+     "papa": 28,
+     "mama": 28,
+     "nee": 28
+    },
+    "cushionOrder": [
+     0,
+     2,
+     1
+    ],
+    "tvOn": false,
+    "job": "ARE:remote:MUTUAL"
+   },
+   "end": {
+    "phase": "OVERVIEW",
+    "stage": 2,
+    "bubbles": 6,
+    "exposed": 0,
+    "laughs": 3,
+    "finale": "FIN_OOWARAI",
+    "targets": {
+     "salt": "USED",
+     "mug": "USED",
+     "shoes": "USED",
+     "key": "USED",
+     "remote": "USED",
+     "cushion": "USED"
+    },
+    "suspects": {
+     "papa": null,
+     "mama": null,
+     "nee": null
+    },
+    "perMember": {
+     "papa": 2,
+     "mama": 2,
+     "nee": 2
+    },
+    "log": [
+     "salt:PUZZLED:mama>papa",
+     "mug:MUTUAL:papa>mama",
+     "shoes:PUZZLED:nee>papa",
+     "key:MUTUAL:papa>nee",
+     "cushion:PUZZLED:mama>nee",
+     "remote:MUTUAL:nee>mama"
+    ],
+    "laughPairs": [
+     "papa+mama",
+     "papa+nee",
+     "nee+mama"
+    ],
+    "last": {
+     "state": "ICHIMIRI",
+     "target": "remote",
+     "press": [
+      564,
+      471
+     ],
+     "release": [
+      594,
+      451
+     ],
+     "d": 36.1,
+     "H": 834,
+     "far": 233.5,
+     "stage": 2,
+     "t": 67.7
+    },
+    "camYaw": 0,
+    "camPos": [
+     0.012,
+     16.051,
+     26.885
+    ],
+    "pickable": [],
+    "meshes": {
+     "salt": [
+      [
+       -12.3,
+       0.965,
+       -3
+      ],
+      [
+       -12.85,
+       0.965,
+       -3
+      ]
+     ],
+     "mug": [
+      [
+       -10.038,
+       0.83,
+       0.176
+      ]
+     ],
+     "shoes": [
+      [
+       -0.74,
+       0.05,
+       -2
+      ],
+      [
+       -1.06,
+       0.05,
+       -2
+      ]
+     ],
+     "key": [
+      [
+       2.62,
+       1.32,
+       -2.995
+      ]
+     ],
+     "cushion": [
+      [
+       8.9,
+       0.82,
+       -2.82
+      ],
+      [
+       11.3,
+       0.82,
+       -2.82
+      ],
+      [
+       10.1,
+       0.82,
+       -2.82
+      ]
+     ],
+     "remote": [
+      [
+       10.814,
+       0.505,
+       -0.451
+      ]
+     ]
+    },
+    "stacks": {
+     "papa": [
+      "q",
+      "q"
+     ],
+     "mama": [
+      "q",
+      "q"
+     ],
+     "nee": [
+      "q",
+      "q"
+     ]
+    },
+    "tilt": {
+     "papa": 28,
+     "mama": 28,
+     "nee": 28
+    },
+    "cushionOrder": [
+     0,
+     2,
+     1
+    ],
+    "tvOn": false,
+    "job": null
+   },
+   "afterReplay": {
+    "phase": "PLAY",
+    "stage": 0,
+    "bubbles": 0,
+    "exposed": 0,
+    "laughs": 0,
+    "finale": null,
+    "targets": {
+     "salt": "AVAILABLE",
+     "mug": "AVAILABLE",
+     "shoes": "AVAILABLE",
+     "key": "AVAILABLE",
+     "remote": "AVAILABLE",
+     "cushion": "AVAILABLE"
+    },
+    "suspects": {
+     "papa": null,
+     "mama": null,
+     "nee": null
+    },
+    "perMember": {
+     "papa": 0,
+     "mama": 0,
+     "nee": 0
+    },
+    "log": [],
+    "laughPairs": [],
+    "camYaw": 0,
+    "camPos": [
+     -11,
+     11.418,
+     15.11
+    ],
+    "pickable": [
+     "salt",
+     "mug"
+    ],
+    "meshes": {
+     "salt": [
+      [
+       -12.85,
+       0.965,
+       -3
+      ],
+      [
+       -12.3,
+       0.965,
+       -3
+      ]
+     ],
+     "mug": [
+      [
+       -9.8,
+       0.83,
+       -0.12
+      ]
+     ],
+     "shoes": [
+      [
+       -1.06,
+       0.05,
+       -2
+      ],
+      [
+       -0.74,
+       0.05,
+       -2
+      ]
+     ],
+     "key": [
+      [
+       3.18,
+       1.32,
+       -2.995
+      ]
+     ],
+     "cushion": [
+      [
+       8.9,
+       0.82,
+       -2.82
+      ],
+      [
+       10.1,
+       0.82,
+       -2.82
+      ],
+      [
+       11.3,
+       0.82,
+       -2.82
+      ]
+     ],
+     "remote": [
+      [
+       10.65,
+       0.505,
+       -0.2
+      ]
+     ]
+    },
+    "stacks": {
+     "papa": [],
+     "mama": [],
+     "nee": []
+    },
+    "tilt": {
+     "papa": 0,
+     "mama": 0,
+     "nee": 0
+    },
+    "cushionOrder": [
+     0,
+     1,
+     2
+    ],
+    "tvOn": false,
+    "job": null
+   }
+  },
+  "C": {
+   "steps": [
+    {
+     "state": "BARE",
+     "press": [
+      496,
+      325
+     ],
+     "release": [
+      116,
+      385
+     ],
+     "d": 384.7,
+     "far": 233.5
+    },
+    {
+     "state": "ICHIMIRI",
+     "press": [
+      712,
+      437
+     ],
+     "release": [
+      752,
+      477
+     ],
+     "d": 56.6,
+     "far": 233.5
+    },
+    {
+     "state": "SORA",
+     "press": [
+      1000,
+      720
+     ],
+     "release": [
+      760,
+      650
+     ],
+     "d": 250,
+     "far": 233.5
+    },
+    {
+     "state": "ICHIMIRI",
+     "press": [
+      591,
+      451
+     ],
+     "release": [
+      571,
+      481
+     ],
+     "d": 36.1,
+     "far": 233.5
+    },
+    {
+     "state": "BARE",
+     "press": [
+      960,
+      385
+     ],
+     "release": [
+      660,
+      505
+     ],
+     "d": 323.1,
+     "far": 233.5
+    },
+    {
+     "state": "ICHIMIRI",
+     "press": [
+      566,
+      471
+     ],
+     "release": [
+      596,
+      501
+     ],
+     "d": 42.4,
+     "far": 233.5
+    },
+    {
+     "state": "BARE",
+     "press": [
+      620,
+      359
+     ],
+     "release": [
+      740,
+      659
+     ],
+     "d": 323.1,
+     "far": 233.5
+    }
+   ],
+   "end": {
+    "phase": "SHOW",
+    "stage": 2,
+    "bubbles": 3,
+    "exposed": 3,
+    "laughs": 1,
+    "finale": "FIN_KUSUKUSU",
+    "targets": {
+     "salt": "BARE",
+     "mug": "USED",
+     "shoes": "USED",
+     "key": "BARE",
+     "remote": "USED",
+     "cushion": "BARE"
+    },
+    "suspects": {
+     "papa": null,
+     "mama": null,
+     "nee": "papa"
+    },
+    "perMember": {
+     "papa": 1,
+     "mama": 0,
+     "nee": 2
+    },
+    "log": [
+     "mug:PUZZLED:papa>nee",
+     "shoes:MUTUAL:nee>papa",
+     "remote:PUZZLED:nee>papa"
+    ],
+    "laughPairs": [
+     "nee+papa"
+    ],
+    "last": {
+     "state": "BARE",
+     "target": "cushion",
+     "press": [
+      620,
+      359
+     ],
+     "release": [
+      740,
+      659
+     ],
+     "d": 323.1,
+     "H": 834,
+     "far": 233.5,
+     "stage": 2,
+     "t": 49.2
+    },
+    "camYaw": 0,
+    "camPos": [
+     10.7,
+     5.145,
+     9.435
+    ],
+    "pickable": [],
+    "meshes": {
+     "salt": [
+      [
+       -12.85,
+       0.965,
+       -3
+      ],
+      [
+       -13.6,
+       0.965,
+       -2.6
+      ]
+     ],
+     "mug": [
+      [
+       -9.682,
+       0.83,
+       0.241
+      ]
+     ],
+     "shoes": [
+      [
+       -0.74,
+       0.05,
+       -2
+      ],
+      [
+       -1.06,
+       0.05,
+       -2
+      ]
+     ],
+     "key": [
+      [
+       0.8,
+       0.03,
+       -2.545
+      ]
+     ],
+     "cushion": [
+      [
+       8.9,
+       0.82,
+       -2.82
+      ],
+      [
+       10.1,
+       0.82,
+       -2.82
+      ],
+      [
+       12.861,
+       0.16,
+       2.8
+      ]
+     ],
+     "remote": [
+      [
+       10.78,
+       0.505,
+       0.071
+      ]
+     ]
+    },
+    "stacks": {
+     "papa": [
+      "q"
+     ],
+     "mama": [],
+     "nee": [
+      "q",
+      "q"
+     ]
+    },
+    "tilt": {
+     "papa": 14,
+     "mama": 0,
+     "nee": 28
+    },
+    "cushionOrder": [
+     0,
+     1,
+     -1
+    ],
+    "tvOn": false,
+    "job": null
+   }
+  },
+  "D": {
+   "steps": [
+    {
+     "state": "BARE",
+     "press": [
+      453,
+      325
+     ],
+     "release": [
+      873,
+      325
+     ],
+     "d": 420,
+     "far": 233.5
+    },
+    {
+     "state": "BARE",
+     "press": [
+      712,
+      437
+     ],
+     "release": [
+      1012,
+      557
+     ],
+     "d": 323.1,
+     "far": 233.5
+    },
+    {
+     "state": "BARE",
+     "press": [
+      516,
+      434
+     ],
+     "release": [
+      846,
+      494
+     ],
+     "d": 335.4,
+     "far": 233.5
+    },
+    {
+     "state": "BARE",
+     "press": [
+      851,
+      318
+     ],
+     "release": [
+      531,
+      478
+     ],
+     "d": 357.8,
+     "far": 233.5
+    },
+    {
+     "state": "BARE",
+     "press": [
+      567,
+      471
+     ],
+     "release": [
+      827,
+      691
+     ],
+     "d": 340.6,
+     "far": 233.5
+    },
+    {
+     "state": "BARE",
+     "press": [
+      435,
+      359
+     ],
+     "release": [
+      235,
+      679
+     ],
+     "d": 377.4,
+     "far": 233.5
+    }
+   ],
+   "end": {
+    "phase": "OVERVIEW",
+    "stage": 2,
+    "bubbles": 0,
+    "exposed": 6,
+    "laughs": 0,
+    "finale": "FIN_SHIIN",
+    "targets": {
+     "salt": "BARE",
+     "mug": "BARE",
+     "shoes": "BARE",
+     "key": "BARE",
+     "remote": "BARE",
+     "cushion": "BARE"
+    },
+    "suspects": {
+     "papa": null,
+     "mama": null,
+     "nee": null
+    },
+    "perMember": {
+     "papa": 0,
+     "mama": 0,
+     "nee": 0
+    },
+    "log": [],
+    "laughPairs": [],
+    "last": {
+     "state": "BARE",
+     "target": "cushion",
+     "press": [
+      435,
+      359
+     ],
+     "release": [
+      235,
+      679
+     ],
+     "d": 377.4,
+     "H": 834,
+     "far": 233.5,
+     "stage": 2,
+     "t": 28
+    },
+    "camYaw": 0,
+    "camPos": [
+     0.01,
+     16.053,
+     26.889
+    ],
+    "pickable": [],
+    "meshes": {
+     "salt": [
+      [
+       -10,
+       0.965,
+       -3
+      ],
+      [
+       -12.3,
+       0.965,
+       -3
+      ]
+     ],
+     "mug": [
+      [
+       -7.7,
+       0.83,
+       1.1
+      ]
+     ],
+     "shoes": [
+      [
+       2.5,
+       0.05,
+       -1.4
+      ],
+      [
+       -0.74,
+       0.05,
+       -2
+      ]
+     ],
+     "key": [
+      [
+       0.8,
+       0.03,
+       -2.545
+      ]
+     ],
+     "cushion": [
+      [
+       7.749,
+       0.16,
+       2.8
+      ],
+      [
+       10.1,
+       0.82,
+       -2.82
+      ],
+      [
+       11.3,
+       0.82,
+       -2.82
+      ]
+     ],
+     "remote": [
+      [
+       12.734,
+       0.03,
+       3
+      ]
+     ]
+    },
+    "stacks": {
+     "papa": [],
+     "mama": [],
+     "nee": []
+    },
+    "tilt": {
+     "papa": 0,
+     "mama": 0,
+     "nee": 0
+    },
+    "cushionOrder": [
+     -1,
+     1,
+     2
+    ],
+    "tvOn": false,
+    "job": null
+   }
+  },
+  "E": {
+   "log": [
+    "mug:PUZZLED:papa>nee",
+    "salt:PUZZLED:mama>papa"
+   ],
+   "laughs": 0,
+   "suspects": {
+    "papa": "nee",
+    "mama": "papa",
+    "nee": null
+   }
+  },
+  "F": {
+   "anchors": {
+    "salt": [
+     {
+      "x": 513.402531113602,
+      "y": 404.29582487374296,
+      "z": 0.9872473464902792
+     },
+     {
+      "x": 563.8234002419905,
+      "y": 404.29582487374296,
+      "z": 0.9872473464902792
+     }
+    ],
+    "mug": [
+     {
+      "x": 816.2082617909444,
+      "y": 535.7631763279538,
+      "z": 0.9843470365159381
+     }
+    ],
+    "shoes": [
+     {
+      "x": 1625.252365830405,
+      "y": 531.465330367287,
+      "z": 0.986779324208078
+     },
+     {
+      "x": 1655.5864460181042,
+      "y": 531.465330367287,
+      "z": 0.986779324208078
+     }
+    ],
+    "key": [
+     {
+      "x": 1987.188788694057,
+      "y": 395.3135261450925,
+      "z": 0.9872024128338176
+     }
+    ],
+    "cushion": [
+     {
+      "x": 2507.731416090543,
+      "y": 444.073254822383,
+      "z": 0.9872442352568322
+     },
+     {
+      "x": 2617.765471332184,
+      "y": 444.073254822383,
+      "z": 0.9872442352568322
+     },
+     {
+      "x": 2727.799526573824,
+      "y": 444.073254822383,
+      "z": 0.9872442352568322
+     }
+    ],
+    "remote": [
+     {
+      "x": 3037.233027398505,
+      "y": 574.9218781308681,
+      "z": 0.9846870355408861
+     }
+    ]
+   }
+  },
+  "G": {
+   "realtimeMamaBubbles": 1,
+   "log": [
+    "salt:PUZZLED:mama>papa"
+   ],
+   "t": 2.35
+  }
+ },
+ "external": [],
+ "errors": [],
+ "requests": 24,
+ "shots": [
+  "03-sora.png",
+  "02-ring.png",
+  "04-ichimiri.png",
+  "02b-ring-out.png",
+  "05-bare.png",
+  "06-kitchen.png",
+  "07-mutual.png",
+  "08-genkan-hint.png",
+  "09-shoes.png",
+  "10-key-hop.png",
+  "11-key-mutual.png",
+  "12-cushion-swap.png",
+  "13-cushion-are.png",
+  "14-remote.png",
+  "15-remote-mutual.png",
+  "16-fin-oowarai.png",
+  "17-overview.png",
+  "18-key-drop.png",
+  "19-cushion-drop.png",
+  "20-fin-kusukusu.png",
+  "21-fin-shiin.png",
+  "22-overview-bare.png",
+  "23-order-mug-first.png",
+  "24-ipad-1366.png",
+  "25-realtime.png"
+ ],
+ "orders": [
+  {
+   "order": "salt>mug>shoes>key>remote>cushion",
+   "laughPairs": [
+    "papa+mama",
+    "papa+nee"
+   ],
+   "log": [
+    "salt:PUZZLED:mama>papa",
+    "mug:MUTUAL:papa>mama",
+    "shoes:PUZZLED:nee>papa",
+    "key:MUTUAL:papa>nee",
+    "remote:PUZZLED:nee>papa",
+    "cushion:PUZZLED:mama>nee"
+   ],
+   "finale": "FIN_OOWARAI"
+  },
+  {
+   "order": "mug>salt>shoes>key>remote>cushion",
+   "laughPairs": [
+    "nee+papa",
+    "papa+mama"
+   ],
+   "log": [
+    "mug:PUZZLED:papa>nee",
+    "salt:PUZZLED:mama>papa",
+    "shoes:MUTUAL:nee>papa",
+    "key:MUTUAL:papa>mama",
+    "remote:PUZZLED:nee>papa",
+    "cushion:PUZZLED:mama>nee"
+   ],
+   "finale": "FIN_OOWARAI"
+  },
+  {
+   "order": "salt>mug>key>shoes>remote>cushion",
+   "laughPairs": [
+    "papa+mama",
+    "mama+papa"
+   ],
+   "log": [
+    "salt:PUZZLED:mama>papa",
+    "mug:MUTUAL:papa>mama",
+    "key:PUZZLED:papa>mama",
+    "shoes:PUZZLED:nee>papa",
+    "remote:PUZZLED:nee>papa",
+    "cushion:MUTUAL:mama>papa"
+   ],
+   "finale": "FIN_OOWARAI"
+  },
+  {
+   "order": "mug>salt>key>shoes>remote>cushion",
+   "laughPairs": [
+    "papa+mama"
+   ],
+   "log": [
+    "mug:PUZZLED:papa>nee",
+    "salt:PUZZLED:mama>papa",
+    "key:MUTUAL:papa>mama",
+    "shoes:PUZZLED:nee>papa",
+    "remote:PUZZLED:nee>papa",
+    "cushion:PUZZLED:mama>nee"
+   ],
+   "finale": "FIN_OOWARAI"
+  },
+  {
+   "order": "salt>mug>shoes>key>cushion>remote",
+   "laughPairs": [
+    "papa+mama",
+    "papa+nee",
+    "nee+mama"
+   ],
+   "log": [
+    "salt:PUZZLED:mama>papa",
+    "mug:MUTUAL:papa>mama",
+    "shoes:PUZZLED:nee>papa",
+    "key:MUTUAL:papa>nee",
+    "cushion:PUZZLED:mama>nee",
+    "remote:MUTUAL:nee>mama"
+   ],
+   "finale": "FIN_OOWARAI"
+  },
+  {
+   "order": "mug>salt>shoes>key>cushion>remote",
+   "laughPairs": [
+    "nee+papa",
+    "papa+mama",
+    "nee+mama"
+   ],
+   "log": [
+    "mug:PUZZLED:papa>nee",
+    "salt:PUZZLED:mama>papa",
+    "shoes:MUTUAL:nee>papa",
+    "key:MUTUAL:papa>mama",
+    "cushion:PUZZLED:mama>nee",
+    "remote:MUTUAL:nee>mama"
+   ],
+   "finale": "FIN_OOWARAI"
+  },
+  {
+   "order": "salt>mug>key>shoes>cushion>remote",
+   "laughPairs": [
+    "papa+mama",
+    "mama+papa"
+   ],
+   "log": [
+    "salt:PUZZLED:mama>papa",
+    "mug:MUTUAL:papa>mama",
+    "key:PUZZLED:papa>mama",
+    "shoes:PUZZLED:nee>papa",
+    "cushion:MUTUAL:mama>papa",
+    "remote:PUZZLED:nee>papa"
+   ],
+   "finale": "FIN_OOWARAI"
+  },
+  {
+   "order": "mug>salt>key>shoes>cushion>remote",
+   "laughPairs": [
+    "papa+mama",
+    "nee+mama"
+   ],
+   "log": [
+    "mug:PUZZLED:papa>nee",
+    "salt:PUZZLED:mama>papa",
+    "key:MUTUAL:papa>mama",
+    "shoes:PUZZLED:nee>papa",
+    "cushion:PUZZLED:mama>nee",
+    "remote:MUTUAL:nee>mama"
+   ],
+   "finale": "FIN_OOWARAI"
+  }
+ ]
+}
