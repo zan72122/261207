@@ -1,0 +1,13 @@
+{
+  "name": "kirakira-houseki-hori",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
