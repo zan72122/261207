@@ -61,7 +61,7 @@ export class Crowd {
   step(dt, beat, o) {
     const L = this.list, n = L.length, head = this.head, next = this.next; this.t += dt; this.pairs = 0;
     for (const k of L) {
-      if (k.a) { const a = k.a; a.t += dt; if (a.t > 0) { k.vis = true; const t = clamp(a.t / a.d); if (a.live) { a.tx = k.tx; a.tz = k.tz; } k.x = lerp(a.fx, a.tx, t); k.z = lerp(a.fz, a.tz, t); k.y = lerp(a.fy, a.ty, t) + Math.sin(t * Math.PI) * a.h; k.spin = t * TAU * (k.i % 2 ? 1 : -1); k.joy = .5; if (t >= 1) { k.a = null; k.spin = 0; k.y = a.ty; k.sv -= 3; k.vx = k.vz = 0; if (a.done) a.done(k); } } continue; }
+      if (k.a) { const a = k.a; a.t += dt; if (a.t > 0) { k.vis = true; const t = clamp(a.t / a.d); if (a.live) { a.tx = k.tx; a.tz = k.tz; } k.x = lerp(a.fx, a.tx, t); k.z = lerp(a.fz, a.tz, t); k.y = lerp(a.fy, a.ty, t) + Math.sin(t * Math.PI) * a.h; k.spin = Math.sin(t * TAU) * .8 * (k.i % 2 ? 1 : -1); /* the face stays in view the whole way */ k.joy = .5; if (t >= 1) { k.a = null; k.spin = 0; k.y = a.ty; k.sv -= 3; k.vx = k.vz = 0; if (a.done) a.done(k); } } continue; }
       if (k.home) continue; const tx = this.spread ? k.tx : this.point[0], tz = this.spread ? k.tz : this.point[1], dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz), v = Math.min(d * 4.2, o.speed), q = 1 - Math.exp(-9 * dt), ux = d > .01 ? dx / d : 0, uz = d > .01 ? dz / d : 0;
       k.vx += (ux * v - k.vx) * q; k.vz += (uz * v - k.vz) * q; k.x += k.vx * dt; k.z += k.vz * dt; k.go = d > .7;
     }
