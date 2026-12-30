@@ -93,7 +93,7 @@ export class Terrain {
   dig(x, z, R, depth, rim = 0.3) {
     const box = this.each(x, z, R * 1.75, (q, r, px, pz) => {
       const w = r * (1 + (noise2(px * 5, pz * 5) - 0.5) * 0.3), t = w / R;
-      const floor = this.base[q] - 0.62;
+      const floor = Math.max(this.base[q] - 0.62, Math.min(this.base[q], 0.07)); /* 海より深くは掘らない(穴の底に波が出てしまう) */
       this.h[q] = Math.max(floor, this.h[q] - depth * (1 - smooth(0.25, 1.02, t))) + depth * rim * Math.exp(-Math.pow((t - 1.2) / 0.22, 2)) * (0.7 + 0.6 * noise2(px * 7, pz * 7));
       const k = q * 4; this.splat[k + 3] = Math.min(this.splat[k + 3], 1 - 0.5 * clamp((this.base[q] - this.h[q]) / 0.55)); this.splat[k] *= smooth(0.95, 1.45, t); this.splat[k + 2] = Math.max(this.splat[k + 2], 1 - smooth(0.9, 1.4, t));
     });
@@ -198,7 +198,7 @@ void main(){
   float edge = depth + (b.r - .5) * .1 + (c.g - .5) * .05; float ph = uT * .34 + a.r * 2.4; float foam = 0.;
   for (int i = 0; i < 3; i++) { float f = fract(ph + float(i) / 3.); float d0 = mix(.62, -.02, f), wd = mix(.012, .05, f); foam += smoothstep(wd, wd * .3, abs(edge - d0)) * smoothstep(0., .35, f) * smoothstep(.42, .6, c.g + f * .28) * mix(.35, .95, f); }
   foam += smoothstep(.055, .012, edge) * .9; foam += smoothstep(.66, .74, c.g * .5 + b.r * .5) * smoothstep(1.6, .5, depth) * .16;
-  vec2 sd = p - uShip.xy; sd.x *= .62; float sr = length(sd); foam += uShip.z * smoothstep(.16, .02, abs(sr - 1.12 - (c.g - .5) * .3 - .06 * sin(uT * 1.6))) * .8 * smoothstep(.3, .6, c.g + .1);
+  vec2 sd = p - uShip.xy; sd *= vec2(.6, 1.42); float sr = length(sd); foam += uShip.z * smoothstep(.16, .02, abs(sr - 1.12 - (c.g - .5) * .3 - .06 * sin(uT * 1.6))) * .8 * smoothstep(.3, .6, c.g + .1);
   foam = clamp(foam, 0., 1.); col = mix(col, uFoam * mix(1., 1.25, uNight), foam);
   float al = max(smoothstep(.0, .5, depth) * .62 + .3, foam); al = mix(al, 1., smoothstep(.45, 1.4, depth)); al *= smoothstep(-.03, .015, -h + out_);
   col = mix(col, mix(uMid, uSky, .35), smoothstep(22., 60., dist) * .55); col = mix(col, uSky, smoothstep(45., 150., dist));
@@ -233,7 +233,7 @@ void main(){ vec3 d = normalize(vD); float y = d.y; vec3 c = mix(uH, uTop, pow(c
 }
 // おしまいの空にかかる虹
 export function makeRainbow() {
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: [25, 55, 95, 145, 235, 275, 315].map((h) => ok(0.78, 0.16, h)) }, a: { value: 0 } }, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 p; uniform vec3 c[7]; uniform float a; void main(){ float k = (20. - length(p)) / 3.6 * 7.; vec3 o = c[0]; for (int i = 1; i < 7; i++) o = mix(o, c[i], smoothstep(float(i) - .28, float(i) + .28, k)); float e = smoothstep(0., .7, k) * smoothstep(7., 6.3, k); float an = atan(p.y, p.x) / 3.14159; gl_FragColor = vec4(o, e * .62 * smoothstep(.16, .34, p.y / 20.) * smoothstep(an - .08, an, a * 1.1));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: [25, 55, 95, 145, 235, 275, 315].map((h) => ok(0.78, 0.16, h)) }, a: { value: 0 } }, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 p; uniform vec3 c[7]; uniform float a; void main(){ float k = (20. - length(p)) / 3.6 * 7.; vec3 o = c[0]; for (int i = 1; i < 7; i++) o = mix(o, c[i], smoothstep(float(i) - .28, float(i) + .28, k)); float e = smoothstep(0., .7, k) * smoothstep(7., 6.3, k); float an = atan(p.y, p.x) / 3.14159; gl_FragColor = vec4(o, e * .62 * smoothstep(.29, .52, p.y / 20.) * smoothstep(an - .08, an, a * 1.1));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
   const r = new THREE.Mesh(new THREE.RingGeometry(16.3, 20.1, 90, 1, 0, Math.PI), m); r.renderOrder = -5; return r;
 }
 export function makeEnv(renderer, theme) {

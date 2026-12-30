@@ -1,1 +1,162 @@
-[{"stage": 0, "board": 10, "ok": true, "candidates": "111", "digs": 3, "wrong": 0}, {"stage": 0, "board": 57, "ok": true, "candidates": "111", "digs": 3, "wrong": 0}, {"stage": 0, "board": 101, "ok": true, "candidates": "111", "digs": 3, "wrong": 0}, {"stage": 0, "board": 149, "ok": true, "candidates": "111", "digs": 3, "wrong": 0}, {"stage": 0, "board": 188, "ok": true, "candidates": "111", "digs": 3, "wrong": 0}, {"stage": 1, "board": 11, "ok": true, "candidates": "1111", "digs": 4, "wrong": 0}, {"stage": 1, "board": 58, "ok": true, "candidates": "1111", "digs": 4, "wrong": 0}, {"stage": 1, "board": 102, "ok": true, "candidates": "1111", "digs": 4, "wrong": 0}, {"stage": 1, "board": 150, "ok": true, "candidates": "1111", "digs": 4, "wrong": 0}, {"stage": 1, "board": 189, "ok": true, "candidates": "1111", "digs": 4, "wrong": 0}, {"stage": 2, "board": 12, "ok": true, "candidates": "11111", "digs": 5, "wrong": 0}, {"stage": 2, "board": 59, "ok": true, "candidates": "11111", "digs": 5, "wrong": 0}, {"stage": 2, "board": 103, "ok": true, "candidates": "11111", "digs": 5, "wrong": 0}, {"stage": 2, "board": 151, "ok": true, "candidates": "11111", "digs": 5, "wrong": 0}, {"stage": 2, "board": 190, "ok": true, "candidates": "11111", "digs": 5, "wrong": 0}, {"stage": 3, "board": 13, "ok": true, "candidates": "111111", "digs": 6, "wrong": 0}, {"stage": 3, "board": 60, "ok": true, "candidates": "111111", "digs": 6, "wrong": 0}, {"stage": 3, "board": 104, "ok": true, "candidates": "111111", "digs": 6, "wrong": 0}, {"stage": 3, "board": 152, "ok": true, "candidates": "111111", "digs": 6, "wrong": 0}, {"stage": 3, "board": 191, "ok": true, "candidates": "111111", "digs": 6, "wrong": 0}]
+[
+ {
+  "stage": 0,
+  "board": 10,
+  "ok": true,
+  "candidates": "111",
+  "digs": 3,
+  "wrong": 0
+ },
+ {
+  "stage": 0,
+  "board": 57,
+  "ok": true,
+  "candidates": "111",
+  "digs": 3,
+  "wrong": 0
+ },
+ {
+  "stage": 0,
+  "board": 101,
+  "ok": true,
+  "candidates": "111",
+  "digs": 3,
+  "wrong": 0
+ },
+ {
+  "stage": 0,
+  "board": 149,
+  "ok": true,
+  "candidates": "111",
+  "digs": 3,
+  "wrong": 0
+ },
+ {
+  "stage": 0,
+  "board": 188,
+  "ok": true,
+  "candidates": "111",
+  "digs": 3,
+  "wrong": 0
+ },
+ {
+  "stage": 1,
+  "board": 11,
+  "ok": true,
+  "candidates": "1111",
+  "digs": 4,
+  "wrong": 0
+ },
+ {
+  "stage": 1,
+  "board": 58,
+  "ok": true,
+  "candidates": "1111",
+  "digs": 4,
+  "wrong": 0
+ },
+ {
+  "stage": 1,
+  "board": 102,
+  "ok": true,
+  "candidates": "1111",
+  "digs": 4,
+  "wrong": 0
+ },
+ {
+  "stage": 1,
+  "board": 150,
+  "ok": true,
+  "candidates": "1111",
+  "digs": 4,
+  "wrong": 0
+ },
+ {
+  "stage": 1,
+  "board": 189,
+  "ok": true,
+  "candidates": "1111",
+  "digs": 4,
+  "wrong": 0
+ },
+ {
+  "stage": 2,
+  "board": 12,
+  "ok": true,
+  "candidates": "11111",
+  "digs": 5,
+  "wrong": 0
+ },
+ {
+  "stage": 2,
+  "board": 59,
+  "ok": true,
+  "candidates": "11111",
+  "digs": 5,
+  "wrong": 0
+ },
+ {
+  "stage": 2,
+  "board": 103,
+  "ok": true,
+  "candidates": "11111",
+  "digs": 5,
+  "wrong": 0
+ },
+ {
+  "stage": 2,
+  "board": 151,
+  "ok": true,
+  "candidates": "11111",
+  "digs": 5,
+  "wrong": 0
+ },
+ {
+  "stage": 2,
+  "board": 190,
+  "ok": true,
+  "candidates": "11111",
+  "digs": 5,
+  "wrong": 0
+ },
+ {
+  "stage": 3,
+  "board": 13,
+  "ok": true,
+  "candidates": "111111",
+  "digs": 6,
+  "wrong": 0
+ },
+ {
+  "stage": 3,
+  "board": 60,
+  "ok": true,
+  "candidates": "111111",
+  "digs": 6,
+  "wrong": 0
+ },
+ {
+  "stage": 3,
+  "board": 104,
+  "ok": true,
+  "candidates": "111111",
+  "digs": 6,
+  "wrong": 0
+ },
+ {
+  "stage": 3,
+  "board": 152,
+  "ok": true,
+  "candidates": "111111",
+  "digs": 6,
+  "wrong": 0
+ },
+ {
+  "stage": 3,
+  "board": 191,
+  "ok": true,
+  "candidates": "111111",
+  "digs": 6,
+  "wrong": 0
+ }
+]
