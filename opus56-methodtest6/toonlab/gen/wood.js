@@ -36,7 +36,7 @@ export function compileWood(p, seed, ctx) {
         ring: p.ringWidth * (0.7 + 0.7 * u(6)),
         tone: (u(7) + u(8) - 1) * p.variation,
         warm: (u(9) - 0.5) * p.variation,
-        con: 1 + p.variation * (1.5 * u(16) * u(16) * u(16) - 0.45), // 年輪がくっきり出る板と、ほとんど見えない板
+        con: 1 + p.variation * (1.1 * u(16) * u(16) * u(16) - 0.4), // 年輪がくっきり出る板と、ほとんど見えない板
         lift: (u(10) - 0.5) * 0.2 * clamp01(p.gap),
         dir: u(11) < 0.5 ? -1 : 1,
         knot: u(12) < p.knots ? { s: (0.15 + 0.7 * u(13)) * L, t: (u(14) - 0.5) * W * 0.7, r: Math.min(W * 0.16, 3 + 9 * u(15)) } : null,
@@ -62,8 +62,9 @@ export function compileWood(p, seed, ctx) {
   const early = hexToLinear(p.early);
   const late = hexToLinear(p.late);
   const pore = hexToLinear(p.pore);
-  const fine = 0.55, mid = 1.5;
-  const aFine = seen(fine) * p.fiber, aMid = seen(mid) * p.fiber;
+  // 繊維は 0.55mm が基準。画素がそれより粗いときは消さずに、描ける最小の太さ（約 1.4 画素）へ束ねる
+  const fine = Math.max(0.55, 1.4 * px), mid = Math.max(1.5, 3 * px);
+  const aFine = p.fiber, aMid = p.fiber;
   const smP = Math.max(1, Math.round(T / 160));
 
   return (x, y, out) => {
@@ -91,7 +92,10 @@ export function compileWood(p, seed, ctx) {
 
     // --- 年輪：髄（丸太の中心）からの距離
     const wob = noise2(sWob ^ bd.n, s / 260, tl / 70) * 9 + noise2(derive(sWob, 1) ^ bd.n, s / 60, tl / 22) * 1.6;
-    let dz = bd.d0 + bd.slopeD * s + wob * p.figure;
+    // 繊維 1 束ごとに切断面へ出る深さが少しずつ違う。板目の山形の縁がぼけず、筋に裂けて見えるのはこのため
+    const f1 = noise2(sFib ^ bd.n, tl / fine, s / 34) * aFine;
+    const f2 = noise2(derive(sFib, 2) ^ bd.n, tl / mid, s / 80) * aMid;
+    let dz = bd.d0 + bd.slopeD * s + wob * p.figure + (0.30 * f1 + 0.34 * f2) * bd.ring * 0.5;
     let dt = tl - bd.t0 - bd.slopeT * s;
     let knotM = 0;
     let knotR = 0;
@@ -112,16 +116,16 @@ export function compileWood(p, seed, ctx) {
     // 1 本の年輪も、場所によって濃くなったり消えかけたりする
     const along = noise2(derive(sRing, 9) ^ bd.n, s / 95, rho * 0.8);
     const strength = clamp01(0.25 + 0.75 * unit2(sRing ^ bd.n, ri, 1) + 0.45 * along) * seenRing;
-    const lateW = smooth(0.15, 0.86, ph) * (1 - smooth(0.9, 1, ph)) * strength;
+    // 接線に近い所では 1 本の年輪が幅広く引き伸ばされる。晩材（濃い線）だけは細いまま残す
+    const flat = 1 - smooth(0.05, 0.55, Math.abs(dt) / (Math.sqrt(dt * dt + dz * dz) + 1e-6));
+    const lateW = (0.30 * smooth(0.1, 0.7, ph) + 0.70 * smooth(0.42 + 0.22 * flat, 0.86, ph)) * (1 - smooth(0.9, 1, ph)) * strength * (1 - 0.25 * flat);
 
     // --- 繊維・色むら
-    const f1 = noise2(sFib ^ bd.n, tl / fine, s / 38) * aFine;
-    const f2 = noise2(derive(sFib, 2) ^ bd.n, tl / mid, s / 90) * aMid;
     const streak = noise2(sTone ^ bd.n, s / 420, tl / 13);
     const vein = noise2(derive(sTone, 4) ^ bd.n, s / 140 + wob * 0.05, tl / 4.2) * 0.6 + noise2(derive(sTone, 5) ^ bd.n, s / 70, tl / 2.1) * 0.4; // 年輪とは別に走る、にじんだ筋
     const cloud = noise2(derive(sTone, 3) ^ bd.n, s / 110, tl / 45);
 
-    const m = clamp01(lateW * p.ringContrast * bd.con + 0.14 + (0.18 * streak + 0.42 * vein) * p.ringContrast + 0.10 * f2);
+    const m = clamp01(lateW * p.ringContrast * bd.con * (1 + 0.55 * f1 + 0.45 * f2) + 0.14 + (0.18 * streak + 0.42 * vein) * p.ringContrast + 0.09 * f1 + 0.13 * f2);
     let g = 1 + bd.tone * 0.42 + 0.17 * f1 + 0.10 * f2 + 0.07 * cloud;
     let R = mix(early[0], late[0], m);
     let G = mix(early[1], late[1], m);
@@ -152,10 +156,10 @@ export function compileWood(p, seed, ctx) {
     const scr = p.wear > 0 ? scratchField[i] : 0;
     const edgeWear = p.wear * bev * (1 - inGap) * clamp01(0.5 + cloud + f2);
 
-    let h = bd.lift + 0.014 * lateW + 0.010 * vein + 0.022 * f1 + 0.022 * f2 - 0.11 * po - 0.05 * scr;
+    let h = bd.lift + 0.007 * lateW + 0.004 * vein + 0.010 * f1 + 0.012 * f2 - 0.11 * po - 0.05 * scr;
     h += 0.0010 * W * (2 * t / W) * (2 * t / W) * (bd.warm > 0 ? 1 : -1); // 反り
     h -= bev * bev * p.bevel * 0.45;
-    h = mix(h, -p.bevel * 0.5 - 0.9, inGap);
+    h = mix(h, -p.bevel * 0.5 - (p.gap < 0.6 ? p.gap * 1.5 : 0.9), inGap); // 糊で詰まった細い目地は浅い
 
     const dark = 1 - 0.86 * inGap - 0.22 * bev * bev * (1 - inGap);
     const lift = 1 + 0.10 * scr + 0.16 * edgeWear;

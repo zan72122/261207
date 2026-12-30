@@ -60,7 +60,11 @@ export function compileMetal(p, seed, ctx) {
           if (Y < y0 || Y >= y1) continue;
           for (let xx = Math.ceil(cx - rad * 1.3); xx <= cx + rad * 1.3; xx += 1) {
             const d = Math.sqrt((xx - cx) * (xx - cx) + (yy - cy) * (yy - cy)) / rad;
-            const a = amp * (1 - smooth(0.7, 1.3, d)) * (0.65 + 0.35 * smooth(0.3, 0.95, d)); // 縁がわずかに濃い
+            // 乾いた縁は途切れ途切れで、中はほとんど跡が残らない
+            const w = noise2(S(8) + q, xx / rad * 1.6, yy / rad * 1.6);
+            const e = d + 0.28 * w;
+            const rim = smooth(0.55, 0.9, e) * (1 - smooth(0.92, 1.2, e)) * clamp01(0.45 + 1.3 * noise2(S(9) + q, xx / rad * 0.9, yy / rad * 0.9));
+            const a = amp * (0.22 * (1 - smooth(0.6, 1.1, e)) + 0.6 * rim);
             const i = (Y - y0) * size + (((xx % size) + size) % size);
             if (a > spot[i]) spot[i] = a;
           }

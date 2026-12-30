@@ -98,21 +98,21 @@ export function compileFabric(p, seed, ctx) {
       const ax = s === 0 ? cx * own : 1 - cx * own;
       const side = s === 0 ? own : -own;
       for (let n = 0; n < 2; n += 1) {
-        const t = (cy + n) / 1.75;
+        const t = (cy + n) / 2.0; // 足は 2 段ぶんの長さ。必ず次の足に重なるので、列の中に穴は空かない
         if (t >= 1) continue;
         const course = mod(j - n, N[1]);
         const thick = 1 + p.slub * (0.22 * noise1(sSl, course, wale / 6, Math.max(1, Math.round(N[0] / 6))) + 0.16 * noise1(sSl + 5, course * 2 + (side > 0 ? 1 : 0), wale, N[0]));
         const off = 0.045 * noise1(sJ, course, wale, N[0]);
-        const ctr = 0.075 + 0.33 * (1 - (1 - t) * (1 - t)) + off;
-        const dx = (ax - ctr) / (0.185 * p.warpFill * thick);
+        const ctr = 0.165 + 0.15 * t + off;
+        const dx = (ax - ctr) / (0.182 * p.warpFill * thick);
         const d2 = dx * dx;
         if (d2 >= 1) continue;
         const round = Math.sqrt(1 - d2);
-        const arch = 1 - (2 * t - 0.8) * (2 * t - 0.8); // 手前で一番高く、上端で沈む
-        const z = amp * 1.3 * arch + rad[0] * 0.5 * thick * round;
+        const arch = 1 - t; // 下の段が手前。上端へ向かって次の足の下へもぐる
+        const z = rad[0] * (0.16 * arch + 0.5 * thick * round) + amp * arch;
         if (z > found) {
           found = z;
-          hit.z = z; hit.dx = dx * side; hit.q = course; hit.k = 1; hit.crown = round * clamp01(arch); hit.a = wale + 0.5 + t * 0.5 * side; hit.thick = thick;
+          hit.z = z; hit.dx = dx * side; hit.q = course; hit.k = 1; hit.crown = round * clamp01(0.4 + arch); hit.a = wale + 0.5 + t * 0.5 * side; hit.thick = thick;
         }
       }
     }
@@ -121,12 +121,14 @@ export function compileFabric(p, seed, ctx) {
 
   const knit = p.weave === 'knit';
   const cP = 4;
+  const wanX = Math.max(1, Math.round(N[0] / 3)), wanY = Math.max(1, Math.round(N[1] / 7));
   return (x, y, out) => {
     const u = (x + 0.5) / size;
     const v = (y + 0.5) / size;
     const i = (y - y0) * size + x;
-    const c0 = u * N[0];
-    const c1 = v * N[1];
+    // 編み地は伸び縮みするので、列も段もまっすぐには並ばない
+    const c0 = u * N[0] + (knit ? 0.35 * noise2(sSl + 11, u * 9, v * 14, 9, 14) + 0.07 * noise2(sSl + 12, u * wanX, v * wanY, wanX, wanY) : 0);
+    const c1 = v * N[1] + (knit ? 0.9 * noise2(sSl + 13, u * 12, v * 9, 12, 9) + 0.35 * noise2(sSl + 14, u * wanX, v * wanY, wanX, wanY) : 0);
     const floorZ = knit ? rad[0] * 0.22 : -amp - rad[0] * 0.55; // 編み地のすき間の底は裏側の糸で、浅い
     hit.k = -1;
     let z = knit ? knitStitch(c0, c1, floorZ) : yarn(0, c0, c1, floorZ);
