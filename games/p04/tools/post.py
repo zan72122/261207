@@ -41,6 +41,7 @@ def lightmaps():
     den=oidn(); rep={}
     for at,nm in((1,'t'),(2,'w')):
         S=int(round((os.path.getsize(W+f'/b_lm{at}.f32')/64)**.5)); a=np.fromfile(W+f'/b_lm{at}.f32',np.float32).reshape(S,S,16); m=np.fromfile(W+f'/b_m{at}.u8',np.uint8).reshape(S,S); ok=m==255; t=time.time()
+        if nm=='w' and os.path.exists(W+'/b_in_lm2.f32'): b=np.fromfile(W+'/b_in_lm2.f32',np.float32).reshape(S,S,16); q=inner(S); a=np.where(q[...,None],b,a); print('室内の焼き足し',int(q.sum()))
         key=lambda x:(lambda l:.18/float(np.exp(np.log(l[l>1e-8]).mean())))((x[:S//16*16,:S//16*16]@np.float32([.2126,.7152,.0722])).reshape(S//16,16,S//16,16).mean((1,3)))
         pick=lambda a:[a[...,:3],a[...,4:7]*8]+[a[...,8+i:11+i] if i+3<=8 else np.concatenate([a[...,8+i:16],a[...,8:8+i+3-8]],-1) for i in(0,3,6)]
         ks=[key(x) for x in pick(fill(a,ok))]   # 明るさの基準は全体で一つ。室内だけで決めると粒が残る

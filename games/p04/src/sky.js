@@ -19,7 +19,7 @@ void main(){vec3 d=normalize(vD);vec3 c=skyTex(d);
  float k=uSky.y+uSky.z;vec3 sd=normalize(vec3(uSunD.x,mix(uSunD.y,.03,ss(0.,1.,k)),uSunD.z));float m=dot(d,sd);float sv=uSky.x+uSky.y;c+=vec3(1.,.86,.62)*(sv*(8.*ss(.99968,.99985,m)+.35*pow(max(m,0.),900.)+.10*pow(max(m,0.),60.)))*mix(vec3(1.),vec3(1.2,.55,.25),uSky.y);
  // 月：海と縁の減光
  float q=dot(d,uMoonD);if(q>.995&&uSky.z>.01){vec3 x=normalize(cross(vec3(0.,1.,0.),uMoonD)),y=cross(uMoonD,x);vec2 p=vec2(dot(d,x),dot(d,y))/.030;float r=length(p);float e=1.-ss(.94,1.,r);if(e>0.){vec3 n=vec3(p,sqrt(max(0.,1.-r*r)));float s=.62+.38*n3(n*3.1+4.);s*=.86+.2*n3(n*8.);s=mix(s,.55,.5*ss(.45,.75,n3(n*1.7+9.)));float ph=ss(-.25,.7,dot(n,normalize(vec3(-.55,.25,.75))));c=mix(c,vec3(1.05,1.0,.86)*(.12+1.25*s*ph),e*uSky.z);}
-  c+=vec3(.5,.6,.8)*uSky.z*(.10*exp(-max(r-1.,0.)*1.6)+.05*exp(-r*.35));}
+  c+=vec3(.5,.6,.8)*uSky.z*(.10*exp(-max(r-1.,0.)*1.6)+.05*exp(-r*.35))*ss(3.3,1.2,r);}
  // 最後の夜の、空の川
  if(uRiver>.001&&d.y>-.02){float a=atan(d.x,-d.z);float cen=.42*sin(d.y*2.6+.5)-.10;float w=mix(.13,.34,ss(0.,1.,d.y))/max(.25,sqrt(1.-d.y*d.y)+.1);float x=(a-cen)/w;float s=exp(-x*x*1.4);
   float f=n3(vec3(x*2.2+d.y*3.,d.y*5.+uTime*.03,2.)),g=n3(vec3(x*7.-d.y*9.,d.y*16.+uTime*.05,7.)),q=n3(vec3(x*19.+d.y*30.,d.y*44.,3.));float dk=ss(.62,.30,n3(vec3(x*3.4+5.,d.y*8.,9.))+abs(x)*.28);

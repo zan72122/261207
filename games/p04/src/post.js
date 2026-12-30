@@ -13,7 +13,17 @@ vec3 aces(vec3 c){c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){vec3 c=texture2D(t,v).rgb*e+texture2D(b,v).rgb*bl;vec2 q=(v-.5)*vec2(asp,1.)/max(asp,1.)*2.;c*=1.-vig*smoothstep(.35,1.45,length(q));
  c=aces(c*1.18);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);c=max(c,vec3(0.));c+=vec3(.010,.009,.020)*(1.-l);
- if(scope>0.){float r=length((v-.5)*vec2(asp,1.));float m=smoothstep(.462,.470,r);vec3 ring=mix(vec3(.02,.018,.035),vec3(.42,.27,.10)*(.55+.9*smoothstep(.02,.0,abs(r-.487))+.35*v.y),smoothstep(.024,.016,abs(r-.487)));c=mix(c*(1.-.35*smoothstep(.36,.47,r)),ring,m*scope);}
+ if(scope>0.){ // 接眼部：旋盤で挽いた真鍮の輪（内の斜面・目盛りのある平ら・外の丸み・ローレット）、筒の内側、硝子の映りこみ
+  vec2 p=(v-.5)*vec2(asp,1.);float r=length(p),an=atan(p.y,p.x),px=fwidth(p.y);const float a0=.440,a1=.492;
+  float u=(r-a0)/(a1-a0);float nr=u<.2?-.85*smoothstep(.0,.12,.2-u+.04):u<.70?0.:u<1.?1.15*(u-.70)/.30:0.;vec3 nn=normalize(vec3(p/r*nr,1.)),L=normalize(vec3(-.45,.72,.5));
+  float d=max(dot(nn,L),0.),lathe=pow(.5+.5*cos(2.*(an-2.13)),7.);float br=.92+.08*h(vec2(floor(r*620.),3.))+.03*h(vec2(floor(an*40.),floor(r*620.)));
+  vec3 bz=vec3(.40,.235,.075)*(.10+.95*d)*br+vec3(1.,.74,.36)*(lathe*(u>.2&&u<.70?.30:.10)*br+.55*pow(max(dot(nn,normalize(L+vec3(0.,0.,1.))),0.),40.)*step(.70,u));
+  float tk=abs(fract(an/6.2831853*72.+.5)-.5)/72.*6.2831853*r,big=step(.5,1.-abs(sign(mod(floor(an/6.2831853*72.+.5),6.))));float mk=smoothstep(.0011+px,.0004,tk)*step(.30,u)*step(u,mix(.46,.62,big));bz*=1.-.72*mk;
+  bz*=1.-.75*smoothstep(.055,.0,abs(u-.2))-.55*smoothstep(.04,.0,abs(u-.70));
+  float ku=(r-a1)/.026;float kn=abs(fract(an*46.)-.5)*2.;vec3 kb=vec3(.30,.17,.055)*(.18+.8*kn*(.35+.65*lathe))*smoothstep(1.,.75,ku)*smoothstep(0.,.2,ku);
+  vec3 tube=vec3(.017,.013,.020)+vec3(.075,.040,.013)*exp(-max(r-a1-.026,0.)*16.)*(.5+.5*lathe)+vec3(.010,.008,.009)*(h(floor(vec2(an*160.,r*120.)))-.5);vec3 ring=u<1.?bz:ku<1.?kb:tube;
+  float gl=smoothstep(.016,.0,abs(r-.405))*smoothstep(.72,1.,cos(an-2.25))*.10+smoothstep(.007,.0,abs(r-.418))*smoothstep(.86,1.,cos(an+.85))*.08;
+  vec3 im=c*(1.-.62*smoothstep(.30,.445,r))+vec3(.55,.72,1.)*gl;c=mix(c,mix(im,ring,smoothstep(a0-px,a0+px,r)),scope);}
  c=mix(c,fc,fade);c=pow(clamp(c,0.,1.),vec3(1./2.2));c+=(h(gl_FragCoord.xy+tm)-.5)/255.;gl_FragColor=vec4(c,1.);}`);
     this.exposure = 1; this.lv = [];
   }

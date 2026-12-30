@@ -15,7 +15,7 @@ def add(p,region,**k):
 # ================= 配置（実行側と共有） =================
 O=np.array([0,-17.0]); FLOOR=0.6; RI,RO=4.6,5.1; WALLTOP=4.0; DOME_Y=4.25; DR=5.15
 HILL=np.array([17.5,2.5]); GROT=np.array([-19.0,-5.5]); GAZ=np.array([-12.5,9.5]); GATE=np.array([0,17.0]); ARM=np.array([4.7,-2.6])
-LAMPS=[(-4.6,5.4),(3.0,-8.9),(-2.5,-15.2),(6.6,3.4),(-18.3,-6.9),(-10.3,7.6),(2.0,14.4),(15.7,5.3)]
+LAMPS=[(-4.6,5.4),(3.0,-8.9),(-2.5,-15.2),(6.6,3.4),(-18.6,-6.3),(-10.3,7.6),(2.0,14.4),(15.7,5.3)]
 def dist(x,z,c): return np.hypot(x-c[0],z-c[1])
 def seg_d(x,z,a,b):
     a=np.array(a,float);b=np.array(b,float);d=b-a; t=np.clip(((x-a[0])*d[0]+(z-a[1])*d[1])/(d@d),0,1); return np.hypot(x-a[0]-d[0]*t,z-a[1]-d[1]*t)
@@ -79,7 +79,7 @@ def plaza():
         w=[.52,.62,.46,.70,.56,.50,.66][k%7]; r1=r+w
         n=int(round(2*pi*(r+w/2)/(.62+.22*((k*5)%3)/2))); a=rng.uniform(0,1); ws=1+rng.uniform(-.22,.22,n); ws=np.r_[0,np.cumsum(ws)]/ws.sum()*2*pi+a
         for i in range(n):
-            g=.012/ (r+w/2); y=.045+rng.uniform(-.010,.010)
+            g=.012/ (r+w/2); y=.045+rng.uniform(-.010,.010); y=.0535+(y-.045)*.12 if 1.8<r+w/2<4.6 else y   # 方位の星をはめこむ輪は、石の高さをほぼそろえる
             add(ring_stone(r+.006,r1-.006,ws[i]+g,ws[i+1]-g,-.12,y,.018),'plaza')
         r=r1; k+=1
     # 真鍮の八方位の星（石にはめこんだ細い帯）

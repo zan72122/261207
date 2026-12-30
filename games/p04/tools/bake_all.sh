@@ -8,4 +8,6 @@ S=320;g=(np.arange(S)+.5)*64/S-32;X,Z=np.meshgrid(g,g);H=ground(X,Z);d=np.hypot(
 P
 B="$W/bake $W/scene.bin $W/b"
 time $B walk 320 32 $W/base.f32; $B pts 96; time $B probe ${3:-1024}; time $B lm 1 ${1:-64} 1024; time $B lm 2 ${2:-48} 2048
+# 室内は暗くて粒が残りやすいので、そこだけ光線を増やして焼き足す（post.py が b_in_lm2 を取り込む）
+python3 -c "import post,numpy as np; post.inner(2048).astype(np.uint8).tofile('$W/inner.u8')"; time $B lm 2 ${5:-192} 2048 $W/inner.u8
 python3 post.py lm geo env; date +%T

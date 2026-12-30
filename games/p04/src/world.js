@@ -48,6 +48,7 @@ vec3 shade(vec3 wp,vec3 ng,vec3 n,vec3 al,float rough,float metal,Lit b,vec3 ld)
  vec3 r=reflect(-v,n);float nv=max(dot(n,v),0.);vec2 eb=envBRDF(rough,nv);vec3 fc=mix(vec3(.04),al,metal);
  float open=clamp(dot(b.amb+b.lamp,vec3(.33))/(dot(uDayTint,vec3(.16))+uNgtTint.r*.028+.02),0.,1.);
  vec3 env=(metal>.05||rough<.62)?envS(r,rough,uZone)*(fc*eb.x+eb.y)*(uZone<.5?open:mix(open,1.,.75)):vec3(0.);
+ if(uZone>.5&&metal<.05)env*=mix(.15,1.,ss(-.30,.12,r.y));   // 室内の映りこみは部屋の中央で撮った一枚。床ぎわの壁が下向きに映すのは、すぐ前の暗い床のはず
  sp=min(sp,vec3(1.5));return al*(1.-metal)*dif+sp*mix(vec3(1.),al,metal)+env;}
 float outK(vec3 wp){return mix(1.,uOutK,ss(4.85,5.25,length(wp.xz-vec2(0.,-17.))));}
 vec3 haze(vec3 c,vec3 wp){float d=length(wp-cameraPosition);float f=1.-exp(-max(d-10.,0.)*.0032);vec3 h=vec3(.62,.76,.98)*uSky.x*.85+vec3(1.0,.56,.40)*uSky.y*.8+vec3(.055,.082,.15)*uSky.z;return mix(c,h,f)*outK(wp);}
@@ -65,14 +66,15 @@ void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vO=position;vON=normal
 uniform sampler2DArray uAA,uAN;uniform vec3 uGlow;varying vec3 vW,vN,vT,vC,vL,vO,vON;varying float vH;varying vec2 vU;centroid in vec2 vL2;flat varying int vK;flat varying float vTri;
 void main(){vec3 ng=normalize(vN+vec3(0.,1e-5,0.)),n;vec3 al;float rough;float lay=float(vK);
  vec3 q=vO*.42;vec2 d0x=dFdx(q.zy),d0y=dFdy(q.zy),d1x=dFdx(q.xz),d1y=dFdy(q.xz),d2x=dFdx(q.xy),d2y=dFdy(q.xy),ux=dFdx(vU),uy=dFdy(vU);
- if(vTri>.5){vec3 g=normalize(vON);vec3 w=pow(abs(g),vec3(5.));w/=w.x+w.y+w.z;al=vec3(0.);vec3 nn=vec3(0.);rough=0.;
+ if(vTri>.5){vec3 g=cross(dFdx(vO),dFdy(vO));g/=length(g)+1e-12;g=abs(g)*.8+abs(normalize(vON))*.2;/* 投影の向きは面の実際の傾きで決める（ならした法線だけだと、荒い岩で模様が流れる） */vec3 w=pow(g,vec3(5.));w/=w.x+w.y+w.z;al=vec3(0.);vec3 nn=vec3(0.);rough=0.;
   if(w.x>.05){al+=textureGrad(uAA,vec3(q.zy,lay),d0x,d0y).rgb*w.x;vec3 t=textureGrad(uAN,vec3(q.zy,lay),d0x,d0y).rgb;rough+=t.b*w.x;nn+=vec3(0.,t.g*2.-1.,t.r*2.-1.)*w.x;}
   if(w.y>.05){al+=textureGrad(uAA,vec3(q.xz,lay),d1x,d1y).rgb*w.y;vec3 t=textureGrad(uAN,vec3(q.xz,lay),d1x,d1y).rgb;rough+=t.b*w.y;nn+=vec3(t.r*2.-1.,0.,t.g*2.-1.)*w.y;}
   if(w.z>.05){al+=textureGrad(uAA,vec3(q.xy,lay),d2x,d2y).rgb*w.z;vec3 t=textureGrad(uAN,vec3(q.xy,lay),d2x,d2y).rgb;rough+=t.b*w.z;nn+=vec3(t.r*2.-1.,t.g*2.-1.,0.)*w.z;}
-  al/=max(dot(w,step(vec3(.05),w)),.3);n=normalize(ng+nn);
+  al/=max(dot(w,step(vec3(.05),w)),.3);n=normalize(ng+nn*mix(.42,1.,ss(4.6,5.6,length(vW.xz-vec2(-19.,-5.5)))));
   float moss=ss(.55,.92,ng.y+.25*(al.g-.35))*ss(.9,.2,vW.y*.25);al=mix(al,al*vec3(.52,.62,.30),moss*.75);
  }else{al=textureGrad(uAA,vec3(vU,lay),ux,uy).rgb;vec3 t=textureGrad(uAN,vec3(vU,lay),ux,uy).rgb;rough=t.b;vec2 m=t.rg*2.-1.;if(vK==4)m*=.62*(vW.y<.075?mix(.12,1.,ss(.6,.985,ng.y)):1.);vec3 T=vT-ng*dot(vT,ng);T/=length(T)+1e-4;vec3 B=cross(ng,T)*(vH<0.?-1.:1.);n=normalize(T*m.x+B*m.y+ng*(sqrt(max(0.,1.-dot(m,m)))+1e-3));}
  if(vK==6){al=mix(al,vec3(dot(al,vec3(.33)))*vec3(1.05,1.,.93),.62);n=normalize(mix(ng,n,.6));}al*=vC;float metal=vK==10?.92:(vK==9?.12:(vK==13?.0:0.));if(vK==10)rough=clamp(rough+.06,.2,.7);if(vK==7||vK==8)rough*=.82;
+ {vec3 d1=dFdx(n),d2=dFdy(n);float r2=rough*rough;rough=sqrt(sqrt(min(1.,r2*r2+min(.35*(dot(d1,d1)+dot(d2,d2)),.20))));}   // 一画素の中で向きが大きく変わる縁は、つやを広げて点滅を防ぐ
  Lit b=bakedLight(vL2,vW.x);vec3 c=shade(vW,ng,n,al,rough,metal,b,vL);c+=uGlow*(.35+.65*pow(1.-max(dot(n,normalize(cameraPosition-vW)),0.),2.))*(al*.8+.2);
  gl_FragColor=vec4(haze(c,vW),1.);}`,
   });
