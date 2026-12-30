@@ -2,7 +2,7 @@
 import { groundH, solidH } from './terrain.js';
 export class Skirt {
   // ring(θ)->[x,y,z] 腰の輪（静立座標）
-  constructor(ring, { NU = 96, NV = 30, len = .955, flare = .43 } = {}) {
+  constructor(ring, { NU = 96, NV = 30, len = .955, flare = .39 } = {}) {
     this.NU = NU; this.NV = NV; this.len = len; const n = this.n = NU * NV; this.p = new Float64Array(n * 3); this.q = new Float64Array(n * 3); this.ds = len / (NV - 1); this.ring = ring; this.r = new Float64Array(NV); this.r0 = 0;
     for (let u = 0; u < NU; u++) { const a = ring[u], b = ring[(u + 1) % NU]; this.r0 += Math.hypot(a[0] - b[0], a[2] - b[2]); } this.r0 /= Math.PI * 2;
     for (let v = 0; v < NV; v++) { const s = v / (NV - 1); this.r[v] = this.r0 * (1 + .55 * Math.min(1, s * 5)) + flare * s ** .92; }     // 段ごとの布の円周（ギャザーで早めに広がる）
@@ -39,5 +39,5 @@ export class Skirt {
       if (ax) { const bx = ax[0] + (ax[3] - ax[0]) * s, bz = ax[2] + (ax[5] - ax[2]) * s, X = x - bx, Z = z - bz, r = Math.hypot(X, Z) || 1e-6; let e = 0; for (const B of this.bg) { const c = (X * B[v * 3] + Z * B[v * 3 + 1]) / r; if (c > 0) e = Math.max(e, B[v * 3 + 2] * c * c); } const m = this.petti(s) + e; if (r < m) { const k = .24 * (m / r - 1); x += X * k; z += Z * k; } }
       if (v > NV - 15) { const h = solidH(x, z) + .022; if (y < h) { y = h; if (last) { q[i] = x - (x - q[i]) * .3; q[i + 2] = z - (z - q[i + 2]) * .3; } } } p[i] = x; p[i + 1] = y; p[i + 2] = z; } }
   }
-  petti(s) { return .115 + .105 * Math.min(1, s * 3.2) + .205 * s + .020 * Math.sin(Math.PI * s); }                    // 下に重ねたペチコートの張り（釣鐘の最小半径）
+  petti(s) { return .115 + .085 * Math.min(1, s * 2.6) + .225 * s + .020 * Math.sin(Math.PI * s); }                    // 下に重ねたペチコートの張り（釣鐘の最小半径）
 }

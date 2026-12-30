@@ -18,9 +18,9 @@ export function coatLab(t, p, part) {
   } else if (part === 'head') {
     const u = (p[0] - J.poll[0]) * .814 - (p[1] - J.poll[1]) * .581, up = (p[0] - J.poll[0]) * .581 + (p[1] - J.poll[1]) * .814;
     c = mix(c, K.face, .85); c = mix(c, K.coatDark, .55 * ss(.03, .07, up) * ss(.30, .10, u)); c = mix(c, K.mane, .7 * ss(.04, -.03, u)); const d = Math.hypot(p[0] - 1.115, p[1] - 1.838, Math.abs(p[2]) - .076);
-    c = mix(c, K.coatPale, .20 * ss(.060, .034, d)); c = mix(c, K.coatDark, .5 * ss(.27, .36, u)); c = mix(c, K.muzzlePale, t[7] * .85); { const X = p[0] - EYE[0], Y = p[1] - EYE[1], Z = Math.abs(p[2]) - EYE[2], q = Math.hypot((X * EA[0] + Y * EA[1] + Z * EA[2]) / .0205, (X * EB[0] + Y * EB[1] + Z * EB[2]) / .0130); if (Math.hypot(X, Y, Z) < .045) { c = mix(c, K.coatPale, .30 * ss(3.4, 2.0, q) * ss(1.3, 1.9, q)); c = mix(c, [.20, .018, .022], .92 * ss(1.75, 1.15, q)); } }   // 目のふち：黒い皮膚の輪と、その外の淡い毛
+    c = mix(c, K.coatPale, .10 * ss(.060, .034, d)); c = mix(c, K.coatDark, .5 * ss(.27, .36, u)); c = mix(c, K.muzzlePale, t[7] * .85); { const X = p[0] - EYE[0], Y = p[1] - EYE[1], Z = Math.abs(p[2]) - EYE[2], q = Math.hypot((X * EA[0] + Y * EA[1] + Z * EA[2]) / .0215, (X * EB[0] + Y * EB[1] + Z * EB[2]) / .0116); if (Math.hypot(X, Y, Z) < .045) { c = mix(c, K.coatPale, .12 * ss(3.4, 2.0, q) * ss(1.3, 1.9, q)); c = mix(c, [.20, .018, .022], .92 * ss(1.75, 1.15, q)); } }   // 目のふち：黒い皮膚の輪と、その外の淡い毛
     c = mix(c, K.muzzle, Math.min(1, t[4] * 1.1)); c = mix(c, K.muzzle, ss(.35, .9, t[5]));
-  } else if (part === 'ear') { c = mix(K.face, K.coatDark, .3 * t[4] + .4 * ss(.8, 1, t[3])); if (t[2] > .5) c = mix(c, K.coatPale, .85 - .45 * t[4]); }
+  } else if (part === 'ear') { c = mix(K.face, K.coatDark, .3 * t[4] + .4 * ss(.8, 1, t[3])); if (t[2] > .5) { c = mix(c, K.coatPale, .85 - .45 * t[4]); c = mix(c, [.30, .030, .050], .75 * ss(.55, .05, t[3]) * ss(.5, .0, Math.cbrt(t[4]))); } }   // 耳の奥は暗い
   else if (part === 'lid') c = mix(K.face, K.muzzle, .55);
   return [c[0] + n * .045 + n2 * .03, c[1], c[2]];
 }
@@ -91,7 +91,7 @@ export class Deer {
   coronet(R, out) {
     const g = this.mesh.hoof.geometry, X = g.attributes.position.array, N = g.attributes.normal.array, SI = g.attributes.skinIndex.array, SW = g.attributes.skinWeight.array, n = X.length / 3, gb = this.mesh.body.geometry, Y = gb.attributes.position.array, A = gb.attributes.tagA.array, B = gb.attributes.tagB.array, by = new Map();
     for (let i = 0; i < n; i++) { let k = 0; for (let c = 1; c < 4; c++) if (SW[i * 4 + c] > SW[i * 4 + k]) k = c; const b = SI[i * 4 + k]; by.has(b) || by.set(b, []); by.get(b).push(i); }
-    for (const [b, ids] of by) {
+    for (const [b, ids] of by) { if (!/hoof/.test(BONES[b])) continue;
       let cx = 0, cz = 0; for (const i of ids) { cx += X[i * 3]; cz += X[i * 3 + 2]; } cx /= ids.length; cz /= ids.length; const NB = 40, top = new Float32Array(NB).fill(-9), bin = i => Math.min(NB - 1, Math.floor((Math.atan2(X[i * 3 + 2] - cz, X[i * 3] - cx) / 6.28319 + .5) * NB)); for (const i of ids) top[bin(i)] = Math.max(top[bin(i)], X[i * 3 + 1]);
       const rim = ids.filter(i => X[i * 3 + 1] > .030 && X[i * 3 + 1] > top[bin(i)] - .011); let bi = 0, bd = 9; for (let i = 0; i < Y.length / 3; i++) { const d = (Y[i * 3] - cx) ** 2 + (Y[i * 3 + 1] - .11) ** 2 + (Y[i * 3 + 2] - cz) ** 2; if (B[i * 4] > 127 && d < bd) { bd = d; bi = i; } }
       const t = [0, 1, 2, 3].map(c => A[bi * 4 + c] / 255).concat([0, 1, 2, 3].map(c => B[bi * 4 + c] / 255)), pb = [Y[bi * 3], Y[bi * 3 + 1], Y[bi * 3 + 2]]; if (!rim.length) continue;
