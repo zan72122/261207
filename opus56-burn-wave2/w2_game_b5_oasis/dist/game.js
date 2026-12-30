@@ -1,6 +1,6 @@
 (() => {
   // <define:SIZES>
-  var define_SIZES_default = { dune: 1634646, far: 5205264, fine: 15890140, fox: 90412, ground: 3029467, near: 21519858, objs: 662660, princess: 1031007, tex: 1958446 };
+  var define_SIZES_default = { dune: 1634646, far: 5205264, fine: 15890140, fox: 90412, ground: 3074679, near: 21519858, objs: 662660, princess: 1031007, tex: 1958446 };
 
   // src/gl.js
   var gl = null;
@@ -954,6 +954,7 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
     W.surf = unplane(P2, m.surf);
     W.mid = unplane(P2, m.mid);
     W.block = unplane(P2, m.top);
+    W.ceil = m.ceil ? unplane(P2, m.ceil) : null;
     const b = view(P2, m.walk.d), N4 = m.walk.N, d = new Uint8Array(N4 * N4);
     for (let i = 0; i < N4 * N4; i++) d[i] = b[i >> 3] >> 7 - (i & 7) & 1;
     W.walk = { N: N4, c: m.walk.c, o: N4 / 2, d };
@@ -1139,6 +1140,7 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
       this.h = 3;
       this.far = 3e4;
       this.ep = void 0;
+      this.sw = this.sa = this.lift = 0;
     }
     update(dt, p, snap) {
       const k = snap ? 1 : 1 - Math.exp(-dt * 9);
@@ -1174,41 +1176,83 @@ vec3 fin(vec3 c,vec3 wp){return display(haze(c,wp));}
       const c2 = Math.cos(pitch);
       return [Math.sin(yaw) * c2, Math.sin(pitch), Math.cos(yaw) * c2];
     }
-    // 目を置いてよい余白（m）。0 以上なら安全
+    // 目を置いてよい余白（m）。0 以上なら安全。建物は「屋根の上」と「屋根の下の空き」の2つの高さで見る
+    low(e) {
+      return e[1] - Math.max(W.H(e[0], e[2]), W.pool) - this.gm;
+    }
     free(e) {
-      let m = e[1] - Math.max(W.H(e[0], e[2]), W.pool) - this.gm;
+      let m = this.low(e);
       if (W.block) {
         const b = W.block, i = Math.round(e[0] / b.c + b.o), j = Math.round(e[2] / b.c + b.o);
-        if (i > 0 && j > 0 && i < b.N - 1 && j < b.N - 1) m = Math.min(m, e[1] - b.h[j * b.N + i] - 0.18);
+        if (i > 0 && j > 0 && i < b.N - 1 && j < b.N - 1) {
+          const k = j * b.N + i;
+          m = Math.min(m, Math.max(e[1] - b.h[k] - 0.18, W.ceil ? Math.min(W.ceil.h[k] - 0.2 - e[1], e[1] - W.surf.h[k] - 0.12) : -9));
+        }
       }
       return m;
     }
-    solve(dt, snap) {
-      this.gm = clamp(this.D * 0.05, 0.16, 1);
-      const d = this.dir(), at2 = (t) => [this.tgt[0] + d[0] * t, this.tgt[1] + d[1] * t, this.tgt[2] + d[2] * t];
-      let ok = this.D;
-      const t0 = 0.75;
-      const n = 44;
+    // その向きで、どこまで下がれるか。柱や塀のような薄い物（合わせて 0.9m まで）は点描で透けるので通り抜ける
+    scan(yaw) {
+      const d = this.dir(yaw), T = this.tgt, D5 = this.D, t0 = 0.75, n = 44, st3 = (D5 - t0) / n, at2 = (t) => [T[0] + d[0] * t, T[1] + d[1] * t, T[2] + d[2] * t];
+      if (st3 <= 0) return D5;
+      let cum = 0, ok = t0, hit = false;
       for (let i = 1; i <= n; i++) {
-        const t = t0 + (this.D - t0) * i / n;
-        if (t > t0 && this.free(at2(t)) < 0) {
-          let a = t0 + (this.D - t0) * (i - 1) / n, b = t;
-          for (let q = 0; q < 6; q++) {
-            const m = (a + b) / 2;
-            this.free(at2(m)) < 0 ? b = m : a = m;
-          }
-          ok = a;
-          break;
+        const t = t0 + st3 * i;
+        if (this.free(at2(t)) >= 0) {
+          if (cum > 0.9) break;
+          ok = t;
+        } else {
+          cum += st3;
+          hit = true;
         }
       }
-      if (ok < this.D * 0.6 && this.D > 9 && this.free(at2(this.D)) > 0.4) ok = this.D;
+      if (hit && ok < D5) {
+        let a = ok, b = ok + st3;
+        for (let q = 0; q < 5; q++) {
+          const m = (a + b) / 2;
+          this.free(at2(m)) < 0 ? b = m : a = m;
+        }
+        ok = a;
+      }
+      if (ok < D5 * 0.6 && D5 > 9 && this.free(at2(D5)) > 0.4) ok = D5;
+      return ok;
+    }
+    solve(dt, snap) {
+      this.gm = clamp(this.D * 0.05, 0.16, 1);
+      const need = Math.min(this.D * 0.9, 2.5), y0 = this.ey;
+      let want = 0;
+      if (this.D > 1.3 && (this.cm || 0) < 0.02 && this.scan(y0) < need) {
+        if (this.sa && this.scan(y0 + this.sa) >= need) want = this.sa;
+        else {
+          const g = this.sw < 0 ? -1 : 1;
+          let bs = -1;
+          for (const a of [0.3, 0.6, 0.9, 1.25, 1.6, 2, 2.5, 3]) {
+            let hit = false;
+            for (const q of [g, -g]) {
+              const v = this.scan(y0 + a * q);
+              if (v >= need) {
+                want = a * q;
+                hit = true;
+                break;
+              }
+              if (v > bs + 0.3) {
+                bs = v;
+                want = a * q;
+              }
+            }
+            if (hit) break;
+          }
+        }
+      }
+      this.sa = want;
+      this.sw += (want - this.sw) * (snap ? 1 : 1 - Math.exp(-dt * 2.4));
+      if ((this.cm || 0) >= 0.02) this.sw *= 1 - this.cm;
+      this.ey = y0 + this.sw;
+      const d = this.dir(), at2 = (t) => [this.tgt[0] + d[0] * t, this.tgt[1] + d[1] * t, this.tgt[2] + d[2] * t], ok = this.scan(this.ey);
       this.d = snap ? ok : ok < this.d ? lerp(this.d, ok, 1 - Math.exp(-dt * 16)) : lerp(this.d, ok, 1 - Math.exp(-dt * 3));
       let e = at2(this.d);
-      for (let k = 0; k < 40 && this.free(e) < 0; k++) e[1] += 0.12;
-      if (!this.lift) this.lift = 0;
-      const up = e[1] - at2(this.d)[1];
+      const up = Math.max(0, -this.low(e));
       this.lift = snap ? up : up > this.lift ? up : lerp(this.lift, up, 1 - Math.exp(-dt * 3));
-      e = at2(this.d);
       e[1] += this.lift;
       this.eye = e;
     }
@@ -3495,7 +3539,7 @@ vec4 gst(int b,int g){return texelFetch(gS,ivec2(g&255,(g>>8)+b*128),0);}
 vec4 gdy(int g){return texelFetch(gD,ivec2(g&255,g>>8),0);}
 void rotAx(inout vec3 p,inout vec3 n,vec3 c,vec3 a,float th){float s=sin(th),k=cos(th);vec3 q=p-c;p=c+q*k+cross(a,q)*s+a*dot(a,q)*(1.0-k);n=n*k+cross(a,n)*s+a*dot(a,n)*(1.0-k);}
 // 触った物の動き。a：軸の点と種類, d：始まり・強さ・開き・灯り
-void mot(int g,inout vec3 p,inout vec3 n){vec4 a=gst(0,g);int k=int(a.w);if(k==0)return;vec4 d=gdy(g),b=gst(1,g);
+void mot0(int g,inout vec3 p,inout vec3 n){vec4 a=gst(0,g);int k=int(a.w);if(k==0)return;vec4 d=gdy(g),b=gst(1,g);
  if(k==1||k==3){if(d.z!=0.0)rotAx(p,n,a.xyz,b.xyz,d.z);return;}
  if(k==2){p+=b.xyz*d.z;return;}
  vec4 c=gst(2,g);float t=eye.w-d.x,H=max(c.x,0.05);
@@ -3508,6 +3552,8 @@ void mot(int g,inout vec3 p,inout vec3 n){vec4 a=gst(0,g);int k=int(a.w);if(k==0
  else if(k==7){float r=sin(t*6.2832*c.w)*exp(-t*0.9)*b.w*A;rotAx(p,n,a.xyz,normalize(vec3(b.x,0.0,b.z)),r);}
  else if(k==8){rotAx(p,n,a.xyz,b.xyz,sin(t*6.2832*b.w)*exp(-t*0.8)*0.22*A);}
 }
+// 水に浮く物（舟・水鳥）：水が来るまでは砂の傾きに沿って座り、来たら起き上がって浮く。f：砂の傾き, 座る高さ, 印
+void mot(int g,inout vec3 p,inout vec3 n){mot0(g,p,n);vec4 a=gst(0,g);if(a.w<5.5||a.w>7.5)return;vec4 f=gst(3,g);if(f.w<0.5)return;float s=smoothstep(f.z-0.02,f.z+0.32,pool.x);vec2 q=f.xy*(1.0-s);float l=length(q);if(l>0.001)rotAx(p,n,a.xyz,vec3(q.y,0.0,-q.x)/l,atan(l));p.y+=max(pool.x,f.z)+0.012*s*sin(eye.w*1.1+a.x*3.0);}
 void main(){
  ${near ? `ivec2 i0=ivec2(int(aI&255u)*4,int(aI>>8));vec4 A=texelFetch(iT,i0,0),Q=texelFetch(iT,i0+ivec2(1,0),0),S=texelFetch(iT,i0+ivec2(2,0),0),T=texelFetch(iT,i0+ivec2(3,0),0);int g=int(A.w)+int(aQ);vec3 lp=uLo+aP*uEx,n=octDec(aN),wp=qrot(Q,lp*S.xyz)+A.xyz;n=normalize(qrot(Q,n/S.xyz));float ls=S.w,as=T.w;vec3 tint=T.rgb;` : `int g=int(aQ);vec3 lp=uLo+aP*uEx,n=octDec(aN),wp=lp;vec4 T=gst(3,g);vec3 tint=T.rgb;float ls=1.0,as=1.0;`}
  float w=float(aM.z)/255.0,sf=floor(texelFetch(mT,ivec2(int(aM.x),5),0).w/10.0);
@@ -3526,6 +3572,7 @@ void main(){
 #endif
 #endif
 }`;
+  var FADEF = "float fadeOf(vec3 wp,vec3 ey,vec4 tf){vec3 tg=tf.xyz;vec3 e=wp-ey,ax=tg-ey;float l=length(ax),t=dot(e,ax)/l,rr=0.30+0.75*clamp(t/l,0.0,1.0),pd=length(e-ax*(t/l)),f=max(smoothstep(rr*0.85,rr*1.25,pd),smoothstep(l-0.75,l-0.32,t));f=max(f,1.0-smoothstep(tf.w+0.05,tf.w+0.20,wp.y));return min(f,smoothstep(1.2,2.5,length(e)));}\n";
   var FSRC = COMMON + LIGHTING + `
 in vec3 vP,vN,vL;in vec4 vC;flat in uint vM;flat in vec4 vT,vS,vI;uniform highp sampler2D mT;out vec4 o;
 const vec3 DUST=${col(0.76, 0.085, 70)},STAIN=${col(0.52, 0.06, 52)},OPEN=${col(0.84, 0.125, 66)};
@@ -3533,12 +3580,14 @@ const vec3 DUST=${col(0.76, 0.085, 70)},STAIN=${col(0.52, 0.06, 52)},OPEN=${col(
 uniform vec4 uT;
 #endif
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+#ifdef FADE
+${FADEF}#endif
 void main(){vec3 wp=vP;
 #ifdef MIRROR
 if(wp.y<pool.x)discard;
 #endif
 #ifdef FADE
-{vec3 e=wp-eye.xyz,ax=uT.xyz-eye.xyz;float l=length(ax),t=dot(e,ax)/l,rr=0.30+0.75*sat(t/l),pd=length(e-ax*(t/l)),f=max(smoothstep(rr*0.85,rr*1.25,pd),smoothstep(l-1.7,l-0.9,t));f=min(f,smoothstep(1.2,2.5,length(e)));if(f<0.996&&f<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))))*0.99+0.005)discard;}
+{float f=fadeOf(wp,eye.xyz,uT);if(f<0.996&&f<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))))*0.99+0.005)discard;}
 #endif
 int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u=texelFetch(mT,ivec2(m,2),0),r0=texelFetch(mT,ivec2(m,3),0),r1=texelFetch(mT,ivec2(m,4),0),r2=texelFetch(mT,ivec2(m,5),0);
  vec3 V=eye.xyz-wp;float dist=length(V);V/=dist;float px=dist*misc.x;vec3 N=normalize(vN);float sf=floor(r2.w/10.0),co=r2.w-sf*10.0,axs=floor(r2.z/100.0),sc=r2.z-axs*100.0;if(!gl_FrontFacing)N=-N;
@@ -3568,7 +3617,14 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
  else if(p==8&&vN.y>0.985){c*=0.42;vec2 g=(tnm(wp.xz*3.0+eye.w*0.12).xy-0.5)*0.10;vec3 n8=normalize(vec3(g.x,1.0,g.y));vec3 R8=reflect(-V,n8);float f8=0.02+0.98*pow(1.0-max(dot(n8,V),0.0),5.0);r=mix(c*(am+KC.rgb*sh*0.5),skyCol(vec3(R8.x,abs(R8.y)+0.02,R8.z)),clamp(f8+0.10,0.0,0.9))+KC.rgb*sh*pow(sat(dot(R8,L)),220.0)*3.0;}
  if(vS.z>0.5&&vS.z<1.5&&vS.y!=0.0)r+=c*OPEN*0.5*sat(abs(vS.y))*max(misc.w,0.25);
  o=vec4(fin(r,wp),em);}`;
-  var PICK = `flat in uint vG;in vec3 vP;out vec4 o;void main(){uint g=vG+1u;o=vec4(float(g&255u),float((g>>8)&255u),0.0,255.0)/255.0;}`;
+  var PICK = `flat in uint vG;in vec3 vP;out vec4 o;
+#ifdef FADE
+uniform vec4 uT;uniform vec3 uE;${FADEF}#endif
+void main(){
+#ifdef FADE
+if(fadeOf(vP,uE,uT)<0.5)discard;
+#endif
+uint g=vG+1u;o=vec4(float(g&255u),float((g>>8)&255u),0.0,255.0)/255.0;}`;
   var stride = 16;
   var layout = (b, off = 0) => [{ loc: 0, buf: b, size: 3, type: gl.UNSIGNED_SHORT, norm: true, stride, off }, { loc: 1, buf: b, size: 1, type: gl.UNSIGNED_SHORT, int: true, stride, off: off + 6 }, { loc: 2, buf: b, size: 2, type: gl.BYTE, norm: true, stride, off: off + 8 }, { loc: 3, buf: b, size: 2, type: gl.UNSIGNED_BYTE, norm: true, stride, off: off + 10 }, { loc: 4, buf: b, size: 4, type: gl.UNSIGNED_BYTE, int: true, stride, off: off + 12 }];
   var TH = [0, 9.5, 30, 92, 215, 530, 1160];
@@ -3582,6 +3638,7 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
     const dfs = "out vec4 o;void main(){o=vec4(1.0);}";
     T.nd = mk("townSh", true, "#define PASS_DEPTH\n", dfs);
     T.np = mk("townPick", true, "#define PASS_PICK\n", PICK);
+    T.npf = mk("townPickFade", true, "#define PASS_PICK\n", "#define FADE\n" + PICK);
     T.fp = mk("farPick", false, "#define PASS_PICK\n", PICK);
     tx.mT = tex2D({ w: 128, h: 6, ifmt: gl.RGBA32F, fmt: gl.RGBA, type: gl.FLOAT, data: matData(matlist_default), min: gl.NEAREST, mag: gl.NEAREST });
     const M = P2.near.meta, inst = view(P2.near, M.inst).slice(), ni = inst.length / 16, IW = 1024, ih = Math.ceil(ni / 256), idat = new Float32Array(IW * ih * 4);
@@ -3645,7 +3702,7 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
           }
           const d = Math.hypot(x - eye[0], y - eye[1], z - eye[2]) - r;
           if (r < cut * d) continue;
-          if (mode === 0 && hide && d < 9 && (d < 2.5 || blocks(eye, x, y, z, r))) {
+          if ((mode === 0 || mode === 3) && hide && d < 9 && (d < 2.5 || blocks(eye, x, y, z, r))) {
             tmp[5][cnt[5]++] = i;
             continue;
           }
@@ -3695,6 +3752,7 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
       }
     };
     const far = expandFar(P2.far, objs);
+    let cam_y = 0;
     const R3 = {
       protos: pr,
       inst,
@@ -3702,15 +3760,17 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
       far,
       gather,
       draws: 0,
+      feet: -99,
       draw(cam, q = 1, tgt = null, lite = 0) {
         hide = tgt;
+        cam_y = cam.eye[1];
         let t = gather(0, cam, cam.eye, q);
         gl.disable(gl.CULL_FACE);
         let L = T.near.use(tx);
         flush(0, T.near, L);
         if (hide) {
           L = T.nc.use(tx);
-          gl.uniform4f(L.uT, hide[0], hide[1], hide[2], 1);
+          gl.uniform4f(L.uT, hide[0], hide[1], hide[2], R3.feet > -50 && cam_y > R3.feet + 0.3 ? R3.feet : -99);
           flush(0, T.nc, L, 1);
         }
         R3.draws = list[0].length / 7;
@@ -3758,6 +3818,13 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
         gl.uniformMatrix4fv(L.uVP, false, M42);
         gl.disable(gl.CULL_FACE);
         flush(3, T.np, L);
+        if (hide) {
+          L = T.npf.use(tx);
+          gl.uniformMatrix4fv(L.uVP, false, M42);
+          gl.uniform4f(L.uT, hide[0], hide[1], hide[2], R3.feet > -50 && cam_y > R3.feet + 0.3 ? R3.feet : -99);
+          gl.uniform3f(L.uE, eye[0], eye[1], eye[2]);
+          flush(3, T.npf, L, 1);
+        }
         L = T.fp.use(tx);
         gl.uniformMatrix4fv(L.uVP, false, M42);
         for (const c2 of far) {
@@ -3903,6 +3970,65 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
     }
     return out;
   }
+
+  // src/floats.js
+  function floaters(o, P2) {
+    const M = P2.meta, I = view(P2, M.inst), out = [], B2 = 2 * 256 * 128 * 4, B3 = 3 * 256 * 128 * 4, of = /* @__PURE__ */ new Map(), R3 = (q, v) => {
+      const [x, y, z, w] = q, a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c2 = 2 * (x * v[1] - y * v[0]);
+      return [v[0] + w * a + y * c2 - z * b, v[1] + w * b + z * a - x * c2, v[2] + w * c2 + x * b - y * a];
+    };
+    for (let i = 0; i < I.length / 16; i++) {
+      const g = I[i * 16 + 3], q = of.get(g);
+      q ? q.push(i) : of.set(g, [i]);
+    }
+    for (let g = 0; g < o.n; g++) {
+      const k = o.name(g), a = o.at(g), boat = k.includes("boat");
+      if (o.par[g] || !boat && !k.startsWith("duck") || !of.has(g) || Math.abs(a[1]) > 0.3 || W.H(a[0], a[2]) > -0.35) continue;
+      const i = of.get(g)[0], s = i * 16, p = M.protos.find((q2) => i >= q2.i[0] && i < q2.i[0] + q2.i[1]), q = [...I.subarray(s + 4, s + 8)], sc = [I[s + 8], I[s + 9], I[s + 10]], lo = p.lo.map((v, j) => v * sc[j]), hi = p.lo.map((v, j) => (2 * p.c[j] - v) * sc[j]), c2 = [I[s], I[s + 1], I[s + 2]];
+      let n = 0, m = [0, 0, 0], xx = 0, xz = 0, zz = 0, xh = 0, zh = 0;
+      const S = [];
+      for (let u = -3; u <= 3; u++) for (let v = -2; v <= 2; v++) {
+        const r = R3(q, [lerp2(lo[0], hi[0], 0.5 + u * 0.12), 0, lerp2(lo[2], hi[2], 0.5 + v * 0.18)]), x = c2[0] + r[0], z = c2[2] + r[2], h = W.H(x, z);
+        S.push([x, z, h]);
+        m[0] += x;
+        m[1] += z;
+        m[2] += h;
+        n++;
+      }
+      m = m.map((v) => v / n);
+      for (const [x, z, h] of S) {
+        const X = x - m[0], Z = z - m[1], H2 = h - m[2];
+        xx += X * X;
+        xz += X * Z;
+        zz += Z * Z;
+        xh += X * H2;
+        zh += Z * H2;
+      }
+      const det = xx * zz - xz * xz || 1;
+      let gx = (xh * zz - zh * xz) / det, gz = (zh * xx - xh * xz) / det;
+      const hc = m[2] + gx * (c2[0] - m[0]) + gz * (c2[2] - m[1]);
+      const wide = hi[0] - lo[0] > hi[2] - lo[2], side = R3(q, wide ? [0, 0, 1] : [1, 0, 0]), ax = R3(q, wide ? [1, 0, 0] : [0, 0, 1]), L = (wide ? hi[0] - lo[0] : hi[2] - lo[2]) / 2, H = (wide ? hi[2] - lo[2] : hi[0] - lo[0]) / 2, ride = [];
+      if (boat) for (let j = 0; j < o.n; j++) {
+        if (j === g || o.par[j]) continue;
+        const b = o.at(j), dx = b[0] - c2[0], dz = b[2] - c2[2];
+        if (Math.abs(dx) + Math.abs(dz) > 6 || b[1] < -0.3 || b[1] > 0.5 || o.name(j).includes("boat")) continue;
+        if (Math.abs(dx * ax[0] + dz * ax[2]) < L * 0.8 && Math.abs(dx * side[0] + dz * side[2]) < H * 0.9) ride.push(j);
+      }
+      const lean = boat ? (ride.length ? 0.02 : 0.075) * (g % 2 ? 1 : -1) : 0;
+      let fx = -gx + side[0] * lean, fz = -gz + side[2] * lean;
+      const l = Math.hypot(fx, fz), mx = ride.length ? 0.09 : 0.16;
+      if (l > mx) {
+        fx *= mx / l;
+        fz *= mx / l;
+      }
+      const y0 = clamp(hc - (c2[1] + lo[1]) - (boat ? 0.07 : 0.01), -1.9, 0);
+      o.S.set([fx, fz, y0, 1], B3 + g * 4);
+      for (const j of ride) o.S[B2 + j * 4 + 1] = g + 1;
+      out.push({ g, boat, y0, bottom: c2[1] + lo[1], ride, inst: [i, ...ride.flatMap((j) => of.get(j) || [])] });
+    }
+    return out;
+  }
+  var lerp2 = (a, b, t) => a + (b - a) * t;
 
   // src/render/water.js
   var WAVE = `uniform float uCalm;
@@ -4772,14 +4898,12 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       this.far = new Uint8Array(n);
       this.D = new Float32Array(n);
       this.people = [];
-      this.boats = [];
       this.src = [];
       for (let i = 0; i < n; i++) {
         const p = o.at(i), t = o.type(i), k = o.name(i);
         this.D[i] = Math.hypot(p[0], p[2]);
         this.far[i] = Math.max(Math.abs(p[0]), Math.abs(p[2])) > 62 ? 1 : 0;
         if (t === "character" && o.mk[i] === 5 && this.D[i] < 75) this.people.push(i);
-        if (o.mk[i] === 7 && k.includes("boat") && this.D[i] < 60) this.boats.push(i);
       }
       this.gid = { lamp: [], window: [], character: [], tree: [], green: [], prop: [], stone: [], house: [], shop: [], tower: [], any: [] };
       for (let i = 0; i < n; i++) {
@@ -5185,9 +5309,14 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
         }
       }
       if (b >= 0 && !(bs > 0.75 && g && gd < 40)) {
-        const o = this.o;
+        const o = this.o, bp = o.at(b), bz = o.dim(b);
         if (o.type(b) === "scatter" && !o.mk[b] && g) this.walkTo(g[0], g[2]);
         this.use(b);
+        const big = Math.max(bz[0], bz[2]);
+        if (g && gd < 40 && big > 1.6 && Math.hypot(bp[0] - p[0], bp[2] - p[2]) < big * 0.5 + 1.9 && Math.hypot(g[0] - bp[0], g[2] - bp[2]) < big * 0.5 + 2.5 && Math.hypot(g[0] - p[0], g[2] - p[2]) > 0.6) {
+          const q = this.goal;
+          if (this.walkTo(g[0], g[2]) && q && q.big) this.goal.big = q.big;
+        }
         return ["object", b];
       }
       if (wt > 0) return this.waterTap(e[0] + d[0] * wt, e[2] + d[2] * wt);
@@ -5712,15 +5841,10 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       }
       this.app.PR.gzT = [clamp((rig.lookT[0] - rig.look[0]) * 0.7, -0.35, 0.35), clamp((rig.lookT[1] - rig.look[1]) * 0.7, -0.2, 0.2)];
     }
-    // 舟は水に浮き、かすかに揺れる
+    // 舟は水に浮いている間、ときどきかすかに揺れる（浮き沈みは src/floats.js とシェーダ）
     boat() {
       const o = this.o;
-      for (const i of this.boats) {
-        const a = o.at(i), s = o.dim(i), h = W.H(a[0], a[2]), y = W.pool - 0.14 * Math.min(2, s[1]) + 0.02, up = Math.max(0, Math.min(y, 0.02) - Math.max(a[1], h));
-        const v = up > 1e-3 ? up + 0.012 * Math.sin(this.t * 1.1 + i) : 0;
-        if (Math.abs(o.D[i * 4 + 2] - v) > 15e-4) o.open(i, v);
-        if (up > 0.01 && this.t - o.D[i * 4] > 5.5) o.set(i, this.t, 0.22);
-      }
+      for (const f of this.app.floats) if (f.boat && W.pool > f.y0 + 0.15 && this.t - o.D[f.g * 4] > 5.5) o.set(f.g, this.t, 0.22);
     }
     // 近くの人は、姫のほうを向く
     folk() {
@@ -6120,8 +6244,10 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     m("砂");
     const objs = app.objs = new Objs(packs.objs);
     objs.tints([view(packs.near, packs.near.meta.inst), view(packs.far, packs.far.meta.inst)]);
+    app.floats = floaters(objs, packs.near);
     objs.gpu(tx);
     const town = app.town = makeTown(tx, packs, objs);
+    for (const f of app.floats) for (const i of f.inst) town.sph[i * 4 + 3] += 1.3;
     m("町");
     const sky = app.sky = makeSky(tx), post = app.post = new Post(), rig = app.rig = new Rig(packs.princess.meta), PR = app.PR = new Princess(tx, packs.princess, rig);
     finishAll();
@@ -6183,6 +6309,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
     app.shadowPart = (k) => {
       if (k >= PARTS) return true;
       sh2.resume();
+      G2[O2.pool] = app.shMoon ? 0 : -1.78;
       app.push();
       if (k === 0) ground.shadow(sM);
       town.shadow(sM, k, PARTS);
@@ -6281,6 +6408,7 @@ void main(){int k=int(vK.x);float r=length(vQ),a=1.0;vec3 c=DU,N=normalize(vN);i
       } else if (k <= 0) water.target(0, 0);
       app.push();
       post.begin();
+      town.feet = app.pos[1];
       app.tris = PR.draw(cam, app.qual) + town.draw(cam, T.lod ?? 1, cam.ck > 0.5 ? null : cam.tgt, T.lite ?? 0) + ground.draw(cam, T.gr ?? 22);
       app.draws = town.draws;
       app.tris += fox.draw(cam, app.qual) + flowers.draw(cam, blm, T.lod ?? 1, T.fb ?? 0);

@@ -98,7 +98,18 @@ for v in PR: n = len(v['X']); v['il'], v['ia'] = il[o:o + n], ia[o:o + n]; o += 
 log('頂点へ焼いた')
 # 5) 地面：AO・灯り、歩ける面
 g = np.arange(1024) * .25 - 128; X, Zz = np.meshgrid(g, g); hq = h[::2, ::2]; gx, gz = np.gradient(nd.gaussian_filter(h, 1.), .125)[1][::2, ::2], np.gradient(nd.gaussian_filter(h, 1.), .125)[0][::2, ::2]; N = np.stack([-gx, np.ones_like(gx), -gz], -1).reshape(-1, 3); N /= np.linalg.norm(N, axis=1, keepdims=True); hm = nd.map_coordinates(h[::4, ::4], [(Zz + 128) / .5, (X + 128) / .5], order=1, mode='nearest'); P = np.stack([X, np.maximum(hq, hm) + .04, Zz], -1).reshape(-1, 3); gao = sc.ao(P, N, 40, 3.5).reshape(1024, 1024); gla = sc.lamps(P, N, LP, RL).reshape(1024, 1024); log('地面へ焼いた', gao.mean(), gla.max())
-Q = 512; gw = np.arange(Q) * .25 - 64; X, Zz = np.meshgrid(gw, gw); H0 = nd.map_coordinates(h, [(Zz + 128) / .125, (X + 128) / .125], order=1); PP = np.stack([X, H0 + 1.05, Zz], -1).reshape(-1, 3); y = sw.probe(PP, -1., 1.6).reshape(Q, Q); y = np.where(np.isfinite(y), np.maximum(y, H0), H0); bl = sw.block(np.stack([X, y, Zz], -1).reshape(-1, 3), .24, .34, 1.35).reshape(Q, Q).astype(bool)
+Q = 512; gw = np.arange(Q) * .25 - 64; X, Zz = np.meshgrid(gw, gw); H0 = nd.map_coordinates(h, [(Zz + 128) / .125, (X + 128) / .125], order=1); PP = np.stack([X, H0 + 1.05, Zz], -1).reshape(-1, 3); y = sw.probe(PP, -1., 1.6).reshape(Q, Q); y = np.where(np.isfinite(y), np.maximum(y, H0), H0)
+# 泉の上へ張り出した桟橋・東屋の床板は、下の砂ではなく板の上を歩く
+yd = sw.probe(np.stack([X, np.full_like(X, 1.3), Zz], -1).reshape(-1, 3), -1., .9).reshape(Q, Q); dk = np.isfinite(yd) & (H0 < 0.) & (yd > H0 + .9); y = np.where(dk, yd, y)
+bl = sw.block(np.stack([X, y, Zz], -1).reshape(-1, 3), .24, .34, 1.35).reshape(Q, Q).astype(bool); nb_ = 0
+for v in PR:  # 涸れた泉では舟が砂に座るので、その場所は通れない
+    if 'boat' not in v['name']: continue
+    m = v['lv'][min(k for k in v['lv'] if len(v['lv'][k]['F']))]; lo_, hi_ = m['P'].min(0), m['P'].max(0)
+    for i in v['near']:
+        c = v['pos'][i]; hc = H0[int(np.clip((c[2] + 64) / .25, 0, Q - 1)), int(np.clip((c[0] + 64) / .25, 0, Q - 1))]
+        if hc > -.35 or abs(c[1]) > .3 or max(abs(c[0]), abs(c[2])) > 60: continue
+        q = np.stack([X - c[0], np.zeros_like(X), Zz - c[2]], -1) @ v['R'][i]; s = v['scl'][i]; bl |= (q[..., 0] > lo_[0] * s[0] * .92 - .12) & (q[..., 0] < hi_[0] * s[0] * .92 + .12) & (q[..., 2] > lo_[2] * s[2] - .12) & (q[..., 2] < hi_[2] * s[2] + .12); nb_ += 1
+log('床板の升', dk.sum(), '泉の舟', nb_)
 ok = np.zeros((Q, Q), bool); import collections; s0 = (int((38.2 + 64) / .25), int((-1.3 + 64) / .25)); dq = collections.deque()
 for dj in range(-6, 7):
     for di in range(-6, 7):
@@ -109,5 +120,9 @@ while dq:
     for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         a, b = j + dj, i + di
         if 0 <= a < Q and 0 <= b < Q and not ok[a, b] and not bl[a, b] and abs(y[a, b] - y[j, i]) < .23: ok[a, b] = True; dq.append((a, b))
-surf = np.where(ok, y, H0); top = np.concatenate([sw.probe(np.stack([X, np.full_like(X, 60.), Zz], -1).reshape(-1, 3), -1., 80.)]).reshape(Q, Q); top = np.where(np.isfinite(top), np.maximum(top, H0), H0); log('歩ける', ok.mean(), '高い所', top.max())
-pickle.dump(dict(PR=PR, OBJ=OBJ, LP=LP, gao=gao, gla=gla, surf=surf, ok=ok, top=top, h0=H0), open(os.path.join(OUT, 'baked.pkl'), 'wb'), protocol=4); log('保存')
+dn_, ix_ = nd.distance_transform_edt(~ok, return_indices=True); surf = np.where(ok, y, np.where(dn_ < 2.6, y[ix_[0], ix_[1]], np.where(dk, y, H0)))  # 立てない升は、すぐ隣の床の高さを借りる（足が沈まない）
+top = np.concatenate([sw.probe(np.stack([X, np.full_like(X, 60.), Zz], -1).reshape(-1, 3), -1., 80.)]).reshape(Q, Q); top = np.where(np.isfinite(top), np.maximum(top, H0), H0); log('歩ける', ok.mean(), '高い所', top.max())
+# 屋根の下の空き：歩ける所から目の高さで行ける升（柱と壁は通れない）だけ、天井の高さを持つ。ほかは下まで詰まった塊
+mid_ = sw.block(np.stack([X, surf, Zz], -1).reshape(-1, 3), .14, .85, 1.7).reshape(Q, Q).astype(bool); lab, _ = nd.label(~mid_); seen = np.isin(lab, np.unique(lab[ok & ~mid_])) & (lab > 0)
+cl = sw.probe(np.stack([X, surf + 1., Zz], -1).reshape(-1, 3), 1., 60.).reshape(Q, Q); cl = np.where(np.isfinite(cl), cl, 200.); ceil = np.where(seen, cl, H0 - 5.); log('屋根の下の升', (seen & (cl < 200)).sum(), '塊の升', (~seen).sum())
+pickle.dump(dict(PR=PR, OBJ=OBJ, LP=LP, gao=gao, gla=gla, surf=surf, ok=ok, top=top, ceil=ceil, h0=H0), open(os.path.join(OUT, 'baked.pkl'), 'wb'), protocol=4); log('保存')

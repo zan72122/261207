@@ -12,7 +12,7 @@ W.S = (x, z) => (W.surf && inside(W.surf, x, z) > 0.5 ? Math.max(bil(W.surf, x, 
 const E = 0.14; W.Sn = (x, z) => { const a = W.S(x - E, z), b = W.S(x + E, z), c = W.S(x, z - E), d = W.S(x, z + E); return [(a + b + c + d) * 0.25, (b - a) / (2 * E), (d - c) / (2 * E)]; };
 W.fb = (x, z) => { const y = -z, a = Math.hypot(x, y) - 34, b = 29 - Math.hypot(x, y - 12.5), h = clamp(0.5 + 0.5 * (a - b) / 4, 0, 1), d = b * (1 - h) + a * h + 4 * h * (1 - h); return d < 0 ? Math.max(-2.6, d * 0.32) : Math.min(1.2 + 0.4 * Math.sin(x * 0.1) + d * 0.02, d * 0.16); };
 W.poolD = (x, z) => W.pool - W.H(x, z);
-export function openGround(P) { const m = P.meta; W.near = unplane(P, m.near); W.surf = unplane(P, m.surf); W.mid = unplane(P, m.mid); W.block = unplane(P, m.top); const b = view(P, m.walk.d), N = m.walk.N, d = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) d[i] = (b[i >> 3] >> (7 - (i & 7))) & 1; W.walk = { N, c: m.walk.c, o: N / 2, d }; W.meta = m; return W; }
+export function openGround(P) { const m = P.meta; W.near = unplane(P, m.near); W.surf = unplane(P, m.surf); W.mid = unplane(P, m.mid); W.block = unplane(P, m.top); W.ceil = m.ceil ? unplane(P, m.ceil) : null; const b = view(P, m.walk.d), N = m.walk.N, d = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) d[i] = (b[i >> 3] >> (7 - (i & 7))) & 1; W.walk = { N, c: m.walk.c, o: N / 2, d }; W.meta = m; return W; }
 // その場所に立てるか
 W.free = (x, z) => { const w = W.walk; if (!w) return true; const i = Math.round(x / w.c + w.o), j = Math.round(z / w.c + w.o); return i > 1 && j > 1 && i < w.N - 2 && j < w.N - 2 && w.d[j * w.N + i] === 1; };
 // 姫の計算は大人寸法で行い、0.80 倍で世界に置く

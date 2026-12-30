@@ -17,7 +17,7 @@ vec4 gst(int b,int g){return texelFetch(gS,ivec2(g&255,(g>>8)+b*128),0);}
 vec4 gdy(int g){return texelFetch(gD,ivec2(g&255,g>>8),0);}
 void rotAx(inout vec3 p,inout vec3 n,vec3 c,vec3 a,float th){float s=sin(th),k=cos(th);vec3 q=p-c;p=c+q*k+cross(a,q)*s+a*dot(a,q)*(1.0-k);n=n*k+cross(a,n)*s+a*dot(a,n)*(1.0-k);}
 // 触った物の動き。a：軸の点と種類, d：始まり・強さ・開き・灯り
-void mot(int g,inout vec3 p,inout vec3 n){vec4 a=gst(0,g);int k=int(a.w);if(k==0)return;vec4 d=gdy(g),b=gst(1,g);
+void mot0(int g,inout vec3 p,inout vec3 n){vec4 a=gst(0,g);int k=int(a.w);if(k==0)return;vec4 d=gdy(g),b=gst(1,g);
  if(k==1||k==3){if(d.z!=0.0)rotAx(p,n,a.xyz,b.xyz,d.z);return;}
  if(k==2){p+=b.xyz*d.z;return;}
  vec4 c=gst(2,g);float t=eye.w-d.x,H=max(c.x,0.05);
@@ -30,6 +30,8 @@ void mot(int g,inout vec3 p,inout vec3 n){vec4 a=gst(0,g);int k=int(a.w);if(k==0
  else if(k==7){float r=sin(t*6.2832*c.w)*exp(-t*0.9)*b.w*A;rotAx(p,n,a.xyz,normalize(vec3(b.x,0.0,b.z)),r);}
  else if(k==8){rotAx(p,n,a.xyz,b.xyz,sin(t*6.2832*b.w)*exp(-t*0.8)*0.22*A);}
 }
+// 水に浮く物（舟・水鳥）：水が来るまでは砂の傾きに沿って座り、来たら起き上がって浮く。f：砂の傾き, 座る高さ, 印
+void mot(int g,inout vec3 p,inout vec3 n){mot0(g,p,n);vec4 a=gst(0,g);if(a.w<5.5||a.w>7.5)return;vec4 f=gst(3,g);if(f.w<0.5)return;float s=smoothstep(f.z-0.02,f.z+0.32,pool.x);vec2 q=f.xy*(1.0-s);float l=length(q);if(l>0.001)rotAx(p,n,a.xyz,vec3(q.y,0.0,-q.x)/l,atan(l));p.y+=max(pool.x,f.z)+0.012*s*sin(eye.w*1.1+a.x*3.0);}
 void main(){
  ${near ? `ivec2 i0=ivec2(int(aI&255u)*4,int(aI>>8));vec4 A=texelFetch(iT,i0,0),Q=texelFetch(iT,i0+ivec2(1,0),0),S=texelFetch(iT,i0+ivec2(2,0),0),T=texelFetch(iT,i0+ivec2(3,0),0);int g=int(A.w)+int(aQ);vec3 lp=uLo+aP*uEx,n=octDec(aN),wp=qrot(Q,lp*S.xyz)+A.xyz;n=normalize(qrot(Q,n/S.xyz));float ls=S.w,as=T.w;vec3 tint=T.rgb;`
     : `int g=int(aQ);vec3 lp=uLo+aP*uEx,n=octDec(aN),wp=lp;vec4 T=gst(3,g);vec3 tint=T.rgb;float ls=1.0,as=1.0;`}
@@ -49,6 +51,7 @@ void main(){
 #endif
 #endif
 }`;
+const FADEF = 'float fadeOf(vec3 wp,vec3 ey,vec4 tf){vec3 tg=tf.xyz;vec3 e=wp-ey,ax=tg-ey;float l=length(ax),t=dot(e,ax)/l,rr=0.30+0.75*clamp(t/l,0.0,1.0),pd=length(e-ax*(t/l)),f=max(smoothstep(rr*0.85,rr*1.25,pd),smoothstep(l-0.75,l-0.32,t));f=max(f,1.0-smoothstep(tf.w+0.05,tf.w+0.20,wp.y));return min(f,smoothstep(1.2,2.5,length(e)));}\n';
 const FSRC = COMMON + LIGHTING + `
 in vec3 vP,vN,vL;in vec4 vC;flat in uint vM;flat in vec4 vT,vS,vI;uniform highp sampler2D mT;out vec4 o;
 const vec3 DUST=${col(0.76, 0.085, 70)},STAIN=${col(0.52, 0.060, 52)},OPEN=${col(0.84, 0.125, 66)};
@@ -56,12 +59,14 @@ const vec3 DUST=${col(0.76, 0.085, 70)},STAIN=${col(0.52, 0.060, 52)},OPEN=${col
 uniform vec4 uT;
 #endif
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+#ifdef FADE
+${FADEF}#endif
 void main(){vec3 wp=vP;
 #ifdef MIRROR
 if(wp.y<pool.x)discard;
 #endif
 #ifdef FADE
-{vec3 e=wp-eye.xyz,ax=uT.xyz-eye.xyz;float l=length(ax),t=dot(e,ax)/l,rr=0.30+0.75*sat(t/l),pd=length(e-ax*(t/l)),f=max(smoothstep(rr*0.85,rr*1.25,pd),smoothstep(l-1.7,l-0.9,t));f=min(f,smoothstep(1.2,2.5,length(e)));if(f<0.996&&f<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))))*0.99+0.005)discard;}
+{float f=fadeOf(wp,eye.xyz,uT);if(f<0.996&&f<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))))*0.99+0.005)discard;}
 #endif
 int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u=texelFetch(mT,ivec2(m,2),0),r0=texelFetch(mT,ivec2(m,3),0),r1=texelFetch(mT,ivec2(m,4),0),r2=texelFetch(mT,ivec2(m,5),0);
  vec3 V=eye.xyz-wp;float dist=length(V);V/=dist;float px=dist*misc.x;vec3 N=normalize(vN);float sf=floor(r2.w/10.0),co=r2.w-sf*10.0,axs=floor(r2.z/100.0),sc=r2.z-axs*100.0;if(!gl_FrontFacing)N=-N;
@@ -91,13 +96,20 @@ int m=int(vM);vec4 a=texelFetch(mT,ivec2(m,0),0),b=texelFetch(mT,ivec2(m,1),0),u
  else if(p==8&&vN.y>0.985){c*=0.42;vec2 g=(tnm(wp.xz*3.0+eye.w*0.12).xy-0.5)*0.10;vec3 n8=normalize(vec3(g.x,1.0,g.y));vec3 R8=reflect(-V,n8);float f8=0.02+0.98*pow(1.0-max(dot(n8,V),0.0),5.0);r=mix(c*(am+KC.rgb*sh*0.5),skyCol(vec3(R8.x,abs(R8.y)+0.02,R8.z)),clamp(f8+0.10,0.0,0.9))+KC.rgb*sh*pow(sat(dot(R8,L)),220.0)*3.0;}
  if(vS.z>0.5&&vS.z<1.5&&vS.y!=0.0)r+=c*OPEN*0.5*sat(abs(vS.y))*max(misc.w,0.25);
  o=vec4(fin(r,wp),em);}`;
-const PICK = `flat in uint vG;in vec3 vP;out vec4 o;void main(){uint g=vG+1u;o=vec4(float(g&255u),float((g>>8)&255u),0.0,255.0)/255.0;}`;
+const PICK = `flat in uint vG;in vec3 vP;out vec4 o;
+#ifdef FADE
+uniform vec4 uT;uniform vec3 uE;${FADEF}#endif
+void main(){
+#ifdef FADE
+if(fadeOf(vP,uE,uT)<0.5)discard;
+#endif
+uint g=vG+1u;o=vec4(float(g&255u),float((g>>8)&255u),0.0,255.0)/255.0;}`;
 const stride = 16, layout = (b, off = 0) => [{ loc: 0, buf: b, size: 3, type: gl.UNSIGNED_SHORT, norm: true, stride, off }, { loc: 1, buf: b, size: 1, type: gl.UNSIGNED_SHORT, int: true, stride, off: off + 6 }, { loc: 2, buf: b, size: 2, type: gl.BYTE, norm: true, stride, off: off + 8 }, { loc: 3, buf: b, size: 2, type: gl.UNSIGNED_BYTE, norm: true, stride, off: off + 10 }, { loc: 4, buf: b, size: 4, type: gl.UNSIGNED_BYTE, int: true, stride, off: off + 12 }];
 const TH = [0, 9.5, 30, 92, 215, 530, 1160]; // この距離から先は次の段（tools/world/gather.py の誤差と同じ基準）
 export function makeTown(tx, P, objs) {
   const mk = (n, near, def, fs) => new Program(n, def + VSRC(near), fs), T = {}, MR = '#define MIRROR\n';
   // 映り込みだけ水面より下を捨てる。本番のシェーダに discard を置かないと、iPad の GPU が隠れた面の計算を省ける
-  T.near = mk('town', true, '', FSRC); T.nc = mk('townFade', true, '#define FADE\n', '#define FADE\n' + FSRC); T.far = mk('townFar', false, '', FSRC); T.nm = mk('townM', true, MR, MR + FSRC); T.fm = mk('townFarM', false, MR, MR + FSRC); const dfs = 'out vec4 o;void main(){o=vec4(1.0);}'; T.nd = mk('townSh', true, '#define PASS_DEPTH\n', dfs); T.np = mk('townPick', true, '#define PASS_PICK\n', PICK); T.fp = mk('farPick', false, '#define PASS_PICK\n', PICK);
+  T.near = mk('town', true, '', FSRC); T.nc = mk('townFade', true, '#define FADE\n', '#define FADE\n' + FSRC); T.far = mk('townFar', false, '', FSRC); T.nm = mk('townM', true, MR, MR + FSRC); T.fm = mk('townFarM', false, MR, MR + FSRC); const dfs = 'out vec4 o;void main(){o=vec4(1.0);}'; T.nd = mk('townSh', true, '#define PASS_DEPTH\n', dfs); T.np = mk('townPick', true, '#define PASS_PICK\n', PICK); T.npf = mk('townPickFade', true, '#define PASS_PICK\n', '#define FADE\n' + PICK); T.fp = mk('farPick', false, '#define PASS_PICK\n', PICK);
   tx.mT = tex2D({ w: 128, h: 6, ifmt: gl.RGBA32F, fmt: gl.RGBA, type: gl.FLOAT, data: matData(MATS), min: gl.NEAREST, mag: gl.NEAREST });
   // 近い物
   const M = P.near.meta, inst = view(P.near, M.inst).slice(), ni = inst.length / 16, IW = 1024, ih = Math.ceil(ni / 256), idat = new Float32Array(IW * ih * 4); for (let i = 0; i < ni; i++) if (objs.name(inst[i * 16 + 3]) === 'fennec') { inst[i * 16 + 1] -= 50; objs.fox = inst[i * 16 + 3]; } /* 動くフェネックが引き継ぐ */ idat.set(inst); tx.iT = tex2D({ w: IW, h: ih, ifmt: gl.RGBA32F, fmt: gl.RGBA, type: gl.FLOAT, data: idat, min: gl.NEAREST, mag: gl.NEAREST });
@@ -110,16 +122,16 @@ export function makeTown(tx, P, objs) {
   // どの物をどの段で描くか。mode 0 本番 1 映り込み 2 影 3 指の判定
   // 目と姫のあいだに入る物は、姫の前だけ点描で透かす（丸ごと消さない）
   let hide = null; const blocks = (e, x, y, z, r) => { const dx = hide[0] - e[0], dy = hide[1] - e[1], dz = hide[2] - e[2], l2 = dx * dx + dy * dy + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - e[0]) * dx + (y - e[1]) * dy + (z - e[2]) * dz) / l2)); return Math.hypot(e[0] + dx * t - x, e[1] + dy * t - y, e[2] + dz * t - z) < r + 1.05; };
-  const gather = (mode, cam, eye, q, bias = 0, cut = 0.0011, from = 0, to = pr.length) => { const pl = cam && cam.pl, L = list[mode]; L.length = 0; let n = 0, tris = 0; for (let a = from; a < to; a++) { const p = pr[a]; cnt.fill(0); for (let i = p.i[0], e = p.i[0] + p.i[1]; i < e; i++) { const o = i * 4, x = sph[o], y = sph[o + 1], z = sph[o + 2], r = sph[o + 3]; if (pl) { let out = false; for (let k = 0; k < 5; k++) { const w = pl[k]; if (w[0] * x + w[1] * y + w[2] * z + w[3] < -r * w[4]) { out = true; break; } } if (out) continue; } const d = Math.hypot(x - eye[0], y - eye[1], z - eye[2]) - r; if (r < cut * d) continue; if (mode === 0 && hide && d < 9 && (d < 2.5 || blocks(eye, x, y, z, r))) { tmp[5][cnt[5]++] = i; continue; } let k = bias; while (k < 4 && d * q > TH[k + 1]) k++; if (k === 0 && !fine) k = 1; tmp[k][cnt[k]++] = i; } for (let u = 0; u < 6; u++) if (cnt[u]) { const k = u === 5 ? (fine ? 0 : 1) : u; let m = k === 0 && p.fine ? p.fine : null, src = m ? 1 : 0; if (!m) { const j = lvOf(p, Math.max(k, p.lv[0] ? k : Math.max(1, k))); if (j < 0) continue; m = p.lv[j]; } ids.set(tmp[u].subarray(0, cnt[u]), n); L.push(p, src, m[0], m[1], n, cnt[u], u === 5 ? 1 : 0); n += cnt[u]; tris += (m[1] / 3) * cnt[u]; } } if (n) { gl.bindBuffer(gl.ARRAY_BUFFER, idb[mode]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, ids.subarray(0, n)); } return tris; };
+  const gather = (mode, cam, eye, q, bias = 0, cut = 0.0011, from = 0, to = pr.length) => { const pl = cam && cam.pl, L = list[mode]; L.length = 0; let n = 0, tris = 0; for (let a = from; a < to; a++) { const p = pr[a]; cnt.fill(0); for (let i = p.i[0], e = p.i[0] + p.i[1]; i < e; i++) { const o = i * 4, x = sph[o], y = sph[o + 1], z = sph[o + 2], r = sph[o + 3]; if (pl) { let out = false; for (let k = 0; k < 5; k++) { const w = pl[k]; if (w[0] * x + w[1] * y + w[2] * z + w[3] < -r * w[4]) { out = true; break; } } if (out) continue; } const d = Math.hypot(x - eye[0], y - eye[1], z - eye[2]) - r; if (r < cut * d) continue; if ((mode === 0 || mode === 3) && hide && d < 9 && (d < 2.5 || blocks(eye, x, y, z, r))) { tmp[5][cnt[5]++] = i; continue; } let k = bias; while (k < 4 && d * q > TH[k + 1]) k++; if (k === 0 && !fine) k = 1; tmp[k][cnt[k]++] = i; } for (let u = 0; u < 6; u++) if (cnt[u]) { const k = u === 5 ? (fine ? 0 : 1) : u; let m = k === 0 && p.fine ? p.fine : null, src = m ? 1 : 0; if (!m) { const j = lvOf(p, Math.max(k, p.lv[0] ? k : Math.max(1, k))); if (j < 0) continue; m = p.lv[j]; } ids.set(tmp[u].subarray(0, cnt[u]), n); L.push(p, src, m[0], m[1], n, cnt[u], u === 5 ? 1 : 0); n += cnt[u]; tris += (m[1] / 3) * cnt[u]; } } if (n) { gl.bindBuffer(gl.ARRAY_BUFFER, idb[mode]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, ids.subarray(0, n)); } return tris; };
   const flush = (mode, pg, L, fd = 0) => { const A = list[mode]; for (let s = 0; s < 2; s++) { if (s && !fine) break; let bound = false; for (let i = 0; i < A.length; i += 7) { if (A[i + 1] !== s || A[i + 6] !== fd) continue; if (!bound) { gl.bindVertexArray(s ? fine.vaos[mode] : vaos[mode]); gl.bindBuffer(gl.ARRAY_BUFFER, idb[mode]); bound = true; } const p = A[i]; gl.uniform3f(L.uLo, ...(s ? p.fine[2] : p.lo)); gl.uniform3f(L.uEx, ...(s ? p.fine[3] : p.ex)); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_SHORT, 0, A[i + 4] * 2); gl.drawElementsInstanced(gl.TRIANGLES, A[i + 3], gl.UNSIGNED_INT, A[i + 2] * 4, A[i + 5]); } } };
   // 遠い町：展開して、方角ごとの塊にまとめる
   const far = expandFar(P.far, objs);
-  const R = { protos: pr, inst, sph, far, gather, draws: 0,
-    draw(cam, q = 1, tgt = null, lite = 0) { hide = tgt; let t = gather(0, cam, cam.eye, q); gl.disable(gl.CULL_FACE); let L = T.near.use(tx); flush(0, T.near, L); if (hide) { L = T.nc.use(tx); gl.uniform4f(L.uT, hide[0], hide[1], hide[2], 1); flush(0, T.nc, L, 1); } R.draws = list[0].length / 7; L = T.far.use(tx); for (const c of far) { if (!inBox(cam.pl, c.lo, c.hi)) continue; gl.uniform3f(L.uLo, ...c.lo); gl.uniform3f(L.uEx, ...c.ex); gl.bindVertexArray(c.va); const z = lite > 2 || (lite > 1 && c.rb > 0) || (lite > 0 && (c.rb === 1 || c.rb === 3)), k = z ? c.n1 : c.n; gl.drawElements(gl.TRIANGLES, k, gl.UNSIGNED_INT, z ? c.n * 4 : 0); t += k / 3; R.draws++; } return t; },
+  let cam_y = 0; const R = { protos: pr, inst, sph, far, gather, draws: 0, feet: -99,
+    draw(cam, q = 1, tgt = null, lite = 0) { hide = tgt; cam_y = cam.eye[1]; let t = gather(0, cam, cam.eye, q); gl.disable(gl.CULL_FACE); let L = T.near.use(tx); flush(0, T.near, L); if (hide) { L = T.nc.use(tx); gl.uniform4f(L.uT, hide[0], hide[1], hide[2], R.feet > -50 && cam_y > R.feet + 0.3 ? R.feet : -99); flush(0, T.nc, L, 1); } R.draws = list[0].length / 7; L = T.far.use(tx); for (const c of far) { if (!inBox(cam.pl, c.lo, c.hi)) continue; gl.uniform3f(L.uLo, ...c.lo); gl.uniform3f(L.uEx, ...c.ex); gl.bindVertexArray(c.va); const z = lite > 2 || (lite > 1 && c.rb > 0) || (lite > 0 && (c.rb === 1 || c.rb === 3)), k = z ? c.n1 : c.n; gl.drawElements(gl.TRIANGLES, k, gl.UNSIGNED_INT, z ? c.n * 4 : 0); t += k / 3; R.draws++; } return t; },
     mirror(cam, eye, q) { const t = gather(1, cam, eye, q, 1, 0.004); gl.disable(gl.CULL_FACE); flush(1, T.nm, T.nm.use(tx)); const L = T.fm.use(tx); let u = 0; for (const c of far) { if (!inBox(cam.pl, c.lo, c.hi)) continue; gl.uniform3f(L.uLo, ...c.lo); gl.uniform3f(L.uEx, ...c.ex); gl.bindVertexArray(c.va); gl.drawElements(gl.TRIANGLES, c.n1, gl.UNSIGNED_INT, c.n * 4); u += c.n1 / 3; } return t + u; },
     // 影は何コマかに分けて描ける（part/parts）
     shadow(M4, part = 0, parts = 1) { const a = Math.floor((pr.length * part) / parts), b = Math.floor((pr.length * (part + 1)) / parts); gather(2, null, [0, 0, 0], 0.55, 1, 0.0022, a, b); const L = T.nd.use(tx); gl.uniformMatrix4fv(L.uVP, false, M4); gl.disable(gl.CULL_FACE); flush(2, T.nd, L); },
-    pick(cam, M4, eye) { gather(3, cam, eye, 1); let L = T.np.use(tx); gl.uniformMatrix4fv(L.uVP, false, M4); gl.disable(gl.CULL_FACE); flush(3, T.np, L); L = T.fp.use(tx); gl.uniformMatrix4fv(L.uVP, false, M4); for (const c of far) { if (!inBox(cam.pl, c.lo, c.hi)) continue; gl.uniform3f(L.uLo, ...c.lo); gl.uniform3f(L.uEx, ...c.ex); gl.bindVertexArray(c.va); gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, 0); } },
+    pick(cam, M4, eye) { gather(3, cam, eye, 1); let L = T.np.use(tx); gl.uniformMatrix4fv(L.uVP, false, M4); gl.disable(gl.CULL_FACE); flush(3, T.np, L); if (hide) { L = T.npf.use(tx); gl.uniformMatrix4fv(L.uVP, false, M4); gl.uniform4f(L.uT, hide[0], hide[1], hide[2], R.feet > -50 && cam_y > R.feet + 0.3 ? R.feet : -99); gl.uniform3f(L.uE, eye[0], eye[1], eye[2]); flush(3, T.npf, L, 1); } L = T.fp.use(tx); gl.uniformMatrix4fv(L.uVP, false, M4); for (const c of far) { if (!inBox(cam.pl, c.lo, c.hi)) continue; gl.uniform3f(L.uLo, ...c.lo); gl.uniform3f(L.uEx, ...c.ex); gl.bindVertexArray(c.va); gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, 0); } },
     async addFine(F, wait) { const m = F.meta, vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.nv * 16, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.ni * 4, gl.STATIC_DRAW); await unmeshSlow(F, m.v, m.i, 16, async (k, o, d) => { const st = 1 << 20; for (let a = 0; a < d.length; a += st) { await wait(); gl.bindVertexArray(null); const t = k ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER; gl.bindBuffer(t, k ? ib : vb); gl.bufferSubData(t, o + a, d.subarray(a, Math.min(d.length, a + st))); } }); await wait(); const vs = idb.map((b) => vao([...layout(vb), { loc: 5, buf: b, size: 1, type: gl.UNSIGNED_SHORT, int: true, div: 1 }], ib)); for (const p of m.protos) { const q = byI.get(p.k + ':' + p.i[1]); if (!q) throw new Error('細かい網の相手がありません'); q.fine = [p.l[0][1], p.l[0][2], p.lo, p.ex]; } fine = { vaos: vs }; },
     get fine() { return !!fine; } };
   return R;
