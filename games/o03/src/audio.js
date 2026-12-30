@@ -76,6 +76,7 @@ export class Audio {
   tone(bar, idx) { const c = CH[((bar % 8) + 8) % 8][1]; return c[((idx % 3) + 3) % 3] + 12 * Math.floor(idx / 3); }
   // one sixteenth-note step
   step(k, t) {
+    if (this.night) { const i = ((k % 32) + 32) % 32, b = Math.floor((((k % 128) + 128) % 128) / 16); if (k % 4 === 0) this.note('glock', this.tone(b, [0, 2, 4, 2, 3, 2, 1, 2][i / 4]), t, .5, .8); if (k % 16 === 0) this.note('bell', this.tone(b, 0) - 12, t, .4, 1.4); return; } // lullaby
     const s16 = ((k % 128) + 128) % 128, bar = s16 / 16 | 0, in16 = s16 % 16, q = in16 % 4 === 0, beat = s16 / 4 | 0, L = this.level, [root, tones] = CH[bar], P = this.party; this.minor = bar === 4;
     // steps of the marching princess: always there
     if (q) { const e = this.env(t, .001, .1, .05, this.music); this.osc('triangle', in16 % 8 ? 640 : 860, t, .05, e, 420); }
@@ -120,6 +121,9 @@ export class Audio {
       case 'neigh': { const e = S.env(t, .03, .16, .55, F), b = S.filt('bandpass', 1700, 1.5, e), o = S.osc('sawtooth', 900, t, .58, b, 520), l = S.ctx.createOscillator(), g = S.ctx.createGain(); l.frequency.value = 15; g.gain.value = 110; l.connect(g); g.connect(o.frequency); l.start(t); l.stop(t + .6); break; }
       case 'cheer': { for (let i = 0; i < 26; i++) S.noise(t + Math.random() * 1.3, .05, .07 * (1 - i / 40), 'bandpass', 1000 + Math.random() * 1200, 1.4, F); for (let i = 0; i < 5; i++) { const p = 330 + i * 70, q = t + i * .03, e = S.env(q, .07, .07, .55, F), b = S.filt('bandpass', 1000, 3, e); S.osc('sawtooth', p, q, .6, b, p * 1.5, .2); } break; }
       case 'fan': { [[0, 67], [.25, 67], [.5, 72], [.5, 64], [1, 76], [1, 67], [1.5, 79], [1.5, 72]].forEach(([o, m]) => S.note('brass', m, t + o * SPB, 1.5, .5, F)); S.crash(t + 1.5 * SPB, 1); break; }
+      case 'plank': { S.note('marimba', S.tone(S.bar, [0, 2, 4, 3, 5, 4, 2, 1][((a % 8) + 8) % 8]), t, 1.2, .3, F); break; }
+      case 'lamp': { S.note('bell', S.tone(S.bar, Math.max(0, 8 - a)) , t, .9, .8, F); const e = S.env(t, .001, .12, .05, F); S.osc('sine', 700, t, .05, e, 380); break; }
+      case 'splash': { S.noise(t, .22, .16, 'lowpass', 1500, .8, F, 420); const e = S.env(t, .004, .2, .16, F); S.osc('sine', 260, t, .16, e, 620); break; }
       case 'land': { const e = S.env(t, .001, .12, .06, F); S.osc('sine', 200, t, .06, e, 90); break; }
       case 'moon': { [9, 7, 5, 7, 4, 2, 0].forEach((n, i) => { S.note('glock', S.tone(S.bar, n), t + i * .26, .8, .7, F); if (i % 2 === 0) S.note('bell', S.tone(S.bar, n) - 12, t + i * .26, .7, .9, F); }); break; }
     }
