@@ -10,7 +10,9 @@ function start() {
   const AC = root.AudioContext || root.webkitAudioContext; if (!AC) return;
   try { ac = new AC({ latencyHint: 'interactive' }); } catch (e) { return; }
   if (ac.resume) ac.resume();
-  const cp = ac.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; cp.attack.value = .003; cp.release.value = .16; cp.connect(ac.destination);
+  const cp = ac.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; cp.attack.value = .003; cp.release.value = .16;
+  /* 最後の歯止め：.75 までそのまま、そこから上はなだらかに .97 で止める（重い着地・連鎖・雨が重なっても音が割れない） */
+  const ws = ac.createWaveShaper(), lm = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i/512 - 1, a = Math.abs(x); lm[i] = Math.sign(x) * (a < .75 ? a : .75 + .22*Math.tanh((a - .75)/.22)); } ws.curve = lm; cp.connect(ws); ws.connect(ac.destination);
   out = ac.createGain(); out.gain.value = .85; out.connect(cp);
   const L = ac.sampleRate * 1.5 | 0, ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/L, 3.2); }
   const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = .22; wet.connect(cv); cv.connect(out);
@@ -47,12 +49,15 @@ const A = {
   land(S) { tone({ f0:210*sz(S), f1:80, dur:.13, vol:.24 }); noise({ f0:500, dur:.05, vol:.07 }); },
   /* 重さの音：軽い実は高く短い「ぽて」、重い実は低く長い「どすん」 */
   pluck(S, W) { const k = sz(S); tone({ f0:(300-90*W)*k, f1:(780-240*W)*k, dur:.12, bend:.06, vol:.34 }); noise({ f0:2600, f1:900, q:2, dur:.07, vol:.14 }); },
-  thud(S, W, e, pan) { const v = Math.min(1, e); tone({ f0:(330 - 210*W)*sz(S), f1:(150 - 104*W)*sz(S), dur:.12 + .26*W, bend:.07 + .09*W, vol:(.26 + .44*W)*v, pan }); noise({ f0:900 - 560*W, f1:240 - 120*W, q:.7, dur:.10 + .16*W, vol:(.10 + .26*W)*v }); if (W > .55) noise({ type:'lowpass', f0:200, f1:70, q:.5, dur:.40, vol:.30*v*W }); },
+  thud(S, W, e, pan) { const v = Math.min(1.1, e), k = sz(S); tone({ f0:(430 - 270*W)*k, f1:(210 - 150*W)*k, dur:.13 + .26*W, bend:.07 + .09*W, vol:(.55 + .30*W)*v, pan });
+    tone({ f0:(620 - 260*W)*k, f1:(300 - 130*W)*k, dur:.09 + .07*W, bend:.05, vol:(.16 + .34*W)*v, type:'triangle', pan }); // iPad の小さなスピーカーでも重さが届くように、中くらいの高さの「ど」を足す
+    noise({ f0:1100 - 600*W, f1:300 - 120*W, q:.6, dur:.09 + .17*W, vol:(.16 + .50*W)*v }); if (W > .55) noise({ type:'lowpass', f0:420, f1:110, q:.5, dur:.42, vol:.55*v*W }); },
+  scoop() { noise({ f0:2900, f1:1300, q:.8, dur:.09, vol:.26 }); noise({ f0:900, f1:420, q:1.2, dur:.07, vol:.16 }); },
   sand(d) { if (gate('sand', 60)) noise({ f0:2400 + Math.random()*900, q:.9, dur:.09, vol:.035 + .05*Math.min(1, d*3) }); },
-  wave(k) { noise({ type:'lowpass', f0:320, f1:1500 + 900*k, q:.4, dur:2.0, atk:1.0, vol:.16 + .16*k }); noise({ f0:3800, f1:1600, q:.5, dur:2.4, atk:.5, at:1.1, vol:.045 + .05*k }); },
+  wave(k) { noise({ type:'lowpass', f0:320, f1:1500 + 900*k, q:.4, dur:2.0, atk:1.0, vol:.30 + .26*k }); noise({ f0:3800, f1:1600, q:.5, dur:2.4, atk:.5, at:1.1, vol:.09 + .08*k }); },
   rain(d) { noise({ f0:5200, f1:4200, q:.35, dur:Math.min(d, 4.6), atk:.8, vol:.075 }); noise({ type:'lowpass', f0:900, f1:700, q:.3, dur:d, atk:.9, vol:.07 }); },
   drip(n) { if (gate('drip', 70)) mar(hz(n + 6), .035, 0, { dur:.22 }); },
-  wind() { noise({ f0:380, f1:950, q:1.1, dur:1.5, atk:.6, vol:.17 }); noise({ f0:2600, f1:4200, q:.8, dur:1.0, atk:.5, at:.15, vol:.045 }); },
+  wind() { noise({ f0:380, f1:950, q:1.1, dur:1.5, atk:.6, vol:.34 }); noise({ f0:2600, f1:4200, q:.8, dur:1.0, atk:.5, at:.15, vol:.09 }); },
   leaf(n) { for (let i = 0; i < 3; i++) noise({ f0:3200 + 900*Math.random(), q:1.5, dur:.07, vol:.11, at:i*.045 }); mar(hz(n % 5 + 5), .06, .05, { dur:.3 }); },
   sun(n, b) { mar(hz(n + (b ? 5 : 0)), .15, 0, { dur:.8 }); if (b) mar(hz(n + 7), .09, .08); },
   bud(n) { mar(hz(n % 10, 523), .055, 0, { dur:.5 }); }, flower(n) { mar(hz(n % 10, 392), .15, 0, { dur:.7 }); },

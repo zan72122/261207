@@ -1,0 +1,4 @@
+/* 向き×長さで、のび（もとの形の長短比）／育ちを測る。別の版のフォルダを渡すと、同じ操作で比べられる。 node tools/pull.js [フォルダ] */
+const root = process.argv[2] || require('path').join(__dirname, '..');const {open}=require(root + '/tools/shot.js');
+(async()=>{const o=await open({w:1194,h:834});const r=await o.p.evaluate(()=>{const out=[];O04.S.touched=true;O04.H.cool=1e9;run(1);const el=f=>{const q=f.s.q;let mx=0,mn=9;for(let k=0;k<q.length;k+=3){const l=Math.hypot(q[k],q[k+1],q[k+2]);mx=Math.max(mx,l);mn=Math.min(mn,l)}return (mx/mn).toFixed(2)};
+ const f=O04.fruits[5];for(const [n,a] of [['横',0],['ななめ',.8],['上',1.57],['下',-1.2]])for(const d of [1.5,2.5]){f.G=.1;f.C=0;f.ripe=f.seen=false;f.mix=[0,.2,0];f.s.reset(O04.size(f,.1));f.s.hx=f.sx=0;f.s.hz=f.sz=2;f.s.place();run(.5);for(let k=0;k<3;k++){drag(5,1,d*Math.cos(a),-d*Math.sin(a),.35,.6);ptr('up',1,0,0);run(1)}out.push(n+d+': '+el(f)+'/'+f.G.toFixed(2))}return out});console.log(root.slice(-4).padEnd(5),r.join('  '));await o.close();})();

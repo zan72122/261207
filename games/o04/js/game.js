@@ -33,22 +33,23 @@ function sprout(f, G, S0) { const s = f.s; f.on = true; f.G = G || 0; f.C = 0; f
 
 /* ---- 重さ：育つほど重い。おすと詰まって重く、ひっぱると空気をふくんで軽い。雨をのむと重い ---- */
 function weightOf(f) { if (f.i === GIANT) return 1; const m = f.mix, t = m[0]+m[1]+m[2] || 1; return clamp(.20 + .40*f.G + .45*(m[2]-m[1])/t + .30*f.wet, 0, 1); }
-function drink(f, a) { f.wet = Math.min(1, f.wet + a); if (f.G < .98) { f.G = Math.min(.98, f.G + a*.07); f.s.St = size(f, f.G); } }
+function drink(f, a) { a = Math.min(a, 1 - f.wet); /* いっぱいになったら、もうのまない。雨だけでは +.07 までしか育たない */ f.wet += a; if (a > 0 && f.G < .98) { f.G = Math.min(.98, f.G + a*.07); f.s.St = size(f, f.G); } }
 function plucked(f) { f.up = true; const s = f.s; A.pluck(s.S, s.W); g.gust = [s.hx, s.hz, .5, 0]; puffs([s.hx, .08, s.hz + .3], lin('#f0d49a'), 5, .8); }
 /* 着地。v=ぶつかった速さ。重いほど、つぶれ・くぼみ・まわりへの響きが大きい */
 function landed(f, v) {
-  const s = f.s, W = s.W, E = Math.min(1.4, v / (4.1 + 4.56*W)), P = Math.pow(W, 1.07) * E; if (v < .5) { f.hop = false; return; } const soft = f.hop || f.ghost;
+  const s = f.s, W = s.W, E = Math.min(1.4, v / (4.1 + 4.56*W)), P = Math.pow(W, 1.07) * E; if (v < .5) return; const soft = f.hop || f.ghost;
   A.thud(s.S, W, soft ? E*.5 : E, pan(f)); const d = (.15 + .85*Math.pow(W, 1.28)) * Math.min(1, E); if (E > .2) B.dent(s.hx, s.hz, s.S*(.95 + .30*W), d);
   if (E > .2) { const n = 3 + 11*d | 0; for (let i = 0; i < n; i++) { const a = i/n*TAU + rnd(-.2,.2), k = .7 + 1.5*d; part(1, [s.hx + Math.cos(a)*s.S*.8, .06, s.hz + Math.sin(a)*s.S*.7], [Math.cos(a)*k*rnd(.8,1.5), rnd(.8,1.5)*k, Math.sin(a)*k], { l:rnd(.3,.5), s:rnd(.05,.10), s1:.02, c:disp(lin('#f0d49a')), g:8, a:.85 }); } }
-  if (soft) { f.hop = f.ghost = false; return; } f.sx = s.hx; f.sz = s.hz;
-  if (E > .25 && !S.chain && S.fest !== 1) { if (f.G < 1) { s.flatten(.055*E*(.35 + W)); work(f, (.02 + .06*W)*E, 2); } else { if (f.C < .4) f.ck = v3.norm([rnd(-.5,.5), .25, 1]); work(f, (.07 + .19*W)*E, 2); } }
+  if (soft) return; f.hop = true; f.sx = s.hx; f.sz = s.hz; // 育ちとひびは、手をはなした最初の着地だけ。そのあとの弾み・波・お手本・となりの響きでは入れない（止まると消える）
+  const kd = W > .5 ? 2 : f.mix.indexOf(Math.max(...f.mix)); // 重い実は自分の重さで「おされる」。軽い実は、もとの色のまま
+  if (E > .25 && !S.chain && S.fest !== 1) { if (f.G < 1) { s.flatten(.055*E*(.35 + W)); work(f, (.02 + .06*W)*E, kd); } else { if (f.C < .4) f.ck = v3.norm([rnd(-.5,.5), .25, 1]); work(f, (.05 + .21*W)*E*(kd === 1 ? 1.8 : 1), kd); } } // 1.8＝ひっぱりのひびは進みが遅いぶんを戻す
   if (P < .05) return; S.shake = Math.max(S.shake||0, .045*P); g.gust = [s.hx, s.hz, .55*P, .2];
   for (const o of fruits) if (o.on && o !== f && !o.s.air && !o.s.contacts.length && o.i !== GIANT) { const q = Math.max(0, dist(o, f) - 3*s.S), k = P*Math.exp(-q/1.7), vy = Math.min(3.5, 3.12*Math.pow(k, .58)); if (vy > .35) later(.03 + dist(o, f)*.018, () => { if (!o.on || o.s.air) return; o.hop = true; o.s.air = true; o.s.fy = 1e-4; o.s.fv[1] = vy; o.s.awake = 1; if (o.ripe && !S.chain) work(o, .11*k, 2); }); }
   for (const b of gums) if (!b.home) { const q = Math.hypot(b.p[0]-s.hx, b.p[2]-s.hz); if (q < 5) { b.v[1] += 5.2*P/(1 + q*.45); b.kv += 5*P; } }
 }
 /* 落ちてきた実が、ほかの実に当たる：両方ぷにっとつぶれて、ころんと横へよける */
 function bump(f, on, dt) { const s = f.s; f.bumpT -= dt; for (const o of on) { if (o === f) continue; const t = o.s, d = v3.sub(s.m, t.m), l = Math.hypot(...d) || 1, R = (s.S + t.S)*.90; if (l > R) continue; let n = d.map(x => x/l); const flat = Math.hypot(n[0], n[2]); if (flat < .45) n = v3.norm([n[0] + (d[0] < 0 ? -.55 : .55), n[1], n[2] + .15]); const vn = v3.dot(s.fv, n);
-  if (vn < 0) { for (let k = 0; k < 3; k++) s.fv[k] -= 1.35*vn*n[k]; if (f.bumpT <= 0 && vn < -.8) { f.bumpT = .18; const k = Math.min(1.2, -vn/7)*(.4 + s.W); t.impulse(t.m[0] + n[0]*t.S*1.2, t.m[1] + n[1]*t.S*1.2, t.m[2] + n[2]*t.S*1.2, -7*k, .7); t.zv += 3.5*k; t.awake = 1; s.zv += 2.5*k; A.pu(t.S, pan(o)); if (!f.ghost && !f.hop) work(o, .05 + .06*k, 2); } } s.shift(n[0]*(R - l)*.30, Math.max(0, n[1])*(R - l)*.10, n[2]*(R - l)*.30); f.sx = s.hx; f.sz = s.hz; } }
+  if (vn < 0) { for (let k = 0; k < 3; k++) s.fv[k] -= 1.35*vn*n[k]; if (f.bumpT <= 0 && vn < -.8) { f.bumpT = .18; const k = Math.min(1.2, -vn/7)*(.4 + s.W); t.impulse(t.m[0] + n[0]*t.S*1.2, t.m[1] + n[1]*t.S*1.2, t.m[2] + n[2]*t.S*1.2, -7*k, .7); t.zv += 3.5*k; t.awake = 1; s.zv += 2.5*k; A.pu(t.S, pan(o)); if (!f.ghost && !f.hop) work(o, .05 + .06*k, 2); } } s.shift(n[0]*(R - l)*.30, Math.max(0, n[1])*(R - l)*.10, n[2]*(R - l)*.30); if (!f.ghost) { f.sx = s.hx; f.sz = s.hz; } } }
 
 /* ---- 光・しずく ---- */
 function part(k, p, v, o) { if (parts.length < g.pCap) parts.push({ k, p: p.slice(), v: v || [0,0,0], t: 0, l: o.l || .6, c: o.c || [1,1,1], a: o.a === undefined ? 1 : o.a, s: o.s || .3, s1: o.s1 === undefined ? o.s || .3 : o.s1, g: o.g || 0, add: o.add || 0, r: o.r || 0, w: o.w || 0, y: o.y || 1, d: o.d || 0 }); }
@@ -144,9 +145,9 @@ function hit(px, py) {
 const planeAt = (p, px, py) => { const r = g.ray(px, py), k = v3.dot(v3.sub(p, g.eye), g.fw) / v3.dot(r, g.fw); return v3.add(g.eye, v3.mul(r, k)); };
 const ground = (px, py) => { const r = g.ray(px, py), k = (.2 - g.eye[1]) / r[1]; return k > 0 ? v3.add(g.eye, v3.mul(r, k)) : null; };
 const pan = f => clamp(f.s.m[0] / 6, -.8, .8);
-function take(p, h, brush) { const f = h.f, s = f.s; s.normals(); p.f = f; p.c = s.grab(h.i, g.ray(p.x, p.y)); p.at = planeAt(p.c.p0, p.x, p.y); p.t0 = S.t; p.max = 0; p.brush = brush; p.kind = 0; f.ghost = !!p.ghost; if (!p.ghost) { A.pu(s.S, pan(f)); if (S.chain) return; f.pop = 1; f.s.puff += .012; } }
+function take(p, h, brush) { const f = h.f, s = f.s; s.normals(); p.f = f; p.c = s.grab(h.i, g.ray(p.x, p.y)); p.at = planeAt(p.c.p0, p.x, p.y); p.t0 = S.t; p.max = 0; p.brush = brush; p.kind = 0; f.ghost = !!p.ghost; f.hop = false; if (!p.ghost) { A.pu(s.S, pan(f)); if (S.chain) return; f.pop = 1; f.s.puff += .012; } }
 function drop(p, quiet) {
-  const c = p.c, f = p.f; if (!c) return; const s = f.s, amt = (c.depth + c.pull * s.S) / s.S; s.release(c); p.c = p.f = null;
+  const c = p.c, f = p.f; if (!c) return; const s = f.s, amt = (c.depth + c.pull * s.S) / s.S; s.release(c); p.c = p.f = null; f.hop = false; // はなした所から、最初の着地を数える
   if (p.ghost) return; if (!quiet) { if (c.carry) { A.ni(s.S, .5, pan(f)); return; } A.ni(s.S, amt * 1.6, pan(f)); if (f.on && S.t - p.t0 < .26 && p.max < .3) { work(f, .095, 0, c); s.rounder(.035); puffs(v3.add(c.p0, [0,.1,.1]), tint(f.mix).c, 2, .7); } else if (p.max >= .3) work(f, .035, 1, c); }
 }
 function down(e) {
@@ -169,14 +170,15 @@ function pick(x, y) {
   const v = 1 - y/g.H*2; if (v < .56) return { k: 'sea', x }; if (S.tod > 1.4) return { k: 'night', x, y }; return { k: g.cloudAt((x/g.W*2-1)*.36 + .5 + B.cl, (v - .56)/.56) > .4 ? 'cloud' : 'sky', x, y };
 }
 const boom = (x, y) => { if (S.t - (S.fwT||0) > .13) { S.fwT = S.t; firework(x/g.W, y < g.H*.33 ? y/g.H : rnd(.06,.27)); } }, late = () => S.fest === 2 && !fruits.some(f => f.on); // 大すいかが割れたあとは、どこを触っても花火
+function jab(p, h) { const s = h.f.s, i = h.i*3, r = g.ray(p.x, p.y); s.impulse(s.x[i] - r[0]*.2, s.x[i+1] - r[1]*.2, s.x[i+2] - r[2]*.2, -3.2, .5); A.pu(s.S, pan(h.f)); } // 割れている最中：つかめないが、へこんで鳴る
 const REG = {
-  fruit(p, q) { if (!S.chain && S.fest !== 1) take(p, q.h, false); }, giant(p, q) { if (!S.chain && S.fest !== 1) take(p, q.h, false); },
+  fruit(p, q) { if (!S.chain && S.fest !== 1) take(p, q.h, false); else jab(p, q.h); }, giant(p, q) { if (!S.chain && S.fest !== 1) take(p, q.h, false); else jab(p, q.h); },
   gum(p) { poke(p, true); if (late()) boom(p.x, p.y); }, half(p, q) { q.hf.kv = 5; A.pu(q.hf.S, 0); puffs([q.hf.p[0], .3, q.hf.p[2] + .4], q.hf.c, 3, .7); if (late()) boom(p.x, p.y); },
-  orn(p, q) { const o = q.o; o.sw = 1.6; A.hang(o.slot); sparks(ornAt(o.slot), 5, .2, o.c); }, rope(p, q) { S.rv = -1.6; for (const o of orns) o.sw = Math.max(o.sw, .7); A.rope(); part(1, ornAt(q.u*NEED - .5), [0,-.4,0], { l:.5, s:.03, s1:.01, c:disp(lin('#d9b878')), g:4 }); },
+  orn(p, q) { const o = q.o; o.sw = 1.6; A.hang(o.slot); sparks(ornAt(o.slot), 5, .2, o.c); }, rope(p, q) { S.rv = -1.6; for (const o of orns) o.sw = Math.max(o.sw, .7); A.rope(); if (late()) boom(p.x, p.y); part(1, ornAt(q.u*NEED - .5), [0,-.4,0], { l:.5, s:.03, s1:.01, c:disp(lin('#d9b878')), g:4 }); },
   sun(p, q) { const f = flowers[q.i], b = clamp(f.b, 0, 1); f.nod = 1; f.w += 5 + 9*b; A.sun(q.i, b > .5); for (let i = 0; i < 2 + 4*b; i++) part(4, [f.x, .62 + 1.25*f.b, f.z + .2], [rnd(-1,1), rnd(.5,2), rnd(0,1)], { l:1.1, s:.055, c:disp(b > .5 ? [.12,.06,.03] : lin('#7cc24d')), g:6, w:rnd(-6,6), y:.55 }); if (late()) boom(p.x, p.y); },
   leaf(p, q) { const [x, z] = q.lf; g.gust = [x, z, .62, 0]; A.leaf(Math.round(Math.abs(x*3 + z))); for (let i = 0; i < 4; i++) part(1, [x + rnd(-.3,.3), .45, z + rnd(-.2,.2)], [rnd(-.6,.6), rnd(.8,1.8), rnd(0,.6)], { l:.5, s:rnd(.035,.06), s1:.01, c:[.86,.97,1], g:7, a:.9 }); poke(p, false); if (late()) boom(p.x, p.y); },
   flower(p, q) { const f = q.f; f.w += 9; f.v += 3; A.flower(f.n); puffs([f.x, .45*f.h, f.z + .1], lin('#ffd24a'), 4, .5); if (late()) boom(p.x, p.y); },
-  sand(p, q) { poke(p, true); B.finger(p, q.q); if (late()) boom(p.x, p.y); },
+  sand(p, q) { poke(p, true); A.scoop(); B.finger(p, q.q); if (late()) boom(p.x, p.y); },
   sea(p, q) { const w = g.ray(p.x, p.y), k = Math.min(22, -g.eye[1]/Math.min(-1e-3, w[1])), a = v3.add(g.eye, v3.mul(w, k)); B.sea(q.x); puffs(a, [.75,.92,1], 5, 1.1); part(3, a, 0, { l:.6, s:.1, s1:.9, a:.6, y:.4, c:[1,1,1] }); if (late()) boom(p.x, p.y); },
   cloud(p) { const a = g.unproject(p.x/g.W, p.y/g.H, 20), first = B.cloud(); for (let i = 0; i < (first ? 7 : 4); i++) part(1, v3.add(a, [rnd(-.9,.9), rnd(-.3,.2), 0]), [rnd(-.4,.4), rnd(-.5,.4), 0], { l:.9, s:rnd(.05,.09), s1:.03, c:[.82,.93,1], g:9, a:.85 }); part(3, a, 0, { l:.5, s:.4, s1:1.5, a:.5, y:.6, c:[1,1,1] }); if (!first) A.drip(Math.random()*5|0); },
   sky(p) { B.blow(p.x/g.W - .5); for (let i = 0; i < 3; i++) part(4, g.unproject(p.x/g.W, p.y/g.H, 16), [B.dir*rnd(1.5,3), rnd(-.2,.5), 0], { l:1.5, s:.10, c:disp(lin('#8fd05a')), g:.8, w:rnd(-5,5), y:.5 }); },
@@ -202,10 +204,10 @@ const H = { el: $('h'), on: false, t: 0, p: { ghost: true, x: 0, y: 0 }, n: 0, f
 function hint(on) { if (!on) { if (H.on) { drop(H.p); H.on = false; H.el.setAttribute('class', ''); } H.cool = S.touched ? 9 : 2.6; } }
 function ghost(dt) {
   if (S.chain || S.fest === 1) { hint(false); return; }
-  if (!H.on) { if (ptrs.size) return; H.cool -= dt; if (H.cool > 0) return; const l = fruits.filter(f => f.on && f.s.S > .4); if (!l.length) return; const w = l.filter(f => f.ripe), y = l.filter(f => !f.ripe); H.f = (y.length ? y : w)[(H.n * 3 + 1) % (y.length || w.length)]; H.on = true; H.t = 0; H.pull = H.n % 3 > 0; H.up = H.n % 3 === 2; H.n++; H.el.setAttribute('class', 'on'); }
-  H.t += dt; const f = H.f, s = f.s, t = H.t, b = g.project([s.m[0], s.m[1] + s.S*.12, s.m[2] + s.S*.75]), u = g.H / 1000; let dx = 0, dy = 0, press = 0;
-  if (H.pull) { press = t > .55 && t < 2.0 ? 1 : 0; const k = smooth(.7, 1.6, t); dx = (s.m[0] > 0 ? 1 : -1) * k * 118*u; dy = -k*70*u; if (H.up) { dx *= .3; dy = -k*330*u; } } else { const c = (t - .5) % .62; press = t > .5 && t < 2.2 && c < .24 ? 1 : 0; }
-  const x = b[0] + dx, y = b[1] + dy; if (press && !H.p.c && f.on) { H.p.x = b[0]; H.p.y = b[1]; const h = hit(b[0], b[1]); if (h && h.f === f) take(H.p, h); } if (H.p.c) { H.p.x = x; H.p.y = y; follow(H.p); } if (!press && H.p.c) drop(H.p);
+  if (!H.on) { if (ptrs.size) return; H.cool -= dt; if (H.cool > 0) return; const l = fruits.filter(f => f.on && f.s.S > .4); if (!l.length) return; const w = l.filter(f => f.ripe), y = l.filter(f => !f.ripe); H.f = (y.length ? y : w)[(H.n * 3 + 1) % (y.length || w.length)]; H.on = true; H.t = 0; H.b = null; H.pull = H.n % 3 > 0; H.up = H.n % 3 === 2; H.n++; H.el.setAttribute('class', 'on'); }
+  H.t += dt; const f = H.f, s = f.s, t = H.t, b = H.b || g.project([s.m[0], s.m[1] + s.S*.12, s.m[2] + s.S*.75]), u = g.H / 1000, R = s.S*g.H/(2*g.tv*b[2]); let dx = 0, dy = 0, press = 0;
+  if (H.pull) { press = t > .55 && t < 2.0 ? 1 : 0; const k = smooth(.7, 1.6, t); const side = b[0] > g.W/2 ? 1 : -1; dx = side * k * .82*R; dy = -k*.12*R; if (H.up) { dx *= .3; dy = -k*Math.min(330*u, b[1] - .20*g.H); } } else { const c = (t - .5) % .62; press = t > .5 && t < 2.2 && c < .24 ? 1 : 0; }
+  const x = b[0] + dx, y = b[1] + dy; if (press && !H.p.c && f.on) { H.p.x = b[0]; H.p.y = b[1]; const h = hit(b[0], b[1]); if (h && h.f === f) { H.b = b; take(H.p, h); } } if (H.p.c) { H.p.x = x; H.p.y = y; follow(H.p); } if (!press && H.p.c) drop(H.p);
   const W = H.el.clientWidth || 120, off = press ? 0 : 16*u; H.el.style.transform = `translate(${x - W*.44}px,${y - W*.04 + off}px) scale(${press ? .94 : 1})`; if (t > 2.5 || !f.on) { hint(false); H.cool = 1.7; }
 }
 
@@ -218,7 +220,7 @@ function update(rdt) {
   /* 押しつづける・ひっぱる */
   let strL = 0, strP = 0, strS = 1;
   for (const p of ptrs.values()) { const c = p.c; if (!c || !p.f.on) continue; const held = S.t - p.t0, f = p.f;
-    if (c.carry) { strL = .02 + Math.min(.05, Math.hypot(...f.s.fv)*.006); strP = c.pull*.6; strS = f.s.S; f.dirty = true; if (f.G < 1) work(f, dt*.10, 1, c); }
+    if (c.carry) { strL = .02 + Math.min(.05, Math.hypot(...f.s.fv)*.006); strP = c.pull*.6; strS = f.s.S; f.dirty = true; if (f.G < 1) { work(f, dt*.22, 1, c); f.s.creep(8 * Math.min(1, c.pull), dt, c); } }
     else if (c.pull > .2) { const sp = Math.abs(c.pull - (p.lp || c.pull)) / rdt; work(f, dt*.17*Math.min(1.3, c.pull) + Math.min(.02, sp*dt*.05), 1, c); f.s.creep(2.3 * Math.min(1, c.pull) * (f.G < 1 ? 1 : .5), dt, c); f.dirty = true; strL = Math.max(strL, .02 + Math.min(.12, sp*.05)); strP = c.pull; strS = f.s.S; }
     else if (held > .26) { work(f, dt*.25, 2, c); f.s.creep(f.G < 1 ? .9 : .4, dt, c); if (Math.random() < dt*7) part(1, v3.add(c.T, [rnd(-.3,.3), rnd(0,.3), .2]), [rnd(-.3,.3), rnd(.7,1.4), .2], { l:.7, s:.07, s1:.02, a:.8, c: disp(tint(f.mix).c) }); }
     p.lp = c.pull; }
@@ -226,10 +228,10 @@ function update(rdt) {
   /* 実：240Hz の固定きざみ */
   acc = Math.min(acc + dt, DT * 14); const on = fruits.filter(f => f.on), body = on.map(f => f.s); let steps = 0; for (const f of on) { const w = weightOf(f); if (Math.abs(w - f.s.W) > .002) { f.s.W += (w - f.s.W) * Math.min(1, dt*3); f.s.awake = 1; } }
   while (acc >= DT) { acc -= DT; steps++; for (const f of on) if (f.s.awake > 0) { f.s.step(DT, body); f.dirty = true; } }
-  for (const f of on) { const s = f.s; if (s.lifted && !f.up) plucked(f); if (s.air || s.fy > .3) bump(f, on, dt); if (s.hit) { const v = s.hit; s.hit = 0; landed(f, v); if (!f.on) continue; } if (!f.ghost && (s.fy > 0 || s.fv[0] || s.fv[2]) && f.i !== GIANT) { f.sx = s.hx; f.sz = s.hz; } s.puff *= Math.exp(-dt*14); f.pop = Math.max(0, f.pop - dt*3); f.gT = Math.max(0, f.gT - dt*2.2);
+  for (const f of on) { const s = f.s; if (s.lifted && !f.up) plucked(f); if ((f.hop || f.ghost) && !s.hit && !s.air && !s.reb && !s.contacts.length && s.fy <= 0 && !(s.buoy > 0)) f.hop = f.ghost = false; if (s.air || s.fy > .3) bump(f, on, dt); if (s.hit) { const v = s.hit; s.hit = 0; landed(f, v); if (!f.on) continue; } if (!f.ghost && (s.fy > 0 || s.fv[0] || s.fv[2]) && f.i !== GIANT) { f.sx = s.hx; f.sz = s.hz; } s.puff *= Math.exp(-dt*14); f.pop = Math.max(0, f.pop - dt*3); f.gT = Math.max(0, f.gT - dt*2.2);
     const beat = Math.pow(.5 + .5*Math.sin(S.beat*5.4), 3); let gl = smooth(.42,1,f.G)*.16 + f.gT*.7 + S.tod*.10*f.G; if (f.ripe) { gl += .16 + .30*beat; if (!S.chain) f.swell += (.022*beat - f.swell) * Math.min(1, dt*18); } else if (!S.chain) f.swell += (.006*Math.sin(S.t*2 + f.i) - f.swell) * Math.min(1, dt*10); f.glow += (gl - f.glow) * Math.min(1, dt*12);
     /* 混みあったら、家をすこしゆずり合う */
-    if (s.awake > 0 && s.fy < .05 && !s.contacts.some(c => c.carry)) { let ox = f.sx, oz = f.sz; for (const o of on) if (o !== f && o.s.fy < .4) { const dx = s.hx-o.s.hx, dz = s.hz-o.s.hz, d = Math.hypot(dx, dz) + .001, w = (s.S + o.s.S)*.93 - d; if (w > 0) { ox += dx/d*w*.9; oz += dz/d*w*.9; } } s.hx += (ox - s.hx) * Math.min(1, dt*1.5); s.hz += (oz - s.hz) * Math.min(1, dt*1.5); } }
+    if ((s.awake > 0 || Math.abs(s.hx - f.sx) + Math.abs(s.hz - f.sz) > .03) && s.fy < .05 && !s.contacts.some(c => c.carry)) { let ox = f.sx, oz = f.sz; for (const o of on) if (o !== f && o.s.fy < .4) { const dx = s.hx-o.s.hx, dz = s.hz-o.s.hz, d = Math.hypot(dx, dz) + .001, w = (s.S + o.s.S)*.93 - d; if (w > 0) { ox += dx/d*w*.9; oz += dz/d*w*.9; } } if (f.i !== GIANT) { const w = s.wide(s.hz); ox = clamp(ox, -w, w); } s.hx += (ox - s.hx) * Math.min(1, dt*1.5); s.hz += (oz - s.hz) * Math.min(1, dt*1.5); s.awake = Math.max(s.awake, .2); } }
   S.ripe = on.filter(f => f.ripe).length; A.set(S.ripe, S.tod > 1.5);
   updGums(dt, on); updHalves(dt); updParts(dt);
   for (const f of flowers) { f.v += ((f.T - f.b)*150 - f.v*11)*dt; f.b += f.v*dt; f.spin += f.w*dt; f.w *= Math.exp(-dt*1.5); f.nod *= Math.exp(-dt*2.4); } S.rv = ((S.rv||0) - (S.rk||0)*160*dt) * Math.exp(-dt*3.2); S.rk = (S.rk||0) + S.rv*dt;
@@ -316,13 +318,15 @@ const RG = new Float32Array(36);
 function drawHalf(h, M) { const gl = g.gl, k = KIN[h.kind]; let nr = 0; if (h.rings) { nr = Math.min(12, h.rings.length); for (let i = 0; i < nr; i++) RG.set(h.rings[i], i*3); } g.set({ uM: M, uCol: h.c, uRain: nr ? 0 : h.r, uLift: h.lift || 0, uRA: k[0], uRB: k[1], uSeed: h.seed, uNR: nr }); if (nr) g.set({ uRing: RG }); gl.bindVertexArray(h.m.vao); gl.drawElements(gl.TRIANGLES, g.halfN, gl.UNSIGNED_SHORT, 0); }
 /* ロープはカメラに付いている（どの画面比でも上端に来る） */
 function ropeM() { const r = g.rt, u = g.up, b = v3.mul(g.fw, -1), e = v3.add(v3.add(g.eye, v3.mul(g.fw, 9)), v3.mul(u, S.rk||0)); return new Float32Array([...r,0, ...u,0, ...b,0, ...e,1]); }
-function layout() { const w = innerWidth, h = innerHeight; g.resize(w, h, Math.min(devicePixelRatio || 1, S.dpr)); g.camera(0); const pts = []; for (let i = 0; i <= 64; i++) { const u = i/64, x = -.03 + u*1.06, v = .012 + .055*Math.sin(Math.PI*((clamp((x-.045)/.91,0,1)*2)%1)); pts.push([(x*2-1)*g.th*9, (1-v*2)*g.tv*9, 0]); } g.rope(pts); for (const o of orns) if (o.mode === 'hang') o.sc = ornScale(o); }
+function layout() { const w = innerWidth, h = innerHeight; g.resize(w, h, Math.min(devicePixelRatio || 1, S.dpr)); g.camera(0); { const r = g.ray(w/2, h*.045), k = r[1]/r[2]; SOFT.FEEL.roof = [g.eye[1] - k*g.eye[2], k]; const f = g.fw, e = g.eye; SOFT.FEEL.side = [-g.th*(e[1]*f[1] + e[2]*f[2]), g.th*f[1], g.th*f[2]]; } const pts = []; for (let i = 0; i <= 64; i++) { const u = i/64, x = -.03 + u*1.06, v = .012 + .055*Math.sin(Math.PI*((clamp((x-.045)/.91,0,1)*2)%1)); pts.push([(x*2-1)*g.th*9, (1-v*2)*g.tv*9, 0]); } g.rope(pts); for (const o of orns) if (o.mode === 'hang') o.sc = ornScale(o); }
 S.dpr = +(Q.get('dpr') || 1.75);
 
 /* ---- ループ。重い端末では解像度だけ下げる ---- */
-let prev = 0, slow = 0, cnt = 0;
+let prev = 0, slow = 0, cnt = 0, was = 0, fixed = false;
 function frame(now) { if (!api.manual) { requestAnimationFrame(frame); const dt = prev ? (now - prev)/1000 : 1/60; prev = now; update(dt); draw(); S.frames++;
-  if (dt < .5 && !Q.has('dpr')) { slow += dt; if (++cnt === 50) { const m = slow/50; if (m > .0215 && S.dpr > 1) { S.dpr = Math.max(1, S.dpr - .2); layout(); } api.ms = m*1000; slow = cnt = 0; } } } }
+  if (dt < .5 && !fixed && !Q.has('dpr')) { slow += dt; if (++cnt === 50) { const m = slow/50; api.ms = m*1000; slow = cnt = 0;
+    if (was && m > was*.93) { S.dpr = Math.min(1.75, S.dpr + .2); fixed = true; layout(); } // 下げても速くならない（省電力で毎秒30回に制限されている時など）→ もとの細かさに戻して、もう変えない
+    else if (m > .0215 && S.dpr > 1) { was = m; S.dpr = Math.max(1, S.dpr - .2); layout(); } else was = 0; } } } }
 const api = window.O04 = { S, fruits, gums, halves, orns, parts, ptrs, flowers, g, update, draw, sprout, size, ignite, work, festival, tint, H, B, pick, reg: REG, weightOf, landed, manual: false, resume() { api.manual = false; prev = 0; requestAnimationFrame(frame); } };
 addEventListener('resize', () => { S.dpr = Math.min(S.dpr, 1.75); layout(); }); layout();
 fruits.slice(0, 7).forEach((f, i) => { sprout(f, [.10,.02,.14,.05,.06,.46,.03][i]); f.s.reset(size(f, f.G)); });

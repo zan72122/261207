@@ -4,7 +4,7 @@ const T = require('./shot.js'), { spawn } = require('child_process'), fs = requi
 const call = async (m, p, b) => { const r = await fetch(`http://127.0.0.1:${PORT}${p}`, { method: m, body: b === undefined ? undefined : JSON.stringify(b), headers: { 'content-type': 'application/json' } }), j = await r.json(); if (j.value && j.value.error) throw new Error(m + ' ' + p + ' ' + JSON.stringify(j.value).slice(0, 400)); return j.value; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const s = await T.serve(), d = spawn('WebKitWebDriver', ['--port=' + PORT], { stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } }); let id;
+  const s = await T.serve(), d = spawn('WebKitWebDriver', ['--port=' + PORT], { stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1', LP_NATIVE_VECTOR_WIDTH: '128', GALLIUM_OVERRIDE_CPU_CAPS: 'sse4.1' /* 仮想マシンのCPUにない命令で llvmpipe が落ちるのを避ける */ } }); let id;
   try {
     for (let i = 0; i < 40; i++) { try { await call('GET', '/status'); break; } catch (e) { await wait(150); } }
     id = (await call('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', args: ['--automation'] } } } })).sessionId; const S = '/session/' + id, js = (f, ...a) => call('POST', S + '/execute/sync', { script: `return (${f}).apply(null, arguments)`, args: a });
