@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>風車の村と姫</title>
+<script>/* 末尾の / を消すサーバーでも、このフォルダを基準に読む */if(!/\/$|\.html$/.test(location.pathname)){var b=document.createElement('base');b.href=location.pathname+'/';document.head.appendChild(b)}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#3b3f63">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'><g fill='%23c8341c'><path id='a' d='M-1 0V-14H5V-3Z'/><path d='M0-1H14V5H3Z'/><path d='M1 0V14H-5V3Z'/><path d='M0 1H-14V-5H-3Z'/></g></svg>">
@@ -24,7 +25,7 @@ button[hidden]{display:none!important}
 .disc:active{transform:scale(.92)}
 #go{width:min(22vh,176px);height:min(22vh,176px);animation:br 3.2s ease-in-out infinite}
 #go svg{width:78%;height:78%}#go .sail{transform-origin:0 0;animation:sp 9s linear infinite}
-#new{width:min(11vh,88px);height:min(11vh,88px);align-self:center}#new svg{width:64%;height:64%}
+#new{width:min(11vh,88px);height:min(11vh,88px);align-self:center}#new svg{width:64%;height:64%}#new{position:relative}#new::after{content:'';position:absolute;inset:-9px;border-radius:50%;background:conic-gradient(#c8341c var(--h,0%),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));opacity:0;transition:opacity .15s}#new.hold::after{opacity:1;animation:fill 1.1s linear forwards}@property --h{syntax:'<percentage>';inherits:false;initial-value:0%}@keyframes fill{from{--h:0%}to{--h:100%}}
 @keyframes sp{to{transform:rotate(360deg)}}@keyframes br{50%{transform:scale(1.045)}}
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .8s .8s;z-index:2}.play #hud{opacity:1}
 #hud button{position:absolute;width:74px;height:74px;pointer-events:none}.play #hud button{pointer-events:auto}

@@ -12,7 +12,7 @@ void main(){ mat4 M = modelMatrix * instanceMatrix; vec4 w = M * vec4(aP.xyz, 1.
   float h = aW.x; vec2 d = w.xz - uMe.xy; float r = length(d); float k = (1. - smoothstep(.12, uMe.w, r)) * h; w.xz += d / max(r, .05) * k * .34; w.y -= k * .16; // 姫をよける
   w.xyz = mix(vec3(o.x, w.y, o.z), w.xyz, 1.); float c = iA.w; w.xyz = o + (w.xyz - o) * vec3(1. - c * .6, 1. - c, 1. - c * .6) * step(1.5, distance(o.xz, uCam.xz) + max(0., uCam.y - o.y - 2.)); // 目のすぐ前の茎は出さない
   #endif
-  w.xyz += wind(vec3(o.x, w.y, o.z), aW.x * uSw, ph); vW = w.xyz; vC = aC.rgb * aC.rgb * iA.rgb; vK = vec2(aW.x, lampAt(w.xz)); vI = iA; gl_Position = projectionMatrix * viewMatrix * w; }`;
+  w.xyz += jig(w.xyz) + wind(vec3(o.x, w.y, o.z), aW.x * uSw, ph); vW = w.xyz; vC = aC.rgb * aC.rgb * iA.rgb; vK = vec2(aW.x, lampAt(w.xz)); vI = iA; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const LEAF_F = /* glsl */`
 in vec3 vW, vN, vC; in vec2 vK; in vec4 vI; uniform float uTr;
 void main(){

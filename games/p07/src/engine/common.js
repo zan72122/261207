@@ -10,7 +10,7 @@ export const U = {
   uShN: { value: null }, uShW: { value: null }, uMN: { value: new T.Matrix4() }, uMW: { value: new T.Matrix4() }, uShS: { value: new T.Vector4(1 / 2048, 1 / 2048, 14, 150) },
   uTA: { value: null }, uTAn: { value: null }, uTB: { value: null }, uTBn: { value: null }, uG0: { value: null }, uG1: { value: null }, uG2: { value: null }, uHt: { value: null }, uHm: { value: null },
   uSp: { value: new T.Vector3(0, -999, 0) }, uSx: { value: new T.Vector3(1, 0, 0) }, uSy: { value: new T.Vector3(0, 1, 0) }, uSc: { value: new T.Vector4(0, 0, 0, 0) },
-  uMe: { value: new T.Vector4(0, 0, 0, 0) }, uSee: { value: new T.Vector4(0, 0, 0, 0) }, uBloomG: { value: 1 },
+  uMe: { value: new T.Vector4(0, 0, 0, 0) }, uJig: { value: new T.Vector4(0, 0, .001, 0) }, uJigA: { value: new T.Vector2() }, uSee: { value: new T.Vector4(0, 0, 0, 0) }, uBloomG: { value: 1 },
 };
 
 export const NOISE = /* glsl */`
@@ -22,8 +22,10 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); re
 export const VERT = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
-uniform float uTime, uWind; uniform vec2 uWindD; uniform vec3 uCam; uniform vec4 uLz[5]; uniform float uLzB; uniform vec4 uMe;
+uniform float uTime, uWind; uniform vec2 uWindD; uniform vec3 uCam; uniform vec4 uLz[5]; uniform float uLzB; uniform vec4 uMe, uJig; uniform vec2 uJigA;
 ${NOISE}
+// さわられて、根もとから傾いてゆれる物（荷車・木）
+vec3 jig(vec3 w){ float k = (1. - smoothstep(uJig.z * .8, uJig.z, distance(w.xz, uJig.xy))) * max(0., w.y - uJig.w); return vec3(uJigA.x * k, 0., uJigA.y * k); }
 // 風。突風の波が風下へ走る。w=しなりやすさ、ph=株ごとのずれ
 vec3 wind(vec3 p, float w, float ph){
   float t = uTime; vec2 q = p.xz * .11 - uWindD * t * (.5 + uWind * .9); float g = vn(q) * .65 + vn(q * 2.7 + 7.) * .35; g = smoothstep(.25, .85, g);

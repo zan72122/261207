@@ -3,8 +3,10 @@ import { clamp, damp, angd } from '../engine/common.js';
 export class Walker {
   constructor(a, nav, o = {}) { this.a = a; this.nav = nav; this.vm = o.v || 1.5; this.path = null; this.i = 0; this.face = null; this.then = null; this.turn = 0; }
   put(x, z, yaw = 0) { const a = this.a; a.x = a.px = x; a.z = a.pz = z; a.yaw = a.pyaw = yaw; a.y = this.nav.y(x, z); this.path = null; a.v = 0; return this; }
-  // 行き先・向き・着いたらすること
-  to(x, z, o = {}) { const a = this.a, p = this.nav.path(a.x, a.z, x, z); this.then = o.then || null; this.face = o.face || null; this.steer = null; this.stopAt = o.stop || 0; if (!p) { this.path = []; return false; } this.path = p; this.i = 0; let L = 0, q = [a.x, a.z]; for (const e of p) { L += Math.hypot(e[0] - q[0], e[1] - q[1]); q = e; } this.len = L; a.sitT = 0; this.stuck = 0; return true; }
+  // 行き先・向き・着いたらすること。near＝行ける所まででよい、fail＝行けない時にすること
+  to(x, z, o = {}) { this.goal = { x, z, n: 0, near: !!o.near }; this.then = o.then || null; this.face = o.face || null; this.steer = null; this.stopAt = o.stop || 0; this.fail = o.fail || this.failD || null; this.a.sitT = 0; if (this.seek() && (o.near || !this.path.partial)) return true; this.lose(); return false; }
+  seek() { const a = this.a, G = this.goal, p = this.nav.path(a.x, a.z, G.x, G.z); this.stuck = 0; if (!p) { this.path = null; return false; } this.path = p; this.i = 0; let L = 0, q = [a.x, a.z]; for (const e of p) { L += Math.hypot(e[0] - q[0], e[1] - q[1]); q = e; } this.len = L; G.e = p.partial && !G.near ? null : q; return true; }
+  lose() { this.path = null; this.then = null; this.face = null; const f = this.fail; this.fail = null; if (f) f(); }
   nod() { this.a.nodT = 1.35; }
   stop() { this.path = null; this.then = null; this.face = null; this.steer = null; }
   // 指の方へ歩き続ける
@@ -17,5 +19,6 @@ export class Walker {
     if (ty !== null) { const e = angd(a.yaw, ty); a.yaw += clamp(e * Math.min(1, dt * 8), -dt * 7, dt * 7); if (Math.abs(e) > .9) want *= .25; }
     a.v = damp(a.v, want, want > a.v ? 5 : 9, dt); if (a.v < .02) a.v = 0; const nx = a.x + Math.sin(a.yaw) * a.v * dt, nz = a.z + Math.cos(a.yaw) * a.v * dt; if (nav.at(nx, nz) || !nav.at(a.x, a.z)) { a.x = nx; a.z = nz; } else if (nav.at(nx, a.z)) a.x = nx; else if (nav.at(a.x, nz)) a.z = nz; else a.v *= .5; a.y = damp(a.y, nav.y(a.x, a.z), 16, dt); a.update(dt, wind);
   }
-  arrive() { this.path = null; if (!this.face) { const t = this.then; this.then = null; if (t) t(); } }
+  // 着いた。まだ遠ければ（木戸が開いた、角でつかえた）今いる所から道を取り直す
+  arrive() { const a = this.a, G = this.goal; if (!G.e || Math.hypot(G.e[0] - a.x, G.e[1] - a.z) > this.stopAt + .6) { if (G.n++ < 3 && this.seek() && G.e) return; return this.lose(); } this.path = null; if (!this.face) { const t = this.then; this.then = null; if (t) t(); } }
 }

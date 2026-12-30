@@ -14,7 +14,7 @@ export class Sheep {
   // 鈴がなった
   call() { const ids = []; for (let i = 0; i < this.fl.n; i++) if (this.mode[i] === GRAZE) ids.push(i); this.called = true; if (!ids.length) return 0; const f = this.fl; for (const [i, s, r] of this.P.assign(ids, f, ['fold'])) { f.seat[i] = s; this.mode[i] = COME; this.path[i] = null; this.q.push(i); f.wait[i] = .3 + r * .09; this.nt[i] = 0; this.hop[i] = .25; f.vmax[i] = this.sz[i] < .8 ? 3.3 : 2.7 + .5 * this.R(); f.gx[i] = f.x[i]; f.gz[i] = f.z[i]; } return ids.length; }
   resting() { let n = 0; for (let i = 0; i < this.fl.n; i++) if (this.mode[i] === REST) n++; return n; }
-  near(x, z, r, wool) { let b = -1, bd = r; for (let i = 0; i < this.fl.n; i++) { if (wool && (this.wool[i] < .9 || this.mode[i] === COME)) continue; const d = Math.hypot(this.fl.x[i] - x, this.fl.z[i] - z); if (d < bd) { bd = d; b = i; } } return b; }
+  near(x, z, r, wool) { let b = -1, bd = r; for (let i = 0; i < this.fl.n; i++) { if (wool && (this.wool[i] < .9 || this.sz[i] < .8 || this.mode[i] === COME)) continue; const d = Math.hypot(this.fl.x[i] - x, this.fl.z[i] - z); if (d < bd) { bd = d; b = i; } } return b; }
   brush(i) { this.wool[i] = 0; this.hop[i] = .34; this.eye[i] = 1.4; }
   // 干し草：近くの羊が首をのばして食べる
   munch(p, n = 6) { const o = []; for (let i = 0; i < this.fl.n; i++) { const d = Math.hypot(this.fl.x[i] - p[0], this.fl.z[i] - p[2]); if (d < 11 && this.mode[i] !== COME) o.push([d, i]); } o.sort((a, b) => a[0] - b[0]); for (const [, i] of o.slice(0, n)) { this.nt[i] = 1; this.look[i] = 0; this.t[i] = 5 + this.R() * 2; this.lieT(i, 0); if (this.mode[i] === GRAZE) { const a = this.R() * 6.28; this.fl.gx[i] = p[0] + Math.sin(a) * 1.3; this.fl.gz[i] = p[2] + Math.cos(a) * 1.3; } } return Math.min(n, o.length); }

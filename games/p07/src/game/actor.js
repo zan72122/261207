@@ -10,7 +10,7 @@ export class Actor {
   }
   blink() { this.bl = 1.6; }
   // 動作：name と長さ。at = 触る場所（世界の座標）。hit = 効き目が出る割合
-  play(name, dur = 1.4, o = {}) { this.act = { name, t: 0, dur, hit: .5, done: false, ...o }; return this.act; }
+  play(name, dur = 1.4, o = {}) { for (let n = 0; this.act && n < 3; n++) { const A = this.act; this.act = null; if (A.hold) break; if (!A.done) { A.done = true; A.onHit?.(); } A.onEnd?.(); } this.act = { name, t: 0, dur, hit: .5, done: false, ...o }; return this.act; }
   busy() { return !!this.act; }
   local(p) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), x = p[0] - this.x, z = p[2] - this.z; return [c * x - s * z, p[1] - this.y, s * x + c * z]; }
   world(p) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [this.x + c * p[0] + s * p[2], this.y + p[1], this.z - s * p[0] + c * p[2]]; }

@@ -8,8 +8,10 @@ iPad Pro 2020 の横画面、タップとドラッグだけで遊べます。文
 静的なファイルだけで動きます。このフォルダを web サーバーで開き、`index.html`（`dist/index.html` へ移ります）を表示してください。
 
 ```bash
-npx serve .
+python3 -m http.server 8000
 ```
+
+表示する住所は `http://localhost:8000/` です。
 
 | すること | 操作 |
 |---|---|
@@ -33,6 +35,8 @@ npx serve .
 ```bash
 npm install
 ```
+
+検査には Playwright と Chromium も要ります（`npm install -D playwright` と `npx playwright install chromium`）。
 
 ```bash
 npm test
