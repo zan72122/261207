@@ -67,7 +67,11 @@ def mk_chemise():
             x0=(i+.5+rng.normal()*.28)/n;l=.22+.78*rng.random()**1.2;tt=1-V if up else V;dr=rng.normal()*.010;w=w0*(1+1.6*tt)*(.75+.6*rng.random());d=wr(x-x0-dr*tt)*per[:,None]/w;am=A*(.55+.9*rng.random())*ss(-.02,.05,tt)*(1-ss(l*.45,l,tt));h+=am*np.exp(-np.abs(d)**1.6)
     for i in range(30): # 大きくゆるい張り
         x0=rng.random();d=wr(x-x0-rng.normal()*.05*V)*per[:,None]/(.012+.012*rng.random());h+=.0032*rng.random()*np.exp(-d*d)*np.sin(np.pi*np.clip(V*1.05,0,1))**.7
-    h-=gf(h,26,axis=1,mode='wrap')*.75;bl=.0045+.0165*np.sin(np.pi*np.clip((V-.02)/.90,0,1))**.9*ss(0,.5,V)+.006*np.exp(-((V-.70)/.13)**2);bl=bl*(1-ss(.84,.97,V))+.0030*ss(.84,.97,V);h*=1-ss(.90,1.,V)*.8;X=Q+N*(bl+h)[...,None];top,N0,_=ringat(NECK,nu,.0045);X[0]=smoothring(top,10);return X
+    # 上げた腕の脇（θ≒±80°）から胸へ放射する引きじわ
+    for sg in(1,-1):
+        for i in range(7):
+            x0=sg*(.222-.004*i);sl=-sg*(.020+.036*i);d=wr(x-x0-sl*(V-.16))*per[:,None]/(.0055+.0030*rng.random());h+=.0046*(.7+.6*rng.random())*np.exp(-d*d)*ss(.08,.24,V)*(1-ss(.50+.06*i,.86,V))
+    h-=gf(h,26,axis=1,mode='wrap')*.75;bl=.0045+.0105*np.sin(np.pi*np.clip((V-.02)/.90,0,1))**.9*ss(0,.5,V)+.0025*np.exp(-((V-.66)/.13)**2);bl=bl*(1-ss(.84,.97,V))+.0030*ss(.84,.97,V);h*=1-ss(.90,1.,V)*.8;X=Q+N*(bl+h)[...,None];top,N0,_=ringat(NECK,nu,.0045);X[0]=smoothring(top,10);return X
 def mk_tail(k):
     """帯の端：腰の後ろから風下へ"""
     nu,nv=7,64;w=.050;Ls=[.98,.80][k];p,N,_=ringat(1.058,64,.020);c=p[[36,40][k]];n=N[[36,40][k]];sd_=nrm(np.cross([0,1.,0],n));v=np.linspace(0,1,nv);X=[]

@@ -41,7 +41,7 @@ vec4 emb(vec2 q,float px,out float hh){hh=0.;vec4 o=vec4(0);float aa=max(px*.7,.
 void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;bool back=!gl_FrontFacing;if(back)n=-n;vec3 g=n;float px=d*uPix;float t=vU.y;float ln=mix(uDim.x,uDim.y,t);vec2 q=vec2(vU.x*ln,(1.-t)*uDim.z);
  vec3 al=mix(${V(.535,.128,257)},${V(.455,.135,262)},smoothstep(.0,.85,t));al=mix(al,${V(.40,.120,264)},smoothstep(.80,1.,t)*.75);float mo=fbm(vec2(vU.x*60.,t*3.));al*=.92+.16*mo;
  float fd=1.-smoothstep(.0003,.0014,px);float wv=(sin(q.x*7000.)*sin(q.y*7000.))*fd;al*=1.+.05*wv;float hh;vec4 e=emb(vec2(vU.x*uDim.y,q.y),px,hh);float st=1.-smoothstep(.0004,.0018,px);vec3 ec=e.rgb*(1.+.22*st*sin((q.x+q.y)*2600.));if(!back)al=mix(al,ec,e.a);
- vec3 tr=al*.20;float ro=.42;vec3 f0=vec3(.034,.038,.054);float an=2.4;if(back){al=${V(.36,.105,264)}*(.9+.2*mo);f0=vec3(.02);ro=.6;}
+ vec3 tr=al*.20;float ro=.54;vec3 f0=vec3(.032,.036,.050);float an=2.4;if(back){al=${V(.36,.105,264)}*(.9+.2*mo);f0=vec3(.02);ro=.6;}
  float cr=fbm(vec2(vU.x*150.,t*14.))-.47;n=bmp(vP,n,cr*.0016*(1.-smoothstep(.002,.012,px))+hh*.0006*(1.-smoothstep(.0006,.003,px))*(back?0.:1.));if(!back)ro=mix(ro,.50,e.a);
  float ao=mix(.55,1.,smoothstep(.0,.10,t));if(back)ao*=.45+.3*t;vec3 c=clothL(al,tr,n,g,normalize(vT),vP,v,ro,f0,an,al*1.1,ao);o=vec4(fog(c,vP),1.);}`;
 const LINEN=`in vec3 vP,vN,vT;in vec2 vU;`+CLOTHL+`void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;if(!gl_FrontFacing)n=-n;vec3 g=n;float px=d*uPix;float ln=mix(uDim.x,uDim.y,vU.y);vec2 q=vec2(vU.x*ln,vU.y*uDim.z);float fd=1.-smoothstep(.0002,.0010,px);

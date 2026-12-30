@@ -7,8 +7,8 @@ S=np.array([.0165,.0105,.030]);E=np.array([.0400,.0125,.0080]);W=np.array([.0740
 # ---- 胴：横から見た中心線と、縦横の太さ ----
 Z =np.array([-.062,-.056,-.045,-.030,-.012,.006,.022,.036,.048,.058,.067,.075,.081,.0850])
 YC=np.array([.0045,.0040,.0025,.0005,-.0015,-.0022,-.0015,.0008,.0036,.0062,.0080,.0086,.0084,.0082])
-RX=np.array([.0050,.0072,.0110,.0162,.0205,.0225,.0222,.0195,.0160,.0140,.0132,.0112,.0076,.0040])
-RY=np.array([.0030,.0052,.0098,.0152,.0195,.0212,.0206,.0184,.0158,.0143,.0134,.0112,.0074,.0036])
+RX=np.array([.0078,.0094,.0120,.0160,.0202,.0226,.0222,.0190,.0147,.0122,.0124,.0108,.0072,.0036]) # 胸で張り、首でくびれ、頭でまた少しふくらむ
+RY=np.array([.0036,.0056,.0098,.0148,.0190,.0212,.0208,.0182,.0148,.0128,.0128,.0109,.0070,.0032])
 from scipy.interpolate import PchipInterpolator as PI
 def body(m,nz,nk,lod):
     t=np.linspace(0,1,nz);z=np.interp(t,np.linspace(0,1,len(Z)),Z) if lod<2 else np.interp(t,np.linspace(0,1,len(Z)),Z);yc=PI(Z,YC)(z);rx=PI(Z,RX)(z);ry=PI(Z,RY)(z);a=np.arange(nk)/nk*2*np.pi
@@ -84,7 +84,7 @@ def wing_plate(m,cols,rows,thick):
 def tail(m,lod):
     if lod==0:
         for i in range(12):
-            q=(i-5.5)/5.5;r=np.array([q*.0035,.0040+.0010*(1-abs(q)),-.052]);a=q*.20;tip=r+np.array([np.sin(a),-.02,-np.cos(a)])*(.0660-.003*(1-abs(q)));feather(m,r,tip,.0125,UPN,(0,0,0,1),q,TAIL,seg=8,camb=.10,asym=.5 if abs(q)<.1 else (.36 if q<0 else .64))
+            q=(i-5.5)/5.5;r=np.array([q*.0062,.0040+.0010*(1-abs(q)),-.050]);a=q*.20;tip=r+np.array([np.sin(a),-.02,-np.cos(a)])*(.0660-.003*(1-abs(q)));feather(m,r,tip,.0125,UPN,(0,0,0,1),q,TAIL,seg=8,camb=.10,asym=.5 if abs(q)<.1 else (.36 if q<0 else .64))
         # 尾の付け根の覆い
         for i in range(7):
             q=(i-3)/3;
@@ -92,7 +92,7 @@ def tail(m,lod):
         return
     n=[0,9,3,2][lod];rows=[0,4,2,2][lod];P=[];U=[]
     for q in np.linspace(-1,1,n):
-        for v in np.linspace(0,1,rows):a=q*.20;P.append(np.array([q*.0035,.0042,-.050])+np.array([np.sin(a)*1.25,-.02,-np.cos(a)])*.0670*v+np.array([0,.001*(1-abs(q)),0]));U.append([v,q,q,TAIL])
+        for v in np.linspace(0,1,rows):a=q*.20;P.append(np.array([q*.0080,.0036,-.046])+np.array([np.sin(a)*1.05,-.02,-np.cos(a)])*.0710*v+np.array([0,.001*(1-abs(q)),0]));U.append([v,q,q,TAIL])
     P=np.array(P);F=grid(rows,n);N=normals(P,F)
     if N[:,1].sum()<0:F=F[:,::-1];N=-N
     m.add(P,F,N=N,U=U,J=(0,0,0,1))
@@ -102,8 +102,8 @@ def legs(m):# 飛ぶ時は腹に引き寄せた足
         for q in(-1,0,1):P,F,N=tube(np.array([L[-1],L[-1]+[q*.003,.0010,-.010],L[-1]+[q*.004,-.0005,-.016]]),[.0008,.0007,.0003],4);m.add(P,F,N=N,U=[0,0,0,LEG])
 def bird(lod):
     m=Mesh(P=3,N=3,J=4,U=4)
-    body(m,*[(34,30),(15,12),(7,6),(4,4)][lod],lod);beak(m,lod);tail(m,lod)
-    if lod==0:legs(m);flipx(m,wing0)
+    body(m,*[(38,30),(20,14),(8,6),(4,4)][lod],lod);beak(m,lod);tail(m,lod)
+    if lod==0:flipx(m,wing0) # 飛ぶ時は脚を腹の羽にしまう
     if lod==1:flipx(m,lambda t:(wing_plate(t,41,4,0),arm(t,9,4)))
     if lod==2:flipx(m,lambda t:(wing_plate(t,7,3,0),arm(t,4,4)))
     if lod==3:flipx(m,lambda t:wing_plate(t,4,2,0))

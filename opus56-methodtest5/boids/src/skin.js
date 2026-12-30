@@ -27,7 +27,7 @@ void main(){vec3 n=normalize(vN),v=uCam-vP;float d=length(v);v/=d;if(!gl_FrontFa
   float tz=gs(p,vec3(0.,1.52,.15),vec3(.05,.05,.06));float ro=mix(.53,.45,tz*face)+.03*mot;ro=mix(ro,.32,lp);ro=mix(ro,.22,nail);
   float sv=sunVis(vP,g,gl_FragCoord.xy);float nl=dot(n,uSun);float thin=max(vM.z,gs(p,vec3(0.,1.512,.150),vec3(.016,.026,.05)));vec3 w=mix(vec3(.28,.13,.08),vec3(.46,.19,.11),thin);vec3 sv3=vec3(sv);if(uPhoto<.5)sv3=pow(vec3(sv),vec3(.62,1.,1.14));else{vec2 s2=h22(gl_FragCoord.xy+uSeed*37.7);float a2=s2.x*6.28318;vec3 t1=normalize(cross(g,vec3(.31,.85,.42))),t2=cross(g,t1);vec3 of_=(t1*cos(a2)+t2*sin(a2))*sqrt(-log(1.-s2.y*.96));sv3=vec3(sunVis(vP+of_*.0042,g,gl_FragCoord.xy),sunVis(vP+of_*.0017,g,gl_FragCoord.xy),sunVis(vP+of_*.0009,g,gl_FragCoord.xy));}vec3 c=al/PI*uSunC*sss(nl,w)*sv3;
   float ao=mix(.45,1.,vA);vec3 A;if(uPhoto>.5){float vis=skyVis(vP,g);A=uSkyL*sss(dot(n,uSkyD),w)*mix(vec3(vis),vec3(1.),0.)+uSkyL.g*vec3(.17,.10,.075)*(1.-vis)*max(dot(n,uSkyD),0.)+GB(n)*(.35+.65*ao);}else{A=shE(n)*ao+uSH[0]*.28*vec3(.20,.09,.05)*(1.-ao);}
-  A*=vec3(1.17,1.,.76);c+=al*A;c+=al*uGB*.80*sat(.55-n.y*.45)*ao;
+  A*=vec3(1.06,1.,.90);c+=al*A;c+=al*uGB*.62*sat(.55-n.y*.45)*ao;
   // 薄い所（耳・指・小鼻）は、裏からの日が赤く透ける
   c+=uSunC/PI*vec3(.62,.13,.045)*sat(-nl*.8+.25)*vM.z*(uPhoto>.5?mix(.35,1.,sunVis(vP-g*.004-uSun*-.006,-g,gl_FragCoord.xy)):.75)*.55;
   vec3 f0=vec3(.028);c+=(spec(n,v,uSun,f0,ro)*.85+spec(n,v,uSun,f0,ro*.7)*.07+spec(n,v,uSun,vec3(.03),.24)*lp*.35)*uSunC*sv;c+=envS(n,v,f0,ro,ao)*vec3(.44,.38,.30);

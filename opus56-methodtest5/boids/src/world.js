@@ -58,7 +58,7 @@ export class World{
       else if(vM==6){al=${V(.30,.018,60)};f0=vec3(.22,.20,.18);ro=.48;}
       else if(vM==8){al=${V(.17,.02,280)};ro=.12;f0=vec3(.05);}
       else{al=${V(.66,.050,78)};}
-      float gs=dot(g,uSun);float sv=sunVis(vM==3?vP+uSun*.9:vP,g*(vM==0?1.+2.2*sat(1.-gs*2.):vM==3?(gs<0.?-1.:1.):1.),gl_FragCoord.xy)*(vM==0?smoothstep(-.02,.10,gs):1.),nl=dot(n,uSun);vec3 c=al/PI*uSunC*max(nl,0.)*sv+tr/PI*uSunC*max(-dot(g,uSun),0.)*sv+al*amb(vP,n,g,ao)*(uPhoto>.5?1.:mix(.75,1.,ao));
+      float gs=dot(g,uSun);float sv=sunVis(vM==3?vP+g*(gs<0.?-1.:1.)*.75:vM==0?vP+g*.42*sat(1.-gs*1.8):vP,g*(vM==0?1.+2.2*sat(1.-gs*2.):vM==3?(gs<0.?-1.:1.):1.),gl_FragCoord.xy)*(vM==0?smoothstep(-.02,.10,gs):1.),nl=dot(n,uSun);vec3 c=al/PI*uSunC*max(nl,0.)*sv+tr/PI*uSunC*max(-dot(g,uSun),0.)*sv+al*amb(vP,n,g,ao)*(uPhoto>.5?1.:mix(.75,1.,ao));
       if(uPhoto<.5||true)c+=al*uGB*.55*sat(.5-n.y*.5+.1)*ao*sat(uSun.y*2.4); // 草地からの照り返し
       c+=spec(n,v,uSun,f0,ro)*uSunC*sv+envS(n,v,f0,ro,ao)*.8;o=vec4(fog(c,vP),1.);}`;
     const mg=(k,l)=>{const g=new T.BufferGeometry();g.setAttribute('position',A(mill[k+'p'+l],3));g.setAttribute('aN',A(mill[k+'n'+l],4,true));g.setAttribute('aU',A(mill[k+'u'+l],4));g.setAttribute('aM',A(mill[k+'m'+l],1));g.setIndex(A(mill[k+'i'+l],1));return g};

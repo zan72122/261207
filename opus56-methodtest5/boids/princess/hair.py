@@ -1,13 +1,13 @@
 # 髪：頭皮から生えた導き毛を風の中で解き、8 秒の輪にして焼く。見える毛は、ブラウザ側で導き毛のあいだを補って生やす
 import cloth as _c
 from scipy.spatial import cKDTree
-HC=np.array([0,1.599,.045]);HL=np.array([[0,1.6225],[18,1.6225],[34,1.619],[47,1.611],[57,1.602],[67,1.592],[76,1.586],[84,1.587],[92,1.589],[102,1.580],[113,1.558],[130,1.530],[155,1.512],[181,1.506]])
+HC=np.array([0,1.599,.045]);HL=np.array([[0,1.6165],[18,1.6170],[34,1.6140],[47,1.6060],[57,1.598],[67,1.590],[76,1.585],[84,1.587],[92,1.589],[102,1.580],[113,1.558],[130,1.530],[155,1.512],[181,1.506]])
 az=lambda p:np.degrees(np.arctan2(p[...,0],p[...,2]-HC[2]))
 def hairline(a):a=np.abs(a);i=np.clip(np.searchsorted(HL[:,0],a,side='right')-1,0,len(HL)-2);t=(a-HL[i,0])/(HL[i+1,0]-HL[i,0]);return HL[i,1]+(HL[i+1,1]-HL[i,1])*ss(0,1,t)
 hF=S1['F'];hR=S1['R'];hP=S1['P'];ctr=hR[hF].mean(1);nn=np.cross(hR[hF[:,1]]-hR[hF[:,0]],hR[hF[:,2]]-hR[hF[:,0]]);ar=np.linalg.norm(nn,axis=1);nn/=ar[:,None]+1e-12;ok=(ctr[:,1]>1.49)&~((np.abs(ctr[:,0])>.0772)&(ctr[:,1]<1.589))&(ctr[:,1]>hairline(az(ctr))-.006)&(np.einsum('ij,ij->i',nn,ctr-HC)>.01)
 sf=np.where(ok)[0];cum=np.cumsum(ar[sf]);hNP=normals(hP,hF);log('頭皮の面',len(sf),'面積(cm2)',round(cum[-1]/2*1e4,1))
 def roots(n,r):
-    f=sf[np.searchsorted(cum,r.random(n)*cum[-1])];u=r.random((n,2));k=u.sum(1)>1;u[k]=1-u[k];b=np.c_[1-u.sum(1),u];F=hF[f];m=lambda A:np.einsum('ijk,ij->ik',A[F],b);p=m(hR);e=p[:,1]-hairline(az(p));k=e>-.0010+.0055*r.random(n)**2;return p[k],m(hP)[k],nrm(m(hNP))[k]
+    f=sf[np.searchsorted(cum,r.random(n)*cum[-1])];u=r.random((n,2));k=u.sum(1)>1;u[k]=1-u[k];b=np.c_[1-u.sum(1),u];F=hF[f];m=lambda A:np.einsum('ijk,ij->ik',A[F],b);p=m(hR);e=p[:,1]-hairline(az(p));k=e>-.0030+.0100*r.random(n)**1.5;return p[k],m(hP)[k],nrm(m(hNP))[k]
 hr=np.random.default_rng(5);HH,Ht=R.G['head'];toP=lambda p:qrot(HH,p)+Ht;dirP=lambda d:qrot(HH,d)
 # 導き毛の根：まんべんなく
 cr,cp,cn=roots(9000,hr);NG=460;K=24;sel=[0];d=np.linalg.norm(cr-cr[0],axis=1)
@@ -33,10 +33,13 @@ tress=np.argmin(np.linalg.norm(gr[:,None]-gr[_t][None],axis=2)+(side[:,None]!=si
 for q in range(NT):
     m=tress==q
     if m.sum()<3:continue
-    c=G_[:,m].mean(1,keepdims=True);ph=hr.random()*6.283;wl=hr.uniform(.85,1.35);am=hr.uniform(.012,.024)*ss(.25,.75,_s);sw=(np.sin(ph+_s/wl*6.283*1.25)-np.sin(ph))*am;su=np.cos(ph*1.7+_s/wl*6.283)*am*.7;off_=sw[:,None]*_w+su[:,None]*np.array([0,1.,0]);k=(.66*ss(.28,.98,_s)**1.2)[None,None,:,None];G_[:,m]=G_[:,m]*(1-k)+c*k+off_[None,None]
+    c=G_[:,m].mean(1,keepdims=True);ph=hr.random()*6.283;wl=hr.uniform(.85,1.35);am=hr.uniform(.012,.024)*ss(.25,.75,_s);sw=(np.sin(ph+_s/wl*6.283*1.25)-np.sin(ph))*am;su=np.cos(ph*1.7+_s/wl*6.283)*am*.7;off_=sw[:,None]*_w+su[:,None]*np.array([0,1.,0]);k=(.62*ss(.28,.98,_s)**1.2)[None,None,:,None];dr=hr.uniform(-1,1,2)*[.060,.075]+np.array([0,.02]);off_=off_+(_s**2)[:,None]*(dr[0]*_w+dr[1]*np.array([0,1.,0])) # 房ごとに別の向きへ流れ、先で離れる
+    G_[:,m]=G_[:,m]*(1-k)+c*k+off_[None,None]
+# 後れ毛が風のゆるんだ時に風上へ跳ね返るのを、風下側へなめらかに止める
+_r=G_-G_[:,:,:1];_u=_r@WD;_lo=(.30*GL)[None,:,None]*_s[None,None];_e=.02;_n=.5*(_u+_lo+np.sqrt((_u-_lo)**2+_e**2*_s**2));G_=np.where(LOCK[None,:,None,None],G_+(_n-_u)[...,None]*WD,G_)
 g0=G_[0];put('hr_g',g0.reshape(-1,3),'f4');put('hr_a',i16(G_-g0[None],DS).reshape(-1,3),'i2')
 # ---- 房と毛：房ごとに三本の導き毛と重みを共有し、根もとのずれが先へ行くほど寄る ----
 NC=1900;c_r,c_p,c_n=roots(int(NC*1.7),hr);c_r,c_p,c_n=c_r[:NC],c_p[:NC],c_n[:NC];NC=len(c_r);sd_=np.where(gr[:,0]>PART,1,-1);cs_=np.where(c_r[:,0]>PART,1,-1);tr=cKDTree(gr*[1,1,1]);dd_,ii=tr.query(c_r,k=9);same=sd_[ii]==cs_[:,None];top_=c_r[:,1]>1.665;dd_=dd_+np.where(~same&top_[:,None],1.,0);o_=np.argsort(dd_,1)[:,:3];ii=np.take_along_axis(ii,o_,1);dq=np.take_along_axis(dd_,o_,1);ww=1/(dq+.002)**2;ww*=hr.uniform(.3,1.7,ww.shape);ww/=ww.sum(1,keepdims=True)
-NS=46000;s_r,s_p,s_n=roots(int(NS*1.6),hr);s_r,s_p,s_n=s_r[:NS],s_p[:NS],s_n[:NS];NS=len(s_r);tc=cKDTree(c_r);dc,ic=tc.query(s_r,k=6);sp_=np.where(s_r[:,0]>PART,1,-1);bad=(cs_[ic]!=sp_[:,None])&(s_r[:,1]>1.665)[:,None];dc=dc*hr.uniform(.6,1.5,dc.shape)+bad*1.;ic=ic[np.arange(NS),np.argmin(dc,1)];cen=np.einsum('ijk,ij->ik',g0[ii[ic]][:,:,0],ww[ic]);of=s_p-s_n*.0006-cen;fly=(hr.random(NS)<.045)*1.;edge=s_r[:,1]-hairline(az(s_r));baby=((edge<.009)&(np.abs(az(s_r))<95)&(hr.random(NS)<.40))*1.;cl_=(1-.34*hr.random(NC)**1.5)*np.r_[np.random.default_rng(77).uniform(.74,1.03,NT),1.][tress[ii[:,0]]].clip(.6,1.);ln=cl_[ic]*(1-.30*hr.random(NS)**2.2);ln=np.where(fly>0,hr.uniform(.45,1.,NS),ln);ln=np.where(baby>0,hr.uniform(.05,.22,NS),ln)
+NS=46000;s_r,s_p,s_n=roots(int(NS*1.6),hr);s_r,s_p,s_n=s_r[:NS],s_p[:NS],s_n[:NS];NS=len(s_r);tc=cKDTree(c_r);dc,ic=tc.query(s_r,k=6);sp_=np.where(s_r[:,0]>PART,1,-1);bad=(cs_[ic]!=sp_[:,None])&(s_r[:,1]>1.665)[:,None];dc=dc*hr.uniform(.6,1.5,dc.shape)+bad*1.;ic=ic[np.arange(NS),np.argmin(dc,1)];cen=np.einsum('ijk,ij->ik',g0[ii[ic]][:,:,0],ww[ic]);of=s_p-s_n*.0006-cen;fly=(hr.random(NS)<.045)*1.;edge=s_r[:,1]-hairline(az(s_r));baby=((edge<.007)&(np.abs(az(s_r))<95)&(hr.random(NS)<.62*(1-ss(.0005,.007,edge))+.18))*1.;cl_=(1-.34*hr.random(NC)**1.5)*np.r_[np.random.default_rng(77).uniform(.74,1.03,NT),1.][tress[ii[:,0]]].clip(.6,1.);ln=cl_[ic]*(1-.30*hr.random(NS)**2.2);ln=np.where(fly>0,hr.uniform(.45,1.,NS),ln);ln=np.where(baby>0,hr.uniform(.05,.22,NS),ln)
 put('hs_i',np.c_[ii[ic],ic],'u2');put('hs_w',np.round(np.c_[ww[ic][:,:2],ln,np.clip(fly+baby*.5,0,1)]*255),'u1');put('hs_o',np.c_[i16(of,.05),0*of[:,0]],'i2');put('hs_r',np.round(hr.random((NS,4))*255),'u1');meta['hair']=dict(NG=NG,K=K,NF=len(G_),n=NS,nc=NC,ds=DS,os=.05,scalp=[HC.tolist()],len=float(GL.mean()));log('毛',NS,'房',NC,'ずれの最大(cm)',round(float(np.linalg.norm(of,axis=1).max()*100),2))
 # 冠を置く輪：安静の頭で、前は生え際の少し後ろ、後ろは低め
