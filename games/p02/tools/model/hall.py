@@ -517,6 +517,13 @@ def lawn(sc):
         a = a + r.normal() * .01; R1 = float(island_radius(a)); q = r.random(); d = R1 - .02 - .75 * q
         if abs(np.sin(a) * d) < 1.0 and np.cos(a) > 0 or any(abs((a - k * np.pi / 2 + np.pi) % TAU - np.pi) < .10 for k in (1, 2, 3)): continue
         g.append((np.sin(a) * d, .05 - YDROP * max(0, ((d - 13.04) / (R1 - 13.04) - .90) / .10) ** 2, np.cos(a) * d, r.uniform(.6, 1.15), r.uniform(0, TAU), 0))
+    # 小道のふち：石の切れ目に草がかぶさる
+    for i in range(760):
+        z = r.uniform(13.1, 21.5); s = r.choice([-1, 1]); x = s * (1.10 + .10 * np.sin(z * 2.3 + s) + r.normal() * .07); d = np.hypot(x, z - 18.7)
+        if d < 2.42: k = r.uniform(0, TAU); q = 2.26 + r.normal() * .07 + .08 * np.sin(k * 5); x, z = np.sin(k) * q, 18.7 + np.cos(k) * q
+        if abs(x) < .98 and z < 21.0: continue
+        g.append((x, .035, z, r.uniform(.42, .85), r.uniform(0, TAU), 0))
+    for i in range(110): g.append((r.uniform(-1.15, 1.15), .03, 21.38 + r.normal() * .07, r.uniform(.4, .8), r.uniform(0, TAU), 0))
     sc.inst['grass_base'] = np.array(g)
     for b, (a, d) in enumerate(beds):
         c = polar(a, d); k = 1.15 if d > 16 else .72

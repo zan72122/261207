@@ -39,7 +39,7 @@ class Isle:
 
 def ground(isl, h, radius, mat, tile, density=.8, nr=26, na=120, r0=0.0, tint=None):
     A = np.linspace(0, TAU, na + 1); t = np.linspace(0, 1, nr) ** .85; R = r0 + (radius(A)[:, None] - r0) * t[None]; X, Z = np.sin(A)[:, None] * R, np.cos(A)[:, None] * R; Y = h(X, Z)
-    e = np.clip((t[None] - .93) / .07, 0, 1); Y = Y - hall.YDROP * e ** 2; P, UV = skirt(np.stack([X, Y, Z], -1), tile); isl.add(grid(P, UV, flip=True), mat, 0, 'lm', density=density, tint=tint)
+    e = np.clip((t[None] - .93) / .07, 0, 1); Y = Y - hall.YDROP * e ** 2; P, UV = skirt(np.stack([X, Y, Z], -1), tile); g = grid(P, UV, flip=True); isl.add(g.tint(tint(g.pos)) or g if callable(tint) else g, mat, 0, 'lm', density=density, tint=None if callable(tint) else tint)
 
 
 def path_strip(isl, pts, w, h, mat, step=0, lift=.022, tile=2.4):
@@ -47,6 +47,11 @@ def path_strip(isl, pts, w, h, mat, step=0, lift=.022, tile=2.4):
     q = pts.copy(); m = np.gradient(q, axis=0); a, b, c, d = q[i], q[i + 1], m[i], m[i + 1]; C = (2 * f ** 3 - 3 * f ** 2 + 1) * a + (f ** 3 - 2 * f ** 2 + f) * c + (-2 * f ** 3 + 3 * f ** 2) * b + (f ** 3 - f ** 2) * d
     T = norm(np.gradient(C, axis=0)); N = np.stack([T[:, 1], -T[:, 0]], 1); u = np.linspace(-1, 1, 7); wid = w / 2 * (1 + .14 * fbm3(np.stack([t * 9, 0 * t, 0 * t], 1), 2, 4)); XZ = C[:, None] + N[:, None] * (u[None, :, None] * wid[:, None, None])
     P = np.stack([XZ[..., 0], h(XZ[..., 0], XZ[..., 1]) + lift - .03 * np.abs(u)[None] ** 6, XZ[..., 1]], -1); isl.add(orient(grid(P, P[..., [0, 2]] / tile), P - np.array([0, 1, 0])), mat, step, 'lm')
+    if isl.name != 'sea':   # ふちと終わりに草をかぶせて、石の途中で切れた線を隠す
+        g = np.random.default_rng(len(pts) * 7 + int(w * 10)); G = []; n = int(np.linalg.norm(np.diff(C, axis=0), axis=1).sum() * 42)
+        for _ in range(n): j = g.integers(0, 34); s = g.choice([-1, 1]); e = s * wid[j] * (1 + g.normal() * .06) + s * .02; x, z = C[j] + N[j] * e + T[j] * g.uniform(-.15, .15); G.append((x, float(h(np.array(x), np.array(z))), z, g.uniform(.40, .85), g.uniform(0, TAU), int(isl.name == 'star')))
+        for _ in range(60): u_ = g.uniform(-1, 1); x, z = C[-1] + N[-1] * u_ * wid[-1] + T[-1] * g.normal() * .06; G.append((x, float(h(np.array(x), np.array(z))), z, g.uniform(.4, .8), g.uniform(0, TAU), int(isl.name == 'star')))
+        isl.edge = getattr(isl, 'edge', []) + G
 
 
 def scatter_rocks(isl, h, spots, mat='boulder', step=0, moss=.8, seed=1):
@@ -178,7 +183,7 @@ def grass(I, h, rad, n, ok, avoid=(), kind=0):
         a = a + r.normal() * .01; R1 = float(rad(np.array(a))); d = R1 - .02 - .60 * r.random(); x, z = np.sin(a) * d, np.cos(a) * d
         if abs(x) < .95 and z > 0: continue
         out.append((x, float(h(np.array(x), np.array(z))) - hall.YDROP * max(0, (d / R1 - .93) / .07) ** 2, z, r.uniform(.6, 1.1), r.uniform(0, TAU), kind))
-    I.put('grass_' + I.name, out)
+    I.put('grass_' + I.name, out + getattr(I, 'edge', []))
 
 
 # ==== 海 =========================================================================================
@@ -187,9 +192,9 @@ def coral(seed, H, spread=.7, r0=.07, gens=4):
     def go(p, d, rad, L, g):
         k = 4; q = [p]
         for i in range(k): d = norm(d + r.normal(size=3) * .16 + np.array([0, .10, 0])); q.append(q[-1] + d * L / k)
-        q = np.array(q); ps.append(tube(q, np.linspace(rad, rad * .74, k + 1), n=8 if g < 2 else 6, uv=(1, 2)))
-        if g >= gens: b = ball(rad * .86, 7, 5); b.move(q[-1]); ps.append(b); return
-        for j in range(r.integers(2, 4)): ax = norm(np.cross(d, r.normal(size=3))); go(q[-1], rot_axis(d[None], ax, r.uniform(.35, .75) * spread * 1.3)[0], rad * .76, L * r.uniform(.66, .86), g + 1)
+        q = np.array(q); r1 = rad * (.74 if g < gens else .60); ps.append(tube(q, np.linspace(rad, r1, k + 1) * (1 + .07 * np.sin(np.arange(k + 1) * 2.1 + rad * 90)), n=8 if g < 2 else 6, uv=(1, 2))); b = ball(r1 * 1.05, 8 if g < 3 else 6, 6 if g < 3 else 4); ps.append(b.move(q[-1]))  # 節は玉でつなぎ、先は枝より細い丸で終わる
+        if g >= gens: return
+        for j in range(r.integers(2, 4)): ax = norm(np.cross(d, r.normal(size=3))); d2 = rot_axis(d[None], ax, r.uniform(.35, .75) * spread * 1.3)[0]; go(q[-1] - d2 * rad * .25, d2, rad * .74, L * r.uniform(.66, .86), g + 1)
     for i in range(4): a = i / 4 * TAU + r.uniform(-.4, .4); go(np.array([np.sin(a) * r0, 0, np.cos(a) * r0]), norm(np.array([np.sin(a) * spread, 1, np.cos(a) * spread])), r0, H * .36, 1)
     g = join(ps); t = smooth(.2, 1.0, g.pos[:, 1:2] / H); return g, t
 
@@ -234,7 +239,9 @@ def sea(I):
     def h(x, z):
         d = np.hypot(x, z); q = pool(x, z); ch = np.maximum(np.abs(x - .9) - .75, z + 3.6)   # 溝
         q2 = np.minimum(q, ch); base = .16 + .26 * smooth(5.0, 8.3, d) * (.55 + .45 * np.sin(np.arctan2(x, z) * 2 + 2)) + .015 * np.sin((x * .6 + z) * 7) * smooth(0, .8, q2); path = np.exp(-(x / 1.4) ** 2) * smooth(3, 5, z); base = base * (1 - .75 * path); return lerp(-.55 * smooth(.15, -1.6, q2), base * smooth(-.25, 1.0, q2), smooth(-.45, .45, q2))
-    ground(I, h, rad, 'sand', 1.6, .8, nr=56, na=168); hall.underside(I.sc, rad, 9.5, 31, -.45, I.c[0], I.c[2], I.c[1], 'sea', na=96, nt=20, moss=.12, base=(1.25, 1.08, .86))
+    def wet(p):   # 水ぎわの濡れた砂は暗く、水の底は青みを帯びる
+        q = np.minimum(pool(p[:, 0], p[:, 2]), np.maximum(np.abs(p[:, 0] - .9) - .75, p[:, 2] + 3.6)); k = smooth(.75, .12, q)[:, None]; u = smooth(.05, -.9, q)[:, None]; return lerp(lerp(np.array([1., 1., 1.]), np.array([.60, .56, .52]), k), np.array([.52, .74, .74]), u)
+    ground(I, h, rad, 'sand', 1.6, .8, nr=56, na=168, tint=wet); hall.underside(I.sc, rad, 9.5, 31, -.45, I.c[0], I.c[2], I.c[1], 'sea', na=96, nt=20, moss=.12, base=(1.25, 1.08, .86))
     scatter_rocks(I, h, [(-4.4, 5.6, .6), (4.6, 5.2, .7), (7.4, .8, 1.0), (-7.3, -1.2, .95), (-6.0, -5.4, 1.1), (6.2, -5.2, 1.05), (2.4, -8.3, .8), (-.8, -8.2, .7), (-3.9, 6.0, .3), (7.2, 1.9, .45)], moss=.12, seed=9)
     # 水面：潟＋溝＋滝
     # 砂の下まで続く一枚の面にして、水ぎわは砂との交わりで決まるようにする。uv.x＝深さ、uv.y＝流れ

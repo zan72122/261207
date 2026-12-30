@@ -53,7 +53,7 @@ float shadowD(vec3 p, vec3 n){
   return mix(s, 1., smoothstep(.42, .495, max(e.x, e.y))); }
 vec3 sunAt(vec3 p, vec3 n){
   float s = shadowS(p, n); if (s <= 0.) return vec3(0.); s *= shadowD(p, n);
-  vec3 q = (uShSM * vec4(p, 1.)).xyz; vec4 g = texture(uTint, q.xy); vec3 t = vec3(1.); if (q.z > g.a + .0004) { float h = .0052; vec3 b = (g.rgb * 2. + texture(uTint, q.xy + vec2(h, h * .4)).rgb + texture(uTint, q.xy + vec2(-h * .4, h)).rgb + texture(uTint, q.xy + vec2(-h, -h * .4)).rgb + texture(uTint, q.xy + vec2(h * .4, -h)).rgb) / 6.; t = mix(vec3(dot(b, vec3(.33))), b, .85) * 1.15; }
+  vec3 q = (uShSM * vec4(p, 1.)).xyz; vec4 g = texture(uTint, q.xy); vec3 t = vec3(1.); if (q.z > g.a + .0004) { float h = .0052; vec3 b = (g.rgb * 2. + texture(uTint, q.xy + vec2(h, h * .4)).rgb + texture(uTint, q.xy + vec2(-h * .4, h)).rgb + texture(uTint, q.xy + vec2(-h, -h * .4)).rgb + texture(uTint, q.xy + vec2(h * .4, -h)).rgb) / 6.; t = mix(vec3(dot(b, vec3(.33))), b, .85) * 1.15; if (p.y < 7.6 && dot(p.xz, p.xz) < 3.2) t *= .10 + .50 * smoothstep(3.0, 7.4, p.y); /* 広間の幹：色ガラスの光の下の端をぼかす */ }
   return uSunCol * s * t; }
 vec3 envAt(vec3 p, vec3 r, float rough){
   float inside = smoothstep(10.0, 9.2, length(p.xz)) * smoothstep(15.2, 14.6, p.y); float lod = rough * 6.;

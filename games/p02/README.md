@@ -5,7 +5,7 @@ iPad 横画面、指でのタップとドラッグだけで遊ぶ。
 
 - 遊ぶ：`dist/index.html`（静的ファイルだけで動く。`file://` ではなく配信して開く）
 - 群れを実機で測る：`dist/bench/index.html`
-- 最初からやり直す：`dist/index.html?new`
+- 最初からやり直す：夜が明けたあと、書見台の大きな本を触り、その上で羽ばたく本を触る。途中でやり直すときは `dist/index.html?new`（保存を消して始め、URL からは自動で外れる）
 
 | 文書 | 中身 |
 |---|---|
@@ -21,7 +21,7 @@ iPad 横画面、指でのタップとドラッグだけで遊ぶ。
 cd games/p02 && npm ci && npm run build && node tools/serve.mjs dist 8092
 ```
 
-検査（別の端末で、リポジトリの一番上から。Playwright と Chromium が要る。約 1 分半）：
+検査（別の端末で、リポジトリの一番上から。Playwright と Chromium が要る。約 2 分）：
 
 ```bash
 node games/p02/tools/check_semantics.mjs

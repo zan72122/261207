@@ -141,7 +141,7 @@ def pack(work, out):
     big = sorted(meshes, key=lambda d: -d['idx'][1])[:14]; print([(d['group'], d['mat'], d['light'], d['idx'][1] // 3) for d in big])
 
 
-UNTILED = {'rug_a', 'rug_b', 'rug_c', 'dome_night', 'dome_gild', 'star_floor', 'glass', 'globe', 'paper', 'panel', 'net', 'trim'}
+UNTILED = {'fall', 'water', 'rug_a', 'rug_b', 'rug_c', 'dome_night', 'dome_gild', 'star_floor', 'glass', 'globe', 'paper', 'panel', 'net', 'trim'}
 if __name__ == '__main__':
     if sys.argv[1] == 'build': build(sys.argv[2])
     else: pack(sys.argv[2], sys.argv[3])

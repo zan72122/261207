@@ -14,9 +14,9 @@ float H(vec2 p){ float t = uTime, f = clamp(vUv.y, 0., 1.); float h = f < .99 ? 
 void main(){ vec2 e = vec2(.035, 0.); float h0 = H(vP.xz); vec3 N = normalize(vec3(h0 - H(vP.xz + e.xy), .035, h0 - H(vP.xz + e.yx))); vec3 V = normalize(uCam - vP); float nv = max(dot(N, V), .02); float f = .02 + .98 * pow(1. - nv, 5.);
   vec3 l = vL3.r * uSky + vL3.g * uBounce * .6 + vL3.b * uLamp; vec3 sun = sunAt(vP, vec3(0., 1., 0.)); vec3 R = reflect(-V, N); R.y = abs(R.y);
   float ca = pow(1. - abs(vnoise(vec3(vP.xz * 2.6, uTime * .5)) * 2. - 1.), 6.) + pow(1. - abs(vnoise(vec3(vP.xz * 3.7 + 7., -uTime * .6)) * 2. - 1.), 6.);
-  vec3 body = vC * (l * .62 + sun * .16) + sun * ca * .10 * vec3(.7, 1., .9); vec3 refl = envAt(vP, R, .05) * f + uSunCol * sunAt(vP, vec3(0., 1., 0.)).r / max(uSunCol.r, .01) * pow(max(dot(R, uSunDir), 0.), 420.) * 5.;
-  float dp = vUv.x + (vnoise(vec3(vP.xz * 3., uTime * .35)) - .5) * .05 + .012 * sin(uTime * .9 + vP.x * .7), fo = smoothstep(.055, .018, dp) * smoothstep(-.03, .004, dp) * (.45 + .55 * vnoise(vec3(vP.xz * 17., uTime * .5))); // 水ぎわの泡
-  float a = clamp(.30 + .30 * smoothstep(0., .30, dp) + f * .4, 0., 1.) * smoothstep(-.012, .03, dp); vec3 foam = vec3(.92, .96, .97) * (l * .8 + sun * .5); outC = vec4(mix(body * a + refl * smoothstep(-.01, .03, dp), foam, fo * .8), max(a, fo * .8)); }`, { defines: grow ? { GROW: 1 } : {}, uniforms: { uGrow: grow ?? { value: 1 }, uRip: { value: ripples } }, ...BLEND });
+  vec3 body = vC * (l * .62 + sun * .16) + sun * ca * .10 * vec3(.7, 1., .9); vec3 refl = envAt(vP, R, .05) * f + uSunCol * sunAt(vP, vec3(0., 1., 0.)).r / max(uSunCol.r, .01) * min(pow(max(dot(R, uSunDir), 0.), 420.) * 5., 1.6);
+  float dp = vUv.x + (vnoise(vec3(vP.xz * 3., uTime * .35)) - .5) * .05 + .012 * sin(uTime * .9 + vP.x * .7), fo = (smoothstep(.060, .020, dp) * smoothstep(-.03, .004, dp) + .45 * smoothstep(.022, .0, abs(dp - .105 - .02 * sin(uTime * .7 + vP.z)))) * (.45 + .55 * vnoise(vec3(vP.xz * 17., uTime * .5))); // 水ぎわの泡
+  float a = clamp(.06 + .54 * smoothstep(0., .34, dp) + f * .4, 0., 1.) * smoothstep(-.012, .05, dp); vec3 foam = vec3(.92, .96, .97) * (l * .8 + sun * .5); outC = vec4(mix(body * a + refl * smoothstep(-.01, .03, dp), foam, fo * .8), max(a, fo * .8)); }`, { defines: grow ? { GROW: 1 } : {}, uniforms: { uGrow: grow ?? { value: 1 }, uRip: { value: ripples } }, ...BLEND });
 }
 const BLEND = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 export { BLEND };
@@ -77,7 +77,7 @@ void main(){ float c = cos(iB.x), s = sin(iB.x); mat2 M = mat2(c, s, -s, c); vec
   vP = q; vN = normalize(mix(vec3(0., 1., 0.), n, .45)); vL3 = probe(iA.xyz + vec3(0., .1, 0.), vec3(0., 1., 0.)) * mix(.42, 1.05, vT); vec3 a = iB.y < .5 ? mix(vec3(.030, .068, .012), vec3(.135, .235, .040), vT) : iB.y < 1.5 ? mix(vec3(.018, .045, .045), vec3(.085, .165, .150), vT) : mix(vec3(.14, .13, .05), vec3(.36, .34, .15), vT); vC = a * (.75 + .5 * id); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }`, /* glsl */`in vec3 vP, vN, vL3, vC; in float vT; out vec4 outC; void main(){ Surf s; s.n = s.ng = normalize(vN); s.metal = 0.; s.rough = .62; s.sheen = 0.; s.specK = .5; s.trans = .55 * vT; s.alb = vC; s.l3 = vL3; outC = fogged(lit(s, vP), vP); }`, { probe: true, side: THREE.DoubleSide, uniforms: { uGrow: grow, uFoot: (this.foot ??= { value: new THREE.Vector4(0, -99, 0, 0) }) } })); m.name = name; this.W.R.scene.add(m);
     }
   }
-  lod(p) { for (const l of this.lods ?? []) { const d = Math.hypot(p.x - l.c.x, p.y - l.c.y, p.z - l.c.z) - l.r; l.g.instanceCount = l.n * Math.min(1, Math.max(.16, 1 - (d - 3) / 20)) | 0; } }
+  lod(p) { for (const l of this.lods ?? []) { const d = Math.hypot(p.x - l.c.x, p.y - l.c.y, p.z - l.c.z) - l.r; l.g.instanceCount = l.n * [1, .62, .36][this.W.R.level] * Math.min(1, Math.max(.16, 1 - (d - 3) / 20)) | 0; } }
   flowers() {
     // part: 0 茎 1 葉 2 花びら 3 芯
     const P = [], C = [], I = [], n = 9; const tri = (...v) => I.push(...v); for (let i = 0; i <= 4; i++) { const t = i / 4; for (const s of [-1, 1]) { P.push(s * .5, t, 0); C.push(0, 0, t, s); } if (i < 4) { const k = i * 2; tri(k, k + 1, k + 3, k, k + 3, k + 2); } }

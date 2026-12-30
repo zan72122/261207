@@ -15,7 +15,7 @@ export class Renderer {
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = true;
     this.cam = new THREE.PerspectiveCamera(50, 1, 0.08, 900); this.cam.layers.enableAll();
     this.statics = []; this.dynamics = []; this.glass = [];
-    this.scale = 1; this.maxScale = 1.5; this.minScale = .9; this.auto = true; this.exposure = 1; this.snap = 3;
+    this.level = 0; this.scale = 1.3; this.maxScale = 1.5; this.minScale = .9; this.auto = true; this.exposure = 1; this.snap = 3;
     const sm = (n) => { const t = new THREE.WebGLRenderTarget(n, n, { depthBuffer: true, colorSpace: THREE.NoColorSpace, generateMipmaps: false }); t.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); t.depthTexture.compareFunction = THREE.LessEqualCompare; t.depthTexture.minFilter = t.depthTexture.magFilter = THREE.LinearFilter; return t; };
     this.shS = sm(3072); this.shD = sm(1024); U.uShS.value = this.shS.depthTexture; U.uShD.value = this.shD.depthTexture;
     this.tint = new THREE.WebGLRenderTarget(1024, 1024, { type: HF, depthBuffer: true, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); U.uTint.value = this.tint.texture;
@@ -36,7 +36,7 @@ export class Renderer {
 uniform sampler2D tCol; uniform mat4 uIP, uIV; uniform float uJit, uDust;
 void main(){ vec4 h = uIP * vec4(vUv * 2. - 1., 1., 1.); vec3 d = normalize((uIV * vec4(h.xyz / h.w, 0.)).xyz); float far = textureLod(tCol, vUv, 0.).a; if (far <= 0.) far = 60.; float lim = min(far, 26.);
   float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + uJit); const float N = 18.; float st = lim / N; vec3 s = vec3(0.); vec3 c = uCam + d * st * n;
-  for (float i = 0.; i < N; i++) { float r = length(c.xz); float ins = smoothstep(9.9, 9.0, r) * smoothstep(15.2, 14., c.y); float den = mix(.0010, .024, ins) * uDust; vec3 q = (uShSM * vec4(c, 1.)).xyz; float v = texture(uShS, vec3(q.xy, q.z - .0005)); if (v > 0.) { vec4 g = texture(uTint, q.xy); vec3 t = q.z > g.a + .0002 ? g.rgb * 2. : vec3(1.); s += t * v * den; } c += d * st; }
+  for (float i = 0.; i < N; i++) { float r = length(c.xz); float ins = smoothstep(9.9, 9.0, r) * smoothstep(15.2, 14., c.y); float den = mix(.0010, .024, ins) * uDust * mix(.18, 1., smoothstep(.8, 6.0, (i + n) * st)); /* 目の前の筋は薄く */ vec3 q = (uShSM * vec4(c, 1.)).xyz; float v = texture(uShS, vec3(q.xy, q.z - .0005)); if (v > 0.) { vec4 g = texture(uTint, q.xy); vec3 t = q.z > g.a + .0002 ? g.rgb * 2. : vec3(1.); s += t * v * den; } c += d * st; }
   float cs = dot(d, uSunDir); float ph = .55 + .9 * pow(max(cs * .5 + .5, 0.), 4.); o = vec4(s * st * uSunCol * ph, far); }`, { ...U, tCol: T(), uIP: { value: new THREE.Matrix4() }, uIV: { value: new THREE.Matrix4() }, uJit: { value: 0 }, uDust: { value: 1 } }, COMMON + 'precision highp sampler2D; uniform sampler2DShadow uShS; uniform sampler2D uTint; uniform mat4 uShSM;');
     this.mBlur = fsq('uniform sampler2D t; uniform vec2 px; void main(){ vec4 c = texture(t, vUv); vec3 s = c.rgb * .3; float w = .3; for (int i = -2; i <= 2; i++) { if (i == 0) continue; vec4 q = texture(t, vUv + px * float(i) * 1.5); float k = .2 * exp(-abs(q.a - c.a) / (.5 + c.a * .1)) / (.6 + .4 * abs(float(i))); s += q.rgb * k; w += k; } o = vec4(s / w, c.a); }', { t: T(), px: { value: new THREE.Vector2() } });
     this.mFinal = fsq(/* glsl */`
@@ -51,10 +51,10 @@ void main(){ vec3 c = texture(tCol, vUv).rgb; c += texture(tRays, vUv).rgb; vec3
 
   size(w, h, dpr) { this.css = [w, h]; this.dpr = dpr; this.maxScale = Math.min(dpr, 1.6); this.scale = Math.min(this.scale, this.maxScale); this.r.setSize(Math.round(w * this.maxScale), Math.round(h * this.maxScale), false); this.r.domElement.style.width = w + 'px'; this.r.domElement.style.height = h + 'px'; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this._targets(); }
   _targets() {
-    const w = Math.round(this.css[0] * this.scale), h = Math.round(this.css[1] * this.scale); if (this.main && this.main.width === w && this.main.height === h) return;
+    const w = Math.round(this.css[0] * this.scale), h = Math.round(this.css[1] * this.scale); const sm = this.level > 0 ? 2 : 4; if (this.main && this.main.width === w && this.main.height === h && this.main.samples === sm) return;
     for (const t of [this.main, this.rays, this.rays2, ...(this.blooms || []), ...(this.ups || [])]) t && t.dispose();
     const rt = (a, b, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), { type: HF, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
-    this.main = rt(w, h, { depthBuffer: true, samples: 4 }); this.blooms = []; this.ups = []; let a = w, b = h; for (let i = 0; i < 6; i++) { a >>= 1; b >>= 1; this.blooms.push(rt(a, b)); if (i < 5) this.ups.push(rt(a, b)); }
+    this.main = rt(w, h, { depthBuffer: true, samples: sm }); this.blooms = []; this.ups = []; let a = w, b = h; for (let i = 0; i < 6; i++) { a >>= 1; b >>= 1; this.blooms.push(rt(a, b)); if (i < 5) this.ups.push(rt(a, b)); }
     this.rays = rt(w >> 2, h >> 2); this.rays2 = rt(w >> 2, h >> 2);
     if (!this.ad) this.ad = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: HF, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
   }
@@ -97,5 +97,5 @@ void main(){ vec3 c = texture(tCol, vUv).rgb; c += texture(tRays, vUv).rgb; vec3
     if (i === 5) U.uEnvOut.value = this.envB.texture; if (i === 11) U.uEnvIn.value = this.envA.texture;
   }
   // 動きを見て解像度を決める（1 秒ごと）
-  tune(ms) { if (!this.auto) return; this._acc = (this._acc ?? 0) + ms; this._n = (this._n ?? 0) + 1; if (this._acc < 1200) return; const avg = this._acc / this._n; this._acc = this._n = 0; if (avg > 19.5 && this.scale > this.minScale) { this.scale = Math.max(this.minScale, this.scale - .12); this._up = 0; this._need = Math.min(400, (this._need ?? 6) * 6); /* 一度下げたら、当分は上げない */ } else if (avg < 17.2 && this.scale < this.maxScale) { this._up = (this._up ?? 0) + 1; if (this._up > (this._need ?? 6)) { this._up = 0; this.scale = Math.min(this.maxScale, this.scale + .06); } } }
+  tune(ms) { if (!this.auto) return; this._acc = (this._acc ?? 0) + ms; this._n = (this._n ?? 0) + 1; if (this._acc < 1200) return; const avg = this._acc / this._n; this._acc = this._n = 0; if (avg > 19.5 && this.scale > this.minScale) { this.scale = Math.max(this.minScale, this.scale - .12); this._up = 0; this._need = Math.min(400, (this._need ?? 6) * 6); /* 一度下げたら、当分は上げない */ } else if (avg > 21 && this.level < 2) { this.level++; /* 画素を減らしても間に合わないとき：ふちのなめらかさ・草・細かい鳥を減らす */ } else if (avg < 17.2 && this.scale < this.maxScale) { this._up = (this._up ?? 0) + 1; if (this._up > (this._need ?? 6)) { this._up = 0; this.scale = Math.min(this.maxScale, this.scale + .06); } } }
 }
