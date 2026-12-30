@@ -32,13 +32,13 @@ STATUS: RUNNING
 | 02 | しか（角のハープ）・かえる（アコーディオン） | `game/js/animals_harp_acc.js` | 合格（9匹を並べ、線・目・頭身が手本とそろうことを画像で確認） |
 | 03 | りす（どんぐりのマラカス）・ふくろう（オカリナ） | `game/js/animals_shake_oca.js` | 合格（9匹を並べ、線・目・頭身が手本とそろうことを画像で確認） |
 | 04 | きつね（ヴァイオリン）・はりねずみ（トライアングル） | `game/js/animals_vln_glock.js` | 合格（9匹を並べ、線・目・頭身が手本とそろうことを画像で確認） |
-| 05 | 月・流れ星・星座・ほたる | `game/js/sky.js` | 合格（5場面の月・星座・流れ星を画像で確認。ほたるの明るさと居場所だけ直しを依頼） |
+| 05 | 月・流れ星・星座・ほたる | `game/js/sky.js` | 合格（5場面の月・星座・流れ星を画像で確認。ほたるは顔を白く飛ばさないよう居場所と明るさを直し、画像で再確認） |
 | 06 | 花・すずらんの橋・きのこ・つるの飾り | `game/js/flora.js` | 合格（山場で花が密集しても動物の顔と足もとが見え、朝に光が消えることを画像で確認） |
 | 07 | 木の実の灯り・光の音符・花火・満開 | `game/js/fx.js` | 合格（半分の灯り→満灯、満開、花火を画像で確認。早送り通しでエラー0） |
 | 08 | 手の見本・始まりの絵・縦向きの絵・アイコン | `game/js/guide.js`、`game/icon.png`、`measure/icon.mjs` | 合格（たたく手・運ぶ手・始まり・縦向き・アイコンを画像で確認。なぞる見本を本体で追加） |
 | 09 | 作曲の質（にごり・単調さ・歌いやすさの検査と調整） | `game/js/compose.js`、`measure/theory.mjs`、`results/theory.json` | 合格（300曲×12周で壊れた音0、強さ0は毎周まったく同じ・強さ1〜4は毎周ちがう、同じ種なら同じ譜面、gzip 8.6KB。旋律の幅と音のぶつかりの直しを採用） |
 | 10 | 音色の質（高さ・継ぎ目・雑音・音量の検査と調整） | `game/js/tone.js`、`measure/tone.mjs`、`results/tone.json` | 合格（63個の波形を計算し直し、壊れた値0・12.3MB。音程のずれ・余韻の切れ・継ぎ目の直しを採用） |
-| 11 | 演奏の丈夫さ（iPad の音の始まり・中断・裏に回る） | `game/js/music.js`、`measure/unlock.mjs`、`results/unlock.json` | |
+| 11 | 演奏の丈夫さ（iPad の音の始まり・中断・裏に回る） | `game/js/music.js`、`measure/unlock.mjs`、`results/unlock.json` | 合格（コードを読み、実時間40タップでエラー0・遅れ0・消された音0を確認。検査16/16。gzip 8.5KB） |
 | 12 | 問い1：変奏の強さ5段階と「同じ曲の続き」の実測 | `measure/variation.mjs`、`results/variation.json` | |
 | 13 | 問い2：容量と生成時間の実測 | `measure/size.mjs`、`measure/time.mjs`、`results/size.json`、`results/time.json` | |
 | 14 | 問い3：動物の数と、同時発音数・処理時間の実測 | `measure/voices.mjs`、`results/voices.json` | |
@@ -57,9 +57,11 @@ STATUS: RUNNING
 | 23 | 指・音・絵・拍のずれ | `measure/sync.mjs`、`results/sync.json` | |
 | 24 | iPad の Safari で使えない書き方・落とし穴の洗い出し、canvas の合計 | `measure/compat.mjs`、`results/compat.json` | |
 | 25 | iPad の Safari と同じ系統の WebKit で実際に動かす | `measure/webkit.mjs`、`results/webkit.json` | |
+| 26 | 案内（README）、測り直しの道具、TRIAL.md の数字と結果の突き合わせ | `README.md`、`measure/all.mjs`、`measure/check.mjs` | |
 
 ## 記録（続き）
 - 16:08 進行と描画の本体 `game.js`・`main.js` を結合し、代役の部品でも場面2まで通しで動作（エラー0）
 - 16:08〜16:10 担当13と08が利用上限（429）で停止。作業は残っており、同じ担当を続きから再開した
 - 16:11 動物8匹を検収して取り込み。木の輪郭・夜桜の色・手前の草を本体で修正
 - 16:14 担当09を検収して取り込み、担当20を開始。1回の音楽会が約110秒と短く変奏を味わえないため、灯りの実を2段階（半分→満灯）にし、1場面に最短34秒とどまるよう変更（約170秒に）。席の並べかえ、楽器の前に花を咲かせない、朝に花の光を消す
+- 16:20 音楽の3ファイルを確定（compose c1c0d6ea8583 ／ tone e2d91ca76c07 ／ music ab1df08ab82e）。問い1〜3の本番はこの版で測る。変えたら測り直す

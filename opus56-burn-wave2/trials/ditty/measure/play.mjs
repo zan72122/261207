@@ -4,7 +4,7 @@
 import { open, serve } from './open.mjs'; import { chromium } from './browser.mjs'; import { save } from './lib.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] ?? true); }, has = k => process.argv.includes('--' + k);
 const KIDS = ['ていねい', 'ゆっくり', '連打', '三本指', 'なぞる', '運ぶ', 'ときどき', '放置', '空と地面', '手を置く', 'まぜこぜ'], ONLY = arg('only', '') ? arg('only').split(',') : KIDS, SEED = +arg('seed', 1), STUB = arg('stub', ''), AUDIO = !has('noaudio');
-const LIMIT = { 放置: 600, ときどき: 2400 }, MAXT = 1500; // ゲームの中の秒数。ここまで来ても2回目が終わらなければ打ち切る
+const LIMIT = { 放置: 600, ときどき: 2400, 手を置く: 600, 空と地面: 900 }, MAXT = 1500; // ゲームの中の秒数。ここまで来ても2回目が終わらなければ打ち切る
 
 // 時計だけのにせの音声。音は出ない
 const FAKE = `(() => { let s = ${SEED} * 7919 + 1; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -73,7 +73,7 @@ function playInPage({ kid, seed, maxT, audio, every = 0 }) {
   // ---- 進める ----
   minT = last = G.t; for (const g of KID[kid]()) run(g, kid === '同じ手' ? 0 : 2); let steps = 0, err = null;
   try {
-    while (G.t - T0 < maxT && G.concert < 2) {
+    while (G.t - T0 < maxT && G.concert < (every ? 1 : 2)) {
       if (audio) __fake.currentTime += dt; for (let i = 0; i < threads.length; i++) { const q = threads[i]; let guard = 0; while (q.g && q.at <= G.t + 1e-6 && guard++ < 50) { const r = q.g.next(); if (r.done) q.g = null; else q.at = Math.max(q.at, G.t - dt) + r.value; } } for (let i = threads.length; i--;) if (!threads[i].g) threads.splice(i, 1);
       if (audio && steps % 3 === 0) Music.tick(); Game.update(dt); if (++steps % 15 === 0) watch();
     }

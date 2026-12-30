@@ -92,7 +92,7 @@ const SCENES = { '場面0 ゆうやけ': { look: 0, animals: 3, lamps: 14, flowe
 const srv = await serveIso(), errors = [];
 async function game(screen, query = '') {
   const real = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'] }), browser = { newContext: async o => { const c = await real.newContext(o); await c.addInitScript(probe); return c; }, close: () => real.close() };
-  const g = await open({ ...screen, srv: { url: srv.url, close() { } }, browser, query }); g.version = real.version(); g.run = (f, a) => g.page.evaluate(f, a); g.gc = () => g.run(async () => { for (let i = 0; i < 3; i++) { await new Promise(r => setTimeout(r, 20)); gc(); } }); g.cpu = rate => g.cdp.send('Emulation.setCPUThrottlingRate', { rate }); g.end = async () => { errors.push(...g.errors); await g.close(); }; return g;
+  say('開く'); const g = await open({ ...screen, srv: { url: srv.url, close() { } }, browser, query }); say('開いた'); g.version = real.version(); g.run = (f, a) => g.page.evaluate(f, a); g.gc = () => g.run(async () => { for (let i = 0; i < 3; i++) { await new Promise(r => setTimeout(r, 20)); gc(); } }); g.cpu = rate => g.cdp.send('Emulation.setCPUThrottlingRate', { rate }); g.end = async () => { errors.push(...g.errors); await g.close(); }; return g;
 }
 const avgCounts = L => { const o = {}; for (const k in L[0]) if (k !== 'parts') o[k] = r2(mean(L.map(c => c[k]))); const P = {}; for (const c of L) for (const k in c.parts) { const p = P[k] || (P[k] = { calls: 0, img: 0, vec: 0, px: 0, save: 0, radial: 0 }); for (const j in p) p[j] += c.parts[k][j] / L.length; } o.parts = Object.fromEntries(Object.entries(P).sort((a, b) => b[1].px - a[1].px).map(([k, p]) => [k, Object.fromEntries(Object.entries(p).map(([j, v]) => [j, r2(v)]))])); return o; };
 const stat = L => ({ 中央: r2(med(L)), 上位5パーセント: r2(pct(L, .95)), 最大: r2(Math.max(...L)) });
@@ -103,7 +103,7 @@ const out = { 測った日: new Date().toISOString(), 機械: { cpu: cpus()[0].m
 if (ONLY.includes('1')) {
   const g = await game(SCREENS['iPad Pro 12.9（2732×2048）']); out.機械.ブラウザ = 'Chromium ' + g.version; const N = QUICK ? 30 : 120; out.場面 = {};
   out.起動 = await g.run(() => { const L = []; let n = 0; __p.hook(); __p.timing = true; while (Music.todo && n < 600) { L.push(__p.frame()); n++; } __p.timing = false; const o = { 音の用意が終わるまでのコマ数: n, 音の用意のミリ秒: +(__p.ms['_Music.bakeSlice'] || 0).toFixed(0), 一番長いコマのミリ秒: +Math.max(0, ...L).toFixed(1), 波形のMB: 0 }; __p.unhook(); return o; });
-  for (const [name, sc] of Object.entries(SCENES)) {
+  say('起動 ' + JSON.stringify(out.起動)); for (const [name, sc] of Object.entries(SCENES)) {
     say(name); const o = out.場面[name] = {}; await g.run(sc => { __p.scene(sc); }, sc); await g.wait(60);
     o.条件 = await g.run(() => ({ 動物: Game.list.filter(a => a.on).length, 灯り: FX.lit.filter(Boolean).length, 花: Flora.flowers.length, すずらん: Flora.bells.length, つる: Game.links().length }));
     const C = await g.run(() => { const L = []; __p.hook(); __p.count(true); for (let i = 0; i < 24; i++) { __p.stock(); for (let k = 0; k < 3; k++) Game.update(1 / 60); __p.ctx().reset(); __p.begin(); __game.draw(); L.push(__p.end()); } __p.count(false); __p.unhook(); return { L, 粒: FX.count }; }); o.条件.粒 = C.粒; o.数 = avgCounts(C.L);

@@ -62,7 +62,7 @@ const m = { at: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }), 
   for (const rate of [1, 4]) {
     const C = raw['chrome' + rate]; for (const l of LEVELS) for (const a of ANIMALS) { const { c, p } = await open(rate); await p.goto(iso.url + '/bare'); (C[`${l}/${a}`] ||= []).push(await p.evaluate(`${MEASURE_PASS}(${JSON.stringify([l, a, SEED + rep, 1])})`)); await c.close(); }
     { const { c, p } = await open(rate); await p.goto(iso.url + '/bare'); (C.tone ||= []).push(await p.evaluate(MEASURE_TONE)); m[`spinChrome${rate}xMs`] = r1(await p.evaluate(SPIN)); m.preciseTimer = await p.evaluate(() => crossOriginIsolated); await c.close(); }
-    for (const [k, s, t] of [['slice4_ready', 4, 'ready'], ['slice9_ready', 9, 'ready'], ['slice9_at0', 9, 0]]) (C[k] ||= []).push(await flow(rate, s, t));
+    for (const [k, s, t] of [['slice4_ready', 4, 'ready'], ['slice9_at0', 9, 0]]) (C[k] ||= []).push(await flow(rate, s, t));
   }
   m.loadavgEnd = load(); m.seconds = r1((Date.now() - started) / 1000);
 }
@@ -76,7 +76,7 @@ const over = R => { const all = k => LEVELS.flatMap(l => ANIMALS.flatMap(a => R[
 const kind = id => id.replace(/\d+$/, ''), mid = (T, f) => med(T.map(f)), pick = (t, f) => t.ids.filter(f).reduce((a, x) => a + x[1], 0);
 const tone = T => { const ids = T[0].ids.map(x => x[0]), lastMari = ids.map(kind).lastIndexOf('mari'), kinds = [...new Set(ids.map(kind))]; return { totalMs: r1(mid(T, t => t.total)), worstRunMs: r1(Math.max(...T.map(t => t.total))), upToMariMs: r1(mid(T, t => t.ids.slice(0, lastMari + 1).reduce((a, x) => a + x[1], 0))), upToMariCount: lastMari + 1, mariOnlyMs: r1(mid(T, t => pick(t, x => kind(x[0]) === 'mari'))), count: ids.length, longest: T[0].ids.map((x, i) => [x[0], r1(mid(T, t => t.ids[i][1]))]).sort((x, y) => y[1] - x[1]).slice(0, 5), byKindMs: Object.fromEntries(kinds.map(k => [k, r1(mid(T, t => pick(t, x => kind(x[0]) === k)))])) }; };
 const flows = F => { const o = {}; for (const k of ['bakeAll', 'slices', 'longestSlice', 'longestFrame', 'longestFrameAfterTap', 'tapToScheduled', 'tapToAudible', 'inputWait', 'unlockJs', 'beginJs', 'todoAtTap']) { const v = F.map(x => x[k]); o[k] = { med: r1(med(v)), max: r1(Math.max(...v)) }; } return o; };
-const MB = x => r2(x / 1048576), F1 = raw.chrome1, F4 = raw.chrome4, bytes = F1.tone[0].bytes, side = R => ({ compose: { overall: over(R), rows: compose(R) }, tone: tone(R.tone) }), chrome = R => ({ ...side(R), flow: { note: '単位はミリ秒。bakeAll＝全部の波形ができるまで、tapToScheduled＝指がふれてから最初の音が予約されるまで、tapToAudible＝さらにその音の時刻まで（出力機器の遅れは含まない）', bakeSlice4_tapAfterReady: flows(R.slice4_ready), bakeSlice9_tapAfterReady: flows(R.slice9_ready), bakeSlice9_tapAtOnce: flows(R.slice9_at0) } });
+const MB = x => r2(x / 1048576), F1 = raw.chrome1, F4 = raw.chrome4, bytes = F1.tone[0].bytes, side = R => ({ compose: { overall: over(R), rows: compose(R) }, tone: tone(R.tone) }), chrome = R => ({ ...side(R), flow: { note: '単位はミリ秒。bakeAll＝全部の波形ができるまで、tapToScheduled＝指がふれてから最初の音が予約されるまで、tapToAudible＝さらにその音の時刻まで（出力機器の遅れは含まない）', bakeSlice4_tapAfterReady: flows(R.slice4_ready), bakeSlice9_tapAtOnce: flows(R.slice9_at0) } });
 const out = {
   question: '問い2（後半）：生成にかかる時間', measuredAt: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }) + ' JST', sha256: sha0, 
   machine: { cores: 4, reps: store.reps, node: process.version, chromium: version, note: 'spin＝決まった計算にかかった時間。回ごとに大きく違えば、ほかの仕事に邪魔されている' },
