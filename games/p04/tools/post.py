@@ -114,7 +114,7 @@ def envs():
     import bake
     o=np.zeros((9,64,128,4),np.float32); o[...,3]=1
     for z,p in enumerate([(0,1.7,3.2),(.9,2.5,-15.6),(-18.4,1.35,-5.3)]):
-        bake.run('env',W+'/env.f32',128,64,700,*p); a=np.fromfile(W+'/env.f32',np.float32).reshape(64,128,7); a=np.minimum(a,np.array([12,12,12,3,3,3,14.])); o[z*3,...,:3]=a[...,:3]*(1.8 if z else 1); o[z*3+1,...,:3]=a[...,3:6]; o[z*3+2,...,:3]=a[...,6:7]
+        bake.run('env',W+'/env.f32',128,64,700,*p); a=np.fromfile(W+'/env.f32',np.float32).reshape(64,128,7); a=np.minimum(a,np.array([12,12,12,3,3,3,14.])); o[z*3,...,:3]=a[...,:3]*(2.6 if z else 1); o[z*3+1,...,:3]=a[...,3:6]; o[z*3+2,...,:3]=a[...,6:7]
     open(D+'/env.bin','wb').write(gzip.compress(o.astype(np.float16).tobytes(),9)); print('env.bin',os.path.getsize(D+'/env.bin')//1024,'KB')
 if __name__=='__main__':
     for c in sys.argv[1:]: dict(lm=lightmaps,geo=geometry,env=envs)[c]()
