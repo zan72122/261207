@@ -31906,7 +31906,7 @@ vec3 applyFog(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); floa
   }
   var K = [
     // S, 仰角, 方位, 太陽色, 天頂, 水平線, 地面の照り返し, 太陽のにじみ, 強さ, 環境
-    [0, -14, 2.95, [0.6, 0.05, 275], [0.33, 0.085, 272], [0.47, 0.075, 282], [0.29, 0.045, 285], [0.22, 0.05, 300], 0, 0.8],
+    [0, -14, 2.95, [0.6, 0.05, 275], [0.36, 0.09, 270], [0.5, 0.075, 280], [0.33, 0.045, 282], [0.24, 0.05, 300], 0, 1.08],
     [0.1, -3, 2.86, [0.74, 0.085, 48], [0.46, 0.095, 272], [0.65, 0.078, 325], [0.42, 0.042, 300], [0.66, 0.12, 38], 0.42, 1],
     [0.22, 7, 2.72, [0.82, 0.115, 60], [0.6, 0.08, 275], [0.84, 0.092, 58], [0.57, 0.055, 50], [0.76, 0.14, 57], 2.7, 1],
     [0.45, 20, 2.4, [0.9, 0.085, 77], [0.7, 0.085, 250], [0.9, 0.06, 84], [0.68, 0.055, 72], [0.8, 0.1, 77], 3.6, 1.05],
@@ -37082,7 +37082,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     }
     return { h, g, f };
   }
-  var chrMat = (tex) => townMat(tex, { noDust: true, key: "chr", frag: (s) => s.replace("vec4 aT=texture(tA,vT); gN=texture(tN,vT);", "bool skin=vX.x>12.5&&vX.x<13.5&&vX.y<50.&&vX.z<.5; vec4 aT=texture(tA,vT); gN=texture(tN,vT); if(skin){ aT.rgb=mix(aT.rgb,vec3(.70),.85); gN.xy=mix(gN.xy,vec2(.5),.8); }").replace("float roughnessFactor=", "float roughnessFactor=vX.x>12.5&&vX.x<13.5&&vX.y<50.&&vX.z<.5?.74:").replace("vX.z>.5&&vX.z<1.5){ float id", "false){ float id").replace("float ao_=vC.a;", "float ao_=vC.a; if(skin){ float l=dot(reflectedLight.indirectDiffuse,vec3(.3,.5,.2))/max(dot(diffuseColor.rgb,vec3(.3,.5,.2)),.01); reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,diffuseColor.rgb*l*vec3(1.13,1.0,.90),.66); reflectedLight.indirectSpecular*=.35; } { float nv=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); float sh=vX.w/255.*(1.-vX.y/255.); vec3 lz=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse*.6; reflectedLight.indirectDiffuse+=(lz*.30+diffuseColor.rgb*skyIrr(gW)*.06)*sh*nv*nv*nv; reflectedLight.indirectDiffuse+=diffuseColor.rgb*uSunCol*vec3(.16,.07,.05)*sh; }") });
+  var chrMat = (tex) => townMat(tex, { noDust: true, key: "chr", frag: (s) => s.replace("vec4 aT=texture(tA,vT); gN=texture(tN,vT);", "bool skin=vX.x>12.5&&vX.x<13.5&&vX.y<50.&&vX.z<.5; vec4 aT=texture(tA,vT); gN=texture(tN,vT); if(skin){ aT.rgb=mix(aT.rgb,vec3(.70),.85); gN.xy=mix(gN.xy,vec2(.5),.8); }").replace("float roughnessFactor=", "float roughnessFactor=vX.x>12.5&&vX.x<13.5&&vX.y<50.&&vX.z<.5?.74:").replace("vX.z>.5&&vX.z<1.5){ float id", "false){ float id").replace("float ao_=vC.a;", "float ao_=vC.a; if(skin){ float l=dot(reflectedLight.indirectDiffuse,vec3(.3,.5,.2))/max(dot(diffuseColor.rgb,vec3(.3,.5,.2)),.01); reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,diffuseColor.rgb*l*vec3(1.13,1.0,.90),.66); reflectedLight.indirectSpecular*=.35; } { float nv=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); float sh=vX.w/255.*(1.-vX.y/255.); vec3 lz=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse*.6; reflectedLight.indirectDiffuse+=(lz*.30+diffuseColor.rgb*skyIrr(gW)*.06)*sh*nv*nv*nv; reflectedLight.indirectDiffuse+=diffuseColor.rgb*uSunCol*vec3(.16,.07,.05)*sh; /* \u591C\u3067\u3082\u59EB\u3068\u4F4F\u4EBA\u304C\u6C88\u307E\u306A\u3044\u3088\u3046\u3001\u3084\u308F\u3089\u304B\u3044\u660E\u304B\u308A\u3092\u6B63\u9762\u304B\u3089\u8DB3\u3059 */ reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.0,.80,.66)*uNight*.42*(.45+.55*(1.-nv)); }") });
   var cvec = (L, C2, H) => {
     const c = lch(L, C2, H);
     return `vec3(${c.map((v) => v.toFixed(4)).join(",")})`;
@@ -38324,7 +38324,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         const q = P.get(e.pointerId);
         if (!q) return;
         const dx = e.clientX - q.x, dy = e.clientY - q.y;
-        if (!q.m && Math.hypot(e.clientX - q.x0, e.clientY - q.y0) > Math.max(14, sc() * 0.022)) {
+        if (!q.m && Math.hypot(e.clientX - q.x0, e.clientY - q.y0) > Math.max(16, sc() * 0.026)) {
           q.m = true;
           q.x = e.clientX;
           q.y = e.clientY;
@@ -38350,7 +38350,10 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         const q = P.get(e.pointerId);
         if (!q) return;
         P.delete(e.pointerId);
-        if (e.type === "pointerup" && !q.m && performance.now() - q.t < 1400) cb.tap(q.x0, q.y0);
+        if (e.type !== "pointerup") return;
+        cb.any();
+        const ms = performance.now() - q.t, far = Math.hypot(e.clientX - q.x0, e.clientY - q.y0);
+        if (!q.m && ms < 4e3 || q.m && ms < 280 && far < sc() * 0.075) cb.tap(q.x0, q.y0);
       };
       el.addEventListener("pointerup", up);
       el.addEventListener("pointercancel", up);
@@ -41429,7 +41432,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         game.allInst((i) => i.refresh(f.x, f.z));
         o.grass.update(f.x, f.z, U.uGreen.value);
         r.info.reset();
-        sh.update(scene, G.focus || f);
+        sh.update(scene, G.focus || f, G.shEvery || 1);
         r.setRenderTarget(post.rt);
         r.clear();
         r.render(scene, cam);
@@ -41511,6 +41514,9 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
           k = Math.max(0.75, k - 0.15);
           slow = 0;
           size();
+        } else if (slow >= 2) {
+          G.shEvery = 2;
+          slow = 0;
         } else if (fast >= 14 && k < maxDpr) {
           k = Math.min(maxDpr, k + 0.1);
           fast = 0;
