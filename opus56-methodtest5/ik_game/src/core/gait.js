@@ -7,10 +7,13 @@ export class Gait {
   constructor(legs, o = {}) { this.o = { step: v => .52 + .34 * v, duty: v => lerp(.66, .46, ss(.9, 2.3, v)), lift: v => .055 + .035 * v, trot: v => ss(1.45, 2.1, v), turnR: .42, idleTol: .07, idleT: .34, minF: .75, ...o }; this.ph = 0; this.mv = 0; this.legs = legs.map((l, i) => ({ ...l, i, x: 0, y: 0, z: 0, yaw: 0, sw: false, s: 1, T: .3, fx: 0, fz: 0, fy: 0, tx: 0, tz: 0, up: 0, pitch: 0, last: 0, t0: 9 })); this.onStep = null; this.time = 0; }
   place(r) { for (const L of this.legs) { const [x, z] = this.home(L, r.x, r.z, r.yaw); L.x = x; L.z = z; L.y = groundH(x, z); L.yaw = r.yaw; L.sw = false; L.s = 1; L.up = L.pitch = 0; } }
   home(L, x, z, yaw) { const c = Math.cos(yaw), s = Math.sin(yaw), [a, b] = L.home; return [x + c * a - s * b, z + s * a + c * b]; }
+  // 1本の脚を浮かせる。onLift は足が離れた瞬間（足あとの花はここで開く）
+  start(L, T, lift) { L.sw = true; L.s = 0; L.T = T; L.fx = L.x; L.fz = L.z; L.fy = L.y; L.fyaw = L.yaw; L.tx = L.x; L.tz = L.z; L.ty = L.yaw; L.lift = lift; L.t0 = 0; this.onLift?.(L); }
+  stomp(L) { if (!L.sw) this.start(L, .26, this.o.lift(1.6)); }
   // r: { x,z,yaw, v:前進速度, w:旋回速度(rad/s) }
   update(dt, r) {
     const o = this.o, sp = Math.abs(r.v) + Math.abs(r.w) * o.turnR, mv = sp > .05; this.time += dt; this.mv += ((mv ? 1 : 0) - this.mv) * Math.min(1, dt * 7); const duty = this.duty = o.duty(sp), f = this.f = mv ? Math.max(o.minF, sp / o.step(sp)) * (o.fk || 1) : 0, k = o.trot(sp); this.ph += f * dt; this.k = k; let swing = 0; for (const L of this.legs) if (L.sw) swing++;
-    const start = (L, T) => { L.sw = true; L.s = 0; L.T = T; L.fx = L.x; L.fz = L.z; L.fy = L.y; L.fyaw = L.yaw; L.tx = L.x; L.tz = L.z; L.ty = L.yaw; L.lift = o.lift(sp); L.t0 = 0; };
+    const start = (L, T) => this.start(L, T, o.lift(sp));
     let worst = null, wd = o.idleTol;
     for (const L of this.legs) {
       L.t0 += dt; const off = lerp(L.off, L.offT, k), ph = fr(this.ph + off);
