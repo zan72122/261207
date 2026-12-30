@@ -554,6 +554,7 @@ def isl_h(x,z):
     n=.32*np.sin(x*1.9+z*.7)+.26*np.sin(z*2.3-x*1.1)+.18*np.sin(x*4.1)*np.sin(z*3.7)
     h=np.where(r<1,3.0*(1-np.clip(r,0,1)**3.2)-.2,-(r-1)*9-.2)+n*np.clip((r-.45)*2.2,0,1)*np.clip(1.4-r,0,1)
     top=2.55; f=np.clip((.62-r)/.10,0,1); f=f*f*(3-2*f); h=h*(1-f)+top*f
+    d=np.clip((3.6-np.hypot(x-57.3,z-37.9))/1.4,0,1); d=d*d*(3-2*d); h=np.maximum(h,h*(1-d)+top*d)   # level ground at the keeper's door
     # path from the dock
     t=np.clip((x-48.6)/6.0,0,1); ph=PIER+(top-PIER)*t; w=np.clip((1.75-np.abs(z-31.2))/.6,0,1)*np.clip((55.2-x)/1.0,0,1)*np.clip((x-47.6)/.5,0,1); return h*(1-w)+ph*w
 g=np.linspace(-15,15,76); X,Z=np.meshgrid(IX+g,IZ+g); Y=isl_h(X,Z); P=np.stack([X,Y,Z],-1); e=.05

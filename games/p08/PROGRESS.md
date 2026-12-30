@@ -17,7 +17,7 @@
 | 2 | 町の実行時描画（濡れた石・窓の内側・綱の灯り） | src/world.js | |
 | 3 | 動的影の仕組み（混成／全動的／なし） | src/shadows.js | |
 | 4 | 海・月の道・水面の映り | src/water.js | |
-| 5 | 空・月・雲とポスト処理 | src/sky.js, src/post.js | |
+| 5 | 空・月・雲とポスト処理 | src/sky.js, src/post.js, tools/gen_sky.py, assets/sky_*.jpg | 16:19 |
 | 6 | 姫の造形とお礼の飾り7種 | tools/gen_princess.py, assets/princess.bin | |
 | 7 | 住人10人の造形 | tools/gen_residents.py, assets/residents.bin | |
 | 8 | 人の動き・肌・髪・布の描画 | src/character.js | |
@@ -29,4 +29,12 @@
 | 14 | 曲（舟歌6/8・6声部）・効果音・環境音 | src/audio.js | |
 | 15 | 実測の道具と METHOD.md | tools/bench*.mjs, bench.html, src/bench.js, METHOD.md, bench/ | |
 
+## 第2波（空いた枠に順に割り当て）
+| # | 担当 | 成果物 | 検収 |
+|---|---|---|---|
+| 16 | iPad Safari 適合の点検と負荷の見積り | docs/IPAD.md, tools/lint_gl.mjs | |
+
 本体の担当：世界観の判断、町の造形（gen_world.py）、統合（engine.js, main.js, hud.js, index.html）、検収、最終の品質確認。
+
+- 16:14 島の灯台守の戸口の地面を直し、町の造形を固定
+- 16:19 空とポスト処理を検収（月・雲・水平線・灯りのにじみを目で確認）。第2波の割り当てを開始
