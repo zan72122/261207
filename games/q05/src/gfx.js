@@ -219,7 +219,7 @@ export class Pipeline {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false }); r.autoClear = false; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping;
     const o = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false };
-    this.A = new THREE.WebGLRenderTarget(4, 4, { ...o, samples: 4, depthBuffer: true }); this.B = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: false }); this.blur = [0, 1, 2, 3].map(() => [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: false })));
+    this.A = new THREE.WebGLRenderTarget(4, 4, { ...o, samples: 4, depthBuffer: true, resolveDepthBuffer: false }); this.B = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: false }); this.blur = [0, 1, 2, 3].map(() => [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: false })));
     { const gl = r.getContext(), okFB = t => { r.setRenderTarget(t); const k = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; r.setRenderTarget(null); return k; }; if (!okFB(this.A)) { this.A.dispose(); this.A = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: true }); } }   // 浮動小数点のMSAAが使えない端末ではMSAAなしに落とす
     this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.q); this.qc = new THREE.Camera(); const VS = 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }';
     const mk = (f, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: 'varying vec2 vU;' + f, depthTest: false, depthWrite: false });
@@ -232,13 +232,31 @@ export class Pipeline {
       void main(){ vec3 c=texture2D(t,vU).rgb; c+=(texture2D(b0,vU).rgb*.30+texture2D(b1,vU).rgb*.28+texture2D(b2,vU).rgb*.24+texture2D(b3,vU).rgb*.22)*.55; vec2 q=vU-.5; c*=1.-dot(q,q)*.34; c=aces(c*ex*1.42); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.16); c=mix(c,fadeC,fade); c=clamp(c,0.,1.); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); gl_FragColor=vec4(c,1.); }`,
       { t: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, ex: { value: 1 }, fade: { value: 0 }, fadeC: { value: new THREE.Color('#fff4e2') } });
   }
-  size(w, h, dpr) { this.w = w; this.h = h; this.dpr = dpr; const r = this.r; r.setPixelRatio(dpr); r.setSize(w, h, false); const W = Math.round(w * dpr), H = Math.round(h * dpr); this.A.setSize(W, H); this.B.setSize(W, H); this.blur.forEach((p, i) => p.forEach(t => t.setSize(Math.max(2, W >> (i + 2)), Math.max(2, H >> (i + 2))))); U.uRes.value.set(W, H); }
+  /** 画質の段階を切り替える口（src/quality.js の LEVELS）。既定は最高＝この口を呼ばないのと同じ */
+  tune({ msaa = 4, shadow = 2048, blur = 0 } = {}, light) {
+    if (this.A.samples && this.A.samples !== msaa) { this.A.samples = msaa; this.A.dispose(); }
+    this.cut = blur; const s = light && light.shadow; if (s && s.mapSize.x !== shadow) { s.mapSize.set(shadow, shadow); if (s.map) { s.map.dispose(); s.map = null; } }
+  }
+  /** MSAA をまとめた後の A には深さの面がいらない（奥行きは α にある）ので、three が作った分を捨てる */
+  slim() { const p = this.r.properties.get(this.A), gl = this.r.getContext(); if (!p.__webglMultisampledFramebuffer || !p.__webglDepthbuffer) return; const s = this.r.state; s.bindFramebuffer(gl.FRAMEBUFFER, p.__webglFramebuffer); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null); s.bindFramebuffer(gl.FRAMEBUFFER, p.__webglMultisampledFramebuffer); gl.deleteRenderbuffer(p.__webglDepthbuffer); delete p.__webglDepthbuffer; }
+  /** 見えない物を送らない。skin＝骨で動く物（外接球を1.6倍に広げて判定）、inst＝置き場所の束（毎コマ囲む球を作り直す）、still＝動かない水面 */
+  cull(skin, inst, still) {
+    for (const m of skin) { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); m.boundingSphere = m.geometry.boundingSphere.clone(); m.boundingSphere.radius *= 1.6; m.frustumCulled = true; }
+    for (const m of still) { m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius *= 1.4; m.frustumCulled = true; }
+    for (const m of inst) { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); m.boundingSphere = new THREE.Sphere(); m.frustumCulled = true; } this.inst = inst;
+  }
+  wrap(m) {
+    const a = m.instanceMatrix.array, g = m.geometry.boundingSphere, S = m.boundingSphere, ext = g.center.length() + g.radius; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, k = 0; if (!m.count) { S.center.set(0, 0, 0); S.radius = -1e9; return; }
+    for (let i = 0; i < m.count; i++) { const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14]; k = Math.max(k, a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    S.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); S.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + ext * Math.sqrt(k);
+  }
+  size(w, h, dpr) { this.w = w; this.h = h; this.dpr = dpr; const r = this.r; r.setPixelRatio(dpr); r.setSize(w, h, false); const W = Math.floor(w * dpr), H = Math.floor(h * dpr); this.A.setSize(W, H); this.B.setSize(W, H); this.blur.forEach((p, i) => p.forEach(t => t.setSize(Math.max(2, W >> (i + 2)), Math.max(2, H >> (i + 2))))); U.uRes.value.set(W, H); }
   pass(m, t) { this.q.material = m; this.r.setRenderTarget(t); this.r.render(this.qs, this.qc); }
   render(sA, sB, cam, exp) {
-    const r = this.r; r.setRenderTarget(this.A); r.clear(true, true, false); r.render(sA, cam); this.mCopy.uniforms.t.value = this.A.texture; this.pass(this.mCopy, this.B);
+    const r = this.r; if (this.inst) this.inst.forEach(this.wrap); r.setRenderTarget(this.A); this.slim(); r.clear(true, true, false); r.render(sA, cam); this.mCopy.uniforms.t.value = this.A.texture; this.pass(this.mCopy, this.B);
     if (sB) { U.uScene.value = this.A.texture; r.setRenderTarget(this.B); r.render(sB, cam); }
     let src = this.B, W = U.uRes.value.x, H = U.uRes.value.y; const d = this.mDown.uniforms, g = this.mBlur.uniforms;
-    this.blur.forEach(([a, b], i) => { d.t.value = src.texture; d.p.value.set(1 / W, 1 / H); d.th.value = i ? 0 : 1.05; this.pass(this.mDown, a); W = a.width; H = a.height; g.t.value = a.texture; g.p.value.set(1 / W, 0); this.pass(this.mBlur, b); g.t.value = b.texture; g.p.value.set(0, 1 / H); this.pass(this.mBlur, a); src = a; });
+    this.blur.forEach(([a, b], i) => { d.t.value = src.texture; d.p.value.set(1 / W, 1 / H); d.th.value = i ? 0 : 1.05; this.pass(this.mDown, a); W = a.width; H = a.height; if (this.cut && !i) { src = a; return; } g.t.value = a.texture; g.p.value.set(1 / W, 0); this.pass(this.mBlur, b); g.t.value = b.texture; g.p.value.set(0, 1 / H); this.pass(this.mBlur, a); src = a; });
     const o = this.mOut.uniforms; o.t.value = this.B.texture; this.blur.forEach((p, i) => o['b' + i].value = p[0].texture); o.ex.value = exp; this.pass(this.mOut, null);
   }
 }
