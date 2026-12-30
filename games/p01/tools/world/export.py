@@ -33,6 +33,8 @@ if __name__ == '__main__':
         except FileNotFoundError: print('no bake', a); continue
         sun = q['sun']; A = np.clip(q['full']-sun, 0, None); s = sun.mean(-1)/(B.SUN*np.mean([1, .93, .78])/np.pi)
         A8 = np.sqrt(np.clip(A/RA, 0, 1)); L8 = np.stack([np.sqrt(np.clip(q['la'].mean(-1)/RL, 0, 1)), np.sqrt(np.clip(q['lb'].mean(-1)/RL, 0, 1)), np.sqrt(np.clip(s/RS, 0, 1))], -1)
+        if a == 5:  # 明るさの地図：壁や岩の中（まっ黒）は、いちばん近い場所の値で埋める。壁の上の花や、塔の中の板が拾うため
+            m = ndi.binary_dilation(A8.max(-1) < .176, iterations=1); ix = ndi.distance_transform_edt(m, return_distances=False, return_indices=True); g = lambda im: ndi.gaussian_filter(im[ix[0], ix[1]], (2.5, 2.5, 0)); A8, L8 = np.where(m[..., None], g(A8), A8), np.where(m[..., None], g(L8), L8)
         for nm, im in (('a', A8), ('b', L8)): Image.fromarray((im*255+.5).astype(np.uint8)).save(f'{TEX}/lm{a}{nm}.webp', quality=88, method=6)
         print('lm', a, A.shape, 'mean', A.mean().round(3), 'p99', np.percentile(A, 99).round(2), 'lamp p99', np.percentile(q['la'], 99.5).round(2), np.percentile(q['lb'], 99.5).round(2), 'sun max', s.max().round(2))
     # ---- 歩ける場所：0.25m の升目。高さと種類

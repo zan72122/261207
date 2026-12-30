@@ -31366,7 +31366,7 @@ var World = class {
       mesh.name = k;
       O.add(split(mesh));
     }
-    const P = this.mats = { shell: propMat({ rough: 0.34, iri: 0.55, spec: 1.2, trans: 0.25 }), nacre: propMat({ rough: 0.22, iri: 1, spec: 1.6, trans: 0.2 }), coral: propMat({ rough: 0.55, trans: 0.45, detail: T2.limestone.n, ds: 1.6 }), flower: propMat({ rough: 0.5, trans: 0.9, flower: true }), grass: propMat({ rough: 0.5, trans: 0.9, sway: 0.05 }), kelp: propMat({ rough: 0.45, trans: 1, sway: 0.1 }), stone: propMat({ rough: 0.7, detail: T2.limestone.n, ds: 0.9 }), bronze: propMat({ rough: 0.38, metal: 0.85, spec: 1.7, detail: T2.bronze.n, ds: 1.3 }), wood: propMat({ rough: 0.72, detail: T2.limestone.n, ds: 0.8 }), crab: propMat({ rough: 0.3, spec: 1.2, trans: 0.3, crab: true, nosee: true }), star: propMat({ rough: 0.42, spec: 1.1, trans: 0.3, detail: T2.limestone.n, ds: 3 }) };
+    const P = this.mats = { shell: propMat({ rough: 0.34, iri: 0.55, spec: 1.2, trans: 0.25 }), nacre: propMat({ rough: 0.22, iri: 1, spec: 1.6, trans: 0.2 }), coral: propMat({ rough: 0.55, trans: 0.45, detail: T2.limestone.n, ds: 1.6 }), flower: propMat({ rough: 0.5, trans: 0.9, flower: true }), grass: propMat({ rough: 0.5, trans: 0.9, sway: 0.05 }), kelp: propMat({ rough: 0.45, trans: 1, sway: 0.1 }), stone: propMat({ rough: 0.7, detail: T2.limestone.n, ds: 0.9 }), bronze: propMat({ rough: 0.38, metal: 0.85, spec: 1.7, detail: T2.bronze.n, ds: 1.3 }), wood: propMat({ rough: 0.72, detail: T2.limestone.n, ds: 0.8, attr: "uniform float uTop;", hook: "p.y=min(p.y,uTop);", u: { uTop: { value: 9 } } }), crab: propMat({ rough: 0.3, spec: 1.2, trans: 0.3, crab: true, nosee: true }), star: propMat({ rough: 0.42, spec: 1.1, trans: 0.3, detail: T2.limestone.n, ds: 3 }) };
     const matOf = (n) => n.startsWith("stag") || n.startsWith("fan") || n.startsWith("plate") ? P.coral : n.startsWith("flower") ? P.flower : n.startsWith("grass") ? P.grass : n.startsWith("kelp") ? P.kelp : n.startsWith("star") ? P.star : P.shell;
     const grp = {};
     for (const d of L.decor) (grp[d[0] + "|" + (Math.abs(d[1]) > 13.3 || d[3] > 19.5 ? "o" + Math.sign(d[1]) + Math.floor(d[3] / 40) : areaOf(d[3]))] ??= []).push(d);
@@ -35077,6 +35077,7 @@ var Game = class {
     }
     this.sluice = damp4(this.sluice, S3.gate ? 1 : 0, 1.4, dt);
     w.sluice.position.y = 2.28 + this.sluice * 0.98;
+    w.mats.wood.uniforms.uTop.value = 3.7 - w.sluice.position.y;
     this.wheelKick = (this.wheelKick ?? 0) * Math.exp(-1.2 * dt);
     w.wheel.rotation.x -= (W2.wheelW + this.wheelKick) * dt;
     const fr = [L.pools.moat, 0];
