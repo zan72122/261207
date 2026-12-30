@@ -214,6 +214,7 @@
                 el:make(get('air'),'ellipse')});
   }
   const hump = v => v>0&&v<1 ? .5-.5*Math.cos(2*Math.PI*v) : 0;
+  const glow = s => step(s,0,.2)*(1-step(s,.74,1.2));
   const shake = s => s<=0 ? 0 : s<span ? hump(s/span)
     : -.2*Math.sin((s-span)*12)*Math.exp(-(s-span)*3.4);
   function drawAir(t) {
@@ -223,7 +224,7 @@
         const go = t-c-Math.max(0,b.out.d-reach)/speed, ret = t-c-(b.home.d-reach)/speed;
         const a = shake(go), z = .92*b.lit*shake(ret);
         dx += push*(a*b.out.ux+z*b.home.ux); dy += push*(a*b.out.uy+z*b.home.uy);
-        k = Math.max(k,hump(go/span),b.lit*hump(ret/span));
+        k = Math.max(k,glow(go),b.lit*glow(ret));
       }
       const w = 2*Math.PI*(3*t/duration+b.p), el = b.el;
       put(el,'cx',(b.x+dx+2*Math.sin(w)).toFixed(2)); put(el,'cy',(b.y+dy+2*Math.cos(w)).toFixed(2));

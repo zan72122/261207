@@ -253,7 +253,7 @@
     const a = (i+.5)*Math.PI/6;
     wool.push([113*Math.cos(a),-150+90*Math.sin(a),46+4*(i%3)]);
   }
-  [[-74,-176,46],[-78,-112,44],[-24,-196,44],[-22,-104,46],[30,-150,50]].forEach(p=>wool.push(p));
+  [[-26,-150,38],[-74,-176,46],[-78,-112,44],[-24,-196,44],[-22,-104,46],[30,-150,50]].forEach(p=>wool.push(p));
   const puffs = wool.map(([x,y,rx,ry=rx]) => ({x,y,rx,ry,el:make(get('wool'),'ellipse')}));
   const legs = [-80,-36,34,80].map(x => ({x,el:make(get('legs'),'rect',{x:x-14,y:-46,width:28,height:48,rx:13})}));
   function drawSheep(t) {

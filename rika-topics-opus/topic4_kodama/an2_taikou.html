@@ -212,7 +212,7 @@
     const y = 316+j*25, r = 33+j*2.1, front = y>here[1]+8;
     const g = make(get(front?'near':'sea'),'g');
     make(g,'rect',{x:-10,y:y+6,width:980,height:70,fill:c});
-    const paint = tint([c,'#FFB9B4','#FF8494']);
+    const paint = tint([c,'#BFE6E6','#5FCDC4']);
     for (let i=0; i<19; i++) {
       const x = -30+i*56+(j%2)*28, z = (y-here[1])/flat;
       const far = X => Math.hypot(x-X,z);
@@ -221,23 +221,24 @@
     }
   });
   const hump = v => v>0&&v<1 ? .5-.5*Math.cos(2*Math.PI*v) : 0;
-  function swell(t,x,d) {
+  const rise = s => hump(s/span);
+  const glow = s => step(s,0,.24)*(1-step(s,.8,1.25));
+  function swell(t,x,d,shape) {
     let k = 0;
+    if (x<walls[0]-30 || x>walls[1]+30) return k;
     for (const c of claps) {
-      const at = i => hump((t-c-Math.max(0,d[i]-reach)/speed)/span);
-      if (x>walls[0]-30 && x<walls[1]+30) {
-        k = Math.max(k, at(0),
-          at(1)*(1-ramp(x,here[0]+30,here[0]+230)),
-          at(2)*ramp(x,here[0]-190,here[0]-20));
-      }
+      const at = i => shape(t-c-Math.max(0,d[i]-reach)/speed);
+      k = Math.max(k, at(0),
+        at(1)*(1-ramp(x,here[0]+30,here[0]+230)),
+        at(2)*ramp(x,here[0]-190,here[0]-20));
     }
     return k;
   }
   function drawSea(t) {
     for (const p of puffs) {
-      const k = swell(t,p.x,p.d), w = 2*Math.PI*(4*t/duration+p.x*.004+p.y*.013);
-      put(p.el,'cy',(p.y-lift*k+2*Math.sin(w)).toFixed(2));
-      put(p.el,'fill',p.paint(k));
+      const w = 2*Math.PI*(4*t/duration+p.x*.004+p.y*.013);
+      put(p.el,'cy',(p.y-lift*swell(t,p.x,p.d,rise)+2*Math.sin(w)).toFixed(2));
+      put(p.el,'fill',p.paint(swell(t,p.x,p.d,glow)));
     }
   }
 
@@ -249,7 +250,7 @@
     const k = p => keys(t,p);
     const clap = Math.max(...claps.map(c=>hold(t,c-.36,c,c+.16,c+.7)));
     const cup = hold(t,.3,1.1,1.9,2.7)+hold(t,13.3,14.1,14.9,15.7);
-    const up = swell(t,here[0],[0,2*(here[0]-walls[0]),2*(walls[1]-here[0])]);
+    const up = swell(t,here[0],[0,2*(here[0]-walls[0]),2*(walls[1]-here[0])],rise);
 
     // First the near side answers, much later the far side.
     const earL = hold(t,nearA-.1,nearA+.6,nearA+1.3,nearA+2)+hold(t,nearB-1.5,nearB-.7,nearB+1.1,nearB+1.8);

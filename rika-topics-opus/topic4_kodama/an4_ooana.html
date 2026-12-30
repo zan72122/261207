@@ -116,8 +116,8 @@
   </g></g>
   <g id="clouds" fill="#FFFFFF"></g>
   <g id="drapes">
-    <g id="drapeL"><path fill="#D23F5C" d="M-480 -20H-384V520Q-432 556 -480 520Z"/><path fill="#BF3150" d="M-384 -20H-288V520Q-336 556 -384 520Z"/><path fill="#D23F5C" d="M-288 -20H-192V520Q-240 556 -288 520Z"/><path fill="#BF3150" d="M-192 -20H-96V520Q-144 556 -192 520Z"/><path fill="#D23F5C" d="M-96 -20H0V520Q-48 556 -96 520Z"/></g>
-    <g id="drapeR"><path fill="#D23F5C" d="M960 -20H1056V520Q1008 556 960 520Z"/><path fill="#BF3150" d="M1056 -20H1152V520Q1104 556 1056 520Z"/><path fill="#D23F5C" d="M1152 -20H1248V520Q1200 556 1152 520Z"/><path fill="#BF3150" d="M1248 -20H1344V520Q1296 556 1248 520Z"/><path fill="#D23F5C" d="M1344 -20H1440V520Q1392 556 1344 520Z"/></g>
+    <g id="drapeL"><path fill="#D23F5C" d="M-480 -20H-382V520Q-432 556 -480 520Z"/><path fill="#BF3150" d="M-384 -20H-286V520Q-336 556 -384 520Z"/><path fill="#D23F5C" d="M-288 -20H-190V520Q-240 556 -288 520Z"/><path fill="#BF3150" d="M-192 -20H-94V520Q-144 556 -192 520Z"/><path fill="#D23F5C" d="M-96 -20H0V520Q-48 556 -96 520Z"/></g>
+    <g id="drapeR"><path fill="#D23F5C" d="M960 -20H1058V520Q1008 556 960 520Z"/><path fill="#BF3150" d="M1056 -20H1154V520Q1104 556 1056 520Z"/><path fill="#D23F5C" d="M1152 -20H1250V520Q1200 556 1152 520Z"/><path fill="#BF3150" d="M1248 -20H1346V520Q1296 556 1248 520Z"/><path fill="#D23F5C" d="M1344 -20H1440V520Q1392 556 1344 520Z"/></g>
   </g>
   <path fill="#A32644" d="M-60 -20H1020V62Q900 116 840 62Q780 116 720 62Q660 116 600 62Q540 116 480 62Q420 116 360 62Q300 116 240 62Q180 116 120 62Q60 116 0 62Q-60 116 -120 62Q-180 116 -240 62Z"/>
   <path fill="#FFC94F" d="M-60 -20H1020V40Q960 98 900 40Q840 98 780 40Q720 98 660 40Q600 98 540 40Q480 98 420 40Q360 98 300 40Q240 98 180 40Q120 98 60 40Q0 98 -60 40Q-120 98 -180 40Z"/>
@@ -213,7 +213,7 @@
     g.querySelectorAll('[fill]').forEach(e => { const c = blue[e.getAttribute('fill')]; if (c) put(e,'fill',c); });
     get('line').appendChild(g);
     const cloud = make(get('clouds'),'g');
-    make(cloud,'path',{d:'M-88 40C-116 40 -116 -2 -86 -2C-80 -34 -44 -40 -28 -22C-10 -50 40 -46 46 -16C66 -28 90 -18 90 0C116 2 114 40 88 40Z'});
+    make(cloud,'path',{d:'M-84 30C-114 36 -116 -2 -86 -2C-80 -34 -44 -40 -28 -22C-10 -50 40 -46 46 -16C66 -28 90 -18 90 0C116 2 112 36 84 30C74 47 42 47 31 36C18 49 -18 49 -30 36C-42 47 -74 47 -84 30Z'});
     return {pose:doll(g),cloud};
   };
   const air = [1,2,3,4].map(friend);
@@ -224,7 +224,7 @@
   const beat = .74;
   const rounds = [{at:2.4,line:[2,3,4]},{at:13.2,line:[0,1,2,3,4]}];     // the first in each line claps
   rounds.forEach(r => { r.n = r.line.length-1; r.wall = r.at+r.n*beat; r.home = r.at+2*r.n*beat; });
-  const lean = s => step(s,0,.62)*(1-step(s,.72,1.45))-.13*bump(s,1.35,2.2);
+  const lean = s => step(s,-.08,.6)*(1-step(s,.7,1.45))-.13*bump(s,1.35,2.2);
   const hand = s => hold(s,beat-.5,beat-.06,beat+.14,beat+.66);
   function push(t,i) {
     let turn = 0, right = 0, left = 0, felt = 0;
@@ -259,7 +259,7 @@
       const down = n<2 ? step(s,9.7-.9*n,12.1-.9*n) : 1;
       const float = 3*Math.sin(2*Math.PI*(5*t/duration+.23*i));
       const y = floor-268*size-6+float-470*(1-down)-9*bump(s,21.2+.16*i,21.8+.16*i);
-      a.pose({x:x+12*p.turn,y,s:size,lean:7*p.turn,tilt:2.5*p.turn,
+      a.pose({x:x+10*p.turn,y,s:size,lean:5.8*p.turn,tilt:2*p.turn,
         left:60*p.left+74*cheer,right:60*p.right+74*cheer,
         look:gaze(x)-6*hold(s,.6,1,1.6,2)-6*hold(s,11.4,11.8,12.4,12.8),
         eyes:blink(t,.5+i*.35,6.2+i*.5,11.2+i*.3,19.5+i*.4),brow:3.5*p.felt+2*cheer,
@@ -268,14 +268,14 @@
     });
 
     const place = keys(s,[[0,2],[7.5,2],[10.3,0],[30,0]]), walking = hold(s,7.5,7.8,10,10.3);
-    const p = push(s,s<9?2:0), x = slot(place)+(p.turn<0?5:12)*p.turn;
+    const p = push(s,s<9?2:0), x = slot(place)+(p.turn<0?5:10)*p.turn;
     const clap = Math.max(...rounds.map(r=>hold(s,r.at-1.3,r.at-.95,r.at-.8,r.at-.42)));
     const cup = Math.max(...rounds.map(r=>hold(s,r.at-2,r.at-1.4,r.at-.8,r.at-.42)));
     const wait = Math.max(...rounds.map(r=>hold(s,r.at+.9,r.at+1.6,r.home-.5,r.home+.1)));
     const got = Math.max(...rounds.map(r=>hold(s,r.home,r.home+.4,r.home+1.3,r.home+2)));
     const pace = Math.abs(Math.sin((s-7.5)*Math.PI/.7))*walking;
     girl({x,y:floor-268*size-13*pace-9*(bump(s,21.2,21.8)),s:size,
-      lean:(p.turn<0?5.5:7)*p.turn-2*walking,tilt:2.5*p.turn-4*got+2.5*wait,
+      lean:5.6*p.turn-2*walking,tilt:2*p.turn-4*got+2.5*wait,
       left:-50*cup-40*clap+66*got*(1-cheer)+74*cheer,
       right:-50*cup-40*clap+60*p.right+66*got*(1-cheer)+74*cheer,
       look:gaze(x)-6*walking+3*got,down:2*cup,nod:2.5*clap,
