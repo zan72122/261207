@@ -1,0 +1,5 @@
+// bench/runs/<方式>_1..3.json を読み、時間だけ中央値にして bench/<方式>.json へ書く。数（描画回数・三角形・容量）が回ごとに違えば止まる。
+import fs from 'fs'; const D=new URL('../bench/',import.meta.url); const T=new Set(['stageMs','jsMs','frameMs','hMs','buildMs','maxBuildMs']); const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
+const by={}; for(const f of fs.readdirSync(new URL('runs/',D)).sort()){ const m=f.match(/^(.+)_(\d+)\.json$/); if(m)(by[m[1]]??=[]).push(JSON.parse(fs.readFileSync(new URL('runs/'+f,D)))); }
+const mix=(a,k)=>{ if(typeof a[0]==='object'){ const o={}; for(const q of Object.keys(a[0]))o[q]=mix(a.map(x=>x[q]),q); return o; } if(T.has(k))return med(a); if(a.some(x=>x!==a[0]))throw Error(`${k} が回ごとに違う: ${a}`); return a[0]; };
+for(const[m,a]of Object.entries(by)){ const o=mix(a,m); o.runs=a.length; const sp=Object.entries(o.views).map(([v])=>{ const f=a.map(x=>x.views[v].frameMs); return `${v} ${Math.min(...f)}〜${Math.max(...f)}`; }).join(' / '); fs.writeFileSync(new URL(m+'.json',D),JSON.stringify(o)); console.log(m,a.length+'回',sp); }

@@ -9,9 +9,9 @@ const S=[
  ['03_first_bread','step=oven','loaf',1.2],
  ['04_town_table','step=table&s=.42','party',22.6],
  ['05_flower_plaza','step=free&s=.95','free',3,"G.warp(-3.5,40.6,2.60);G.cp=-.06;for(let i=0;i<90;i++)G.step_(1/30);"],
- ['06_sunset_together','step=timetree&s=.4','sunset',9.4],
+ ['06_sunset_together','step=timetree&s=.4','sunset',12.2],
  ['07_lamp_street','step=glasslamp&s=.09','lamp',4.6],
- ['08_hourglass_turns','step=bell&s=.09','flip',7.2],
+ ['08_hourglass_turns','step=bell&s=.09','flip',6.2],
  ['09_night_plaza','step=free&s=.03','free',3,"G.warp(2,47,3.1);G.cp=-.02;for(let i=0;i<120;i++)G.step_(1/30);"],
  ['10_town_from_above','step=free&s=.95','free',3,"for(let i=0;i<60;i++)G.step_(1/30); g.U.uFogD.value*=.55; g.cam.position.set(36,33,60);g.cam.lookAt(-1,9,6);g.cam.updateMatrixWorld();"],
 ];
