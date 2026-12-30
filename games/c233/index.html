@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#7fb957">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>とばっちり ピタゴラ</title>
+<link rel="icon" href="data:,">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; touch-action:none; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none }
+  html, body { position:fixed; inset:0; overflow:hidden; background:#9cc77a; overscroll-behavior:none; font-family:system-ui, sans-serif }
+  canvas#play { display:block; position:absolute; inset:0; width:100%; height:100% }
+  #hud { position:absolute; inset:0; pointer-events:none }
+  :where(#hud > *) { pointer-events:auto }
+  .topleft { position:absolute; left:18px; top:16px; display:flex; flex-direction:column; gap:10px; pointer-events:none }
+  .stagedots { display:flex; gap:10px }
+  .stagedots span { display:flex; gap:3px; padding:6px 9px; border-radius:16px; background:rgba(255,255,255,0.55); box-shadow:0 2px 6px rgba(0,0,0,0.12) }
+  .stagedots span i { width:10px; height:10px; border-radius:50%; background:#c9c2ae }
+  .stagedots span.cur { background:rgba(255,255,255,0.95) }
+  .stagedots span.cur i { background:#2f7fd6 }
+  .stagedots span.done i { background:#2fa36b }
+  .meter { display:flex; flex-wrap:wrap; gap:7px; max-width:460px; padding:9px 12px; border-radius:22px; background:rgba(30,45,30,0.55); box-shadow:0 3px 10px rgba(0,0,0,0.18) }
+  .lamp { width:26px; height:26px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #6c6a5a, #3a3a32); box-shadow:inset 0 -2px 3px rgba(0,0,0,0.4); transition:transform .2s }
+  .lamp.on { background:radial-gradient(circle at 35% 35%, #fff6b0, #ffcf3d 55%, #e09a12); box-shadow:0 0 12px #ffd54a; transform:scale(1.12) }
+  .lamp.extra { width:18px; height:18px; align-self:center }
+  .lamp.short { animation:blink .5s infinite alternate; background:radial-gradient(circle at 35% 35%, #ff9a8a, #d8433a) }
+  @keyframes blink { to { opacity:.35 } }
+  .buttons { position:absolute; right:18px; top:16px; display:flex; gap:12px; align-items:center }
+  .btn { width:66px; height:66px; border:none; background:none; border-radius:50%; filter:drop-shadow(0 3px 5px rgba(0,0,0,0.25)); cursor:pointer; transition:transform .12s }
+  .btn:active { transform:scale(0.9) }
+  .btn.big { width:86px; height:86px }
+  .btn.small { width:52px; height:52px }
+  .btn svg { width:100%; height:100% }
+  .tray { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); display:flex; gap:6px; padding:8px 10px; border-radius:22px; background:rgba(255,250,236,0.88); box-shadow:0 4px 16px rgba(0,0,0,0.22); transition:opacity .3s, transform .3s }
+  .tray.off { opacity:0.35; pointer-events:none; transform:translateX(-50%) translateY(8px) }
+  .tile { position:relative; width:66px; height:72px; border-radius:14px; background:#fbf3df; box-shadow:inset 0 0 0 2px #e6d6b2; overflow:hidden; cursor:grab }
+  .tile > img { position:absolute; left:3px; top:0; width:60px; height:60px; pointer-events:none }
+  .tile.empty { opacity:0.32 }
+  .tile .acc { position:absolute; left:3px; top:3px; display:flex; gap:1px }
+  .tile .acc img { width:15px; height:15px; background:rgba(255,255,255,0.9); border-radius:50% }
+  .tile .pips { position:absolute; bottom:4px; left:0; right:0; display:flex; justify-content:center; gap:3px }
+  .tile .pips span { width:8px; height:8px; border-radius:50%; background:#d8ccb0 }
+  .tile .pips span.on { background:#2f7fd6 }
+  .records { position:absolute; right:16px; top:112px; width:92px; bottom:118px; display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:none }
+  .rechead { width:44px; height:44px; filter:drop-shadow(0 2px 3px rgba(0,0,0,0.2)) }
+  .reclist { position:relative; display:flex; flex-direction:column; align-items:center; overflow:hidden; width:100%; flex:1 }
+  .reclist .rec { width:72px; height:auto; margin-bottom:-38px; border-radius:3px; box-shadow:0 3px 8px rgba(0,0,0,0.3); animation:pin .5s ease-out }
+  .reclist .rec:nth-child(odd) { transform:rotate(-4deg) } .reclist .rec:nth-child(even) { transform:rotate(3deg) }
+  @keyframes pin { from { transform:scale(1.8) rotate(10deg); opacity:0 } }
+  .heapmeter { position:absolute; left:18px; bottom:112px; width:64px; display:flex; flex-direction:column; align-items:center; gap:4px; pointer-events:none; transition:transform .2s }
+  .heapmeter.bump { transform:scale(1.15) }
+  .heapicon { width:56px; height:56px; filter:drop-shadow(0 2px 3px rgba(0,0,0,0.2)) }
+  .heapbar { width:18px; height:110px; border-radius:9px; background:rgba(30,45,30,0.5); position:relative; overflow:hidden; order:-1 }
+  .heapfill { position:absolute; left:0; right:0; bottom:0; height:0; background:linear-gradient(#e0b46a, #9c6a3a); transition:height .4s }
+  .result { position:absolute; left:50%; bottom:104px; transform:translate(-50%, 30px) scale(0.7); display:flex; flex-direction:row; align-items:center; gap:18px; padding:10px 18px; border-radius:90px; background:rgba(255,253,246,0.82); box-shadow:0 6px 20px rgba(0,0,0,0.25); opacity:0; pointer-events:none; transition:all .35s cubic-bezier(.2,1.6,.4,1) }
+  .result.show { opacity:1; transform:translate(-50%, 0) scale(1); pointer-events:auto }
+  .result .oc { width:150px; height:150px; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.25)) }
+  .result.bad .oc { animation:shake .5s }
+  @keyframes shake { 20%{transform:rotate(-8deg)} 40%{transform:rotate(7deg)} 60%{transform:rotate(-5deg)} 80%{transform:rotate(3deg)} }
+  .rbtns { display:flex; gap:22px }
+  .hand { position:absolute; width:64px; height:64px; left:50%; bottom:40px; opacity:0; pointer-events:none }
+  .hand.show { animation:handmove 2.6s ease-in-out infinite }
+  @keyframes handmove { 0% { opacity:0; transform:translate(-120px, 0) } 15% { opacity:1; transform:translate(-120px, 0) scale(.9) } 60% { opacity:1; transform:translate(160px, -330px) scale(.9) } 80% { opacity:0; transform:translate(160px, -330px) } 100% { opacity:0 } }
+</style>
+</head>
+<body>
+<canvas id="play" aria-label="とばっちり ピタゴラ"></canvas>
+<div id="hud"></div>
+<script src="vendor/three.min.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/park.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/people.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
