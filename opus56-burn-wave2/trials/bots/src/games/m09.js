@@ -20,6 +20,8 @@
       firstClimax: first === null ? t : +first.toFixed(2), // 最初の山場までの秒（まだなら経過時間）
     }),
 
+    print: () => [S.t, S.born, S.grown, S.merges, S.climaxes, S.pearls, S.jars, S.phase, S.B.map(b => [b.id, b.m, b.x, b.y, b.z])], // 最終状態（指紋のもと）
+
     // 触れる対象。見分けのつかない物は1種類にまとめる（小さい玉、ランタンなど）
     targets(rnd) {
       const o = [], put = q => { if (q) o.push(q); }, any = a => a[rnd() * a.length | 0];

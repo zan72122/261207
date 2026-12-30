@@ -1,7 +1,7 @@
 // m01 ゆきだるま：成果指標・触れる対象の一覧・最短型の手順。
 // 状態はゲームが元から持つ確認用の窓口 window.__game から読むだけで、書き込みはしない。
 (() => {
-  let g, G, t = 0, prev = '', steps = 0, animals = 0, lastJoined = 0, deco = 0, restyle = 0, done = 0, first = null, sizes = []; const worn = new Map();
+  let g, G, t = 0, prev = '', steps = 0, animals = 0, lastJoined = 0, deco = 0, restyle = 0, done = 0, first = null, crowd = 0, sizes = []; const worn = new Map();
   const at = (x, y, z) => g.at(x, y, z), inside = p => p.x > 5 && p.y > 5 && p.x < innerWidth - 5 && p.y < innerHeight - 5;
 
   window.__ADAPTER = {
@@ -10,7 +10,7 @@
     onFrame(sec) {
       t = sec; const s = G.stage, m = g.man;
       if (s !== prev) { if (prev === 'seat') { steps++; if (G.phase === 2) sizes.push(m.h); } if (s === 'wake') steps++; if (s === 'party') { steps++; done++; if (first === null) first = sec; } prev = s; }
-      if (G.joined > lastJoined) animals += G.joined - lastJoined; lastJoined = G.joined;
+      if (G.joined > lastJoined) animals += G.joined - lastJoined; lastJoined = G.joined; if (G.joined > crowd) crowd = G.joined;
       if (m) { let w = worn.get(m); if (!w) worn.set(m, w = {}); for (const id in m.on) { const v = m.on[id].v; if (!(id in w)) deco++; else if (w[id] !== v) restyle++; w[id] = v; } }
     },
     metrics: () => ({
@@ -18,10 +18,13 @@
       snowmen: done,                      // 段階：動物が全員そろった雪だるまの数
       animals,                            // 溜まる物：踊りに来た動物の延べ数
       deco,                               // 溜まる物：付けた飾りの延べ数
-      restyle,                            // 選んだ結果：着せ替えた回数
-      size: +(sizes.length ? Math.max(...sizes) : g.ball ? g.ball.r : 0).toFixed(3), // 仕上がり：いちばん大きい雪だるまの背丈（まだなら雪玉の半径）
+      crowd,                              // 連鎖：一度に集まった動物の最大数（雪だるまが大きいほど多く来る。8〜17匹）
+      restyle,                            // 参考：着せ替えた回数（触った回数の写しに近いので、判定には使わない）
+      size: +(sizes.length ? Math.max(...sizes) : g.ball ? g.ball.r * 2 : 0).toFixed(3), // 仕上がり：いちばん大きい雪だるまの背丈（まだなら雪玉の背丈）
       firstParty: first === null ? t : +first.toFixed(2), // 最初に全員そろうまでの秒（まだなら経過時間）
     }),
+
+    print: () => [G.time, G.stage, G.phase, G.amount, G.joined, G.cycle, g.ball && [g.ball.r, g.ball.p.x, g.ball.p.z], g.man && [g.man.R, g.man.r, Object.entries(g.man.on).map(([k, v]) => [k, v.v])], g.actors.map(a => [a.state, a.p.x, a.p.z])], // 最終状態（指紋のもと）
 
     // 触れる対象。見分けのつかない物は1種類にまとめる（木、茂み、ランタン）
     targets(rnd) {
