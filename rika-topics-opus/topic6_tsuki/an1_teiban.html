@@ -1,0 +1,310 @@
+<!doctype html>
+<!--
+原理：月は自分では光らず、いつも太陽のほうの半分だけが照らされている。月が地球のまわりを回ると、その明るい半分を地球から見る向きが変わり、形が変わって見える。
+担い手：太陽から飛んでくる「光のつぶ」と、つぶが当たった側だけが黄色い月の球。お姫様を中心に球が一周し、同じ瞬間にお姫様から見えている月を金の丸窓に映す。
+地球の影ではない：つぶは地球にさえぎられず月へ届き、暗い半分はいつも「月自身の裏側」（太陽と反対の側）にある。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#232C6B }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs>
+    <clipPath id="pane"><circle cx="160" cy="306" r="133"/></clipPath>
+    <clipPath id="globe"><circle cx="560" cy="650" r="196"/></clipPath>
+    <clipPath id="seenLit"><path id="seenShape"/></clipPath>
+    <g id="ball"><circle r="48" fill="#5866B4"/><path id="ballLit" fill="#FFE070"/></g>
+    <g id="puff"><circle cx="-46" cy="6" r="30"/><circle r="44"/><circle cx="48" cy="8" r="28"/><rect x="-74" y="4" width="150" height="32" rx="16"/></g>
+  </defs>
+  <rect width="960" height="540" fill="#232C6B"/>
+  <g fill="#2C3782">
+    <circle cx="120" cy="60" r="190"/><circle cx="560" cy="250" r="262"/><circle cx="300" cy="560" r="170"/>
+  </g>
+  <circle cx="560" cy="250" r="196" fill="#364394"/>
+  <g id="stars" fill="#A9B6F2"/>
+  <circle cx="1000" cy="250" r="262" fill="#46489A"/>
+  <circle cx="1000" cy="250" r="206" fill="#6A5196"/>
+  <g id="sun">
+    <g id="corona" fill="#FFB52E"/>
+    <circle r="130" fill="#FFD23C"/>
+  </g>
+  <g clip-path="url(#globe)">
+    <circle cx="560" cy="650" r="196" fill="#2C6FB4"/>
+    <g fill="#2B8A78"><ellipse cx="452" cy="512" rx="62" ry="40"/><ellipse cx="528" cy="556" rx="40" ry="30"/></g>
+    <path d="M560 440H770V860H560Z" fill="#48B4EC"/>
+    <g fill="#66CE72"><ellipse cx="640" cy="494" rx="52" ry="30"/><ellipse cx="700" cy="540" rx="44" ry="34"/><path d="M560 526h8a30 30 0 0 1 0 60h-8Z"/></g>
+  </g>
+  <g id="lightBack" fill="#FFD23C"/>
+  <use id="far" href="#ball"/>
+  <g id="princess">
+    <g id="bob">
+      <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+      <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+    </g>
+    <g id="slippers">
+      <g id="shoeL">
+        <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+        <path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253"/>
+      </g>
+      <g id="shoeR">
+        <path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+        <path fill="#BD214B" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/>
+      </g>
+    </g>
+    <g id="gown">
+      <path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+      <path fill="#FF7772" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+      <path fill="#BD214B" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+      <path fill="#BD214B" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+      <path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+      <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+      <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
+      <g id="armL">
+        <path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
+        <path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/>
+      </g>
+      <g id="armR">
+        <path fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
+        <path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
+      </g>
+      <path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141 M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
+    </g>
+    <g id="face">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+      <g id="cheeks" fill="#FF9F78">
+        <ellipse cx="-39" cy="115.5" rx="8" ry="5"/>
+        <ellipse cx="39" cy="115.5" rx="8" ry="5"/>
+      </g>
+      <g id="look">
+        <path id="brows" fill="none" stroke="#753D32" stroke-width="3.3" stroke-linecap="round" d="M-35 81 Q-28 73 -20 78 M35 81 Q28 73 20 78"/>
+        <g id="eyes">
+          <g fill="#251925">
+            <ellipse cx="-25" cy="100.5" rx="7.1" ry="13"/>
+            <ellipse cx="25" cy="100.5" rx="7.1" ry="13"/>
+          </g>
+          <g fill="#FFFEF6">
+            <circle cx="-26.5" cy="96" r="2.7"/>
+            <circle cx="23.5" cy="96" r="2.7"/>
+          </g>
+        </g>
+        <path id="mouth" fill="none" stroke="#632D32" stroke-width="3.5" stroke-linecap="round" d="M-15.5 122 C-8 130 8 130 15.5 122"/>
+      </g>
+    </g>
+    <g id="fringe">
+      <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+      <path fill="#B75730" d="M-69.9 90 C-69.9 52 -42 24 0 24 Q17 24 28 33 C19 56 -11 67 -44 68 Q-62 71 -69 89"/>
+    </g>
+    <g id="crown">
+      <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+      <path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+      <g fill="#FFCE34">
+        <circle cy="5" r="5"/>
+        <circle cx="-33.5" cy="14.5" r="4.7"/>
+        <circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+    </g>
+  </g>
+  <use id="near" href="#ball"/>
+  <g id="light" fill="#FFD23C"/>
+  <g id="glow" fill="#FFF0AE"/>
+  <circle cx="160" cy="306" r="149" fill="#FFCE34"/>
+  <circle cx="160" cy="306" r="137" fill="#F49B21"/>
+  <g clip-path="url(#pane)">
+    <rect x="20" y="166" width="280" height="280" fill="#364394"/>
+    <g fill="#A9B6F2"><circle cx="66" cy="246" r="5"/><circle cx="250" cy="226" r="4"/><circle cx="262" cy="330" r="5"/><circle cx="54" cy="336" r="4"/></g>
+    <g id="seen" transform="translate(160 292)">
+      <circle r="88" fill="#5866B4"/>
+      <g fill="#4A57A2"><circle cx="-30" cy="-34" r="20"/><circle cx="26" cy="-6" r="14"/><circle cx="-20" cy="30" r="16"/><circle cx="36" cy="42" r="10"/><circle cx="42" cy="-46" r="9"/></g>
+      <g clip-path="url(#seenLit)">
+        <circle r="89" fill="#FFE070"/>
+        <g fill="#F6C443"><circle cx="-30" cy="-34" r="20"/><circle cx="26" cy="-6" r="14"/><circle cx="-20" cy="30" r="16"/><circle cx="36" cy="42" r="10"/><circle cx="42" cy="-46" r="9"/></g>
+      </g>
+    </g>
+    <g fill="#2B8A78"><ellipse cx="86" cy="462" rx="110" ry="56"/><ellipse cx="250" cy="470" rx="120" ry="58"/></g>
+  </g>
+  <g transform="translate(160 118) scale(1.25)">
+    <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+    <path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+    <g fill="#FFCE34"><circle cy="5" r="5"/><circle cx="-33.5" cy="14.5" r="4.7"/><circle cx="33.5" cy="14.5" r="4.7"/></g>
+    <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+  </g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration = 34;
+  const cache = {};
+  const get = id => cache[id] || (cache[id] = document.getElementById(id));
+  const set = (id,name,value) => get(id).setAttribute(name,value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    set(id,'transform',`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = (v,a=0,b=1) => Math.max(a,Math.min(b,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const step = (t,a,b) => { const u=ramp(t,a,b); return u*u*(3-2*u); };
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const bump = (t,a,b) => { const u=step(t,a,b); return 4*u*(1-u); };
+  const frac = v => v-Math.floor(v);
+  const TAU = Math.PI*2, DEG = 180/Math.PI;
+  const wave = (t,n=1,shift=0) => Math.sin(TAU*(t*n/duration+shift));   // whole cycles per loop
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      const [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  const blink = (t,...at) =>
+    1-.93*Math.max(0,...at.map(b=>hold(t,b-.12,b-.02,b+.03,b+.15)));
+
+  // The princess is the reference vector itself. Only whole pieces are moved:
+  // head, face features, forearms (about the puff sleeves) and shoes.
+  function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=1,brow=0,left=0,right=0,breath=0,stride=0}) {
+    move('princess',x,y,0,s);
+    const nod = `translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    for (const id of ['bob','face','fringe','crown']) set(id,'transform',nod);
+    move('look',look,down);
+    move('cheeks',look*.35,down*.4);
+    move('brows',0,-brow);
+    set('eyes','transform',`translate(0 ${100.5*(1-eyes)}) scale(1 ${eyes})`);
+    const w = 15.5*(.72+.28*smile), d = 8*smile;                         // smile 1 = the reference mouth
+    set('mouth','d',`M${-w} 122 C${-w*.516} ${122+d} ${w*.516} ${122+d} ${w} 122`);
+    set('armL','transform',`rotate(${left} -41 161)`);
+    set('armR','transform',`rotate(${-right} 41 161)`);
+    move('shoeL',-6*stride,-9*Math.max(0,stride));
+    move('shoeR',-6*stride, 9*Math.min(0,stride));
+  }
+  // Where a raised hand is on the stage (side -1 is the hand on the left of the picture).
+  function hand({x,y,s,left=0,right=0},side) {
+    const a = (side<0?left:-right)/DEG, dx = side*27, dy = 29;
+    return [x+s*(side*41+dx*Math.cos(a)-dy*Math.sin(a)), y+s*(161+dx*Math.sin(a)+dy*Math.cos(a))];
+  }
+
+  // Outline of the sunlit part of a ball of radius r, as it is really seen.
+  // turn: direction of the sun on the picture. facing: -1 sun straight behind the ball,
+  // 0 sun exactly to the side, 1 sun straight behind the person looking.
+  function lit(r,turn,facing) {
+    const c = Math.cos(turn), q = Math.sin(turn), n = v => v.toFixed(2);
+    const a = `${n(r*q)} ${n(-r*c)}`, b = `${n(-r*q)} ${n(r*c)}`;
+    return `M${a}A${r} ${r} 0 0 1 ${b}A${n(r*Math.abs(facing))} ${r} ${n(turn*DEG)} 0 ${facing>0?1:0} ${a}Z`;
+  }
+  function make(parent,tag,attrs) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for (const k in attrs) e.setAttribute(k,attrs[k]);
+    get(parent).appendChild(e);
+    if (attrs.id) cache[attrs.id] = e;
+    return e;
+  }
+  function place(e,x,y,r) {
+    if (r>.2) { e.setAttribute('cx',x.toFixed(1)); e.setAttribute('cy',y.toFixed(1)); }
+    e.setAttribute('r',r>.2?r.toFixed(1):0);
+  }
+  const SUN = [1000,250], HOME = [560,458], SIZE = 1.05, EYES = [560,280];
+  const LIGHT = 18, GLOW = 12;
+  for (let i=0; i<14; i++) {
+    const a = i/14*TAU;
+    make('corona','circle',{cx:128*Math.cos(a),cy:128*Math.sin(a),r:30});
+  }
+  [[60,52,5],[238,40,4],[330,96,0],[402,196,4],[716,58,5],[796,120,4],[318,470,5],[356,378,4],
+   [452,40,3],[640,34,3],[790,440,5],[738,330,3],[30,150,4],[874,500,4],[286,150,3]]
+    .forEach(([cx,cy,r],i) => make('stars','circle',{cx,cy,r,id:'star'+i}));
+  const beams = Array.from({length:LIGHT},() => [make('light','circle',{r:0}),make('lightBack','circle',{r:0})]);
+  const echoes = Array.from({length:GLOW},() => make('glow','circle',{r:0}));
+
+  // Where the moon is on its way round, in degrees from the side of the sun.
+  const path = [[0,0],[1.4,0],[5,45],[6,45],[9.6,90],[11.4,90],[14.8,135],[15.4,135],[18.8,180],[21.6,180],
+                [24.6,225],[27.6,270],[28.4,270],[31.2,315],[34,360]];
+  // The way round leans: sunlight reaches the far side above her head and the near side below her face.
+  const HEIGHTS = [300,186,98,62,108,352,408,392];
+  function height(e) {
+    let y = 0;
+    for (let k=0; k<=4; k++) for (let j=0; j<8; j++)
+      y += HEIGHTS[j]*Math.cos(k*(e-j*TAU/8))*(k===0||k===4?1:2)/8;
+    return y;
+  }
+  function draw(t) {
+    const turnDeg = keys(t,path), e = turnDeg/DEG, c = Math.cos(e), s = Math.sin(e);
+    const mx = 560+218*c, my = height(e);
+    const beat = [5.5,10.5,15.1,20.2,28].reduce((v,b)=>v+bump(t,b-.75,b+.75),0);   // both moons breathe together
+    const size = 1-.08*s+.1*beat, r = 48*size;
+    const toSun = Math.atan2(SUN[1]-my,SUN[0]-mx);
+    set('ballLit','d',lit(48.4,toSun,0));                               // from outside: always exactly half
+    visible('far',s>=0); visible('near',s<0);
+    move(s>=0?'far':'near',mx,my,0,size);
+    const under = turnDeg>=180 && turnDeg<222;                           // light goes round behind her here
+    visible('lightBack',under); visible('light',!under);
+
+    // The same ball at the same moment, from where the princess stands.
+    move('seen',160,292,0,1+.05*beat);
+    set('seenShape','d',lit(88.6,s>=0?0:Math.PI,-c));
+
+    const sx = Math.cos(toSun), sy = Math.sin(toSun), full = (1-c)/2;
+    beams.forEach((g,i) => {
+      const u = frac(t*10/duration+i/LIGHT), off = .84*Math.sin(i*2.4+.6);
+      const reach = Math.sqrt(1-off*off);
+      const ex = mx+r*(sx*reach-sy*off), ey = my+r*(sy*reach+sx*off);
+      const bx = 884, by = Math.min(335,250-62*full+(s<0?-s*190:0))+off*r;
+      const v = Math.pow(u,1.05);
+      g.forEach(c => place(c,mix(bx,ex,v),mix(by,ey,v),7.5*Math.min(1,u*9)*clamp((1-u)*12)));
+    });
+    // Only the bright part that faces the princess sends light on to her.
+    const px = EYES[0]-mx, py = EYES[1]-my, pl = Math.hypot(px,py), qx = px/pl, qy = py/pl;
+    const hx = sx+qx, hy = sy+qy, hl = Math.hypot(hx,hy)||1;
+    echoes.forEach((g,i) => {
+      const u = frac(t*12/duration+i/GLOW), on = clamp(full*GLOW-((i*5)%GLOW)-.2);
+      const off = .8*Math.sin(i*2.4)*full;
+      const ax = mx+r*.8*hx/hl-qy*off*r, ay = my+r*.8*hy/hl+qx*off*r;
+      const stop = 1-86/pl, v = u*stop;
+      place(g,mix(ax,EYES[0]-qy*off*r*.5,v),mix(ay,EYES[1]+qx*off*r*.5,v),6.6*on*Math.min(1,u*7)*clamp((1-u)*7));
+    });
+
+    const low = 1-.4*Math.max(0,-s), gaze = clamp((my-240)/170,-1,1), glad = hold(t,17.8,19.2,21.8,23.4);
+    const wonder = hold(t,.2,1,2.4,4.2)+hold(t,31.2,32.4,33.6,34);
+    pose({x:HOME[0],y:HOME[1]-270*SIZE-9*bump(t,19.1,19.8)-6*bump(t,19.8,20.4),s:SIZE,
+      tilt:7*c*low-3*glad, look:7*c, down:gaze<0?6*gaze:5*gaze,
+      brow:2.5*glad+2*wonder, smile:1-.55*wonder+.35*glad,
+      eyes:blink(t,2.9,7.4,12.2,16.6,22.6,26.3,30.4), breath:.9*wave(t,9),
+      right:14+62*Math.max(0,c)*low+40*glad, left:14+66*Math.max(0,-c)+22*glad});
+    set('corona','transform',`rotate(${(360/14)*t/duration*2})`);
+    move('sun',SUN[0],SUN[1],0,1+.012*wave(t,8));
+    for (let i=0; i<15; i++) if (i!==2) get('star'+i).setAttribute('r',[5,4,0,4,5,4,5,4,3,3,5,3,4,4,3][i]*(1+.22*wave(t,5+i%4,i*.31)));
+  }
+
+  // Keep the same point in the story when the page goes into the background.
+  let origin = performance.now(), last = origin;
+  let hiddenAt = document.hidden ? origin : null;
+  function tick() {
+    const now = performance.now();
+    if (!document.hidden) draw(((now-origin)/1000)%duration);
+    last = now;
+  }
+  function frame() { tick(); requestAnimationFrame(frame); }
+  document.addEventListener('visibilitychange',() => {
+    if (document.hidden) hiddenAt = performance.now();
+    else if (hiddenAt!==null) { origin += performance.now()-hiddenAt; hiddenAt = null; tick(); }
+  });
+  draw(0);
+  requestAnimationFrame(frame);
+  // Some embedded views pause frame callbacks while still showing the page.
+  setInterval(() => { if (!document.hidden && performance.now()-last>90) tick(); },50);
+})();
+</script>
+</body>
+</html>

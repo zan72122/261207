@@ -1,0 +1,342 @@
+<!doctype html>
+<!--
+原理：月の形は「いつ」ではなく「どこから見るか」で決まる。月は太陽の光をはね返しているだけで、明るい半分のうち自分のほうへ届いた光の分だけが、その人に見える月の形になる。
+担い手：時間を止めた一つの月と、三人が持つ丸いお皿。月ではね返った光のつぶがまっすぐ飛んでお皿に積もり、同じ瞬間なのに、くまは空っぽ、お姫様は半分、うさぎはまんまるになる。
+お姫様が席を動くと、月は変わらないのにお皿の形だけが変わる。雲が太陽をかくすと全員のお皿が暗くなる（月は自分で光らない）。間に地球はなく、影のせいではない。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#14505F }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs>
+    <clipPath id="moonShape"><path d="M0 -74A74 74 0 0 1 0 74Z"/></clipPath>
+    <clipPath id="plateShape"><path id="plateLit"/></clipPath>
+    <clipPath id="fullShape"><circle r="42"/></clipPath>
+    <path id="cloud" d="M-150 60C-196 60-192-4-134-2C-124-58-52-66-26-28C2-74 92-62 96-12C152-22 184 18 160 60Z"/>
+    <g id="bush"><circle cx="-44" cy="4" r="34"/><circle r="46" cy="-14"/><circle cx="46" cy="2" r="36"/></g>
+  </defs>
+  <rect width="960" height="540" fill="#14505F"/>
+  <circle cx="480" cy="150" r="330" fill="#1A5D6C"/>
+  <g id="stars" fill="#9FDCD2"/>
+  <circle id="halo" cx="985" cy="418" fill="#3C7F74"/>
+  <path d="M0 262Q120 176 250 244Q360 170 500 236Q640 160 760 232Q860 180 960 226V400H0Z" fill="#1C6F75"/>
+  <path d="M0 312Q150 236 330 296Q520 240 690 292Q830 236 960 286V430H0Z" fill="#248380"/>
+  <g fill="#1A6A6E"><use href="#bush" transform="translate(52 298) scale(1.15)"/><use href="#bush" transform="translate(916 268) scale(1.2)"/></g>
+  <rect y="318" width="960" height="222" fill="#2F9A86"/>
+  <ellipse cx="480" cy="404" rx="470" ry="122" fill="#43B391"/>
+  <ellipse cx="480" cy="410" rx="352" ry="84" fill="#5BC49B"/>
+  <ellipse cx="818" cy="376" rx="122" ry="42" fill="#2F9A86"/>
+  <ellipse cx="480" cy="508" rx="176" ry="30" fill="#1D7C86"/>
+  <ellipse cx="480" cy="506" rx="138" ry="20" fill="#2A96A0"/>
+  <g id="sun"><g id="corona" fill="#FFB52E"/><circle r="112" fill="#FFD23C"/></g>
+  <g id="cover"><g fill="#8FC7C4"><use href="#cloud" transform="translate(16 -58) scale(1.05)"/></g><g fill="#B9E0DB"><use href="#cloud" transform="translate(4 14) scale(1.15)"/><use href="#cloud" transform="translate(40 76) scale(1.05)"/></g></g>
+  <ellipse id="shade" rx="66" ry="9" fill="#43B391"/>
+  <g id="princess">
+    <g id="bob">
+      <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+      <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+    </g>
+    <g id="slippers">
+      <g id="shoeL">
+        <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+        <path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253"/>
+      </g>
+      <g id="shoeR">
+        <path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+        <path fill="#BD214B" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/>
+      </g>
+    </g>
+    <g id="gown">
+      <path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+      <path fill="#FF7772" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+      <path fill="#BD214B" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+      <path fill="#BD214B" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+      <path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+      <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+      <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
+      <g id="armL">
+        <path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
+        <path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/>
+      </g>
+      <g id="armR">
+        <path fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
+        <path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
+      </g>
+      <path fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141 M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
+    </g>
+    <g id="face">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+      <g id="cheeks" fill="#FF9F78">
+        <ellipse cx="-39" cy="115.5" rx="8" ry="5"/>
+        <ellipse cx="39" cy="115.5" rx="8" ry="5"/>
+      </g>
+      <g id="look">
+        <path id="brows" fill="none" stroke="#753D32" stroke-width="3.3" stroke-linecap="round" d="M-35 81 Q-28 73 -20 78 M35 81 Q28 73 20 78"/>
+        <g id="eyes">
+          <g fill="#251925">
+            <ellipse cx="-25" cy="100.5" rx="7.1" ry="13"/>
+            <ellipse cx="25" cy="100.5" rx="7.1" ry="13"/>
+          </g>
+          <g fill="#FFFEF6">
+            <circle cx="-26.5" cy="96" r="2.7"/>
+            <circle cx="23.5" cy="96" r="2.7"/>
+          </g>
+        </g>
+        <path id="mouth" fill="none" stroke="#632D32" stroke-width="3.5" stroke-linecap="round" d="M-15.5 122 C-8 130 8 130 15.5 122"/>
+      </g>
+    </g>
+    <g id="fringe">
+      <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+      <path fill="#B75730" d="M-69.9 90 C-69.9 52 -42 24 0 24 Q17 24 28 33 C19 56 -11 67 -44 68 Q-62 71 -69 89"/>
+    </g>
+    <g id="crown">
+      <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+      <path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+      <g fill="#FFCE34">
+        <circle cy="5" r="5"/>
+        <circle cx="-33.5" cy="14.5" r="4.7"/>
+        <circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+    </g>
+  </g>
+  <g id="plate">
+    <circle r="56" fill="#FFF3DC"/><circle r="48.5" fill="#2B4A78"/>
+    <g clip-path="url(#plateShape)"><g id="plateFill" fill="#FFE070"/></g>
+  </g>
+  <g id="rabbit">
+    <g id="rabbitEars">
+      <ellipse cx="-19" cy="-168" rx="13" ry="36" fill="#FFFDF2" transform="rotate(-8 -19 -140)"/><ellipse cx="19" cy="-168" rx="13" ry="36" fill="#FFFDF2" transform="rotate(8 19 -140)"/>
+      <ellipse cx="-19" cy="-166" rx="6" ry="25" fill="#FFABA4" transform="rotate(-8 -19 -140)"/><ellipse cx="19" cy="-166" rx="6" ry="25" fill="#FFABA4" transform="rotate(8 19 -140)"/>
+    </g>
+    <ellipse cy="-36" rx="46" ry="40" fill="#FFFDF2"/><ellipse cx="-27" cy="-4" rx="23" ry="11" fill="#FFFDF2"/><ellipse cx="27" cy="-4" rx="23" ry="11" fill="#FFFDF2"/>
+    <ellipse cy="-108" rx="50" ry="41" fill="#FFFDF2"/>
+    <g id="rabbitFace">
+      <ellipse cx="-30" cy="-97" rx="8" ry="5" fill="#FFB2A3"/><ellipse cx="30" cy="-97" rx="8" ry="5" fill="#FFB2A3"/>
+      <g id="rabbitEyes" fill="#442531"><ellipse cx="-19" rx="5" ry="8"/><ellipse cx="19" rx="5" ry="8"/></g>
+      <ellipse cy="-99" rx="5.5" ry="4" fill="#E77675"/>
+      <path id="rabbitMouth" fill="#442531"/>
+    </g>
+    <circle cy="-38" r="49" fill="#FFF3DC"/><circle cy="-38" r="42" fill="#2B4A78"/>
+    <g transform="translate(0 -38)"><g clip-path="url(#fullShape)"><g id="fullFill" fill="#FFE070"/></g></g>
+    <circle cx="-48" cy="-34" r="12" fill="#FFFDF2"/><circle cx="48" cy="-34" r="12" fill="#FFFDF2"/>
+  </g>
+  <g id="bear">
+    <g id="bearHead">
+      <circle cx="-38" cy="-146" r="19" fill="#B8683C"/><circle cx="38" cy="-146" r="19" fill="#B8683C"/><circle cx="-38" cy="-146" r="10" fill="#8F4A2C"/><circle cx="38" cy="-146" r="10" fill="#8F4A2C"/>
+    </g>
+    <ellipse cy="-36" rx="48" ry="42" fill="#B8683C"/><ellipse cx="-28" cy="-4" rx="24" ry="12" fill="#B8683C"/><ellipse cx="28" cy="-4" rx="24" ry="12" fill="#B8683C"/>
+    <g id="bearFace0"><ellipse cy="-112" rx="54" ry="44" fill="#B8683C"/>
+    <g id="bearFace">
+      <ellipse cy="-98" rx="23" ry="17" fill="#FFE3AD"/>
+      <g id="bearEyes" fill="#3A2030"><ellipse cx="-21" rx="5" ry="8"/><ellipse cx="21" rx="5" ry="8"/></g>
+      <ellipse cy="-105" rx="6.5" ry="4.5" fill="#3A2030"/>
+      <path id="bearMouth" fill="#3A2030"/>
+    </g></g>
+    <circle cy="-38" r="49" fill="#FFF3DC"/><circle cy="-38" r="42" fill="#2B4A78"/>
+    <circle cx="-48" cy="-34" r="12" fill="#B8683C"/><circle cx="48" cy="-34" r="12" fill="#B8683C"/>
+  </g>
+  <g id="bounce" fill="#FFE070"/>
+  <g id="moon">
+    <circle r="74" fill="#5C6FB2"/>
+    <g fill="#4C5E9F"><circle cx="-28" cy="-30" r="16"/><circle cx="-16" cy="30" r="13"/><circle cx="-49" cy="8" r="9"/><circle cx="28" cy="-12" r="14"/><circle cx="34" cy="32" r="10"/><circle cx="16" cy="-48" r="8"/></g>
+    <g clip-path="url(#moonShape)"><g id="moonFill" fill="#FFE070"/><g id="moonPits" fill="#F6C443"/></g>
+  </g>
+  <g id="light" fill="#FFD23C"/>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration = 35;
+  const cache = {};
+  const get = id => cache[id] || (cache[id] = document.getElementById(id));
+  const set = (id,name,value) => get(id).setAttribute(name,value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    set(id,'transform',`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = (v,a=0,b=1) => Math.max(a,Math.min(b,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const step = (t,a,b) => { const u=ramp(t,a,b); return u*u*(3-2*u); };
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const bump = (t,a,b) => { const u=step(t,a,b); return 4*u*(1-u); };
+  const frac = v => v-Math.floor(v);
+  const TAU = Math.PI*2, DEG = 180/Math.PI;
+  const wave = (t,n=1,shift=0) => Math.sin(TAU*(t*n/duration+shift));   // whole cycles per loop
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      const [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  const blink = (t,...at) =>
+    1-.93*Math.max(0,...at.map(b=>hold(t,b-.12,b-.02,b+.03,b+.15)));
+
+  // The princess is the reference vector itself. Only whole pieces are moved:
+  // head, face features, forearms (about the puff sleeves) and shoes.
+  function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=1,brow=0,left=0,right=0,breath=0,stride=0}) {
+    move('princess',x,y,0,s);
+    const nod = `translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    for (const id of ['bob','face','fringe','crown']) set(id,'transform',nod);
+    move('look',look,down);
+    move('cheeks',look*.35,down*.4);
+    move('brows',0,-brow);
+    set('eyes','transform',`translate(0 ${100.5*(1-eyes)}) scale(1 ${eyes})`);
+    const w = 15.5*(.72+.28*smile), d = 8*smile;                         // smile 1 = the reference mouth
+    set('mouth','d',`M${-w} 122 C${-w*.516} ${122+d} ${w*.516} ${122+d} ${w} 122`);
+    set('armL','transform',`rotate(${left} -41 161)`);
+    set('armR','transform',`rotate(${-right} 41 161)`);
+    move('shoeL',-6*stride,-9*Math.max(0,stride));
+    move('shoeR',-6*stride, 9*Math.min(0,stride));
+  }
+  // Where a raised hand is on the stage (side -1 is the hand on the left of the picture).
+  function hand({x,y,s,left=0,right=0},side) {
+    const a = (side<0?left:-right)/DEG, dx = side*27, dy = 29;
+    return [x+s*(side*41+dx*Math.cos(a)-dy*Math.sin(a)), y+s*(161+dx*Math.sin(a)+dy*Math.cos(a))];
+  }
+
+  // Outline of the sunlit part of a ball of radius r, as it is really seen.
+  // turn: direction of the sun on the picture. facing: -1 sun straight behind the ball,
+  // 0 sun exactly to the side, 1 sun straight behind the person looking.
+  function lit(r,turn,facing) {
+    const c = Math.cos(turn), q = Math.sin(turn), n = v => v.toFixed(2);
+    const a = `${n(r*q)} ${n(-r*c)}`, b = `${n(-r*q)} ${n(r*c)}`;
+    return `M${a}A${r} ${r} 0 0 1 ${b}A${n(r*Math.abs(facing))} ${r} ${n(turn*DEG)} 0 ${facing>0?1:0} ${a}Z`;
+  }
+  function make(parent,tag,attrs) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for (const k in attrs) e.setAttribute(k,attrs[k]);
+    get(parent).appendChild(e);
+    if (attrs.id) cache[attrs.id] = e;
+    return e;
+  }
+  function place(e,x,y,r) {
+    if (r>.2) { e.setAttribute('cx',x.toFixed(1)); e.setAttribute('cy',y.toFixed(1)); }
+    e.setAttribute('r',r>.2?r.toFixed(1):0);
+  }
+  const S = 1.05, MOON = [480,420], RABBIT = [812,358], BEAR = [128,446], PLATE = 48;
+  for (let i=0; i<14; i++) make('corona','circle',{cx:111*Math.cos(i/14*TAU),cy:111*Math.sin(i/14*TAU),r:27});
+  [[60,60,5],[180,120,4],[262,44,4],[352,128,3],[118,200,3],[604,50,4],[716,118,5],[820,48,4],[900,140,5],[660,190,3],[420,30,3],[770,206,3]]
+    .forEach(([cx,cy,r]) => make('stars','circle',{cx,cy,r}));
+  // Light piles up in spots until they join.
+  const seeds = Array.from({length:44},(_,i) => { const q = Math.sqrt((i+.5)/44); return [q*Math.cos(i*2.39996),q*Math.sin(i*2.39996),(i*17%44)/44]; });
+  const pile = (parent,r) => seeds.map(([a,b,o]) => [make(parent,'circle',{cx:a*r,cy:b*r,r:0}),o,r*.3]);
+  const piles = {moon:pile('moonFill',74),plate:pile('plateFill',PLATE),full:pile('fullFill',42)};
+  const MARKS = [[28,-12,14],[34,32,10],[16,-48,8]].map(([cx,cy,r]) => [make('moonPits','circle',{cx,cy,r:0}),r]);
+  function fill(all,u) { all.forEach(([c,o,r]) => c.setAttribute('r',(r*clamp(u*2-o)).toFixed(2))); }
+  const rays = Array.from({length:14},() => make('light','circle',{r:0}));
+  const toHer = Array.from({length:30},(_,i) => [make('bounce','circle',{r:0}),...seeds[(i*3)%44]]);
+  const toRabbit = Array.from({length:16},(_,i) => [make('bounce','circle',{r:0}),...seeds[(i*5+1)%44]]);
+
+  // When the cloud moves away light starts, and when it comes back light stops.
+  const ON = 2.7, OFF = 30.6;
+  function flying(t,i,n,time,from,until) {
+    const lap = time*1.15, age = ((t-i/n*lap)%lap+lap)%lap, born = t-age;
+    return age<time && born>from && born<until ? age/time : -1;
+  }
+  const grin = (w,y,d) => `M${-w} ${y}Q0 ${y+d} ${w} ${y}Q${w+2} ${y+3} ${w-1} ${y+3.4}Q0 ${y+d+4.5} ${1-w} ${y+3.4}Q${-w-2} ${y+3} ${-w} ${y}Z`;
+  function draw(t) {
+    const day = hold(t,2,4,30.2,32.2);
+    set('cover','transform',`translate(${900+330*hold(t,.9,4.1,29,32)} 400)`);
+    get('halo').setAttribute('r',150+130*day);
+    set('corona','transform',`rotate(${360/14*2*t/duration})`);
+    move('sun',985,418,0,1+.012*wave(t,8));
+
+    const float = 4*wave(t,5), moon = [MOON[0],MOON[1]+float];
+    move('moon',...moon);
+    const bright = step(t,ON+1.7,ON+3.4)*(1-step(t,OFF+1.2,OFF+2.4));
+    fill(piles.moon,bright);
+    MARKS.forEach(([c,r]) => c.setAttribute('r',(r*clamp(bright*5-4)).toFixed(1)));
+    rays.forEach((g,i) => {
+      const u = flying(t,i,14,1.9,ON,OFF), off = .86*Math.sin(i*2.4+.4);
+      if (u<0) return place(g,0,0,0);
+      place(g,mix(890,moon[0]+74*Math.sqrt(1-off*off),u),mix(418,moon[1],u)+off*71,8*Math.min(1,u*8)*clamp((1-u)*12));
+    });
+
+    // The princess walks round behind the moon; her place decides how much of the bright side she meets.
+    const x = keys(t,[[0,480],[11,480],[15,296],[17,296],[24.4,664],[26.6,664],[29.6,480],[35,480]]);
+    const k = (x-480)/184, angle = 90+54*k, facing = -Math.cos(angle/DEG);
+    const going = hold(t,11,11.8,14.2,15)+hold(t,17,17.8,23.6,24.4)+hold(t,26.6,27.3,28.9,29.6), pace = wave(t,40);
+    const y = 314+16*k*k-270*S-6*Math.abs(pace)*going;
+    const glad = hold(t,8.4,9.2,10.2,11)+hold(t,24.4,25.2,26,26.8), puzzled = hold(t,14.6,15.4,16.6,17.6), wait = 1-step(t,1.4,3)+step(t,31,33);
+    const nearBear = hold(t,15,15.7,16.4,17.2), nearRabbit = hold(t,24.5,25.1,25.9,26.6);
+    move('shade',x,y+270*S);
+    pose({x,y,s:S,stride:pace*going,breath:.9*wave(t,9),
+      look:-7*nearBear+7*nearRabbit+3.5*k*going+4*hold(t,2,2.8,5,6),
+      down:4.5*hold(t,6,7,10,11)+3*going+3*hold(t,4,4.8,5.6,6.4)+4*hold(t,31.6,32.4,33.4,34.6),
+      tilt:-4*nearBear+4*nearRabbit+3*hold(t,6.6,7.4,9.4,10.4), brow:2.4*glad+2.4*puzzled,
+      smile:1+.4*glad-.4*puzzled-.45*wait, left:-24, right:-24, eyes:blink(t,1.7,5.4,9.9,13.2,17.4,20.6,23.8,28.2,33.2)});
+    const plate = [x,y+200*S];
+    move('plate',plate[0],plate[1],0,1);
+    set('plateLit','d',lit(PLATE+.4,0,facing));
+    fill(piles.plate,step(t,ON+3.6,ON+6.2)*(1-step(t,OFF+2.4,OFF+3.6)));
+    toHer.forEach(([g,a,b],i) => {
+      const u = flying(t,i,30,1.8,ON+2,OFF+1.2);
+      const inside = clamp((a+facing*Math.sqrt(1-b*b))*9);               // only light from the sunny side
+      if (u<0 || inside<=0) return place(g,0,0,0);
+      place(g,mix(moon[0]+a*44+26*k,plate[0]+a*PLATE,u),mix(moon[1]-38+b*16,plate[1]+b*PLATE,u),6.5*inside*Math.min(1,u*6)*clamp((1-u)*10));
+    });
+
+    const hopR = bump(t,8.2,8.8)+bump(t,8.9,9.5)+bump(t,25,25.6);
+    move('rabbit',RABBIT[0],RABBIT[1]-9*hopR);
+    set('rabbitEars','transform',`rotate(${3*wave(t,9)} 0 -120)`);
+    fill(piles.full,step(t,ON+3.4,ON+6)*(1-step(t,OFF+2.2,OFF+3.4)));
+    toRabbit.forEach(([g,a,b],i) => {
+      const u = flying(t,i,16,2,ON+1.8,OFF+1.2);
+      if (u<0) return place(g,0,0,0);
+      place(g,mix(moon[0]+34+a*14,RABBIT[0]+a*42,u),mix(moon[1]-16+b*44,RABBIT[1]-38-9*hopR+b*42,u),6*Math.min(1,u*6)*clamp((1-u)*10));
+    });
+    const seeHer = hold(t,23,24.2,26.4,27.4);
+    move('rabbitFace',-7*Math.max(seeHer,wait*.6)-3*hold(t,4,5,6.4,7.2),4*hold(t,6.8,7.6,10,11)*(1-seeHer));
+    move('rabbitEyes',0,-112,0,1,blink(t,2.4,7.4,12.4,16.2,21.8,27.8,32.4));
+    const smileR = hold(t,7.4,8.4,30.6,32.6);
+    set('rabbitMouth','d',grin(9+2*smileR,-90,2+9*smileR));
+
+    const seeHim = hold(t,14.2,15.2,17,18.2), ask = hold(t,8.8,9.8,12.4,13.6);
+    move('bear',BEAR[0],BEAR[1]);
+    const nod = `rotate(${7*ask+4*seeHim} 0 -80)`;
+    set('bearHead','transform',nod); set('bearFace0','transform',nod);
+    move('bearFace',7*Math.max(seeHim,.7*hold(t,2,3,8,9),.7*hold(t,18.4,19.4,31,32)),5*ask-5*seeHim);
+    move('bearEyes',0,-117,0,1,blink(t,3.2,6.6,10.9,14.6,19.4,24.8,29.2,33.8));
+    const smileB = .3+.7*seeHim-.3*ask;
+    set('bearMouth','d',grin(8+2*smileB,-94,1+7*smileB));
+  }
+
+  // Keep the same point in the story when the page goes into the background.
+  let origin = performance.now(), last = origin;
+  let hiddenAt = document.hidden ? origin : null;
+  function tick() {
+    const now = performance.now();
+    if (!document.hidden) draw(((now-origin)/1000)%duration);
+    last = now;
+  }
+  function frame() { tick(); requestAnimationFrame(frame); }
+  document.addEventListener('visibilitychange',() => {
+    if (document.hidden) hiddenAt = performance.now();
+    else if (hiddenAt!==null) { origin += performance.now()-hiddenAt; hiddenAt = null; tick(); }
+  });
+  draw(0);
+  requestAnimationFrame(frame);
+  // Some embedded views pause frame callbacks while still showing the page.
+  setInterval(() => { if (!document.hidden && performance.now()-last>90) tick(); },50);
+})();
+</script>
+</body>
+</html>
