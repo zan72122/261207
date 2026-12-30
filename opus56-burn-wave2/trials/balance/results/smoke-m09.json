@@ -1,18 +1,14 @@
 {
  "game": "m09",
  "title": "しゃぼんだま",
- "at": "2026-12-30T06:55:07.886Z",
- "took": {
-  "live": 34.9,
-  "script": 34.9
- },
+ "at": "2026-12-30T07:45:51.057Z",
  "live": {
   "found": [],
   "info": {
    "touches": 1,
    "answers": 4,
    "frames": [
-    6,
+    7,
     15,
     41
    ],
@@ -28,6 +24,7 @@
     "motes": 47,
     "flowers": 46,
     "lampsLit": 0,
+    "flowersDue": 46,
     "phase": 0,
     "inClimax": 0,
     "climaxT": -1,
@@ -38,89 +35,217 @@
    }
   }
  },
+ "screens": [
+  {
+   "name": "iPad 横 11型",
+   "must": true,
+   "size": "1194×834",
+   "touch": {
+    "straw": 148,
+    "jar": 103,
+    "bird": 68,
+    "rabbit": 168,
+    "bear": 185,
+    "cat": 177
+   },
+   "bad": []
+  },
+  {
+   "name": "iPad 横 12.9型",
+   "must": true,
+   "size": "1366×1024",
+   "touch": {
+    "straw": 172,
+    "jar": 126,
+    "bird": 83,
+    "rabbit": 184,
+    "bear": 205,
+    "cat": 190
+   },
+   "bad": []
+  },
+  {
+   "name": "iPad 横 旧10.2型",
+   "must": true,
+   "size": "1080×810",
+   "touch": {
+    "straw": 144,
+    "jar": 100,
+    "bird": 67,
+    "rabbit": 160,
+    "bear": 173,
+    "cat": 167
+   },
+   "bad": []
+  },
+  {
+   "name": "iPad 横・Safari の枠つき",
+   "must": true,
+   "size": "1194×715",
+   "touch": {
+    "straw": 132,
+    "jar": 88,
+    "bird": 58,
+    "rabbit": 155,
+    "bear": 168,
+    "cat": 162
+   },
+   "bad": []
+  },
+  {
+   "name": "iPad 縦",
+   "must": true,
+   "size": "834×1194",
+   "touch": {
+    "straw": 175,
+    "jar": 134,
+    "bird": 96,
+    "rabbit": 139,
+    "bear": 152,
+    "cat": 143
+   },
+   "bad": []
+  },
+  {
+   "name": "iPad 画面2分割",
+   "must": true,
+   "size": "590×834",
+   "touch": {
+    "straw": 130,
+    "jar": 95,
+    "bird": 68,
+    "rabbit": 113,
+    "bear": 133,
+    "cat": 120
+   },
+   "bad": []
+  },
+  {
+   "name": "iPad 画面3分の1",
+   "must": true,
+   "size": "375×834",
+   "touch": {
+    "straw": 113,
+    "jar": 66,
+    "bird": 68,
+    "rabbit": 82,
+    "bear": 94,
+    "cat": 90
+   },
+   "bad": []
+  },
+  {
+   "name": "iPhone 横",
+   "must": false,
+   "size": "844×390",
+   "touch": {
+    "straw": 84,
+    "jar": 48,
+    "bird": 31,
+    "rabbit": 107,
+    "bear": 128,
+    "cat": 116
+   },
+   "bad": [
+    {
+     "id": "指で触りにくい",
+     "detail": "bird: 31px 四方ぶん（目安 44px）"
+    }
+   ]
+  },
+  {
+   "name": "iPhone 縦",
+   "must": false,
+   "size": "390×844",
+   "touch": {
+    "straw": 115,
+    "jar": 67,
+    "bird": 68,
+    "rabbit": 83,
+    "bear": 96,
+    "cat": 92
+   },
+   "bad": []
+  },
+  {
+   "name": "パソコン",
+   "must": false,
+   "size": "1920×1080",
+   "touch": {
+    "straw": 181,
+    "jar": 133,
+    "bird": 88,
+    "rabbit": 200,
+    "bear": 221,
+    "cat": 205
+   },
+   "bad": []
+  }
+ ],
  "script": [
   {
    "name": "ストローをタップ → 玉が9個",
-   "bad": [
-    {
-     "id": "効き目が足りない: born",
-     "detail": "何もしない回との差 4（8 以上のはず）"
-    }
-   ],
+   "bad": [],
    "got": {
     "増えた数": {
-     "t": 2.2,
-     "born": 17,
-     "pearls": 21,
-     "floating": 17,
+     "t": 1,
+     "born": 13,
+     "pearls": 9,
+     "floating": 13,
      "motes": -22,
-     "idle": 0.067
+     "idle": -1.133
     },
     "返事": {
      "blow": 1,
-     "born": 17,
-     "pearl": 5,
-     "auto": 4
+     "born": 13,
+     "pearl": 2,
+     "auto": 2
     }
    }
   },
   {
    "name": "ストローを3秒長押し → 出続ける",
-   "bad": [
-    {
-     "id": "効き目が足りない: born",
-     "detail": "何もしない回との差 18（20 以上のはず）"
-    }
-   ],
+   "bad": [],
    "got": {
     "増えた数": {
-     "t": 4,
+     "t": 3.3,
      "born": 37,
-     "merges": 8,
-     "pearls": 45,
-     "floating": 29,
+     "merges": 2,
+     "pearls": 39,
+     "floating": 35,
      "motes": -22,
-     "combo": 8,
+     "combo": 2,
      "emitQ": 0.4,
-     "idle": -1.067
+     "idle": -1.767
     },
     "返事": {
      "blow": 1,
      "born": 37,
-     "pearl": 9,
+     "pearl": 8,
      "auto": 3,
-     "level": 8,
-     "merge": 8
+     "level": 2,
+     "merge": 2
     }
    }
   },
   {
    "name": "ストローから右上へドラッグ → 向きを変えて出続ける",
-   "bad": [
-    {
-     "id": "効き目が足りない: born",
-     "detail": "何もしない回との差 13（14 以上のはず）"
-    }
-   ],
+   "bad": [],
    "got": {
     "増えた数": {
-     "t": 3,
+     "t": 2.3,
      "born": 28,
-     "merges": 2,
-     "pearls": 36,
-     "floating": 26,
+     "pearls": 29,
+     "floating": 28,
      "motes": -22,
-     "combo": 2,
      "emitQ": 0.4,
-     "idle": -1.067
+     "idle": -1.767
     },
     "返事": {
      "blow": 1,
      "born": 28,
-     "pearl": 8,
-     "auto": 3,
-     "level": 2,
-     "merge": 2
+     "pearl": 6,
+     "auto": 3
     }
    }
   },
@@ -343,9 +468,9 @@
    "name": "山場の玉をタップ",
    "bad": [
     {
-     "id": "空の時刻は、山場の回数だけ進む",
-     "at": 59.72,
-     "detail": "[object Object]"
+     "id": "溶けこんでいる玉には、本当にいる相手がいる",
+     "at": 59.12,
+     "detail": "量 36 の玉が、もういない玉（量 19）を溶かし続けている"
     }
    ],
    "got": {
@@ -370,9 +495,9 @@
    "name": "山場のあいだにストロー",
    "bad": [
     {
-     "id": "空の時刻は、山場の回数だけ進む",
-     "at": 59.72,
-     "detail": "[object Object]"
+     "id": "溶けこんでいる玉には、本当にいる相手がいる",
+     "at": 59.12,
+     "detail": "量 36 の玉が、もういない玉（量 19）を溶かし続けている"
     }
    ],
    "got": {
@@ -401,9 +526,9 @@
    "name": "空まで引いた画でストロー",
    "bad": [
     {
-     "id": "空の時刻は、山場の回数だけ進む",
-     "at": 59.72,
-     "detail": "[object Object]"
+     "id": "溶けこんでいる玉には、本当にいる相手がいる",
+     "at": 59.12,
+     "detail": "量 36 の玉が、もういない玉（量 19）を溶かし続けている"
     }
    ],
    "got": {
@@ -413,6 +538,7 @@
      "merges": 3,
      "pearls": 18,
      "motes": 1531,
+     "flowersDue": -65,
      "phase": 0.227,
      "climaxT": 1.7,
      "combo": 3,
@@ -603,6 +729,44 @@
    }
   },
   {
+   "name": "一度も触らずに70秒",
+   "bad": [
+    {
+     "id": "溶けこんでいる玉には、本当にいる相手がいる",
+     "at": 59.12,
+     "detail": "量 36 の玉が、もういない玉（量 19）を溶かし続けている"
+    }
+   ],
+   "got": {
+    "増えた数": {
+     "t": 70.5,
+     "born": 175,
+     "grown": 3,
+     "merges": 143,
+     "climaxes": 1,
+     "pearls": 175,
+     "floating": 32,
+     "motes": 92,
+     "lampsLit": 3,
+     "inClimax": 1,
+     "climaxT": 11.95,
+     "combo": 143,
+     "idle": 70.5
+    },
+    "返事": {
+     "blow": 15,
+     "born": 175,
+     "pearl": 35,
+     "auto": 38,
+     "level": 61,
+     "merge": 143,
+     "lamp": 3,
+     "climax": 1,
+     "rise": 1
+    }
+   }
+  },
+  {
    "name": "起動しおわる前にタップ",
    "bad": [
     {
@@ -629,51 +793,4028 @@
    }
   }
  ],
+ "lost": [
+  {
+   "name": "描画の消失：ふつうの庭で",
+   "bad": [],
+   "before": {
+    "t": 20.066666666666777,
+    "born": 67,
+    "grown": 0,
+    "merges": 21,
+    "climaxes": 0,
+    "pearls": 64,
+    "jars": 0,
+    "floating": 46,
+    "motes": 32,
+    "flowers": 46,
+    "lampsLit": 0,
+    "flowersDue": 46,
+    "phase": 0,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 0,
+    "combo": 21,
+    "emitQ": 6,
+    "idle": 20.066666666666777
+   },
+   "after": {
+    "t": 0.06666666666666667,
+    "born": 67,
+    "grown": 0,
+    "merges": 21,
+    "climaxes": 0,
+    "pearls": 67,
+    "jars": 0,
+    "floating": 9,
+    "motes": 0,
+    "flowers": 46,
+    "lampsLit": 0,
+    "flowersDue": 46,
+    "phase": 0,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 0,
+    "combo": 0,
+    "emitQ": 0,
+    "idle": 0.06666666666666667
+   }
+  },
+  {
+   "name": "描画の消失：玉をつかんでいる最中に",
+   "bad": [],
+   "before": {
+    "t": 12.566666666666412,
+    "born": 55,
+    "grown": 0,
+    "merges": 9,
+    "climaxes": 0,
+    "pearls": 55,
+    "jars": 0,
+    "floating": 46,
+    "motes": 91,
+    "flowers": 46,
+    "lampsLit": 0,
+    "flowersDue": 46,
+    "phase": 0,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 1,
+    "combo": 9,
+    "emitQ": 0,
+    "idle": 0.01666666666666606
+   },
+   "after": {
+    "t": 0.06666666666666667,
+    "born": 55,
+    "grown": 0,
+    "merges": 9,
+    "climaxes": 0,
+    "pearls": 55,
+    "jars": 0,
+    "floating": 9,
+    "motes": 0,
+    "flowers": 46,
+    "lampsLit": 0,
+    "flowersDue": 46,
+    "phase": 0,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 0,
+    "combo": 0,
+    "emitQ": 0,
+    "idle": 0.06666666666666667
+   }
+  },
+  {
+   "name": "描画の消失：ランタンへ光が飛んでいる最中に",
+   "bad": [
+    {
+     "id": "大きく育った玉1つにつき、ランタン1つ",
+     "at": 0.1,
+     "detail": "育った玉 1 に対して、灯った 0 ＋飛んでいる光 0"
+    }
+   ],
+   "before": {
+    "t": 36.33333333333506,
+    "born": 100,
+    "grown": 1,
+    "merges": 60,
+    "climaxes": 0,
+    "pearls": 100,
+    "jars": 0,
+    "floating": 40,
+    "motes": 90,
+    "flowers": 46,
+    "lampsLit": 0,
+    "flowersDue": 46,
+    "phase": 0,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 0,
+    "combo": 60,
+    "emitQ": 0,
+    "idle": 36.33333333333506
+   },
+   "after": {
+    "t": 0.06666666666666667,
+    "born": 100,
+    "grown": 1,
+    "merges": 60,
+    "climaxes": 0,
+    "pearls": 100,
+    "jars": 0,
+    "floating": 9,
+    "motes": 0,
+    "flowers": 46,
+    "lampsLit": 0,
+    "flowersDue": 46,
+    "phase": 0,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 0,
+    "combo": 0,
+    "emitQ": 0,
+    "idle": 0.06666666666666667
+   }
+  },
+  {
+   "name": "描画の消失：山場の最中に",
+   "bad": [
+    {
+     "id": "空の時刻は、山場の回数だけ進む",
+     "at": 0.1,
+     "detail": "山場 1 回に対して、時刻は 0"
+    }
+   ],
+   "before": {
+    "t": 64.65000000000012,
+    "born": 173,
+    "grown": 3,
+    "merges": 134,
+    "climaxes": 1,
+    "pearls": 172,
+    "jars": 0,
+    "floating": 39,
+    "motes": 6,
+    "flowers": 46,
+    "lampsLit": 3,
+    "flowersDue": 46,
+    "phase": 0,
+    "inClimax": 1,
+    "climaxT": 5.016666666665932,
+    "guided": 0,
+    "combo": 134,
+    "emitQ": 0,
+    "idle": 64.65000000000012
+   },
+   "after": {
+    "t": 0.06666666666666667,
+    "born": 173,
+    "grown": 3,
+    "merges": 134,
+    "climaxes": 1,
+    "pearls": 173,
+    "jars": 0,
+    "floating": 9,
+    "motes": 0,
+    "flowers": 46,
+    "lampsLit": 3,
+    "flowersDue": 46,
+    "phase": 0,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 0,
+    "combo": 0,
+    "emitQ": 0,
+    "idle": 0.06666666666666667
+   }
+  },
+  {
+   "name": "描画の消失：山場ではじけた直後に",
+   "bad": [
+    {
+     "id": "引きつがれない: flowersDue",
+     "detail": "111 → 46"
+    }
+   ],
+   "before": {
+    "t": 71.63333333333306,
+    "born": 193,
+    "grown": 3,
+    "merges": 146,
+    "climaxes": 1,
+    "pearls": 184,
+    "jars": 0,
+    "floating": 47,
+    "motes": 214,
+    "flowers": 46,
+    "lampsLit": 3,
+    "flowersDue": 111,
+    "phase": 0.055555555555571706,
+    "inClimax": 1,
+    "climaxT": 12.000000000000837,
+    "guided": 0,
+    "combo": 146,
+    "emitQ": 0,
+    "idle": 71.63333333333306
+   },
+   "after": {
+    "t": 0.06666666666666667,
+    "born": 193,
+    "grown": 3,
+    "merges": 146,
+    "climaxes": 1,
+    "pearls": 193,
+    "jars": 0,
+    "floating": 9,
+    "motes": 0,
+    "flowers": 46,
+    "lampsLit": 3,
+    "flowersDue": 46,
+    "phase": 1,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 0,
+    "combo": 0,
+    "emitQ": 0,
+    "idle": 0.06666666666666667
+   }
+  },
+  {
+   "name": "描画の消失：ビンが300粒になった瞬間に",
+   "bad": [
+    {
+     "id": "玉1個につき、ビンの粒1つ",
+     "at": 0.1,
+     "detail": "玉 609 個に対して、粒 599"
+    }
+   ],
+   "before": {
+    "t": 65.95000000000005,
+    "born": 609,
+    "grown": 7,
+    "merges": 501,
+    "climaxes": 2,
+    "pearls": 300,
+    "jars": 1,
+    "floating": 63,
+    "motes": 2070,
+    "flowers": 140,
+    "lampsLit": 7,
+    "flowersDue": 140,
+    "phase": 1.6844444444443685,
+    "inClimax": 1,
+    "climaxT": 16.72749999999767,
+    "guided": 0,
+    "combo": 501,
+    "emitQ": 0.19999999996677076,
+    "idle": 0
+   },
+   "after": {
+    "t": 0.06666666666666667,
+    "born": 609,
+    "grown": 7,
+    "merges": 501,
+    "climaxes": 2,
+    "pearls": 299,
+    "jars": 1,
+    "floating": 9,
+    "motes": 0,
+    "flowers": 140,
+    "lampsLit": 7,
+    "flowersDue": 140,
+    "phase": 2,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 0,
+    "combo": 0,
+    "emitQ": 0,
+    "idle": 0.06666666666666667
+   }
+  },
+  {
+   "name": "玉をつかんだまま、画面の向きを4回変える",
+   "bad": []
+  }
+ ],
+ "monkey": {
+  "runs": 12,
+  "secEach": 90,
+  "found": [
+   {
+    "id": "溶けこんでいる玉には、本当にいる相手がいる",
+    "detail": "量 40 の玉が、もういない玉（量 2）を溶かし続けている",
+    "runs": [
+     1000,
+     1007,
+     1011
+    ]
+   }
+  ],
+  "max": {
+   "floating": 74,
+   "motes": 2360
+  }
+ },
+ "map": [
+  {
+   "name": "はじめ（2秒）",
+   "touched": 96,
+   "silent": [],
+   "kinds": {
+    "air": 69,
+    "jar": 1,
+    "lamp": 7,
+    "straw": 3,
+    "bird": 1,
+    "bubble": 7,
+    "animal": 8
+   },
+   "bad": [],
+   "cells": [
+    {
+     "i": 0,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 6,
+     "kind": "jar",
+     "d": 4
+    },
+    {
+     "i": 1,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 2,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 5,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 2,
+     "j": 6,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 2,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 4,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 6,
+     "kind": "bird",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 1,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 5,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 5,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 10,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    }
+   ]
+  },
+  {
+   "name": "庭（25秒）",
+   "touched": 96,
+   "silent": [],
+   "kinds": {
+    "air": 56,
+    "bubble": 26,
+    "jar": 1,
+    "straw": 2,
+    "lamp": 1,
+    "bird": 1,
+    "animal": 9
+   },
+   "bad": [],
+   "cells": [
+    {
+     "i": 0,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 1,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 1,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 1,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 1,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 6,
+     "kind": "jar",
+     "d": 4
+    },
+    {
+     "i": 1,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 0,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 2,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 6,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 2,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 4,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 6,
+     "kind": "bird",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 0,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 1,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 5,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 5,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 10,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 10,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 10,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 11,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    }
+   ]
+  },
+  {
+   "name": "山場・ながめる",
+   "touched": 96,
+   "silent": [],
+   "kinds": {
+    "air": 60,
+    "bubble": 12,
+    "lamp": 3,
+    "jar": 1,
+    "straw": 2,
+    "hero": 12,
+    "animal": 6
+   },
+   "bad": [],
+   "cells": [
+    {
+     "i": 0,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 2,
+     "j": 3,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 2,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 6,
+     "kind": "jar",
+     "d": 4
+    },
+    {
+     "i": 2,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 3,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 5,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 6,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 3,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 4,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 2,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 3,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 4,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 2,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 3,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 4,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 5,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 2,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 3,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 4,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 1,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 3,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 10,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    }
+   ]
+  },
+  {
+   "name": "山場・昇る",
+   "touched": 96,
+   "silent": [],
+   "kinds": {
+    "air": 74,
+    "bubble": 5,
+    "hero": 10,
+    "lamp": 2,
+    "straw": 2,
+    "animal": 3
+   },
+   "bad": [],
+   "cells": [
+    {
+     "i": 0,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 6,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 1,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 2,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 5,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 6,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 7,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 1,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 2,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 3,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 6,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 1,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 2,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 3,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 1,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 2,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 5,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    }
+   ]
+  },
+  {
+   "name": "山場・ほどける",
+   "touched": 96,
+   "silent": [],
+   "kinds": {
+    "air": 72,
+    "hero": 12,
+    "lamp": 1,
+    "straw": 2,
+    "bubble": 6,
+    "animal": 3
+   },
+   "bad": [],
+   "cells": [
+    {
+     "i": 0,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 1,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 2,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 5,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 6,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 7,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 0,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 1,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 2,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 3,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 6,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 0,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 1,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 2,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 3,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 1,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 2,
+     "kind": "hero",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    }
+   ]
+  },
+  {
+   "name": "夕やけの庭",
+   "touched": 96,
+   "silent": [],
+   "kinds": {
+    "air": 55,
+    "bubble": 25,
+    "jar": 1,
+    "straw": 2,
+    "bird": 1,
+    "animal": 8,
+    "lamp": 4
+   },
+   "bad": [],
+   "cells": [
+    {
+     "i": 0,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 1,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 0,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 0,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 1,
+     "j": 6,
+     "kind": "jar",
+     "d": 4
+    },
+    {
+     "i": 1,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 0,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 2,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 2,
+     "j": 6,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 2,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 4,
+     "kind": "straw",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 3,
+     "j": 6,
+     "kind": "bird",
+     "d": 1
+    },
+    {
+     "i": 3,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 0,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 1,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 4,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 4,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 5,
+     "j": 0,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 1,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 5,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 1,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 6,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 6,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 7,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 5,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 7,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 8,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 8,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 9,
+     "j": 2,
+     "kind": "lamp",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 5,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 9,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 10,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 2,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 10,
+     "j": 3,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 10,
+     "j": 4,
+     "kind": "bubble",
+     "d": 1
+    },
+    {
+     "i": 10,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 10,
+     "j": 6,
+     "kind": "animal",
+     "d": 1
+    },
+    {
+     "i": 10,
+     "j": 7,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 0,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 1,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 2,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 3,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 4,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 5,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 6,
+     "kind": "air",
+     "d": 2
+    },
+    {
+     "i": 11,
+     "j": 7,
+     "kind": "animal",
+     "d": 1
+    }
+   ]
+  }
+ ],
+ "soak": [
+  {
+   "name": "放置 5分",
+   "bad": [],
+   "msPerFrame": [
+    0.8392,
+    0.8392
+   ],
+   "max": {
+    "floating": 55,
+    "motes": 1939
+   },
+   "state": {
+    "t": 300.06666666664137,
+    "born": 701,
+    "grown": 14,
+    "merges": 614,
+    "climaxes": 4,
+    "pearls": 101,
+    "jars": 2,
+    "floating": 35,
+    "motes": 56,
+    "flowers": 330,
+    "lampsLit": 14,
+    "flowersDue": 330,
+    "phase": 4,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 0,
+    "combo": 96,
+    "emitQ": 0,
+    "idle": 300.06666666664137
+   }
+  },
+  {
+   "name": "連打 5分",
+   "bad": [],
+   "msPerFrame": [
+    0.7686,
+    0.7686
+   ],
+   "max": {
+    "floating": 60,
+    "motes": 2077
+   },
+   "state": {
+    "t": 300.06666666664137,
+    "born": 727,
+    "grown": 16,
+    "merges": 628,
+    "climaxes": 5,
+    "pearls": 125,
+    "jars": 2,
+    "floating": 32,
+    "motes": 159,
+    "flowers": 330,
+    "lampsLit": 16,
+    "flowersDue": 330,
+    "phase": 5,
+    "inClimax": 0,
+    "climaxT": -1,
+    "guided": 0,
+    "combo": 92,
+    "emitQ": 0,
+    "idle": 0.1500000000001746
+   }
+  },
+  {
+   "name": "いろいろ 5分",
+   "bad": [],
+   "msPerFrame": [
+    0.859,
+    0.859
+   ],
+   "max": {
+    "floating": 63,
+    "motes": 1950
+   },
+   "state": {
+    "t": 304.0666666666514,
+    "born": 1236,
+    "grown": 26,
+    "merges": 1075,
+    "climaxes": 10,
+    "pearls": 35,
+    "jars": 4,
+    "floating": 40,
+    "motes": 88,
+    "flowers": 330,
+    "lampsLit": 26,
+    "flowersDue": 330,
+    "phase": 9,
+    "inClimax": 1,
+    "climaxT": 11.535000000013238,
+    "guided": 0,
+    "combo": 0,
+    "emitQ": 0.7499999999717666,
+    "idle": 2.1333333333358215
+   }
+  }
+ ],
  "found": [
   {
-   "suite": "script",
-   "where": "ストローをタップ → 玉が9個",
-   "id": "効き目が足りない: born",
-   "detail": "何もしない回との差 4（8 以上のはず）",
-   "must": true
-  },
-  {
-   "suite": "script",
-   "where": "ストローを3秒長押し → 出続ける",
-   "id": "効き目が足りない: born",
-   "detail": "何もしない回との差 18（20 以上のはず）",
-   "must": true
-  },
-  {
-   "suite": "script",
-   "where": "ストローから右上へドラッグ → 向きを変えて出続ける",
-   "id": "効き目が足りない: born",
-   "detail": "何もしない回との差 13（14 以上のはず）",
-   "must": true
+   "suite": "screens",
+   "where": "iPhone 横",
+   "id": "指で触りにくい",
+   "detail": "bird: 31px 四方ぶん（目安 44px）",
+   "must": false
   },
   {
    "suite": "script",
    "where": "山場の玉をタップ",
-   "id": "空の時刻は、山場の回数だけ進む",
-   "detail": "[object Object]",
+   "id": "溶けこんでいる玉には、本当にいる相手がいる",
+   "detail": "量 36 の玉が、もういない玉（量 19）を溶かし続けている",
    "must": true,
-   "at": 59.72
+   "at": 59.12
   },
   {
    "suite": "script",
    "where": "山場のあいだにストロー",
-   "id": "空の時刻は、山場の回数だけ進む",
-   "detail": "[object Object]",
+   "id": "溶けこんでいる玉には、本当にいる相手がいる",
+   "detail": "量 36 の玉が、もういない玉（量 19）を溶かし続けている",
    "must": true,
-   "at": 59.72
+   "at": 59.12
   },
   {
    "suite": "script",
    "where": "空まで引いた画でストロー",
-   "id": "空の時刻は、山場の回数だけ進む",
-   "detail": "[object Object]",
+   "id": "溶けこんでいる玉には、本当にいる相手がいる",
+   "detail": "量 36 の玉が、もういない玉（量 19）を溶かし続けている",
    "must": true,
-   "at": 59.72
+   "at": 59.12
+  },
+  {
+   "suite": "script",
+   "where": "一度も触らずに70秒",
+   "id": "溶けこんでいる玉には、本当にいる相手がいる",
+   "detail": "量 36 の玉が、もういない玉（量 19）を溶かし続けている",
+   "must": true,
+   "at": 59.12
   },
   {
    "suite": "script",
@@ -681,7 +4822,55 @@
    "id": "例外（起動前の入力の段階）",
    "detail": "TypeError: Cannot read properties of undefined (reading '5') |     at pick (http://game.test/index.html:1438:47) |     at down (http://game.test/index.html:1442:56)",
    "must": true
+  },
+  {
+   "suite": "lost",
+   "where": "描画の消失：ランタンへ光が飛んでいる最中に",
+   "id": "大きく育った玉1つにつき、ランタン1つ",
+   "detail": "育った玉 1 に対して、灯った 0 ＋飛んでいる光 0",
+   "must": true,
+   "at": 0.1
+  },
+  {
+   "suite": "lost",
+   "where": "描画の消失：山場の最中に",
+   "id": "空の時刻は、山場の回数だけ進む",
+   "detail": "山場 1 回に対して、時刻は 0",
+   "must": true,
+   "at": 0.1
+  },
+  {
+   "suite": "lost",
+   "where": "描画の消失：山場ではじけた直後に",
+   "id": "引きつがれない: flowersDue",
+   "detail": "111 → 46",
+   "must": true
+  },
+  {
+   "suite": "lost",
+   "where": "描画の消失：ビンが300粒になった瞬間に",
+   "id": "玉1個につき、ビンの粒1つ",
+   "detail": "玉 609 個に対して、粒 599",
+   "must": true,
+   "at": 0.1
+  },
+  {
+   "suite": "monkey",
+   "where": "3/12 回",
+   "id": "溶けこんでいる玉には、本当にいる相手がいる",
+   "detail": "量 40 の玉が、もういない玉（量 2）を溶かし続けている",
+   "must": true
   }
  ],
- "pass": false
+ "took": {
+  "live": 74.7,
+  "screens": 38.2,
+  "script": 205.3,
+  "lost": 14.7,
+  "monkey": 72.8,
+  "map": 205.7,
+  "soak": 35.6
+ },
+ "pass": false,
+ "注": "5本に分けて同時に実行した結果を1つにまとめた物。でたらめ操作は種12個×90秒（操作列の短縮は省略）、長時間は5分×3種"
 }
