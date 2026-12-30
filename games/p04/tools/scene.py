@@ -37,7 +37,7 @@ def ground(x,z):
 def gy(x,z): return float(ground(np.array([x]),np.array([z]))[0])
 # ================= 地形 =================
 def terrain():
-    n=241; R=34.0; g=np.linspace(-R,R,n); X,Z=np.meshgrid(g,g,indexing='xy'); H=ground(X,Z); r=np.hypot(X,Z)
+    n=241; R=34.0; g=np.linspace(-R,R,n); X,Z=np.meshgrid(g,g,indexing='xy'); r=np.hypot(X,Z); H=ground(X,Z)+.024*(1-ss(7.75,8.0,r))   # 広場の石の目地：砂を上面近くまで詰める
     V=np.stack([X,H,Z],-1).reshape(-1,3); i=np.arange(n*n).reshape(n,n); a,b,c,d=i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]
     F=np.concatenate([np.stack([a,c,b],-1).reshape(-1,3),np.stack([a,d,c],-1).reshape(-1,3)])
     F=F[(r.ravel()[F].min(1)<R)]
@@ -48,7 +48,7 @@ def terrain():
     N=nrm(N)
     x,z=V[:,0],V[:,2]; P=V*np.array([1,0,1]); pd=path_d(x,z); nz=fbm(P*0.9,3); slope=1-N[:,1]
     grav=(1-ss(0.55,1.25,pd+0.35*nz)); r1=np.hypot(x,z)
-    cob=1-ss(8.0,8.9,r1+0.35*nz); cob=np.maximum(cob,1-ss(6.4,7.3,dist(x,z,O)+0.3*nz)); cob=np.maximum(cob,1-ss(2.7,3.2,dist(x,z,GAZ)+0.25*nz))
+    cob=(1-ss(8.0,8.9,r1+0.35*nz))*ss(7.55,7.75,r1); grav=np.maximum(grav,1-ss(7.55,7.75,r1)); cob=np.maximum(cob,1-ss(6.4,7.3,dist(x,z,O)+0.3*nz)); cob=np.maximum(cob,1-ss(2.7,3.2,dist(x,z,GAZ)+0.25*nz))
     grav=np.maximum(grav,(1-ss(2.2,3.4,dist(x,z,GROT)+0.5*nz))*0.9); grav=np.maximum(grav,(1-ss(1.2,2.6,dist(x,z,HILL+np.array([-1.6,2.0]))+0.6*nz))*0.55)
     rock=np.maximum(ss(0.26,0.5,slope+0.1*nz),ss(28.2,30.0,r1+1.2*nz)); 
     w=np.stack([np.ones_like(x),grav,cob,rock],1); w[:,2]*=1-rock*0; w[:,1]*=1-w[:,2]; w[:,0]=np.clip(1-w[:,1]-w[:,2],0,1); w[:,:3]*=(1-rock)[:,None]; w/=w.sum(1,keepdims=True)
@@ -94,7 +94,7 @@ def flagpath(poly,wid,n0,region,seed):
         for i in range(m):
             cc=c+q*(ws[i]+ws[i+1])/2+t*r.uniform(-.05,.05); k=r.integers(5,8); an=np.sort(np.linspace(0,2*pi,k,endpoint=False)+r.uniform(-.25,.25,k)); hw=(ws[i+1]-ws[i])/2-.035; hl=dl/2-.02
             pp=np.stack([np.sign(cos(an))*np.abs(cos(an))**.55*hw,np.sign(sin(an))*np.abs(sin(an))**.55*hl],1); pw=cc+pp[:,:1]*q+pp[:,1:]*t; y=gy(*cc)
-            p=prism(pw-cc,-.10,.035+r.uniform(-.01,.012),.02,LY['flag'],stone(),flat=.006); e=.12; nx=(gy(cc[0]+e,cc[1])-gy(cc[0]-e,cc[1]))/(2*e); nzz=(gy(cc[0],cc[1]+e)-gy(cc[0],cc[1]-e))/(2*e)
+            p=prism(pw-cc,-.10,.024+r.uniform(-.007,.007),.014,LY['flag'],stone(),flat=.006); e=.12; nx=(gy(cc[0]+e,cc[1])-gy(cc[0]-e,cc[1]))/(2*e); nzz=(gy(cc[0],cc[1]+e)-gy(cc[0],cc[1]-e))/(2*e)
             p=xf(p,None,(cc[0],y,cc[1])); p['V'][:,1]+=nx*(p['V'][:,0]-cc[0])+nzz*(p['V'][:,2]-cc[1]); add(p,region)
         s+=dl
 # ================= 天文台 =================

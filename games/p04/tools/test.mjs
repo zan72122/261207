@@ -1,7 +1,7 @@
 // 自動試験  node tools/test.mjs map|play|kid|save   （全部そろえば「合格」）
 //  map : 意味マップの全件が実装にあり、触ると書いてある種類の反応（動き m・光 l・音 s）が返るか
 //  play: はじめから三夜目の満開まで、触るだけで通せるか
-//  kid : でたらめな連打とドラッグでも、壊れず・詰まらず・減らないか
+//  kid [種] : でたらめな連打とドラッグでも、壊れず・詰まらず・減らないか
 //  save: どの段階で閉じても、続きから始まるか
 import { open } from './shoot.mjs'; import fs from 'fs';
 const which = process.argv[2], bad = []; const note = m => { bad.push(m); console.log('  ×', m); }; const KEY = 'p04-hoshi-1';
@@ -37,12 +37,12 @@ if (which === 'play' || which === 'play2') {
   r.log.forEach(l => console.log('  ', l.join(' '))); if (!r.free) note('三夜目までたどり着けない'); if (r.all.got.some(v => !v) || r.all.lit.some(v => !v) || r.all.cons !== 3 || r.all.tree !== 3) note('蓄積が足りない ' + JSON.stringify(r.all)); for (const [k, v] of [['cstar', r.first.cstar], ['meteor', r.meteor], ['star', r.star]]) if ('mls'.split('').some(c => !v?.includes(c))) note(`${k} 反応が足りない ${v}`); r.log.filter(l => l[0] === '流れ星が画面の外').forEach(l => note(l.join(' '))); console.log('  通し', r.T, '秒（遊び手の迷いなし）'); o.err().forEach(note); await o.close();
 }
 if (which === 'kid') {
-  const o = await boot('&new'); await o.p.evaluate(helpers); const r = await o.p.evaluate(async () => {
-    const A = __app, g = A.game; let s = 12345; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; const el = A.renderer.domElement, ev = (t, x, y) => el.dispatchEvent(new PointerEvent(t, { pointerId: 5, clientX: x, clientY: y, bubbles: true, isPrimary: true })); el.setPointerCapture = () => { }; const bad = [], tl = []; let stuck = 0, last = '', sum0 = 0, busyT = 0, pos = A.hime.pos.clone(), acts = {};
+  const o = await boot('&new'); await o.p.evaluate(helpers); const r = await o.p.evaluate(async seed => {
+    const A = __app, g = A.game; let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; const el = A.renderer.domElement, ev = (t, x, y) => el.dispatchEvent(new PointerEvent(t, { pointerId: 5, clientX: x, clientY: y, bubbles: true, isPrimary: true })); el.setPointerCapture = () => { }; const bad = [], tl = []; let stuck = 0, last = '', sum0 = 0, busyT = 0, pos = A.hime.pos.clone(), acts = {};
     for (let n = 0; n < 1500 && !g.free; n++) { let x = R() * innerWidth, y = R() * innerHeight; const guided = R() < .30; if (guided && !g.scope) { const v = A.camera.position.clone(); const T = g.targetP(); if (T) { v.copy(T).project(A.camera); if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) { x = (v.x * .5 + .5) * innerWidth; y = (.5 - v.y * .5) * innerHeight; } } }
       if (R() < .25) { ev('pointerdown', x, y); for (let i = 1; i < 6; i++) ev('pointermove', x + i * 40 * (R() - .5), y + i * 16 * (R() - .5)); ev('pointerup', x, y); } else { ev('pointerdown', x, y); ev('pointerup', x, y); if (R() < .3) { ev('pointerdown', x + 4, y); ev('pointerup', x + 4, y); } }
-      await sim(.3 + R() * 2.2); acts[g.lastAct] = (acts[g.lastAct] || 0) + 1; const h = A.hime.pos; if (!isFinite(h.x + h.y + h.z + A.camera.position.x + g.ex)) { bad.push('NaN'); break; } if (Math.hypot(h.x, h.z) > 31) bad.push('外へ出た'); const sum = g.got.filter(Boolean).length + g.lit.filter(Boolean).length + g.cons + g.tree; if (sum < sum0) bad.push('蓄積が減った'); sum0 = sum; if (g.busy) { busyT += 1.4; if (busyT > 90) { bad.push('操作が戻らない ' + g.phase); break; } } else busyT = 0; const k = g.day + g.phase; if (k !== last) { tl.push([n, k, Math.round(g.t)]); last = k; } }
-    return { bad, tl, free: g.free, acts, t: Math.round(g.t), sum: sum0 }; });
+      await sim(.3 + R() * 2.2); acts[g.lastAct] = (acts[g.lastAct] || 0) + 1; const h = A.hime.pos; if (!isFinite(h.x + h.y + h.z + A.camera.position.x + g.ex)) { bad.push('NaN'); break; } if (Math.hypot(h.x, h.z) > 31) bad.push('外へ出た'); const sum = g.got.filter(Boolean).length + g.lit.filter(Boolean).length + g.cons + g.tree; if (sum < sum0) bad.push('蓄積が減った'); sum0 = sum; if (g.phase === 'light' && !g.busy) { const st = A.starStates(), left = [[3, 1, 2], [0, 4, 5], [6, 7]][g.day].filter(i => !g.lit[i]).length, have = (st.follow || 0) + (st.fly || 0) + (st.wake || 0); if (have < left) bad.push(`灯す星が足りない ${JSON.stringify(st)} 残り${left}`); } if (g.busy) { busyT += 1.4; if (busyT > 90) { bad.push('操作が戻らない ' + g.phase); break; } } else busyT = 0; const k = g.day + g.phase; if (k !== last) { tl.push([n, k, Math.round(g.t)]); last = k; } }
+    return { bad, tl, free: g.free, acts, t: Math.round(g.t), sum: sum0 }; }, +(process.argv[3] || 12345));
   console.log('  ', r.tl.map(x => x.join(':')).join(' ')); console.log('  ', JSON.stringify(r.acts), r.t + '秒', '蓄積', r.sum, 'free', r.free); [...new Set(r.bad)].forEach(note); if (r.sum < 6) note('でたらめでは進まなさすぎる'); o.err().forEach(note); await o.close();
 }
 if (which === 'save') {

@@ -1,6 +1,6 @@
 // 空：三枚のパノラマの補間、太陽、月、またたく星、遠い峰
 import * as THREE from 'three';
-import { G, COMMON } from './light.js';
+import { G, COMMON } from './light.js'; import { world } from './world.js';
 const C0 = COMMON.replace('precision highp sampler2DShadow;', '');
 export const PANO = /* glsl */`
 uniform sampler2D uSkyDay,uSkyDusk,uSkyNgt;
@@ -43,19 +43,26 @@ function mountains() {
   const ns = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
   const rid = (x, y) => { let s = 0, a = 1, w = 1; for (let o = 0; o < 6; o++) { let n = 1 - Math.abs(ns(x, y) * 2 - 1); n *= n * w; w = Math.min(1, n * 1.8); s += n * a; a *= .5; x = x * 2.03 + 7.1; y = y * 2.03 + 3.7; } return s / 1.6; };
   const P = [], I = []; const peaks = [[2.62, 640, 118, 330], [2.98, 860, 190, 430], [-2.75, 1000, 178, 480], [3.62, 800, 104, 340], [-1.95, 900, 126, 420], [1.75, 980, 150, 460], [.55, 1100, 170, 520], [-.75, 1150, 130, 480], [-.15, 1300, 120, 520]];
-  for (const [a, d, h, w] of peaks) {
+  for (const [a, d, h, w] of peaks.sort((a, b) => b[1] - a[1])) {
     const cx = Math.sin(a) * d, cz = Math.cos(a) * d, n = d < 900 ? 84 : 52, b = P.length / 3;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = (i / n * 2 - 1) * w, z = (j / n * 2 - 1) * w, X = cx + x, Z = cz + z; const wx = 46 * (ns(X / 120, Z / 120) - .5), wz = 46 * (ns(X / 120 + 31, Z / 120 + 17) - .5); const r = Math.hypot(x + wx * .8, z + wz * .8) / w; let e = Math.max(0, 1 - r); e = e * e * (3 - 2 * e); const rg = rid((X + wx) / 230 + 9, (Z + wz) / 230 + 5); const y = -80 + (h + 80) * e * (.30 + 1.02 * rg) + 34 * e * (rid(X / 74 + 3, Z / 74) - .4); P.push(X, y, Z); }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = b + j * (n + 1) + i; I.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...G },
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...G, uAA: { value: world.arrA }, uAN: { value: world.arrN } }, transparent: true,
     vertexShader: `varying vec3 vN,vP;void main(){vN=normal;vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-    fragmentShader: C0 + PANO + /* glsl */`varying vec3 vN,vP;
-void main(){vec3 n=normalize(vN);float d=length(vP.xz);vec3 rk=vec3(.20,.205,.235);float s=ss(.62,.80,n.y+.10*sin(vP.x*.09)*sin(vP.z*.08))*ss(10.,70.,vP.y);vec3 al=mix(rk,vec3(.80,.84,.92),s);
+    fragmentShader: C0 + PANO + /* glsl */`precision highp sampler2DArray;uniform sampler2DArray uAA,uAN;varying vec3 vN,vP;
+// 岩の素材を大小二段で山肌へ投影し、凹凸と、雪の残り方（棚に積もり、崖に残らない）を決める
+void main(){vec3 n0=normalize(vN);float d=length(vP.xz);vec3 w=abs(n0);w.y*=.8;w=pow(w,vec3(3.));w/=w.x+w.y+w.z;
+ vec3 a=vec3(vP.zy/vec2(150.,210.),3.),b=vec3(vP.xy/vec2(150.,210.)+.37,3.),e=vec3(vP.xz/150.,3.);
+ vec2 m1=(texture(uAN,a).rg*2.-1.),m2=(texture(uAN,b).rg*2.-1.),m3=(texture(uAN,e).rg*2.-1.);vec3 g=vec3(0.,m1.g,m1.r)*w.x+vec3(m2.r,m2.g,0.)*w.z+vec3(m3.r,0.,m3.g)*w.y;
+ a.xy*=3.7;b.xy*=3.7;e.xy*=3.7;m1=(texture(uAN,a).rg*2.-1.);m2=(texture(uAN,b).rg*2.-1.);m3=(texture(uAN,e).rg*2.-1.);g+=(vec3(0.,m1.g,m1.r)*w.x+vec3(m2.r,m2.g,0.)*w.z+vec3(m3.r,0.,m3.g)*w.y)*.8;
+ float tx=dot(texture(uAA,a).rgb*w.x+texture(uAA,b).rgb*w.z+texture(uAA,e).rgb*w.y,vec3(.4));
+ vec3 n=normalize(n0+g*1.25);float s=ss(.50,.72,n0.y*.62+n.y*.38+(tx-.32)*.35+.10*ss(40.,190.,vP.y))*ss(6.,60.,vP.y+30.*g.y);
+ vec3 al=mix(vec3(.155,.165,.20)*(.45+tx*1.7),vec3(.82,.86,.93),s);vec3 nn=normalize(mix(n,n0,s*.55));
  vec3 sd=normalize(vec3(uSunD.x,mix(uSunD.y,.12,ss(0.,1.,uSky.y+uSky.z)),uSunD.z));
- vec3 c=al*(uSunC*max(dot(n,sd),0.)*1.0+uMoonC*max(dot(n,uMoonD),0.)*1.1+vec3(.42,.56,.86)*.55*uSky.x+vec3(.55,.36,.42)*.5*uSky.y+vec3(.05,.075,.14)*.8*uSky.z);
- vec3 v=normalize(vP-cameraPosition);vec3 hz=skyTex(normalize(vec3(v.x,max(v.y*.15,.012),v.z)));float f=1.-exp(-d/1900.);c=mix(c,hz,f);
- float b=ss(26.,-22.,vP.y+9.*sin(vP.x*.021+vP.z*.017)+6.*sin(vP.x*.06-vP.z*.05));vec3 bk=skyTex(normalize(vec3(v.x,min(v.y,-.006),v.z)));c=mix(c,bk,b);gl_FragColor=vec4(c,1.);}` }));
+ vec3 c=al*(uSunC*max(dot(nn,sd),0.)*1.05+uMoonC*max(dot(nn,uMoonD),0.)*1.1+(vec3(.42,.56,.86)*.50*uSky.x+vec3(.55,.36,.42)*.5*uSky.y+vec3(.05,.075,.14)*.8*uSky.z)*(.72+.28*nn.y));
+ vec3 v=normalize(vP-cameraPosition);vec3 hz=vec3(.60,.74,.95)*uSky.x*.80+vec3(.95,.58,.46)*uSky.y*.72+vec3(.055,.085,.16)*uSky.z;float f=1.-exp(-d/2300.);f=mix(f,1.,.45*ss(70.,0.,vP.y));c=mix(c,hz,f);
+ float q=ss(-18.,34.,vP.y+10.*sin(vP.x*.021+vP.z*.017)+7.*sin(vP.x*.06-vP.z*.05)+22.*g.y);if(q<.004)discard;gl_FragColor=vec4(c,q);}` }));
   m.frustumCulled = false; m.renderOrder = 4; m.name = 'mountains'; return m;
 }

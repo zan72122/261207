@@ -68,7 +68,7 @@ void main(){vec3 ng=normalize(vN+vec3(0.,1e-5,0.)),n;vec3 al;float rough;float l
   if(w.z>.05){al+=textureGrad(uAA,vec3(q.xy,lay),d2x,d2y).rgb*w.z;vec3 t=textureGrad(uAN,vec3(q.xy,lay),d2x,d2y).rgb;rough+=t.b*w.z;nn+=vec3(t.r*2.-1.,t.g*2.-1.,0.)*w.z;}
   al/=max(dot(w,step(vec3(.05),w)),.3);n=normalize(ng+nn);
   float moss=ss(.55,.92,ng.y+.25*(al.g-.35))*ss(.9,.2,vW.y*.25);al=mix(al,al*vec3(.52,.62,.30),moss*.75);
- }else{al=textureGrad(uAA,vec3(vU,lay),ux,uy).rgb;vec3 t=textureGrad(uAN,vec3(vU,lay),ux,uy).rgb;rough=t.b;vec2 m=t.rg*2.-1.;vec3 T=vT-ng*dot(vT,ng);T/=length(T)+1e-4;vec3 B=cross(ng,T)*(vH<0.?-1.:1.);n=normalize(T*m.x+B*m.y+ng*(sqrt(max(0.,1.-dot(m,m)))+1e-3));}
+ }else{al=textureGrad(uAA,vec3(vU,lay),ux,uy).rgb;vec3 t=textureGrad(uAN,vec3(vU,lay),ux,uy).rgb;rough=t.b;vec2 m=t.rg*2.-1.;if(vK==4)m*=.62*(vW.y<.075?mix(.12,1.,ss(.6,.985,ng.y)):1.);vec3 T=vT-ng*dot(vT,ng);T/=length(T)+1e-4;vec3 B=cross(ng,T)*(vH<0.?-1.:1.);n=normalize(T*m.x+B*m.y+ng*(sqrt(max(0.,1.-dot(m,m)))+1e-3));}
  al*=vC;float metal=vK==10?.92:(vK==9?.12:(vK==13?.0:0.));if(vK==10)rough=clamp(rough+.06,.2,.7);if(vK==7||vK==8)rough*=.82;
  Lit b=bakedLight(vL2,vW.x);vec3 c=shade(vW,ng,n,al,rough,metal,b,vL);c+=uGlow*(.35+.65*pow(1.-max(dot(n,normalize(cameraPosition-vW)),0.),2.))*(al*.8+.2);
  gl_FragColor=vec4(haze(c,vW),1.);}`,

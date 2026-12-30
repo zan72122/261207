@@ -20,7 +20,7 @@ export function makeNature(world) {
   for (let b = 0; b < nb; b++) { const a = b / nb * 6.283 + rr(-.3, .3), ln = rr(.62, 1), lean = rr(.18, .62), w = rr(.022, .034), r0 = rr(0, .16), ca = Math.cos(a), sa = Math.sin(a), px = -sa, pz = ca, k = P.length / 3; const pt = (t, s) => { const r = r0 + lean * t * t * ln, y = ln * (t - .18 * t * t * lean); P.push(ca * r + px * w * s, y, sa * r + pz * w * s); S.push(t, s, b / nb); }; pt(0, -1); pt(0, 1); pt(.5, -.85); pt(.5, .85); pt(1, 0); I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); }
   const base = { p: new THREE.Float32BufferAttribute(P, 3), s: new THREE.Float32BufferAttribute(S, 3), i: I };
   const cells = new Map(), CS = 8.5; const put = (x, z, s, c) => { const k = Math.floor((x + 34) / CS) + ',' + Math.floor((z + 34) / CS); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(x, hy(x, z) - .015, z, s, rnd() * 6.283, c); };
-  let cnt = 0; for (let k = 0; k < 220000 && cnt < 56000; k++) { const a = rnd() * 6.283, r = 29.6 * Math.sqrt(rnd()), x = r * Math.cos(a), z = r * Math.sin(a); const m = meadow(x, z); if (m < .3 || rnd() > m * m || blocked(x, z)) continue; const q = noise(x * .33, z * .33), q2 = noise(x * 1.1 + 9, z * 1.1); if (rnd() > .42 + .85 * q2) continue; put(x, z, (.062 + .16 * q * q * q2 + .075 * rnd() * rnd()) * (m > .8 ? 1 : .7), q * .75 + rnd() * .25); cnt++; }
+  let cnt = 0; for (let k = 0; k < 360000 && cnt < 88000; k++) { const a = rnd() * 6.283, r = 29.6 * Math.sqrt(rnd()), x = r * Math.cos(a), z = r * Math.sin(a); const m = meadow(x, z); if (m < .3 || rnd() > m * m || blocked(x, z)) continue; const q = noise(x * .33, z * .33), q2 = noise(x * 1.1 + 9, z * 1.1); if (rnd() > .42 + .85 * q2) continue; put(x, z, (.062 + .16 * q * q * q2 + .075 * rnd() * rnd()) * (m > .8 ? 1 : .7), q * .75 + rnd() * .25); cnt++; }
   const gm = new THREE.ShaderMaterial({ uniforms: { ...G, uLS: { value: ls }, uAA: { value: world.arrA } }, side: THREE.DoubleSide,
     vertexShader: C0 + LIT + /* glsl */`uniform sampler2DArray uAA;attribute vec3 seg;attribute vec4 ip;attribute vec2 iq;uniform vec4 uFoot;varying vec3 vC,vT,vW;varying vec2 vV;varying float vH;
 void main(){float c=cos(iq.x),s=sin(iq.x);vec3 p=position;p.xz=mat2(c,s,-s,c)*p.xz;p.xz*=mix(.8,1.2,fract(iq.x*7.));p*=vec3(ip.w*1.25,ip.w,ip.w*1.25);p.xz*=1.+.0;vec3 w=ip.xyz+p;
@@ -63,7 +63,7 @@ void main(){vec2 p=vW.xz;vec2 g=wv(p,.3,7.,1.3)*.010+wv(p,1.9,11.,-1.7)*.008+wv(
  vec3 body=(vec3(.030,.085,.090)*(uSunC*.55+vec3(.9)*uDayTint)+vec3(.010,.022,.040)*uNgtTint*1.2);vec3 c=body+sky*(f+.03)+lamp;c+=uSunC*pow(max(dot(r,uSunD),0.),600.)*6.+uMoonC*pow(max(dot(r,uMoonD),0.),500.)*22.*(f+.05);float e=ss(1.30,1.20,length(p));gl_FragColor=vec4(c,mix(.78,.90,f)*e);}` }));
   water.position.y = .365; water.renderOrder = 8; g.add(water);
   let ri = 0; const api = { group: g, water, patches, open: open.value, grass: cnt, flowers: fc, spots, ripple(x, z, s = 1) { rip.value[ri++ % 6].set(x, z, G.uTime.value, s); },
-    lod(cam, q) { for (const [m, c, s] of chunks) { const d = Math.max(0, Math.hypot(cam.x - s.x, cam.z - s.z) - 5); const k = d < 4 ? 1 : d < 9 ? .6 : d < 16 ? .32 : .13; m.geometry.instanceCount = Math.max(1, c * k * q | 0); } } };
+    lod(cam, q) { for (const [m, c, s] of chunks) { const d = Math.max(0, Math.hypot(cam.x - s.x, cam.z - s.z) - 5); const k = d < 3 ? 1 : d < 8 ? .46 : d < 16 ? .22 : .085; m.geometry.instanceCount = Math.max(1, c * k * q | 0); } } };
   return api;
 }
 function floraGeo() {
