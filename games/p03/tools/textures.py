@@ -162,59 +162,88 @@ def sasa_cell():
         for q in range(int(rng.integers(3, 6))):
             c = jit(C(.26, .40, .13) * rng.uniform(.75, 1.15)); s.leaf(hx, hy, a + rng.normal(0, .75), rng.uniform(100, 165), rng.uniform(24, 36), c, c * 1.12, rng.normal(0, .12), belly=.35, vein=.3)
     return s
-def sakura_cell(seed):
-    global rng; rng = np.random.default_rng(seed); s = Cell(); tips = []
-    for i in range(7):
-        a = rng.normal(0, .8); x, y = A / 2, A - 6.; p = [(x, y)]
-        for j in range(6): x += np.sin(a) * 58; y -= np.cos(a) * 58; a += rng.normal(0, .22) - (x - A / 2) / 4000; p.append((x, y)); tips.append((min(max(x, 48), A - 48), min(max(y, 44), A - 40), a))
-        s.stem(p, 6, 2, C(.26, .19, .17))
-    rng.shuffle(tips)
-    for x, y, a in tips:
-        for q in range(2):
-            c = jit(C(.52, .33, .20)); s.leaf(x, y, a + rng.normal(0, 1), rng.uniform(34, 62), rng.uniform(13, 20), c, C(.50, .46, .20), rng.normal(0, .1), vein=.2)
-    for lay in range(3):
-        for x, y, a in tips:
-            for q in range(9):
-                fx, fy = x + rng.normal(0, 33), y + rng.normal(0, 33); r = rng.uniform(8.5, 13); ph = rng.random() * 6.3; sq = rng.uniform(.62, 1); k = .80 + .10 * lay
-                for pt in range(5):
-                    an = ph + pt * 1.2566; c = jit(C(1.0, .845, .885) * k, .02); s.leaf(fx, fy, an, r * (sq if abs(np.sin(an)) < .5 else 1), r * .86, c * C(1, .90, .93), c, 0, belly=.66, fold=.03, vein=.05)
-                s.disc(fx, fy, 1.5, C(.88, .50, .54)); 
-                for pt in range(5): s.disc(fx + np.sin(ph + pt * 1.25 + .6) * 3.4, fy - np.cos(ph + pt * 1.25 + .6) * 3.4, .8, C(.93, .80, .48))
+# 木の葉は「枝先の小枝の束」。五角形（根元の1点→左右の肩→上の2点。src/veg/species.js の spray と同じ形）の内側だけに描く。角やまっすぐな切り口を出さない
+def roomy(x, y, m=0):
+    t = (A - y) / A; h = .5 * t / .42 if t < .42 else .5 - .16 * (t - .42) / .58; return 4 + m < y < A - 1 and abs(x / A - .5) * A < h * A - m
+def reach(x, y, a, m):
+    d = 0
+    while d < A and roomy(x + np.sin(a) * d, y - np.cos(a) * d, m): d += 6
+    return d
+def twig(x, y, a, L, st=14, wob=.07, turn=0):  # 折れ線の小枝 [(x,y,向き)]
+    p = [(x, y, a)]
+    for j in range(max(int(L / st), 1)): a += rng.normal(0, wob) + turn; x += np.sin(a) * st; y -= np.cos(a) * st; p.append((x, y, a))
+    return p
+def sprig(m, gap, ang, first=.14, sub=True, lean=.10):  # 主軸→脇枝→孫枝。戻り値は (点列, 太さ) の列。奥に描く順
+    ax = twig(A / 2, A - 3., rng.normal(0, .05), A * .87, wob=.05, turn=rng.normal(0, lean / 34)); ax = [q for q in ax if q[1] > A * .53 or roomy(q[0], q[1], m)]; out = []; n = len(ax); sd = rng.choice([-1, 1]); k = n * first
+    while k < n - 2:
+        x, y, a = ax[int(k)]; f = k / n; b = a + sd * (ang + rng.normal(0, .12)) * (1.12 - .35 * f); r = reach(x, y, b, m)
+        if r > 26:
+            q = twig(x, y, b, r * rng.uniform(.58, 1), turn=-sd * .016); out.append((q, 2.6))
+            if sub:
+                s2 = rng.choice([-1, 1]); i = 2 + int(rng.integers(0, 2))
+                while i < len(q) - 1: X, Y, B = q[i]; c = B + s2 * rng.uniform(.6, .95); r2 = min(reach(X, Y, c, m), 92 * (1.1 - i / len(q))); (r2 > 22) and out.append((twig(X, Y, c, r2 * rng.uniform(.6, 1), turn=-s2 * .03), 1.8)); s2 = -s2; i += int(rng.integers(2, 4))
+        sd = -sd; k += gap * rng.uniform(.7, 1.3)
+    rng.shuffle(out); return out + [(ax, 5)]
+def sakura_cell(seed):  # 山桜：短い枝ごとに3〜5輪がかたまり、赤茶の若葉がいっしょに開く
+    global rng; rng = np.random.default_rng(seed); s = Cell(); tw = sprig(14, 2.5, 1.02); bark = C(.27, .19, .17)
+    def flower(fx, fy, r, k):
+        if not roomy(fx, fy, r + 3): return
+        ph = rng.random() * 6.3; sq = rng.uniform(.62, 1)
+        for pt in range(5): an = ph + pt * 1.2566; c = jit(C(1.0, .888, .916) * k, .02); s.leaf(fx, fy, an, r * (sq if abs(np.sin(an)) < .5 else 1), r * .9, c * C(1, .86, .90), c, 0, belly=.68, fold=.03, vein=.05)
+        s.disc(fx, fy, 1.7, C(.80, .42, .46))
+        for pt in range(5): s.disc(fx + np.sin(ph + pt * 1.25 + .6) * 3.6, fy - np.cos(ph + pt * 1.25 + .6) * 3.6, .8, C(.94, .80, .46))
+    for lay in range(2):
+        for q, w in tw:
+            if lay == 0: s.stem([v[:2] for v in q], w, 1.4, bark)
+        for q, w in tw:
+            i = 3 if w > 4 else 1
+            while i < len(q):
+                x, y, a = q[i]; last = i >= len(q) - 2; o = rng.choice([-1, 1]); cx, cy = x + np.cos(a) * o * rng.uniform(4, 13), y + np.sin(a) * o * rng.uniform(4, 13)
+                if rng.random() < (.26 if lay else .22):
+                    for _ in range(int(rng.integers(1, 3))): c = jit(C(.52, .33, .20) + C(.0, .14, .02) * rng.random()); L = rng.uniform(26, 50); b = a + rng.normal(0, .65); (roomy(cx + np.sin(b) * L, cy - np.cos(b) * L, 5)) and s.leaf(cx, cy, b, L, L * rng.uniform(.30, .38), c * .85, c * C(1.08, 1.25, 1.05), rng.normal(0, .14), belly=.45, vein=.18, teeth=6)
+                if rng.random() < (.72 if lay else .60):
+                    for _ in range(int(rng.integers(3, 6))): r = rng.uniform(7.6, 10.8); e = rng.random() * 6.3; d = rng.uniform(5, 19); fx, fy = cx + np.sin(e) * d, cy - np.cos(e) * d; lay == 0 and roomy(fx, fy, 10) and s.stem([(x, y), (fx, fy)], 1.2, 1, C(.50, .42, .22)); flower(fx, fy, r, .80 + .13 * lay + rng.uniform(0, .07))
+                i += int(rng.integers(1, 4))
     return s
-def kaede_cell():
-    s = Cell(); tips = []
-    for i in range(6):
-        a = rng.normal(0, .75); x, y = A / 2, A - 6.; p = [(x, y)]
-        for j in range(6): x += np.sin(a) * 62; y -= np.cos(a) * 62; a += rng.normal(0, .25); p.append((x, y)); tips.append((min(max(x, 48), A - 48), min(max(y, 44), A - 40)))
-        s.stem(p, 5, 2, C(.30, .25, .17))
-    for lay in range(3):
-        for x, y in tips:
-            for q in range(2):
-                fx, fy = x + rng.normal(0, 28), y + rng.normal(0, 28); ph = rng.normal(0, .9); r = rng.uniform(30, 48); c = jit(C(.36, .50, .13) * (.68 + .17 * lay) + C(.08, .03, 0) * rng.random())
-                for k, l in ((-2.1, .5), (-1.35, .82), (-.65, .95), (0, 1.05), (.65, .95), (1.35, .82), (2.1, .5)): s.leaf(fx, fy, ph + k, r * l, r * .34, c, c * 1.1, 0, belly=.34, fold=.05, vein=.14)
+def kaede_cell():  # 楓：節ごとに2枚ずつ向かいあう。葉は平らに重なりすぎず、すき間から枝が見える
+    s = Cell(); tw = sprig(16, 2.9, 1.02); bark = C(.34, .27, .16)
+    def momiji(x, y, a, r, k):
+        if not roomy(x, y, r * .8) or not roomy(x + np.sin(a) * r, y - np.cos(a) * r, 4): return
+        c = jit(C(.36, .51, .16) * k + C(.10, -.02, 0) * rng.random() ** 2)
+        for g, l in ((-2.2, .42), (2.2, .42), (-1.42, .74), (1.42, .74), (-.70, .94), (.70, .94), (0, 1.06)): s.leaf(x, y, a + g, r * l, r * .33, c * .94, c * 1.12, 0, belly=.36, fold=.07, vein=.16, teeth=3)
+    for lay in range(2):
+        if lay: [s.stem([v[:2] for v in q], w * .9, 1.4, bark) for q, w in tw]
+        for q, w in tw:
+            i = 3 if w > 4 else 1
+            while i < len(q):
+                x, y, a = q[i]; last = i >= len(q) - 2
+                for sd in (-1, 1) + ((0,) if last else ()):
+                    if rng.random() < (.30 if lay == 0 else .22): continue
+                    b = a + sd * rng.uniform(.85, 1.35) + rng.normal(0, .12); d = rng.uniform(9, 22); hx, hy = x + np.sin(b) * d, y - np.cos(b) * d; lay == 0 and roomy(hx, hy, 6) and s.stem([(x, y), (hx, hy)], 1.4, 1.1, C(.52, .36, .18)); momiji(hx, hy, b + rng.normal(0, .3), rng.uniform(16, 26), rng.uniform(.66, .80) if lay == 0 else rng.uniform(.88, 1.08))
+                i += int(rng.integers(2, 4))
     return s
-def broad_cell():
-    s = Cell(); tips = []
-    for i in range(7):
-        a = rng.normal(0, .8); x, y = A / 2, A - 6.; p = [(x, y)]
-        for j in range(6): x += np.sin(a) * 60; y -= np.cos(a) * 60; a += rng.normal(0, .25); p.append((x, y)); tips.append((min(max(x, 48), A - 48), min(max(y, 44), A - 40), a))
-        s.stem(p, 6, 2, C(.28, .23, .16))
-    for lay in range(3):
-        for x, y, a in tips:
-            for q in range(4):
-                c = jit(C(.27, .42, .12) * (.70 + .2 * lay)); s.leaf(x + rng.normal(0, 20), y + rng.normal(0, 20), a + rng.normal(0, 1.1), rng.uniform(44, 72), rng.uniform(20, 30), c, c * 1.12, rng.normal(0, .08), vein=.2, teeth=5)
+def broad_cell():  # 欅：細い枝に小さな葉が左右たがいちがい。先ほど小さい
+    s = Cell(); tw = sprig(10, 2.0, 1.02); bark = C(.31, .25, .17)
+    for lay in range(2):
+        if lay: [s.stem([v[:2] for v in q], w, 1.4, bark) for q, w in tw]
+        for q, w in tw:
+            sd = 1; i = 2.5 if w > 4 else .6; tone = rng.uniform(.84, 1.12)
+            while i < len(q) - 1:
+                x, y, a = q[int(i)]; x2, y2, _ = q[int(i) + 1]; f = i - int(i); x, y = x + (x2 - x) * f, y + (y2 - y) * f; e = 1 - .35 * i / len(q)
+                if rng.random() < (.62 if lay == 0 else .80): c = jit(C(.34, .47, .14) * tone * (rng.uniform(.62, .76) if lay == 0 else rng.uniform(.90, 1.10))); L = rng.uniform(25, 41) * e; b = a + sd * rng.uniform(.75, 1.15) + (lay == 0) * rng.normal(0, .4); roomy(x + np.sin(b) * L, y - np.cos(b) * L, 4) and s.leaf(x, y, b, L, L * rng.uniform(.38, .47), c * .95, c * 1.14, rng.normal(0, .10), belly=.36, fold=.14, vein=.2, teeth=5)
+                sd = -sd; i += rng.uniform(.62, 1.0)
+            x, y, a = q[-1]; c = jit(C(.40, .54, .17) * tone); lay and roomy(x + np.sin(a) * 24, y - np.cos(a) * 24, 4) and s.leaf(x, y, a, 24, 10, c, c * 1.1, 0, teeth=4)
     return s
-def sugi_cell():
-    s = Cell()
-    for i in range(9):
-        a = (i - 4) * .20 + rng.normal(0, .07); L = rng.uniform(330, 480) * (1 - abs(i - 4) * .07); x, y = A / 2, A - 2.; p = [(x, y)]
-        for j in range(12):
-            x += np.sin(a) * L / 12; y -= np.cos(a) * L / 12; a += (i - 4) * .012; p.append((x, y))
-            for sd in (-1, 1):
-                sa = a + sd * rng.uniform(.5, .8); sl = (1 - j / 15) * rng.uniform(45, 75); q = [(x, y), (x + np.sin(sa) * sl, y - np.cos(sa) * sl)]; s.stem(q, 3, 1.5, C(.20, .24, .11))
-                for m in range(9):
-                    f = (m + 1) / 9; c = jit(C(.17, .28, .13) + C(.10, .13, .03) * f); s.leaf(x + np.sin(sa) * sl * f, y - np.cos(sa) * sl * f, sa + rng.normal(0, .55), rng.uniform(13, 21), 4.2, c, c * 1.2, 0, vein=0)
-        s.stem(p, 5, 2, C(.27, .20, .13))
+def sugi_cell():  # 杉：針の葉が縄のように小枝をつつむ。小枝の先ほど明るい
+    s = Cell(); tw = sprig(8, 1.12, .86, first=.04, lean=.05)
+    for q, w in tw:
+        s.stem([v[:2] for v in q], 7 if w > 4 else 4.5, 2, C(.20, .20, .10)); n = len(q); tone = rng.uniform(.66, 1.10); big = 1.25 if w > 4 else 1
+        for i in range(n - 1):
+            (x0, y0, a), (x1, y1, _) = q[i], q[i + 1]; f = i / n
+            for h in range(4):
+                x, y = x0 + (x1 - x0) * h / 4, y0 + (y1 - y0) * h / 4
+                for sd in (-1, 1): c = jit((C(.24, .37, .16) + C(.18, .19, .05) * f ** 2) * tone * (1 if sd > 0 else .84)); L = rng.uniform(13, 20) * big * (1 - .3 * f); b = a + sd * rng.uniform(.35, .75); roomy(x + np.sin(b) * L, y - np.cos(b) * L, 3) and s.leaf(x, y, b, L, 4.6, c * .8, c * 1.22, -sd * .12, belly=.3, vein=0)
+            c = jit((C(.25, .38, .16) + C(.18, .19, .05) * f ** 2) * tone); roomy(x1 + np.sin(a) * 9, y1 - np.cos(a) * 9, 3) and s.leaf(x0, y0, a + rng.normal(0, .2), 13, 3.6, c, c * 1.15, 0, vein=0)
     return s
 def grass_cell(seed, n, wid, tone, seedhead=False):
     global rng; rng = np.random.default_rng(seed); s = Cell()

@@ -1,0 +1,361 @@
+diff --git a/games/p03/tools/props.py b/games/p03/tools/props.py
+index 0d234e4..ad7c3e5 100644
+--- a/games/p03/tools/props.py
++++ b/games/p03/tools/props.py
+@@ -104,8 +104,12 @@ def shed():
+     return m
+ @model
+ def bench():
+-    m = Mesh(3); m.box((0, .56, 0), (1.9, .10, .72), WOOD, W3, .02); [m.beam((x * 1.15, 0, z * 1.1), (x, .52, z), .10, col=W1) for x in (-.76, .76) for z in (-.24, .24)]; m.box((0, .24, 0), (1.55, .06, .07), WOOD, W1)
+-    for i in range(14): a = r.random() * 6; q = r.random(2) * (1.5, .5) - (.75, .25); m.tube(curve([(q[0], .625, q[1]), (q[0] + np.cos(a) * .05, .65, q[1] + np.sin(a) * .05), (q[0] + np.cos(a + 1) * .09, .62, q[1] + np.sin(a + 1) * .09)], 4), .004, 4, TAKE, YEL)
++    m = Mesh(3); q = np.random.default_rng(203); r.random(42); m.box((0, .56, -.1812), (1.9, .10, .3575), WOOD, W3, .014); m.box((0, .5592, .1812), (1.9, .0984, .3575), WOOD, np.array(W3) * (.92, .90, .90), .014); [m.beam((x * 1.15, 0, z * 1.1), (x, .52, z), .10, col=W1) for x in (-.76, .76) for z in (-.24, .24)]; m.box((0, .24, 0), (1.55, .06, .07), WOOD, W1); [m.box((x, .609, z), (.086, .007, .066), NEWWOOD, (.40, .42, .55), .002) for x in (-.76, .76) for z in (-.24, .24)]
++    for i in range(11): a = q.uniform(-.5, .5) + (1.4 if i % 3 else 0); l = q.uniform(.025, .075); c = np.array([q.uniform(-.55, .60), .6112, q.uniform(-.10, .30)]); d = np.array([np.cos(a), 0, np.sin(a)]); e = np.array([-d[2], 0, d[0]]) * .0016; men(m, [[c - d * l, c + e], [c - e, c + d * l]], None, NUNO, lin([.24, .17, .12]) * q.uniform(.8, 1.5), to=(0, 1, 0))  # 小刀のきず
++    ne = lambda: q.normal(0, .42); big = lambda: (q.uniform(.17, .26), q.uniform(.017, .027), q.uniform(.6, 2.4), q.uniform(18, 27), q.uniform(-.14, .14), 17, q, ne()); ko = lambda: (q.uniform(.07, .14), q.uniform(.008, .016), q.uniform(.6, 2.6), q.uniform(12, 22), q.uniform(-.16, .16), 12, q, ne())
++    for x, z, n, d in ((.80, .13, 9, .062), (.34, .285, 5, .055), (-.44, .30, 4, .06), (.60, -.24, 3, .05)):  # けずりくず：手もとの前と右のはしに吹きだまる
++        for i in range(n): a = i * 2.4; e = d * (i / n) ** .5 * 1.6; kuzu(m, (np.clip(x + np.cos(a) * e * 1.3, -.9, .91), .6105 + .007 * (i < n / 3), np.clip(z + np.sin(a) * e, -.31, .33)), q.random() * TAU, *(big() if i % 3 == 0 else ko()))
++    for i in range(10): s = 1 if i % 4 else -1; kuzu(m, (s * q.uniform(.50, 1.0) if i % 2 else q.uniform(.55, .95), .006, q.uniform(.36, .60)), q.random() * TAU, *(big() if i % 2 else ko()))
+     return m
+ @model
+ def kura():
+@@ -225,81 +229,195 @@ def fence():  # 四つ目垣 2m
+     for i, x in enumerate(np.linspace(-.78, .78, 6)): s = .0 if i % 2 else .09; pole(m, (x, -.05, s), (x + r.normal(0, .008), .96 + r.normal(0, .015), s), .019, YEL * r.uniform(.85, 1.15), .28); [wrap(m, (x, y, .045), .034, (0, 0, 1), 1, .010, lin([.20, .15, .10])) for y in (.22, .52, .82)]
+     pole = P0; return m
+ def basket(m, R0, R1, H, rows=9, col=YEL, rim=.014, mt=1.0):  # 編み籠
+-    p = [(0, .004), (R0 * .9, .004), (R0, .02)] + [(R0 + (R1 - R0) * np.sin(t * np.pi / 2) ** .8, .02 + (H - .02) * t) for t in np.linspace(.1, 1, rows)]; q = [(a - .012, b + .01) for a, b in p[::-1]]; m.lathe(p + q, 26, KAGO, col * 1.35, (TAU * R1 * 3.6 * mt, 3.6 * mt)); a = np.linspace(0, TAU, 27); [m.tube(np.stack([np.cos(a) * (R1 + .002), np.full(27, H + d), np.sin(a) * (R1 + .002)], 1), rim, 6, TAKE, col * 1.05, cap=False) for d in (0, -.03)]; return m
++    q = m.r; nu = 26; a = np.linspace(0, TAU, nu + 1); wall = lambda t: R0 + (R1 - R0) * np.sin(np.asarray(t) * np.pi / 2) ** .8; k = max(4, rows * 2 // 3); cu = round(TAU * R1 * 3.6 * mt * 8) / 8; cc = np.array([1.0, .86, .66]) * (np.asarray(col) / YEL); f = q.random(3) * 6; t = np.linspace(.1, 1, k); so = [(0, .004), (R0 * .9, .004), (R0, .02)] + list(zip(wall(t), .02 + (H - .02) * t)); uc = [(R_ - .010, y + .009) for R_, y in so[1:]][::-1] + [(0, .013)]
++    for p, sh, o in ((so, 1, dict(frm=(0, H * .6, 0))), (uc, .80, dict(to=(0, 1, 0)))): p = np.array(p); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); men(m, np.stack([p[:, :1] * np.cos(a), np.repeat(p[:, 1:], nu + 1, 1), p[:, :1] * np.sin(a)], -1), np.stack(np.broadcast_arrays(a / TAU * cu, L[:, None] * 3.6 * mt), -1), KAGO, np.clip(cc * sh * (.60 + .40 * np.clip(p[:, 1:] / H * 1.8, 0, 1) + .06 * np.sin(a * 2 + f[0]) + .05 * np.sin(a * 5 + f[1]))[..., None], 0, 1), loop=1, **o)
++    if H > .15:  # 縦の力竹
++        nr = round(TAU * R1 / .125); t = np.linspace(.04, .93, max(k - 1, 4)); p = np.array([(R0 * .72, .001), (R0 + .003, .014)] + list(zip(wall(t) + .001, .02 + (H - .02) * t)))
++        for i in range(nr): b = (i + .5) / nr * TAU; w = np.array([-1, -.72, .72, 1]) * .0095 / p[:, :1]; h = np.array([0, .0042, .0042, 0]); men(m, np.stack([(p[:, :1] + h) * np.cos(b + w), np.repeat(p[:, 1:], 4, 1) - (p[:, 1:] < .003) * h, (p[:, :1] + h) * np.sin(b + w)], -1), np.stack(np.broadcast_arrays(np.array([0, .01, .05, .06]) + q.random(), p[:, 1:] * 1.4 + q.random()), -1), TAKE, AME * .95 * q.uniform(.80, 1.12) * np.array([.62, 1, 1, .62])[None, :, None] * (.62 + .38 * np.clip(p[:, 1:] / H * 1.6, 0, 1))[..., None], frm=(0, H * .5, 0))
++    return maki(m, R1 + .001, H - .013, min(round(TAU * R1 / .027), 58), rim + .001, rim + .013, -1.25, 4.1, 4, .15, AME * 1.04 * (np.asarray(col) / YEL))
++# ── 小物の道具（この下の小物だけで使う）。men に貼り方を渡さなければ素材の1点だけを見せ、鋼・漆・汁のつるりとした面になる（色はそのままの明るさ）
++TEN = {TAKE: ((.8760, .6318), .68), SHIKKUI: ((.7490, .4463), (.80, .77, .645)), NUNO: ((.1084, .6650), .61)}; KIME = lin([.86, .78, .55]); KAWA = GRN * 1.35; AME = np.array([.70, .47, .19])  # 切り口の肉・青竹・飴色になった竹
++def men(m, P, uv=None, layer=TAKE, col=(1, 1, 1), to=None, frm=None, loop=0, ura=None, var=0):  # 点の格子→面。to=向く方向 frm=ここから外向き loop=輪 ura=裏の色
++    P = np.asarray(P, float); a, b = P.shape[:2]; k = (np.arange(a - 1)[:, None] * b + np.arange(b - 1)).ravel(); I = np.concatenate([np.stack([k, k + 1, k + b], 1), np.stack([k + 1, k + b + 1, k + b], 1)]); V = P.reshape(-1, 3); g = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]])
++    if ((g @ np.asarray(to, float)).sum() if to is not None else (g * (V[I].mean(1) - np.asarray(frm, float))).sum()) < 0: I = I[:, ::-1]; g = -g
++    N = np.zeros_like(V); [np.add.at(N, I[:, j], g) for j in range(3)]; N = N.reshape(a, b, 3)
++    if loop: N[:, 0] = N[:, -1] = N[:, 0] + N[:, -1]
++    I = I[np.linalg.norm(g, axis=1) > 1e-11]; N = N.reshape(-1, 3); z = np.linalg.norm(N, axis=1) < 1e-12; N[z] = N[np.maximum(np.nonzero(z)[0] - 1, 0)]; N = norm(N); C = np.broadcast_to(np.asarray(col, float), (a, b, 3)).reshape(-1, 3)
++    if uv is None: U = np.tile(TEN[layer][0], (len(V), 1)); C = C / np.asarray(TEN[layer][1]); ura = None if ura is None else np.asarray(ura) / np.asarray(TEN[layer][1])
++    else: U = np.asarray(uv, float).reshape(-1, 2)
++    m.raw(V, N, U, I, layer, C, var)
++    if ura is not None: m.raw(V, -N, U, I[:, ::-1], layer, ura, var)
++    return m
++def maru(m, prof, seg, col, layer=TAKE, c=(0, 0, 0), wob=0, **o):  # 回し形（椀・皿・汁の面）。col は1色か段ごとの色
++    p = np.asarray(prof, float); w = np.linspace(0, TAU, seg + 1); k = 1 + wob * np.sin(w * 3 + 1); C = np.asarray(col, float); C = C[:, None] if C.ndim == 2 else C
++    return men(m, np.stack([p[:, :1] * np.cos(w) * k, np.repeat(p[:, 1:2], seg + 1, 1), p[:, :1] * np.sin(w) * k], -1) + np.asarray(c, float), None, layer, C, loop=1, **o)
++def tsuka(m, p, rad, seg=10, layer=NEWWOOD, col=W3, sq=(1, 1), cols=None, k=.8, rnd=.45, ko=.72, n=4, ref=(1., 0, 0)):  # 木の柄。木目は長さに沿い、両はしは角を落として木口を見せる
++    p = np.asarray(p, float); r0 = np.broadcast_to(np.asarray(rad, float), (len(p),)); f = np.linspace(0, len(p) - 1, (len(p) - 1) * n + 1); P = curve(p, n); R = np.interp(f, np.arange(len(p)), r0); c = np.ones(len(p)) if cols is None else np.asarray(cols, float); c = np.interp(f, np.arange(len(p)), c); T = norm(np.gradient(P, axis=0)); e = R[0] * rnd, R[-1] * rnd
++    P = np.vstack([P[:1], P[:1] + T[:1] * e[0], P[1:-1], P[-1:] - T[-1:] * e[1], P[-1:]]); T = np.vstack([T[:1], T, T[-1:]]); R = np.concatenate([[R[0] - e[0] * .7], R, [R[-1] - e[1] * .7]]); c = np.concatenate([[c[0] * .8], c, [c[-1] * .8]])
++    w = np.linspace(0, TAU, seg + 1); x = np.array(ref) if abs(T[0] @ np.array(ref)) < .9 else np.array([0, 0, 1.]); A = norm(x - T * (T @ x)[:, None]); B = np.cross(T, A); Q = P[:, None] + (A[:, None] * np.cos(w)[None, :, None] * sq[0] + B[:, None] * np.sin(w)[None, :, None] * sq[1]) * R[:, None, None]; L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); o = m.r.random(2); b = int(o[1] * 6) / 6 + .02
++    men(m, Q, np.stack(np.broadcast_arrays(L[:, None] * k + o[0], b + .125 * np.abs((w / TAU * 2 + .5) % 2 - 1)), -1), layer, np.asarray(col, float) * c[:, None, None], frm=P[len(P) // 2], loop=1)
++    for i, s in ((0, -1), (-1, 1)): men(m, np.stack([Q[i], np.repeat(P[i:i + 1] if i == 0 else P[-1:], seg + 1, 0)]), np.stack(np.broadcast_arrays(np.array([[.02], [0]]) + o[0], b + w * .012), -1), layer, np.asarray(col, float) * ko, to=T[i] * s)
++    return m
++def maki(m, R, y, n, a, b, f0, f1, nf, sl, col, tl=0, layer=TAKE):  # 輪に斜めに巻いた割り竹（籠の口縁・桶の箍）。1枚ずつ片側が浮く
++    f = np.linspace(f0, f1, nf + 1); t = np.linspace(-.5, .5, nf + 1); o = m.r.random((n, 3))
++    for i in range(n):
++        th = np.stack([i / n * TAU + sl * t, (i + 1.12) / n * TAU + sl * t], 1); s = np.array([.93, 1.05]); q = np.sin(f)[:, None] * s * b; r_ = R + np.cos(f)[:, None] * s * a + tl * q; c = np.asarray(col, float) * (.84 + .32 * o[i, 0]); men(m, np.stack([r_ * np.cos(th), y + q, r_ * np.sin(th)], -1), np.stack(np.broadcast_arrays(np.array([0, .07]) + o[i, 1], t[:, None] * .12 + o[i, 2]), -1), layer, c * np.array([.50, 1.05])[None, :, None], frm=(R * np.cos(th.mean()), y, R * np.sin(th.mean())))
++    return m
++def bam(m, L, R, nodes, seg=12, col=KAWA, r1=1, cut=None, seed=0, y0=0):  # 竹の筒（y方向）。節は細い峰、その下に白い粉。cut=上の切り口の形
++    q = np.random.default_rng(seed); w = np.linspace(0, TAU, seg + 1); y, k, c = [y0], [1], [np.ones(3)]; col = np.asarray(col, float); ko = lin([.70, .78, .66]) / np.maximum(col, .02); tn = 1.
++    for n in nodes: y += [n - .030, n - .005, n + .001, n + .014]; k += [1, 1.005, 1.085, 1]; c += [np.full(3, tn), tn * (.5 + .5 * ko), np.full(3, .50), np.full(3, 1.08)]; tn = q.uniform(.88, 1.1)
++    y.append(L); k.append(1); c.append(np.full(3, tn)); y, k, c = np.array(y), np.array(k), np.array(c); Y = np.repeat(y[:, None], seg + 1, 1).astype(float); Y[-1] += 0 if cut is None else cut(w); r_ = R * k * (1 + (r1 - 1) * np.clip((y - y0) / (L - y0), 0, 1)); a = q.random() * 6; C = col * c[:, None] * (1 + .10 * np.cos(w + a) + .05 * np.sin(w * 3 + a))[None, :, None] * np.stack([1 + .10 * np.cos(w + a), w * 0 + 1, w * 0 + 1], -1)[None]
++    return men(m, np.stack([r_[:, None] * np.cos(w), Y, r_[:, None] * np.sin(w)], -1), np.stack(np.broadcast_arrays(w / TAU + q.random(), Y * 1.5 + q.random()), -1), TAKE, C, frm=(0, (y0 + L) / 2, 0), loop=1)
++def kuchi(m, y, R, d, seg=12, cut=None, dep=.05, th=.17, col=KIME, soko=.45, ten=0):  # 竹の切り口。青い皮・白い肉・うつろ。d=+1 上向き -1 下向き、ten=維管束の点
++    w = np.linspace(0, TAU, seg + 1); e = 0 * w if cut is None else cut(w); ring = lambda r_, h: np.stack([r_ * np.cos(w), h + 0 * w, r_ * np.sin(w)], -1); i = R * (1 - th); men(m, [ring(R * 1.002, y + e), ring(R * .955, y + e + d * .0006), ring(i, y + e)], None, SHIKKUI, np.stack([col * (.62, .74, .42), col, col * (.93, .86, .72)])[:, None], to=(0, d, 0)); f = y - d * dep; men(m, [ring(i, y + e), ring(i * .98, f)], None, SHIKKUI, np.stack([col * .92, col * soko])[:, None], frm=(0, y - d * dep * .5, 0), loop=1); m.I[-1] = m.I[-1][:, ::-1]; m.N[-1] = -m.N[-1]; men(m, [ring(i * .98, f), ring(0, f)], None, SHIKKUI, col * soko, to=(0, d, 0))
++    q = np.random.default_rng(int(ten) + 5)
++    for j in range(ten): a = (j + q.random() * .7) / ten * TAU; r_ = R * (1 - th * (.28 + .5 * (j % 2))); h = y + d * .0012 + (0 if cut is None else np.interp(a, w, e)); s = R * .030; p = np.array([[r_ * np.cos(a), h, r_ * np.sin(a)]]) + np.array([[0, 0, s], [s, 0, -s * .6], [-s, 0, -s * .6]]); m.raw(p, [(0, d, 0)] * 3, [TEN[SHIKKUI][0]] * 3, [[0, 1, 2]] if d > 0 else [[0, 2, 1]], SHIKKUI, lin([.56, .43, .24]))
++    return m
++def kuzu(m, c, yaw, L, w, k0, k1, dz, n, q, ne=0):  # けずりくず：先へいくほど強く巻く薄い帯。外は青み、内は白い
++    s = np.linspace(0, 1, n + 1); h = np.concatenate([[0], np.cumsum((k0 + (k1 - k0) * ((s[1:] + s[:-1]) / 2) ** 1.5) / n)]); g = (h[1:] + h[:-1]) / 2; x = np.concatenate([[0], np.cumsum(np.cos(g))]) * L / n; y = np.concatenate([[0], np.cumsum(np.sin(g))]) * L / n; y -= y.min(); z = dz * L * s ** 1.4; e = w / 2 * np.clip(np.sin(np.clip(s * .94 + .06, 0, 1) * np.pi) * 2.2, .3, 1); P = np.stack([np.stack([x, y, z - e], -1), np.stack([x, y, z + e], -1)], 1); P[..., 0] -= x.mean(); P = P @ rot('x', ne).T; P[..., 1] -= P[..., 1].min(); P = P @ rot('y', yaw).T + np.asarray(c, float); a = q.random() * .3; b = np.stack([lin([.80, .82, .50]), lin([.90, .84, .60]), lin([.74, .78, .42])])[int(q.random() * 3)] * q.uniform(.85, 1.1)
++    return men(m, P, None, TAKE, (b * (.80 + a * .6)) * np.linspace(.92, 1.12, n + 1)[:, None, None], frm=P[n // 2:].mean((0, 1)), ura=np.clip(KIME * (1.02 - a * .3), 0, 1))
++def nawa(m, p, rad, col, lay=.05, seg=6, n=6):  # 二子縄：つぶれた断面を回しながら進め、撚りの山を斜めに出す
++    p = curve(p, 8); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); k = int(L[-1] / lay * n) + 1; s = np.linspace(0, L[-1], k); P = np.stack([np.interp(s, L, p[:, i]) for i in range(3)], 1); T = norm(np.gradient(P, axis=0)); x = np.array([1., 0, 0]) if abs(T[0][0]) < .9 else np.array([0, 0, 1.]); w = np.linspace(0, TAU, seg + 1); Q = []
++    for i in range(k): x = norm(x - T[i] * (x @ T[i])); y = np.cross(T[i], x); h = s[i] / lay * np.pi; u, v = x * np.cos(h) + y * np.sin(h), y * np.cos(h) - x * np.sin(h); Q.append(P[i] + rad * (np.outer(np.cos(w) * 1.15, u) + np.outer(np.sin(w) * .70, v)))
++    Q = np.array(Q); N = np.cross(np.gradient(Q, axis=0), np.gradient(Q, axis=1)); N[:, 0] = N[:, -1] = N[:, 0] + N[:, -1]; N = norm(N) * np.sign((N * (Q - P[:, None])).sum()); b = seg + 1; j = (np.arange(k - 1)[:, None] * b + np.arange(seg)).ravel(); I = np.concatenate([np.stack([j, j + 1, j + b], 1), np.stack([j + 1, j + b + 1, j + b], 1)]); V, N = Q.reshape(-1, 3), N.reshape(-1, 3); g = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]); I = I if (g * N[I[:, 0]]).sum() > 0 else I[:, ::-1]
++    return m.raw(V, N, np.stack(np.broadcast_arrays(w / TAU * .5, s[:, None] * 5), -1).reshape(-1, 2), I, NUNO, np.clip(((.62 + .44 * np.abs(np.cos(w)) ** 1.2)[None, :, None] * np.asarray(col, float) * np.ones((k, 1, 1))).reshape(-1, 3), 0, 1))
++def tsuchi(m, c, s, q, col):  # 土くれ：ひしゃげた二十面体
++    g = (1 + 5 ** .5) / 2; V = norm(np.array([(-1, g, 0), (1, g, 0), (-1, -g, 0), (1, -g, 0), (0, -1, g), (0, 1, g), (0, -1, -g), (0, 1, -g), (g, 0, -1), (g, 0, 1), (-g, 0, -1), (-g, 0, 1)])); F = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
++    k = q.uniform(.72, 1.22, (12, 1)); P = V * k * np.array([s, s * .72, s * q.uniform(.75, 1.1)]); T = rot('y', q.random() * 6); return m.raw(P @ T.T + np.asarray(c, float), V @ T.T, P[:, [0, 2]] * 2 + q.random(2), F, ARAKABE, np.clip(np.asarray(col) * (.75 + .5 * k), 0, 1))
++def ochiba(m, c, yaw, L, w, q, col):  # 土に落ちた竹の葉
++    s = np.array([0, .35, 1]); P = np.stack([np.stack([s * L - L / 2, .002 + .004 * np.sin(s * 3), k * w * np.array([.15, .5, .04])], -1) for k in (-1, 1)], 1) @ rot('y', yaw).T + np.asarray(c, float); return men(m, P, None, NUNO, np.asarray(col) * q.uniform(.7, 1.15), to=(0, 1, 0))
++def owan(m, c, k, soto, uchi, seg=20, fuka=.040):  # 椀。k=大きさ fuka=中が見える深さ
++    p = np.array([(.026, 0), (.029, .010), (.046, .017), (.060, .036), (.066, .062)]) * k; maru(m, p, seg, np.array([.75, .8, .9, 1, 1])[:, None] * np.asarray(soto), c=c, frm=(c[0], c[1] + .05 * k, c[2])); q = np.array([(.066, .062), (.0635, .0632), (.0605, .056), (.054, fuka)]) * k; return maru(m, q, seg, np.array([1.25, 1.1, 1, .8])[:, None] * np.asarray(uchi), c=c, to=(0, 1, 0)) if fuka > .02 else maru(m, np.vstack([q[:3], np.array([(.050, .030), (.030, .018), (0, .016)]) * k]), seg, np.array([1.25, 1.1, 1, .85, .7, .65])[:, None] * np.asarray(uchi), c=c, to=(0, 1, 0))
++def hosaki(m, c, yaw, s, tilt, q):  # ごはんにのせた筍の穂先：山形の薄切りに、櫛の歯のすじ
++    o = np.array([(0, 1), (.24, .62), (.42, .10), (.52, -.45), (.44, -.86), (0, -.95), (-.44, -.86), (-.52, -.45), (-.42, .10), (-.24, .62), (0, 1)]) * s; R = rot('y', yaw) @ rot('x', tilt); f = lambda y, k=1: np.stack([o[:, 0] * k, np.full(11, y), o[:, 1] * k], -1) @ R.T + np.asarray(c, float); t = s * .16; g = lin([.90, .76, .42]) * q.uniform(.88, 1.06); men(m, [f(t), f(t) * .5 + f(-t) * .5], None, SHIKKUI, np.stack([g * (.80, .64, .40), g * (.58, .42, .24)])[:, None], frm=c, loop=1); men(m, [f(t), f(t * 1.15, .62), f(t * 1.2, 0)], None, SHIKKUI, np.stack([g * (.95, .88, .72), g, g * (1, 1.03, 1.1)])[:, None], to=R @ np.array([0, 1, 0]))
++    for z, w in ((.42, .20), (.08, .30), (-.26, .36), (-.58, .36)): m.raw(np.array([(-w, .215, z), (w, .215, z), (w * .9, .215, z - .09), (-w * .9, .215, z - .09)]) * s @ R.T + np.asarray(c, float), [R @ np.array([0, 1, 0])] * 4, [TEN[SHIKKUI][0]] * 4, [[0, 1, 2], [0, 2, 3]], SHIKKUI, g * (.66, .50, .26))
++    return m
++def gohan(m, c, R, hump, q, n=40, na=5, big=.0215):  # 筍ごはん：だし色のごはんの山、米つぶ、穂先、木の芽
++    c = np.asarray(c, float); Z = lambda x, z: hump * (1 - np.clip((x * x + z * z) / R / R, 0, 1) ** 1.25); w = np.linspace(0, TAU, 15); rr = np.array([1, .84, .62, .36, 0]) * R; P = np.stack([rr[:, None] * np.cos(w), rr[:, None] * 0 + 0 * w, rr[:, None] * np.sin(w)], -1); d = noise3(P.reshape(-1, 3) * 95 + 3).reshape(5, 15); d[:, -1] = d[:, 0]; d[-1] = 0; d[0] = 0; P[..., 1] = Z(P[..., 0], P[..., 2]) + d * R * .085; base = lin([.80, .67, .45]); men(m, P + c, None, SHIKKUI, base * (.84 + .42 * d)[..., None], to=(0, 1, 0), loop=1)
++    for i in range(n):  # 米つぶ
++        a = q.random() * TAU; r_ = R * .93 * q.random() ** .5; x, z = r_ * np.cos(a), r_ * np.sin(a); y = Z(x, z) - .0006; e = q.random() * TAU; l = R * .105; v = np.array([(-l, 0, 0), (0, 0, l * .42), (l, 0, 0), (0, 0, -l * .42), (0, l * .55, 0)]) @ rot('y', e).T + c + (x, y, z); m.raw(v, norm(v - c - (x, y - l * .5, z)), [TEN[SHIKKUI][0]] * 5, [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], SHIKKUI, lin([.93, .85, .66]) * q.uniform(.82, 1.06) if q.random() < .72 else lin([.74, .55, .31]))
++    for i in range(na): a = i / na * TAU + .5; r_ = R * (.44 if i else .10); x, z = r_ * np.cos(a), r_ * np.sin(a); hosaki(m, c + (x, Z(x, z) + R * .05, z), -a + q.normal(0, .5), big * R / .056 * q.uniform(.85, 1.1), .30 * r_ / R + .10, q)
++    for i in range(3): a = i / 3 * TAU + 1.6; r_ = R * .70; x, z = r_ * np.cos(a), r_ * np.sin(a); e = q.random() * 6; t = R * .16; k = np.array([(-1, 0, -.42), (1, 0, -.42), (1, 0, .42), (-1, 0, .42)]) * t; T = rot('z', -np.cos(a) * .45) @ rot('x', np.sin(a) * .45) @ rot('y', e); G = c + (x, Z(x, z) + t * .22, z); men(m, np.array([[k[0], k[1]], [k[3], k[2]]]) @ T.T + G + T @ (0, t * .30, 0), None, SHIKKUI, lin([.76, .52, .24]), to=T @ (0, 1, 0)); men(m, np.stack([np.vstack([k, k[:1]]) @ T.T + G + T @ (0, t * .30, 0), np.vstack([k, k[:1]]) @ T.T + G]), None, SHIKKUI, lin([.62, .36, .13]), frm=G)
++    y = hump + R * .13; T = rot('y', .7)  # 木の芽
++    for i, (x, z, a) in enumerate(((0, .30, 0), (.10, .16, 1.15), (-.10, .16, -1.15), (.12, 0, 1.3), (-.12, 0, -1.3), (.10, -.16, 1.45), (-.10, -.16, -1.45))): l = R * .15; v = np.array([(0, 0, -l * .9), (l * .55, .15 * l, 0), (0, .05 * l, l), (-l * .55, .15 * l, 0)]) @ rot('y', a).T + np.array([x, 0, z]) * R; v[:, 1] += .25 * l; men(m, np.array([[v[0], v[1]], [v[3], v[2]]]) @ T.T + c + (0, y, 0), None, TAKE, lin([.34, .56, .17]) * (1.15 if i % 2 else .85), to=(0, 1, 0))
++    return m
++def hane(m, x0, x1, z, y, w, col):  # 竹や金物の細い線（床に寝かせた1枚）
++    return men(m, [[(x0, y, z - w / 2), (x1, y, z - w / 2)], [(x0, y, z + w / 2), (x1, y, z + w / 2)]], [[(0, 0), (0, abs(x1 - x0) * 1.2)], [(.06, 0), (.06, abs(x1 - x0) * 1.2)]], KAYA, col, to=(0, 1, 0))
+ @model
+-def kago(): m = Mesh(19); basket(m, .13, .20, .24, mt=1.3); a = np.linspace(0, np.pi, 15); m.tube(np.stack([np.cos(a) * .20, .24 + np.sin(a) * .20, a * 0], 1), .010, 6, TAKE, YEL); return m
++def kago():
++    m = Mesh(19); basket(m, .13, .20, .24, mt=1.3); a = np.linspace(0, np.pi, 5); tsuka(m, np.stack([np.cos(a) * .200, .235 + np.sin(a) * .206, a * 0], 1), .0088, 6, TAKE, AME * 1.05, (1.5, .80), k=0, n=3, ref=(0, 0, 1.))
++    for s in (-1, 1): [men(m, [[(s * (.200 - (y - .235) * .06) + c * .0088, y + d, e * .0150) for c, e in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))] for d in (-.0055, .0055)], None, NUNO, lin([.33, .24, .15]), frm=(s * .2, y, 0)) for y in (.268, .283)]
++    return m
+ @model
+ def shoikago():  # 背負い籠
+-    m = Mesh(20); basket(m, .115, .175, .36, 10, YEL * .95, .011, 1.2); [m.tube(curve([(s * .10, .33, -.145), (s * .115, .30, -.24), (s * .10, .16, -.27), (s * .09, .06, -.125)], 6), .011, 6, NUNO, lin([.72, .20, .16])) for s in (-1, 1)]; return m
++    m = Mesh(20); basket(m, .115, .175, .36, 10, YEL * .97, .011, 1.2)
++    for t in (.30, .66): a = np.linspace(0, TAU, 27); R_ = .115 + .060 * np.sin(t * np.pi / 2) ** .8; y = .02 + .34 * t; men(m, np.stack([np.outer(R_ + np.array([.001, .0075, .0075, .001]) + np.array([-1, -.6, .6, 1]) * .002, np.cos(a)), np.repeat(y + np.array([[-1.], [-.72], [.72], [1.]]) * .0105, 27, 1), np.outer(R_ + np.array([.001, .0075, .0075, .001]) + np.array([-1, -.6, .6, 1]) * .002, np.sin(a))], -1), np.stack(np.broadcast_arrays(np.array([[0], [.01], [.06], [.07]]), a * .25), -1), TAKE, AME * np.array([.6, 1, 1, .6])[:, None, None] * (1 + .10 * np.sin(a * 4))[None, :, None], frm=(0, y, 0), loop=1)  # 胴の回し竹
++    for s in (-1, 1): p = [(s * .10, .33, -.145), (s * .115, .30, -.24), (s * .10, .16, -.27), (s * .09, .06, -.125)]; m.tube(curve(p, 5), .0165, 6, NUNO, lin([.72, .20, .16]), (.6, 6), squash=lambda w, t: 1 / np.sqrt(np.cos(w) ** 2 + (np.sin(w) / .40) ** 2)); [tsuka(m, [(x - .021, y, z), (x + .021, y, z)], .0125, 6, NUNO, lin([.60, .14, .12]), (1, .8), n=1, k=2) for x, y, z in ((s * .10, .330, -.150), (s * .09, .062, -.122))]
++    return m
+ @model
+ def zaru(): m = Mesh(21); basket(m, .30, .46, .09, 5, YEL * 1.02, .013, 1.0); return m
+ @model
+ def oke():  # 手桶（底0、高さ.27）
+-    m = Mesh(22); n = 14
+-    for i in range(n): a = i / n * TAU; m.push((0, 0, 0), rot('y', a)); m.beam((.118, 0, 0), (.142, .27, 0), .056, .016, col=np.array(W3) * r.uniform(.85, 1.1), layer=NEWWOOD, bev=.003, up=(1, 0, 0)); m.pop()
+-    m.lathe([(0, .025), (.118, .025), (.118, .04), (0, .04)], 16, NEWWOOD, W3); a = np.linspace(0, TAU, 23); [m.tube(np.stack([np.cos(a) * q, np.full(23, y), np.sin(a) * q], 1), .009, 5, TAKE, YEL * .85, cap=False) for y, q in ((.06, .134), (.21, .150))]; [m.beam((s * .14, .20, 0), (s * .148, .46, 0), .045, .018, col=W3, layer=NEWWOOD, up=(1, 0, 0)) for s in (-1, 1)]; m.tube([(-.17, .43, 0), (.17, .43, 0)], .014, 8, NEWWOOD, W3); return m
++    m = Mesh(22); q = np.random.default_rng(22); n = 14; Ro = lambda y: .126 + .0240 * y / .27; wc = np.array([.76, .78, .95])
++    pt = lambda R_, a, y: np.stack(np.broadcast_arrays(R_ * np.cos(a), y, R_ * np.sin(a)), -1)
++    for i in range(n):  # 側板。継ぎ目は浅いみぞ、水ぎわは濡れて濃い
++        b = i / n * TAU; s = np.array([0, .045, .5, .955, 1]); a = b + (s - .5) * TAU / n; d = np.array([-.0032, 0, .0008, 0, -.0032]); h = .27 + q.uniform(-.0016, .0016); c = wc * q.uniform(.80, 1.10) * (1, 1, q.uniform(.9, 1.1)); o = q.random() * 3; v = q.integers(6) / 6 + .02; g = np.array([.45, 1, 1.03, 1, .45]); y = np.array([[.001], [.05], [h - .005], [h]]); men(m, pt(Ro(y) + d - np.array([[.002], [0], [0], [.003]]), a, y), np.stack(np.broadcast_arrays(y * .9 + o, v + s * .125), -1), NEWWOOD, c * g[None, :, None] * np.array([.52, .74, 1, 1.04])[:, None, None], frm=(0, .13, 0)); f = np.array([-np.cos(b), 0, -np.sin(b)]); s2 = np.array([0, .06, .5, .94, 1]); a2 = b + (s2 - .5) * TAU / n; y = np.array([[.03], [h]]); men(m, pt(Ro(y) - .016 + np.array([.0022, 0, 0, 0, .0022]), a2, y), np.stack(np.broadcast_arrays(y * .9 + o + .4, v + s2 * .125), -1), NEWWOOD, c * np.array([.5, .92, .92, .92, .5])[None, :, None] * np.array([.62, .92])[:, None, None], to=f); men(m, np.stack([pt(Ro(h) + d - .003, a, h), pt(Ro(h) - .016 + 0 * a, a, h)]), np.stack(np.broadcast_arrays(np.array([[0], [.012]]) + o, v + s * .125), -1), NEWWOOD, c * g[None, :, None] * .86, to=(0, 1, 0))
++    w = np.linspace(0, TAU, 17)
++    for y, R_, u, e in ((.040, .116, 1, .70), (.012, .118, -1, .42)): men(m, np.stack([pt(R_, w, y), pt(0 * w, w, y)]), np.stack([np.stack([np.cos(w) * R_ * .9, .083 + np.sin(w) * .06], -1), np.stack([w * 0, w * 0 + .083], -1)]), NEWWOOD, wc * e, to=(0, u, 0))
++    for y in (.052, .212): maki(m, Ro(y) + .0005, y, 34, .0062, .0105, -1.9, 1.9, 3, .16, AME * 1.12, .09)  # 竹の箍
++    for s in (-1, 1):  # 長い2枚の板に手を通す棒
++        y = np.array([.255, .30, .40, .450, .464, .470]); z = np.array([.0300, .0250, .0225, .0215, .0165, .0090]); x = .1420 + .016 * (y - .25) / .21; o = q.random(); K = [(1, 1), (1, -1), (-1, -1), (-1, 1), (1, 1)]
++        for j in range(4): (u0, v0), (u1, v1) = K[j], K[j + 1]; P = np.stack([np.stack([s * (x + u * .0085), y, v * z], -1) for u, v in ((u0, v0), (u1, v1))], 1); men(m, P, np.stack(np.broadcast_arrays(y[:, None] * .9 + o, .02 + np.array([0, .11 if j % 2 == 0 else .03])), -1), NEWWOOD, wc * (1.0 if j % 2 == 0 else .78) * np.linspace(.92, 1.04, 6)[:, None, None], to=(s * (u0 + u1) / 2, 0, (v0 + v1) / 2))
++        men(m, [[(s * (x[-1] + .0085), .470, k * .009) for k in (-1, 1)], [(s * (x[-1] - .0085), .470, k * .009) for k in (-1, 1)]], [[(0, 0), (.01, 0)], [(0, .02), (.01, .02)]], NEWWOOD, wc * .8, to=(0, 1, 0))
++    return tsuka(m, [(-.171, .43, 0), (-.10, .43, 0), (0, .4315, 0), (.10, .43, 0), (.171, .43, 0)], [.0125, .0138, .0142, .0138, .0125], 9, NEWWOOD, wc, cols=[1.05, .92, .66, .92, 1.05], n=2)
+ @model
+ def hishaku():
+     m = Mesh(23); m.lathe([(0, 0), (.05, 0), (.052, .008), (.055, .085), (.047, .085), (.045, .01), (0, .01)], 14, TAKE, YEL * 1.05); m.tube([(.03, .045, 0), (.45, .12, 0)], .008, 6, TAKE, YEL * .95); return m
+ @model
+ def kuwa():  # 唐鍬。柄は y 方向、刃は +z
+-    m = Mesh(24); m.tube([(0, 0, 0), (0, .4, .004), (0, .95, 0)], [.017, .015, .017], 8, NEWWOOD, W1, (1, 1)); m.box((0, .93, .11), (.13, .018, .22), NUNO, IRON * 1.5, .004, rot('x', .10)); m.box((0, .92, .215), (.13, .010, .04), NUNO, lin([.62, .64, .67]), .002, rot('x', .10)); m.box((0, .93, .0), (.06, .05, .055), NUNO, IRON, .008); return m
+-@model
+-def nokogiri():
+-    m = Mesh(25); m.tube([(0, 0, 0), (0, 0, .15)], [.014, .017], 8, KAYA, (.8, .7, .5), (2, 4)); m.raw([(-.001, -.02, .15), (-.001, .02, .15), (-.001, -.045, .45), (-.001, .035, .47), (.001, -.02, .15), (.001, .02, .15), (.001, -.045, .45), (.001, .035, .47)], [(-1, 0, 0)] * 4 + [(1, 0, 0)] * 4, [(0, 0)] * 8, [[0, 1, 2], [1, 3, 2], [4, 6, 5], [5, 6, 7]], NUNO, lin([.66, .68, .72])); return m
+-def shoot(m, h, R, seed, tip=(0, 0)):  # 筍。皮を根元から互いちがいに重ねる
+-    q = np.random.default_rng(seed); prof = lambda t: R * (np.sin(np.clip(.62 + .9 * t, 0, np.pi / 2 + .5)) if t < .3 else np.cos((t - .3) / .7 * np.pi / 2) ** .72) * (1 - .10 * np.exp(-t * 12)); ax = lambda t: np.array([.09 * h * t * t * np.cos(seed), h * t, .09 * h * t * t * np.sin(seed)]); t = np.linspace(0, 1, 16); m.tube([ax(k) for k in t], [max(prof(k) * .93, .002) for k in t], 14, NUNO, lin([.90, .82, .60]), colend=lin([.55, .52, .26])); n = 17
++    m = Mesh(24); q = np.random.default_rng(24); y = np.array([0, .06, .12, .20, .30, .39, .46, .54, .68, .82, .955]); tsuka(m, np.stack([0 * y, y, .004 * np.sin(y * 3.2)], 1), .0158 + .0014 * np.cos(y * 6.6), 10, NEWWOOD, (.70, .69, .86), (.94, 1.06), 1 - .56 * np.exp(-((y - .12) / .065) ** 2) - .56 * np.exp(-((y - .46) / .085) ** 2) - .10 * (y < .02), n=2)  # 両手でにぎる2か所が黒ずむ
++    m.box((0, .9565, 0), (.004, .006, .024), NEWWOOD, (1, 1, 1), .001); kuro, haga = lin([.27, .26, .27]), lin([.60, .62, .65])
++    u = np.linspace(-1, 1, 8); W = lambda v: np.interp(v, [0, .10, .24, .40, 1], [.031, .037, .056, .063, .0655]); th = lambda v: .0030 + .0145 * (1 - v) ** 1.3; Y = lambda v: .934 - .014 * v - .010 * v * v; vb = .74 + .020 * np.sin(u * 5 + 1) + .008 * np.sin(u * 13); pt = lambda v, s: np.stack([W(v) * u, Y(v) + s * (th(v) * .5 - .0022 * np.abs(u) ** 6), .010 + .225 * v], -1)
++    for s in (1, -1):  # 地金（黒皮・槌目）と、その先の鋼
++        V = np.linspace(0, 1, 7)[:, None] ** .8 * vb; c = kuro * (.80 + .45 * q.random((7, 8)) + .5 * np.linspace(0, 1, 7)[:, None] ** 4)[..., None]; men(m, pt(V, s), None, NUNO, c, to=(0, s, 0)); V = vb + (1 - vb) * np.array([[0], [.10], [.62], [1]]); men(m, pt(V, s), None, TAKE, haga * np.array([.42, .70, .82, 1.0])[:, None, None] * (.90 + .16 * q.random((4, 8)))[..., None], to=(0, s, 0))
++    v = np.array([0, .10, .24, .40, .74, 1])
++    for s in (1, -1): x = s * W(v); men(m, np.stack([np.stack([x, Y(v) + e * (th(v) * .5 - .0022), .010 + .225 * v], -1) for e in (1, -1)], 1), None, NUNO, kuro * np.array([1.3, 1.3, 1.3, 1.4, 2.0, 5])[:, None, None], to=(s, 0, 0))
++    men(m, np.stack([pt(np.ones(8), 1), pt(np.ones(8), -1)]), None, TAKE, haga, to=(0, 0, 1)); m.box((0, .930, -.0005), (.050, .046, .058), NUNO, kuro * 1.35, .010, uvs=1e-9); m.box((0, .930, -.0005), (.056, .013, .064), NUNO, kuro * 1.9, .005, uvs=1e-9); return m  # 柄を通す櫃
++@model
++def nokogiri():  # 竹をひく鋸。柄は +z へ、歯は −y の側
++    m = Mesh(25); z = np.array([0, .012, .05, .10, .138, .15]); tsuka(m, np.stack([0 * z, 0 * z, z], 1), [.0140, .0150, .0132, .0142, .0160, .0150], 8, NEWWOOD, (.62, .60, .72), (.86, 1.12), n=1); cc = lin([.66, .50, .28])
++    for i in range(13): z0 = .030 + i * .0078; k = np.interp(z0, z, [.0140, .0150, .0132, .0142, .0160, .0150]) + .0017; w = np.linspace(0, TAU, 9); men(m, [np.stack([np.cos(w) * k * e * .86, np.sin(w) * k * e * 1.12, 0 * w + z0 + d], -1) for d, e in ((0, .93), (.0045, 1.03), (.0076, .93))], None, TAKE, cc * np.array([.5, 1, .5])[:, None, None] * (.86 if i % 2 else 1.05), frm=(0, 0, z0 + .004), loop=1)  # 籐巻き
++    men(m, [np.stack([np.cos(w) * .0150 * e, np.sin(w) * .0185 * e, 0 * w + h], -1) for h, e in ((.134, 1), (.1525, .96), (.1530, 0))], None, NUNO, lin([.24, .23, .24]) * np.array([1, 1.7, .8])[:, None, None], frm=(0, 0, .14), loop=1)
++    t = np.linspace(0, 1, 10); se, ha = np.interp(t, [0, .10, .5, 1], [.010, .015, .026, .035]), np.interp(t, [0, .10, .18, 1], [-.010, -.013, -.0215, -.0405]); ze = lambda f: .148 + (.452 + .018 * f - .148) * t; f = np.array([1, .80, .30, .10, 0]); P = np.stack([np.stack([0 * t, ha + (se - ha) * k, ze(k)], -1) for k in f]); C = np.stack([.30 + 0 * t, .20 + .10 * t, .30 + .12 * t, .46 + .06 * t, .58 + 0 * t])[..., None] * np.array([.96, 1.0, 1.05]); C = C * .62
++    for s in (1, -1): men(m, P + (s * .0011, 0, 0), None, TAKE, C, to=(s, 0, 0))
++    n = 36; e = np.linspace(.17, .995, n + 1); y, x = np.interp(e, t, ha), np.interp(e, t, ze(0)); T = np.concatenate([[(0, y[i], x[i]), (0, y[i + 1], x[i + 1]), (0, (y[i] + y[i + 1]) / 2 - .0056, x[i] * .30 + x[i + 1] * .70)] for i in range(n)])
++    for s in (1, -1): m.raw(T + (s * .0011, 0, 0), [(s, 0, 0)] * (3 * n), [TEN[TAKE][0]] * (3 * n), [[3 * i, 3 * i + (1 if s > 0 else 2), 3 * i + (2 if s > 0 else 1)] for i in range(n)], TAKE, np.tile([[.50, .52, .55], [.50, .52, .55], [.80, .82, .86]], (n, 1)))
++    men(m, np.stack([P[0] + (.0011, 0, 0), P[0] - (.0011, 0, 0)]), None, TAKE, lin([.38, .39, .42]), to=(0, 1, 0)); return men(m, np.stack([P[:, -1] + (.0011, 0, 0), P[:, -1] - (.0011, 0, 0)]), None, TAKE, lin([.60, .61, .64]), to=(0, 0, 1))
++def shoot(m, h, R, seed, tip=(0, 0)):  # 筍。根もとは白い肉に赤紫の粒、皮は左右たがいちがいに重なり、先に黄緑の葉先
++    q = np.random.default_rng(seed); ax = lambda t: np.stack([.09 * h * t * t * np.cos(seed), h * t, .09 * h * t * t * np.sin(seed)], -1)
++    def prof(t): t = np.asarray(t, float); x = np.clip((t - .20) / .80, 0, 1); return R * np.where(t < .20, .80 + .20 * np.sin(np.clip(t / .20, 0, 1) * np.pi / 2), np.clip(1 - x ** 1.5, 0, 1) ** .88)
++    w = np.linspace(0, TAU, 15); ring = lambda t, k=1.: ax(np.asarray(t))[..., None, :] + np.stack([np.cos(w), 0 * w, np.sin(w)], -1) * (np.asarray(prof(t)) * k)[..., None, None]; t = np.array([0, .012, .040, .046, .078, .084, .13, .30, .62, 1.0]); cr, mu = lin([.88, .79, .58]), lin([.62, .42, .37]); men(m, ring(t, np.array([.90, .985, 1, .965, 1, .965, .92, .84, .78, 1])), None, SHIKKUI, np.stack([cr * .9, cr, cr * .97, mu, cr * .94, mu, cr * .8, cr * .6, cr * .5, cr * .5])[:, None], frm=ax(np.array(.4)), loop=1); P = ring(0.); men(m, [P * (.90, 1, .90), P * (.50, 1, .50), P * 0], None, SHIKKUI, np.stack([cr * .80, cr * (.95, .90, .78), cr])[:, None], to=(0, -1, 0))
++    for i in range(27): a = (i + q.random() * .5) / 9 * TAU + i // 9 * .4; y = (.024, .060, .098)[i // 9] + q.normal(0, .004); s = R * .050 * q.uniform(.7, 1.25); n = np.array([np.cos(a), 0, np.sin(a)]); e = np.array([-n[2], 0, n[0]]); c = ax(np.array(y)) + n * float(prof(y)) * .985; v = np.array([c + e * s, c + (0, s, 0), c - e * s, c - (0, s, 0), c + n * s * .95 - (0, s * .25, 0)]); m.raw(v, norm(v - c + n * s * .6), [TEN[SHIKKUI][0]] * 5, [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]] if np.cross(v[1] - v[0], v[4] - v[0]) @ n > 0 else [[1, 0, 4], [2, 1, 4], [3, 2, 4], [0, 3, 4]], SHIKKUI, [lin([.54, .30, .30])] * 4 + [lin([.40, .15, .20])])  # 根の粒
++    n = 12; u, v = np.meshgrid(np.linspace(-1, 1, 9), np.array([0, .16, .38, .62, .84, 1.0]))
+     for i in range(n):
+-        t0 = .01 + .80 * (i / n) ** 1.02; a0 = i * 2.62 + q.normal(0, .12); wd = 1.62 * (1 - .25 * i / n); ln = min(.36 + .10 * q.random(), 1.06 - t0); base = lin([.33, .215, .13]) * q.uniform(.85, 1.2); up = lin([.52, .41, .24]); age = i / n
+-        def f(u, v): s = (u - .5) * 2; w = wd * np.clip(1 - v ** 1.7, .02, 1) ** .75; an = a0 + s * w; tt = np.clip(t0 + ln * v, 0, 1.0); rr = np.vectorize(prof)(tt) * (1.05 + .035 * (1 - np.abs(s)) + .10 * v ** 3) + .003 + R * .03 * np.sin(np.pi * v); A = np.stack([ax(k) for k in tt.ravel()]).reshape(*u.shape, 3); return A + np.stack([np.cos(an) * rr, tt * 0, np.sin(an) * rr], -1)
+-        def cf(u, v): s = np.abs(u - .5) * 2; k = np.sin(u * 60 + q.random()) * .5 + .5; c = base + (up - base) * np.clip(v * .8 + s * .35, 0, 1)[..., None]; c = c * (.80 + .30 * k)[..., None]; g = np.clip((v - .72) * 3.2, 0, 1)[..., None]; return c * (1 - g) + g * lin([.44, .52, .20])
+-        m.grid(f, 7, 5, NUNO, uv=(3, 2), flip=True, colf=cf)
+-        for sd in (-.5, 0, .5): b = f(np.array([[.5 + sd * .05]]), np.array([[1.0]]))[0, 0]; an = a0 + sd * .8; e = b + np.array([np.cos(an) * .035, .055, np.sin(an) * .035]) * (h / .3) ** .5; m.raw([b - (.004, 0, .004), b + (.004, 0, .004), e], [(0, 1, 0)] * 3, [(0, 0)] * 3, [[0, 1, 2], [0, 2, 1]], NUNO, lin([.46, .56, .22]))
+-    for i in range(22): a = q.random() * TAU; m.lathe([(0, 0), (.008, .004), (.006, .010), (0, .013)], 5, NUNO, lin([.62, .28, .34]) ) if 0 else m.box((np.cos(a) * prof(0) * .96, .012 + .03 * q.random(), np.sin(a) * prof(0) * .96), (.012, .010, .012), NUNO, lin([.66, .34, .36]), .004)
++        g = i / n; t0 = .100 + .70 * g; ln = min(.44 - .12 * g + .04 * q.random(), 1.05 - t0); a0 = i * np.pi + i * .17 + q.normal(0, .16) + seed; wd = 1.95 - .35 * g; ww = wd * np.clip(1 - v ** 2.4, .035, 1) ** .72; tt = np.clip(t0 + ln * v - .045 * u * u * (1 - v), 0, 1); an = a0 + u * ww; rr = prof(tt) * (.955 + .22 * v) + R * (.018 + .055 * v ** 2) - R * .02 * np.abs(u) ** 3 * (1 - v); P = ax(tt) + np.stack([np.cos(an) * rr, 0 * an, np.sin(an) * rr], -1)
++        k = noise3(P.reshape(-1, 3) * 34 + seed * 3).reshape(u.shape); hue = np.array([.50, .37, .34]) * (1 - g) + np.array([.86, .78, .60]) * g; c = hue * q.uniform(.80, 1.16) * (.46 + .74 * v + .10 * np.abs(u))[..., None] * (1 - .62 * np.clip(k * 2.2 - .10, 0, 1))[..., None]; e = np.clip(np.abs(u) ** 7 + np.clip(v - .82, 0, 1) * 3.2, 0, 1)[..., None]; men(m, P, np.stack([an * .16 + q.random(), v * ln * h * 2.4 + q.random()], -1), KAYA, np.clip(c * (1 - e) + np.array([1.0, .98, .72]) * e, 0, 1), frm=ax(np.array(min(t0 + ln * .3, .9))))
++        b = P[-1, 4]; d = np.array([np.cos(a0), 0, np.sin(a0)]); s = np.array([-d[2], 0, d[0]]); L = (.030 + .030 * g + .012 * q.random()) * h / .3; W = .0052 * h / .3; cv = np.array([0, .45, 1])[:, None]; Q = b - (0, .006, 0) + np.array([0, 1, 0]) * cv * L * (.80 + .3 * g) + d * (cv ** 1.6) * L * (.75 - .55 * g); wv = W * np.array([1, .86, .06])[:, None]; men(m, np.stack([Q - s * wv, Q + s * wv], 1), None, NUNO, np.stack([lin([.66, .66, .30]), lin([.52, .62, .22]), lin([.40, .50, .20])])[:, None], to=d + (0, .2, 0), ura=lin([.50, .58, .22]))  # 葉先
++    top = ax(np.array(1.0))
++    for i in range(4): a = i / 4 * TAU + seed; d = np.array([np.cos(a), 0, np.sin(a)]); s = np.array([-d[2], 0, d[0]]); L = h * (.17 - .02 * (i % 2)); cv = np.array([0, .5, 1])[:, None]; Q = top - (0, h * .05, 0) + np.array([0, 1, 0]) * cv * L + d * (.003 + cv ** 2 * L * .30); wv = .0050 * h / .3 * np.array([1, .8, .06])[:, None]; men(m, np.stack([Q - s * wv, Q + s * wv], 1), None, NUNO, np.stack([lin([.72, .70, .34]), lin([.56, .64, .24]), lin([.42, .52, .20])])[:, None], to=d, ura=lin([.54, .60, .24]))
+ @model
+ def takenoko(): m = Mesh(26); shoot(m, .34, .066, 1); return m
+ @model
+-def takenoko2(): m = Mesh(27); shoot(m, .28, .072, 4); return m
++def takenoko2(): m = Mesh(27); shoot(m, .285, .074, 4); return m
+ def cutring(m, y, R, th=.010, d=1, col=lin([.88, .84, .62])): a = np.linspace(0, TAU, 17); P = np.concatenate([np.stack([np.cos(a) * k, np.full(17, y), np.sin(a) * k], 1) for k in (R, R - th)]); I = np.array([[j, j + 17, j + 1, j + 1, j + 17, j + 18] for j in range(16)]); I = I.reshape(-1, 3); m.raw(P, np.tile([0, d, 0], (34, 1)), P[:, [0, 2]] * 8, I if d > 0 else I[:, ::-1], NEWWOOD, col)
+ @model
+ def kirikabu():  # 切り株。節の上で切るので水がたまる
+-    m = Mesh(28); R = .064; m.tube([(0, y, 0) for y in (-.1, 0, .09, .10, .11, .28, .29, .30, .42)], [R * k for k in (1.1, 1.05, 1.0, 1.10, 1, .98, 1.08, .98, .97)], 14, TAKE, GRN * 1.25, cap=False); cutring(m, .42, R * .97); m.lathe([(R * .86, .42), (R * .86, .31), (0, .31)], 14, NEWWOOD, lin([.80, .76, .54])); return m
++    m = Mesh(28); R = .064; bam(m, .42, R * .975, [.10, .29], 14, GRN * 1.25, seed=28, y0=-.1); kuchi(m, .42, R * .975, 1, 14, dep=.105, th=.19, soko=.50, ten=22); w = np.linspace(0, TAU, 15); return men(m, np.stack([np.stack([np.cos(w) * R * .785, 0 * w + .335, np.sin(w) * R * .785], -1), np.stack([0 * w, 0 * w + .335, 0 * w], -1)]), None, TAKE, lin([.17, .19, .13]), to=(0, 1, 0))  # たまった水
+ @model
+-def sao(): m = Mesh(29); pole(m, (0, 0, 0), (0, 2.6, 0), .052, GRN * 1.35, .33, 10); return m
++def sao():
++    m = Mesh(29); no = [.27, .66, 1.08, 1.52, 1.96, 2.36]; bam(m, 2.6, .0535, no, 9, GRN * 1.30, r1=.88, seed=29); kuchi(m, 2.6, .0535 * .88, 1, 9, dep=.05, soko=.30); kuchi(m, 0, .0535, -1, 9, dep=.05, soko=.30)
++    return m
+ @model
+ def kakehi():  # 筧：割り竹の樋。+x へ流れる長さ1の部品（実際の長さは拡大で合わせる）
+-    m = Mesh(30); R = .088
+-    def f(u, v): a = np.pi * (1 + u); return np.stack([v - .5 + 0 * u, R * (np.sin(a) + .35), R * np.cos(a)], -1)
+-    def g(u, v): a = np.pi * (1 + u); q = R - .011; return np.stack([v - .5 + 0 * u, q * (np.sin(a) + .35) + .003, q * np.cos(a)], -1)
+-    nod = lambda u, v: (GRN * 1.35)[None, None] * (1 - .35 * (np.abs(((v * 12) % 1) - .5) < .06))[..., None]; m.grid(f, 14, 24, TAKE, uv=(1, 6), colf=nod, flip=True); m.grid(g, 14, 12, TAKE, lin([.86, .80, .56]), (1, 6)); [m.box((0, R * .35, s * (R - .005)), (1, .006, .013), NEWWOOD, lin([.88, .84, .62]), .002) for s in (-1, 1)]; return m
++    m = Mesh(30); R = .088; q = np.random.default_rng(30); a = np.pi * (1 + np.linspace(0, 1, 13)); no = np.array([.055, .175, .30, .43, .555, .68, .81, .935]) + q.normal(0, .006, 8); pt = lambda x, r_, d=0: np.stack(np.broadcast_arrays(x - .5, r_ * np.sin(a) + R * .35 + d, r_ * np.cos(a)), -1); col = GRN * 1.35; ko = lin([.70, .78, .66])
++    x, k, c = [0], [1], [col]; tn = 1
++    for n in no: x += [n - .011, n - .0022, n, n + .004]; k += [1, 1.005, 1.075, 1]; c += [col * tn, col * tn * .5 + ko * .5, col * .5, col * 1.08]; tn = q.uniform(.86, 1.10)
++    x.append(1); k.append(1); c.append(col * tn); x, k, c = np.array(x)[:, None], np.array(k)[:, None], np.array(c)[:, None]; men(m, pt(x, R * k), np.stack(np.broadcast_arrays(a / TAU, x * 6), -1), TAKE, c * (1 + .10 * np.sin(a * 2 + 1))[None, :, None], frm=(0, R * .35, 0))
++    a = a[::2]; x, k, c = [0], [R - .012], [KIME]; ci = lambda t: KIME * np.array([.92, .88, .80]) * t
++    for n in no: x += [n - .005, n - .0008, n + .0008, n + .005]; k += [R - .012, R - .0205, R - .0205, R - .012]; c += [ci(q.uniform(.86, 1)), ci(.98), ci(.98), ci(q.uniform(.74, .9))]
++    x.append(1); k.append(R - .012); c.append(ci(.95)); x, k, c = np.array(x)[:, None], np.array(k)[:, None], np.array(c)[:, None]; men(m, pt(x, k), np.stack(np.broadcast_arrays(a / TAU * .8, x * 5), -1), TAKE, np.clip(c / .545, 0, 1), to=(0, 1, 0))  # 内の白い肉と、抜いた節のなごり
++    for s in (-1, 1): men(m, [[(e, R * .35 + .0004, s * z) for e in np.linspace(-.5, .5, 2)] for z in (R, R * .955, R - .012)], None, SHIKKUI, np.stack([KIME * (.6, .72, .4), KIME, KIME * (.95, .90, .78)])[:, None], to=(0, 1, 0)); men(m, [[(s * .5, r_ * np.sin(b) + R * .35, r_ * np.cos(b)) for b in a] for r_ in (R, R - .012)], None, SHIKKUI, np.stack([KIME * (.7, .8, .5), KIME])[:, None], to=(s, 0, 0))
++    return m
+ @model
+ def matagi():  # 筧を受ける又木（高さ1）
+-    m = Mesh(31); m.tube([(-.10, -.15, -.10), (0, .92, -.02), (.0, 1.0, -.10), (0, 1.13, -.15)], [.035, .03, .024, .018], 7, SUGI, W1); m.tube([(.10, -.15, .10), (0, .90, .02), (0, 1.0, .10), (0, 1.13, .15)], [.035, .03, .024, .018], 7, SUGI, W1); wrap(m, (0, .92, 0), .05, (0, 1, 0), 4, .011); return m
++    m = Mesh(31)
++    for s in (-1, 1): p = [(s * .10, -.15, s * .10), (s * .046, .40, s * .052), (0, .915, s * .02), (0, 1.0, s * .10), (0, 1.13, s * .15)]; m.tube(p, [.036, .032, .030, .025, .019], 8, SUGI, np.array(W1) * (1.0 if s > 0 else 1.12), (1, 1.4), cap=False); d = norm(np.array([0, .13, s * .05])); B = basis(d); w = np.linspace(0, TAU, 9); e = np.stack([np.cos(w) * .019, 0 * w, np.sin(w) * .019], -1) @ B.T + p[-1]; men(m, [e, e * .45 + np.array(p[-1]) * .55 + d * .001, e * 0 + p[-1] + d * .001], None, SHIKKUI, np.stack([lin([.50, .38, .26]), lin([.80, .68, .48]), lin([.66, .50, .32])])[:, None], to=d)
++    nawa(m, [(np.cos(t) * .049, .884 + t * .0044, np.sin(t) * .054) for t in np.linspace(0, TAU * 3, 19)], .0080, lin([.66, .53, .33]), .07, 5, 4); return tsuka(m, [(.046, .885, .022), (.066, .845, .034), (.062, .80, .038)], [.0065, .006, .0075], 5, KAYA, lin([.80, .70, .50]) * 1.8, n=2)
+ @model
+ def shishi():  # 鹿威しの筒。支点が原点、口は +x
+-    m = Mesh(32); R = .055; m.tube([(x, 0, 0) for x in (-.50, -.49, -.18, -.17, -.16, .14, .15, .16, .34)], [R * k for k in (.9, 1, 1, 1.12, 1, 1, 1.12, 1, 1)], 14, TAKE, GRN * 1.4, cap=True); m.push((.34, 0, 0), rot('z', -np.pi / 2)); a = np.linspace(0, TAU, 17); P = np.stack([np.cos(a) * R, .11 - np.cos(a) * -.10, np.sin(a) * R], 1); Q = np.stack([np.cos(a) * R, a * 0, np.sin(a) * R], 1); I = np.array([[j, j + 17, j + 1, j + 1, j + 17, j + 18] for j in range(16)]).reshape(-1, 3); m.raw(np.concatenate([Q, P]), np.tile(np.stack([np.cos(a), a * 0, np.sin(a)], 1), (2, 1)), np.zeros((34, 2)), I, TAKE, GRN * 1.4); m.raw(np.concatenate([Q * (.8, 1, .8), P * (.8, 1, .8)]), np.tile(-np.stack([np.cos(a), a * 0, np.sin(a)], 1), (2, 1)), np.zeros((34, 2)), I[:, ::-1], NEWWOOD, lin([.88, .82, .58])); m.raw(np.concatenate([P, P * (.8, 1, .8)]), np.tile([-.5, 1, 0], (34, 1)), np.zeros((34, 2)), np.concatenate([I, I[:, ::-1]]), NEWWOOD, lin([.90, .86, .64])); m.pop(); m.push((0, 0, 0), rot('x', np.pi / 2)); m.tube([(0, -.13, 0), (0, .13, 0)], .011, 7, WOOD, W1); m.pop(); return m
++    m = Mesh(32); R = .0545; m.push((-.5, 0, 0), rot('z', -np.pi / 2)); cut = lambda w: .11 + .10 * np.cos(w); bam(m, .84, R, [.035, .33, .65], 14, GRN * 1.4, cut=cut, seed=33); kuchi(m, .84, R, 1, 14, cut=cut, dep=.16, soko=.55, ten=14); kuchi(m, 0, R, -1, 14, dep=.012, soko=.6); m.pop(); return tsuka(m, [(0, 0, -.13), (0, 0, .13)], .0112, 7, WOOD, (1.1, 1, .95), n=1)
+ @model
+ def shishidai():  # 支柱と打ち石と手水鉢
+-    m = Mesh(33); [pole(m, (0, -.2, s * .11), (0, .60, s * .11), .026, YEL * .9) for s in (-1, 1)]; stone(m, (-.52, .10, 0), (.24, .20, .22), 8, tris=300, flat=.72); f = lambda p: smax(smax(ell(p, (.72, .16, 0), (.42, .34, .36)) + fbm3(p * 3 + 3) * .06, p[:, 1] - .36, .03), -ell(p, (.72, .44, 0), (.24, .22, .20)), .03); V, F, N = field(f, (.1, -.25, -.55), (1.35, .55, .55), .032, 1500); mo = np.clip((N[:, 1] - .4) * 1.3 + fbm3(V * 3) * .9, 0, 1)[:, None] * .7; m.trimesh(V, F, N, IWA, np.array([.95, .95, .92]) * (1 - mo) + np.array([.52, .74, .26]) * mo, .6); return m
+-@model
+-def toro():  # 竹灯籠：斜めに切った竹＋花の透かし穴
+-    m = Mesh(34); R = .062; H = .30; n = 40; a = np.linspace(0, TAU, n + 1); top = H + .10 * np.cos(a)
+-    def f(u, v): w = u * TAU; return np.stack([np.cos(w) * R * (1 + .06 * (np.abs(v - .12) < .02)), v * (H + .10 * np.cos(w)), np.sin(w) * R * (1 + .06 * (np.abs(v - .12) < .02))], -1)
+-    U, Vv = np.meshgrid(np.linspace(0, 1, n + 1), np.linspace(0, 1, 27)); P = f(U, Vv); hole = np.zeros(U.shape, bool); cu, cv = U * TAU * R, P[..., 1]
+-    for k in range(4):
+-        ce = (k + .5) / 4 * TAU * R; hole |= np.hypot(cu - ce, cv - .165) < .011
+-        for j in range(5): hole |= np.hypot(cu - ce - .024 * np.sin(j * TAU / 5), cv - .165 - .024 * np.cos(j * TAU / 5)) < .0105
+-    I = []; J = []
+-    for j in range(26):
+-        for i in range(n): q = j * (n + 1) + i; (J if hole[j:j + 2, i:i + 2].sum() >= 2 else I).extend([q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2])
+-    N = np.stack([np.cos(U * TAU), U * 0, np.sin(U * TAU)], -1).reshape(-1, 3); UV = np.stack([U, Vv], -1).reshape(-1, 2); m.raw(P.reshape(-1, 3), N, UV, I, TAKE, GRN * 1.4); m.raw((P * (.84, 1, .84)).reshape(-1, 3), -N, UV, np.array(I).reshape(-1, 3)[:, ::-1], GLOW, lin([.95, .84, .52])); m.raw((P * (.97, 1, .97)).reshape(-1, 3), N, UV, J, 13, lin([1, .80, .40])); t = np.concatenate([P[-1], P[-1] * (.84, 1, .84)]); K = np.array([[j, j + n + 1, j + 1, j + 1, j + n + 1, j + n + 2] for j in range(n)]).reshape(-1, 3); m.raw(t, np.tile([-.3, 1, 0], (len(t), 1)), t[:, [0, 2]] * 6, np.concatenate([K, K[:, ::-1]]), NEWWOOD, lin([.90, .86, .64])); m.lathe([(0, .04), (.018, .04), (.017, .10), (0, .103)], 8, SHIKKUI, (1, .97, .88)); return m
++    m = Mesh(33)
++    for s in (-1, 1): m.push((0, -.2, s * .11)); bam(m, .80, .0262, [.24, .52], 9, YEL * .92, r1=.95, seed=40 + s); kuchi(m, .80, .0262 * .95, 1, 9, dep=.03, th=.24, soko=.4); m.pop()
++    stone(m, (-.52, .10, 0), (.24, .20, .22), 8, tris=300, flat=.72); f = lambda p: smax(smax(ell(p, (.72, .16, 0), (.42, .34, .36)) + fbm3(p * 3 + 3) * .06, p[:, 1] - .36, .03), -ell(p, (.72, .44, 0), (.24, .22, .20)), .03); V, F, N = field(f, (.1, -.25, -.55), (1.35, .55, .55), .032, 1500); mo = np.clip((N[:, 1] - .4) * 1.3 + fbm3(V * 3) * .9, 0, 1)[:, None] * .7; m.trimesh(V, F, N, IWA, np.array([.95, .95, .92]) * (1 - mo) + np.array([.52, .74, .26]) * mo, .6); return m
++@model
++def toro():  # 竹灯籠：斜めに切った竹＋花の透かし穴（5つの花びらと、まん中の小さな穴を錐であける）
++    from scipy.spatial import Delaunay
++    m = Mesh(34); q = np.random.default_rng(34); R = .062; Ri = .0535; H = .30; n = 28; a = np.linspace(0, TAU, n + 1); top = lambda t: H + .10 * np.cos(t); hs = [(ce + e[0], .165 + e[1], e[2]) for ce in (np.arange(4) + .5) / 4 * TAU * R for e in [(0, 0, .0058)] + [(.0218 * np.sin(j * TAU / 5), .0218 * np.cos(j * TAU / 5), .0092) for j in range(5)]]
++    y = np.array([0, .003, .030, .043, .047, .058, .112]); k = np.array([.965, 1, 1, 1.005, 1.075, 1, 1]); ko = lin([.70, .78, .66]); gc = GRN * 1.4; C = np.stack([gc * .7, gc * .95, gc, gc * .55 + ko * .45, gc * .5, gc * 1.08, gc]); ph = (1 + .10 * np.cos(a + 2))[None, :, None]; men(m, np.stack([R * k[:, None] * np.cos(a), np.repeat(y[:, None], n + 1, 1), R * k[:, None] * np.sin(a)], -1), np.stack(np.broadcast_arrays(a / TAU, y[:, None] * 1.5), -1), TAKE, C[:, None] * ph, frm=(0, .06, 0), loop=1)
++    B = [np.stack([a * R, 0 * a + .112], 1), np.stack([a * R, top(a)], 1)]; g = np.array([(x * R, z) for i, x in enumerate(np.linspace(0, TAU, n + 1)) for z in np.arange(.112, .42, .024)[1:] + (i % 2) * .012 * (0 < i < n) if z < top(x) - .008]); g = g[[min(np.hypot(p[0] - x, p[1] - z) - d for x, z, d in hs) > .0045 for p in g]]; w = np.arange(9) / 9 * TAU; B += [g] + [np.vstack([np.stack([x + np.cos(w) * d, z + np.sin(w) * d], 1), [(x, z)]]) for x, z, d in hs]; S = np.vstack(B); F = Delaunay(S + q.normal(0, 1e-7, S.shape)).simplices; ce = S[F].mean(1); ar = np.abs((S[F[:, 1], 0] - S[F[:, 0], 0]) * (S[F[:, 2], 1] - S[F[:, 0], 1]) - (S[F[:, 1], 1] - S[F[:, 0], 1]) * (S[F[:, 2], 0] - S[F[:, 0], 0])); keep = (ce[:, 1] < top(ce[:, 0] / R) + 1e-4) & (ar > 1e-8) & np.array([min(np.hypot(p[0] - x, p[1] - z) - d * .93 for x, z, d in hs) > 0 for p in ce]); F = F[keep]; t = S[:, 0] / R; V = np.stack([R * np.cos(t), S[:, 1], R * np.sin(t)], 1); N = np.stack([np.cos(t), 0 * t, np.sin(t)], 1); e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fl = (e * N[F[:, 0]]).sum(1) < 0; F[fl] = F[fl][:, ::-1]; d = np.min([np.abs(np.hypot(S[:, 0] - x, S[:, 1] - z) - d_) for x, z, d_ in hs], 0); m.raw(V, N, np.stack([t / TAU, S[:, 1] * 1.5], 1), F, TAKE, gc * (1 + .10 * np.cos(t + 2))[:, None] * np.where(d < .001, 1.18, 1)[:, None])
++    w = np.linspace(0, TAU, 9)
++    for x, z, d in hs:  # 穴の内がわ。夜は中の灯りを受けて光る
++        P = np.stack([np.stack([r_ * np.cos((x + np.cos(w) * d) / R), z + np.sin(w) * d, r_ * np.sin((x + np.cos(w) * d) / R)], -1) for r_ in (R, Ri)]); men(m, P, np.zeros((2, 9, 2)) + .3, GLOW, lin([.95, .82, .50]), frm=P.mean((0, 1)), loop=1); m.I[-1] = m.I[-1][:, ::-1]; m.N[-1] = -m.N[-1]
++    ring = lambda r_, h: np.stack([r_ * np.cos(a), h + 0 * a, r_ * np.sin(a)], -1); men(m, [ring(Ri, top(a)), ring(Ri, .16 + 0 * a), ring(Ri, .038 + 0 * a)], np.zeros((3, n + 1, 2)) + .3, GLOW, np.stack([lin([.96, .88, .62]), lin([.95, .84, .52]), lin([.90, .76, .44])])[:, None], frm=(0, .18, 0), loop=1); m.I[-1] = m.I[-1][:, ::-1]; m.N[-1] = -m.N[-1]; men(m, [ring(Ri, .038), ring(0, .038)], np.zeros((2, n + 1, 2)) + .3, GLOW, lin([.86, .72, .42]), to=(0, 1, 0)); men(m, [ring(R, top(a)), ring(R * .955, top(a) + .0004), ring(Ri, top(a))], None, SHIKKUI, np.stack([KIME * (.6, .74, .4), KIME, KIME * (.95, .90, .78)])[:, None], to=(-.3, 1, 0)); maru(m, [(.026, .0385), (.030, .046), (.027, .047), (0, .043)], 10, lin([.42, .30, .22]), to=(0, 1, 0)); m.lathe([(0, .043), (.0135, .043), (.0125, .094), (.009, .098), (0, .098)], 8, SHIKKUI, (1, .97, .88)); return m
+ @model
+ def honoo(): m = Mesh(35); m.lathe([(0, 0), (.010, .008), (.012, .018), (.007, .038), (0, .058)], 8, 13, lin([1, .82, .42])); return m
+ @model
+-def taketombo():
+-    m = Mesh(36); m.tube([(0, 0, 0), (0, .17, 0)], .0045, 6, TAKE, YEL)
+-    for s in (-1, 1): m.grid(lambda u, v: np.stack([s * (.006 + v * .092), .172 + (u - .5) * s * .016 * np.sin(np.pi * np.clip(v * .9 + .1, 0, 1)), (u - .5) * (.022 + .010 * np.sin(v * np.pi))], -1), 3, 6, TAKE, YEL * 1.15); m.grid(lambda u, v: np.stack([s * (.006 + v * .092), .170 + (u - .5) * s * .016 * np.sin(np.pi * np.clip(v * .9 + .1, 0, 1)), (u - .5) * (.022 + .010 * np.sin(v * np.pi))], -1), 3, 6, TAKE, YEL, flip=True)
+-    return m
++def taketombo():  # 竹とんぼ。左右で逆にひねった羽根を、細い軸に差す
++    m = Mesh(36); tsuka(m, [(0, 0, 0), (0, .085, 0), (0, .176, 0)], [.0050, .0043, .0036], 6, NEWWOOD, (.95, .95, 1), n=1, k=.6); x = np.array([-1, -.96, -.80, -.55, -.30, -.12, 0, .12, .30, .55, .80, .96, 1]) * .098; w = np.array([.55, .86, 1, .97, .80, .56, .50, .56, .80, .97, 1, .86, .55]) * .0150; tw = np.array([.42, .42, .44, .46, .44, .26, 0, -.26, -.44, -.46, -.44, -.42, -.42]) * 1.0; y = .1735 + .003 * (np.abs(x) / .098) ** 2; v = np.array([-1, 0, 1])
++    for s, c in ((1, lin([.86, .78, .53])), (-1, lin([.74, .72, .44]))): men(m, np.stack(np.broadcast_arrays(x[:, None], y[:, None] - v * (w * np.sin(tw))[:, None] + s * (.0016 - .0009 * v ** 2), v * (w * np.cos(tw))[:, None]), -1), np.stack(np.broadcast_arrays(v * .03 + .3, x[:, None] * 1.4), -1), TAKE, np.clip(c / .545, 0, 1) * np.where(np.abs(v) > .5, .90, 1)[None, :, None], to=(0, s, 0))
++    return tsuka(m, [(0, .170, 0), (0, .180, 0)], [.0062, .0046], 6, NEWWOOD, (.80, .80, .9), n=1)
+ @model
+ def monohoshi():
+     m = Mesh(37); [(m.beam((s * 1.5, 0, 0), (s * 1.5, 2.0, 0), .08, col=W0), m.tube([(s * 1.5, 1.86, 0), (s * 1.5, 1.95, .14), (s * 1.5, 2.06, .16)], [.02, .017, .012], 6, SUGI, W1)) for s in (-1, 1)]; pole(m, (-1.85, 1.97, .13), (1.85, 1.97, .13), .026, YEL)
+@@ -307,12 +425,29 @@ def monohoshi():
+         for fl in (0, 1): m.grid(lambda u, v: np.stack([x + (u - .5) * w * (1 - .05 * v), 1.99 - v * h, .13 + .035 + .03 * np.sin(u * 11 + x * 5) * v - fl * .004], -1), 14, 8, NUNO, c, (2, 2), flip=bool(fl)); m.grid(lambda u, v: np.stack([x + (u - .5) * w * (1 - .05 * v), 1.99 - v * h * .35, .13 - .035 - .02 * np.sin(u * 9 + x * 3) * v - fl * .004], -1), 14, 4, NUNO, c, (2, 1), flip=bool(fl))
+     return m
+ @model
+-def mushiro(): m = Mesh(38); m.box((0, .012, 0), (2.3, .024, 1.5), KAYA, (1.05, 1.0, .84), .008, uvs=.9); [m.box((x, .016, 0), (.05, .028, 1.5), NUNO, lin([.30, .34, .46]), .004) for x in (-1.13, 1.13)]; return m
++def mushiro():
++    m = Mesh(38); q = np.random.default_rng(38); m.box((0, .012, 0), (2.3, .024, 1.46), KAYA, (1.05, 1.0, .84), .008, uvs=.9); [m.box((x, .016, 0), (.05, .028, 1.5), NUNO, lin([.30, .34, .46]), .004) for x in (-1.13, 1.13)]; [hane(m, -1.10, 1.10, z, .0252, .011, (.95, .80, .52)) for z in (-.62, -.31, 0, .31, .62)]
++    for s in (-1, 1):  # 藁のはしが、ふぞろいに出る
++        x = np.linspace(-1.10, 1.10, 45); z = np.where(np.arange(45) % 2, .725, q.uniform(.738, .756, 45)); men(m, np.stack([np.stack([x, 0 * x + .021, 0 * x + s * .715], -1), np.stack([x, 0 * x + .009, s * z], -1)]), np.stack([np.stack([x * .9, 0 * x], -1), np.stack([x * .9, 0 * x + .04], -1)]), KAYA, np.stack([np.ones((45, 3)) * (.95, .9, .76), np.ones((45, 3)) * (.8, .72, .56)]), to=(0, 1, s * .6))
++    return m
+ @model
+-def zen():  # 筍ごはんの膳（姫たちの食事）
+-    m = Mesh(39); m.box((0, .15, 0), (.40, .02, .40), NUNO, lin([.36, .12, .09]), .006); [m.box((x, .16, 0), (.012, .035, .40), NUNO, lin([.30, .09, .07]), .003) for x in (-.2, .2)]; [m.box((0, .16, z), (.40, .035, .012), NUNO, lin([.30, .09, .07]), .003) for z in (-.2, .2)]; [m.box((x, .07, 0), (.02, .14, .30), NUNO, lin([.30, .09, .07]), .004) for x in (-.13, .13)]; bowl = lambda c, k, col: (m.push(c, None, k), m.lathe([(0, 0), (.028, 0), (.03, .012), (.058, .035), (.066, .062), (.061, .062), (.05, .036), (0, .02)], 20, NUNO, col), m.pop()); bowl((-.09, .165, .05), 1, lin([.26, .10, .08])); bowl((.10, .165, .05), .95, lin([.22, .09, .08])); bowl((0, .165, -.10), .8, lin([.86, .84, .78])); V, F, N = field(lambda p: ell(p, (-.09, .215, .05), (.056, .036, .056)) + noise3(p * 90) * .004, (-.16, .17, -.02), (-.02, .27, .12), .006, 420); m.trimesh(V, F, N, NUNO, lin([.93, .86, .68]), 3)
+-    for i in range(7): a = r.random() * TAU; q = r.random() * .034; m.box((-.09 + np.cos(a) * q, .248 - q * .3, .05 + np.sin(a) * q), (.022, .006, .014), NUNO, lin([.90, .74, .42]), .002, rot('y', a))
+-    m.lathe([(0, .042), (.05, .042)], 14, NUNO, lin([.55, .34, .14])) if 0 else None; [m.tube([(-.13, .180, .165 + k * .012), (.13, .180, .165 + k * .012)], [.004, .0025], 5, NUNO, lin([.42, .14, .10])) for k in (0, 1)]; return m
++def zen():  # 筍ごはんの膳（姫たちの食事）。食べる人は −z の側にすわる：左(+x)にごはん、右に汁、手前に箸
++    m = Mesh(39); q = np.random.default_rng(39); r.random(28); shu, fuchi = lin([.45, .155, .115]), lin([.22, .085, .070]); m.box((0, .15, 0), (.40, .02, .40), TAKE, shu * 1.4, .004, uvs=1e-9, var=0); [m.box((x, .1625, 0), (.012, .037, .412), TAKE, fuchi * 1.5, .004, uvs=1e-9, var=0) for x in (-.2, .2)]; [m.box((0, .1625, z), (.40, .037, .012), TAKE, fuchi * 1.5, .004, uvs=1e-9, var=0) for z in (-.2, .2)]
++    z = np.array([-.155, -.115, -.095, -.06, 0, .06, .095, .115, .155]); y = np.array([0, 0, .030, .062, .072, .062, .030, 0, 0])
++    for s in (-1, 1):  # くり形のある足
++        for d in (-1, 1): men(m, [[(s * .13 + d * .008, .142, k * .97) for k in z], [(s * .13 + d * .010, h, k) for k, h in zip(z, y)]], None, TAKE, fuchi * np.array([1.3, .8])[:, None, None], to=(d, 0, 0))
++        men(m, [[(s * .13 + d * .010, h, k) for k, h in zip(z, y)] for d in (-1, 1)], None, TAKE, fuchi * .7, to=(0, -1, 0)); [men(m, [[(s * .13 - .009, h, k * .155), (s * .13 + .009, h, k * .155)] for h in (0, .142)], None, TAKE, fuchi, to=(0, 0, k)) for k in (-1, 1)]
++    owan(m, (.09, .160, -.045), 1, lin([.22, .08, .065]), lin([.48, .15, .11])); gohan(m, (.09, .2135, -.045), .0585, .024, q)
++    c = np.array([-.095, .160, -.045]); owan(m, c, .97, lin([.14, .07, .06]), lin([.46, .14, .10])); s = c + (0, .0485, 0); maru(m, [(.0585, 0), (.050, .0004), (.030, .0004), (0, .0004)], 18, np.stack([lin([.50, .30, .13]), lin([.66, .45, .21]), lin([.74, .54, .28]), lin([.70, .50, .24])]), c=s, to=(0, 1, 0))  # 味噌汁：豆腐・若布・三つ葉
++    for x, z_, a in ((-.018, .012, .4), (.014, .020, 1.1), (.006, -.016, .2)): k = np.array([(-1, 0, -1), (1, 0, -1), (1, 0, 1), (-1, 0, 1), (-1, 0, -1)]) * .0085 @ rot('y', a).T + s + (x, 0, z_); men(m, [k + (0, .0065, 0), k - (0, .001, 0)], None, SHIKKUI, lin([.80, .75, .62]), frm=s + (x, .003, z_)); men(m, [k[[0, 1]] + (0, .0065, 0), k[[3, 2]] + (0, .0065, 0)], None, SHIKKUI, lin([.90, .86, .76]), to=(0, 1, 0))
++    for x, z_, a, l in ((.032, -.004, 1.2, .020), (-.034, -.014, 2.2, .018), (-.006, .040, .3, .017), (.030, -.030, .7, .013)): t = np.linspace(-1, 1, 5); P = np.stack([np.stack([t * l, .0022 + .0018 * np.sin(t * 5 + a), .0065 * np.cos(t * 1.3) * e + .003 * np.sin(t * 4)], -1) for e in (-1, 1)]) @ rot('y', a).T + s + (x, 0, z_); men(m, P, None, TAKE, lin([.16, .27, .12]), to=(0, 1, 0))
++    for i in range(3): a = i / 3 * TAU + .5; k = np.array([(0, 0, 0), (.0045, 0, .006), (0, 0, .0125), (-.0045, 0, .006)]) @ rot('y', a).T + s + (-.006, .0034, -.034); men(m, [[k[0], k[1]], [k[3], k[2]]], None, TAKE, lin([.42, .66, .20]), to=(0, 1, 0))
++    c = np.array([0, .160, .105]); maru(m, [(.026, 0), (.029, .006), (.050, .016), (.054, .020)], 18, lin([.80, .80, .78]), c=c, frm=c + (0, .03, 0)); maru(m, [(.054, .020), (.052, .0205), (.049, .0175), (.030, .0085), (0, .0075)], 18, np.stack([lin([.30, .38, .58]), lin([.32, .40, .60]), lin([.84, .84, .81]), lin([.82, .82, .79]), lin([.80, .80, .77])]), c=c, to=(0, 1, 0))  # 小皿：たくあんと菜の花漬け
++    for i in range(4):  # たくあんの半月切りを、ずらして寄りかからせる
++        a = np.linspace(0, np.pi, 8); T = rot('y', -.35) @ rot('x', .50); o = c + (-.017 + i * .0020, .0125 + i * .0012, .020 - i * .0082); e = np.stack([np.cos(a) * .0205, 0 * a, -np.sin(a) * .0195], -1); y1, y0 = (e + (0, .0022, 0)) @ T.T + o, (e - (0, .0022, 0)) @ T.T + o; g = lin([.90, .70, .17]) * (.88 + .05 * i); men(m, [y1, y1 * .42 + (T @ np.array([0, .0022, -.008]) + o) * .58], None, TAKE, np.stack([g * (.94, .86, .8), g])[:, None], to=T @ (0, 1, 0)); men(m, [y1 * .42 + (T @ np.array([0, .0022, -.008]) + o) * .58, np.repeat((T @ np.array([0, .0022, -.004]) + o)[None], 8, 0)], None, TAKE, g, to=T @ (0, 1, 0)); men(m, [np.vstack([y1, y1[:1]]), np.vstack([y0, y0[:1]])], None, TAKE, g * (.86, .66, .5), frm=T @ np.array([0, 0, -.008]) + o)
++    for i in range(12): a = q.uniform(-.5, .5) + (np.pi if i % 2 else 0); o = c + (.022 + q.normal(0, .006), .010 + .0007 * i, -.003 + q.normal(0, .008)); l = q.uniform(.009, .014); k = np.array([(-l, 0, 0), (0, .003, .0035), (l, .001, 0), (0, .003, -.0035)]) @ rot('y', a + 1.2).T + o; men(m, [[k[0], k[1]], [k[3], k[2]]], None, TAKE, lin([.30, .46, .14]) * q.uniform(.8, 1.3), to=(0, 1, 0))
++    for i in range(6): tsuchi(m, c + (.022 + q.normal(0, .008), .0205, -.004 + q.normal(0, .009)), .0030, q, (1, 1, 1)); m.L[-1][:] = TAKE; m.UV[-1][:] = TEN[TAKE][0]; m.C[-1][:] = np.clip(lin([.98, .84, .16]) / .68, 0, 1)
++    [m.tube([(-.118, .1695, -.163 - k * .011), (.02, .1692, -.163 - k * .010), (.125, .1688, -.163 - k * .008)], [.0040, .0034, .0019], 6, TAKE, lin([.80, .64, .38]) / .43, (0, 0)) for k in (0, 1)]; m.box((.098, .1625, -.167), (.010, .007, .030), TAKE, GRN * 1.8, .002, uvs=1e-9); return m  # 箸と竹の箸置き
+ def rocks(name, s, seed, n): M[name] = lambda: stone(Mesh(40 + seed), (0, 0, 0), s, seed, tris=n, k=1.3)
+ for q in ((.62, .46, .54), (.42, .34, .48), (.80, .42, .60), (1.2, .95, 1.05)): rocks(f'iwa{len([k for k in M if k.startswith("iwa")]) + 1}', q, len(M), 620)
+ @model
+@@ -322,13 +457,22 @@ def spring():  # 泉の岩組。+x 側の口から水が落ちる
+     m = Mesh(51); [stone(m, c, s, i + 30, tris=520, flat=f) for i, (c, s, f) in enumerate((((-.9, .5, 0), (.9, 1.05, .9), 0), ((-.2, .3, -.95), (.85, .75, .7), 0), ((-.2, .3, 1.0), (.8, .65, .7), 0), ((.35, .05, 0), (.75, .55, .65), .8), ((-1.5, .9, -.7), (.9, 1.2, .8), 0), ((-1.4, .7, .9), (.8, .95, .8), 0), ((.9, .0, .75), (.4, .3, .35), 0), ((.95, .0, -.7), (.35, .28, .4), 0)))]; return m
+ @model
+ def seki():  # 泉の堰板（引きぬくと水が出る）
+-    m = Mesh(52); m.box((0, .28, 0), (.05, .56, .46), NEWWOOD, W3, .008); m.box((0, .60, 0), (.07, .08, .56), NEWWOOD, W1, .014); m.tube(curve([(0, .60, -.12), (0, .76, -.08), (0, .76, .08), (0, .60, .12)], 6), .014, 6, NUNO, lin([.74, .18, .14])); return m
++    m = Mesh(52); wc = np.array([.92, .90, 1.0])
++    for z, w, k in ((-.1175, .222, 1.0), (.1155, .226, .90)):
++        m.box((0, .28, z), (.05, .56, w), NEWWOOD, wc * k, .006); y = m.P[-1][:, 1:2]; m.C[-1] = m.C[-1] * np.where(y < .1, (.46, .50, .44), (.96, .96, .96))  # 水につかる下は濃い
++    m.box((0, .60, 0), (.07, .08, .56), NEWWOOD, wc * (.78, .76, .8), .014); [m.box((.026, y, 0), (.012, .045, .44), NEWWOOD, wc * .66, .004) for y in (.44,)]
++    for s in (-1, 1): m.box((0, .6405, s * .12), (.034, .006, .034), NUNO, lin([.10, .07, .06]), .002)
++    return nawa(m, [(0, .625, -.12), (0, .70, -.112), (0, .765, -.06), (0, .775, 0), (0, .765, .06), (0, .70, .112), (0, .625, .12)], .0135, lin([.78, .19, .15]), .062, 7, 6)
+ @model
+ def tana():  # 竹細工の棚
+-    m = Mesh(53); [m.beam((x, 0, z), (x, 1.42, z), .06, col=W1) for x in (-.95, .95) for z in (-.2, .2)]; [(m.box((0, y, 0), (2.05, .04, .48), WOOD, W3, .008)) for y in (.30, .82, 1.34)]; return m
++    m = Mesh(53); [m.beam((x, 0, z), (x, 1.42, z), .06, col=W1) for x in (-.95, .95) for z in (-.2, .2)]
++    for y in (.30, .82, 1.34): c = np.array(W3) * m.r.uniform(.86, 1.0); m.box((0, y, -.1205), (2.05, .04, .239), WOOD, c, .007); m.box((0, y - .001, .1205), (2.05, .038, .239), WOOD, c * m.r.uniform(.86, 1.06), .007); [m.box((x, y - .042, 0), (.036, .044, .47), WOOD, W0, .006) for x in (-.95, .95)]
++    return m
+ @model
+ def kakeru():  # 竹竿の掛け台
+-    m = Mesh(54); [(m.beam((x, 0, -.32), (x, .95, -.05), .07, col=W1), m.beam((x, 0, .32), (x, .95, .05), .07, col=W1), m.beam((x, .42, -.42), (x, .42, .42), .06, col=W1), m.beam((x, .42, -.40), (x, .74, -.46), .05, col=W1), m.beam((x, .42, .40), (x, .74, .46), .05, col=W1)) for x in (-.8, .8)]; return m
++    m = Mesh(54); [(m.beam((x, 0, -.32), (x, .95, -.05), .07, col=W1), m.beam((x, 0, .32), (x, .95, .05), .07, col=W1), m.beam((x, .42, -.42), (x, .42, .42), .06, col=W1), m.beam((x, .42, -.40), (x, .74, -.46), .05, col=W1), m.beam((x, .42, .40), (x, .74, .46), .05, col=W1)) for x in (-.8, .8)]
++    for x in (-.8, .8): nawa(m, [(x + np.cos(t) * .046, .862 + .0052 * t, np.sin(t) * .108) for t in np.linspace(0, TAU * 2, 13)], .0095, lin([.70, .57, .36]), .09, 5, 4)
++    return m
+ @model
+ def tawara(): # 米俵
+     m = Mesh(55); m.push((0, .24, 0), rot('x', np.pi / 2)); m.tube([(0, y, 0) for y in (-.38, -.36, -.3, 0, .3, .36, .38)], [.10, .20, .23, .245, .23, .20, .10], 16, KAYA, lin([.86, .76, .50]), (3, 1.5)); [wrap(m, (0, y, 0), .243, (0, 1, 0), 2, .016) for y in (-.22, 0, .22)]; m.pop(); return m
+@@ -339,28 +483,31 @@ def itabashi():  # 溝をまたぐ石の板
+     m = Mesh(57); [m.box((x, 0, 0), (.62, .14, 1.9 + .08 * k), IWA, (.98, .97, .94), .035, rot('y', .02 * (k - .5))) for k, x in enumerate((-.33, .33))]; return m
+ @model
+ def ana():  # 掘り返した土：ふちが盛り上がり、まん中が暗い
+-    m = Mesh(58); f = lambda p: smax(smin(ell(p, (0, -.06, 0), (.46, .15, .46)) , 1e3 + 0 * p[:, 0], .01) + fbm3(p * 7 + 5) * .05 + noise3(p * 26) * .012, -(ell(p, (0, .10, 0), (.21, .13, .21)) + noise3(p * 20) * .01), .05); V, F, N = field(f, (-.6, -.12, -.6), (.6, .2, .6), .024, 1500); r_ = np.hypot(V[:, 0], V[:, 2]); k = np.clip((r_ - .02) / .24, .16, 1)[:, None]; c = lin([.33, .27, .215]) * k * (1 + .35 * noise3(V * 24))[:, None]; m.trimesh(V, F, N, ARAKABE, np.clip(c * 2.2, 0, 1), 1.4)
+-    for i in range(26): a = r.random() * TAU; d = r.uniform(.3, .62); s_ = r.uniform(.012, .040); stone(m, (np.cos(a) * d, .02, np.sin(a) * d), (s_, s_ * .8, s_), i, col=lin([.36, .30, .24]) * 1.8, tris=26, k=1.2)
++    m = Mesh(58); q = np.random.default_rng(58); f = lambda p: smax(smin(ell(p, (0, -.06, 0), (.46, .15, .46)), 1e3 + 0 * p[:, 0], .01) + fbm3(p * 7 + 5) * .05 + noise3(p * 26) * .012, -(ell(p, (0, .10, 0), (.21, .13, .21)) + noise3(p * 20) * .01), .05); V, F, N = field(f, (-.6, -.12, -.6), (.6, .2, .6), .024, 1500); r_ = np.hypot(V[:, 0], V[:, 2]); k = np.clip((r_ - .02) / .24, .22, 1); g = noise3(V * 30) * .30 + noise3(V * 11 + 4) * .28; dry = np.clip((V[:, 1] - .01) * 9 + g, 0, 1)[:, None]; m.trimesh(V, F, N, ARAKABE, np.clip((np.array([.17, .145, .135]) * (1 - dry) + np.array([.37, .315, .285]) * dry) * (k * (1 + g * 1.3))[:, None], 0, 1), 3.4)
++    for i in range(44): a = q.random() * TAU; d = q.uniform(.24, .40) if i % 3 else q.uniform(.38, .52); s_ = q.uniform(.008, .022) if i % 4 else q.uniform(.022, .036); y = max(-.06 + .15 * (1 - min(d / .47, 1) ** 2) ** .5, -.016) + s_ * .3; tsuchi(m, (np.cos(a) * d, y, np.sin(a) * d), s_, q, np.array([.28, .245, .24]) * q.uniform(.7, 1.2))
++    for i in range(30): a = q.random() * TAU; d = q.uniform(.33, .53); ochiba(m, (np.cos(a) * d, max(-.06 + .15 * (1 - min(d / .47, 1) ** 2) ** .5, -.018) + .010, np.sin(a) * d), q.random() * TAU, q.uniform(.07, .12), q.uniform(.010, .015), q, lin([.60, .48, .30]) * q.uniform(.55, 1.25))
+     return m
+ @model
+ def hibi():  # 筍の上でひび割れた土の盛り上がり
+-    m = Mesh(59); f = lambda p: ell(p, (0, -.10, 0), (.30, .17, .30)) + fbm3(p * 8 + 2) * .035 + .05 * np.exp(-(np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 2.5 + .6)) * np.hypot(p[:, 0], p[:, 2]) / .018) ** 2); V, F, N = field(f, (-.42, -.1, -.42), (.42, .14, .42), .020, 900); m.trimesh(V, F, N, ARAKABE, np.clip(lin([.36, .30, .24]) * 1.9 * (1 + .3 * noise3(V * 24))[:, None], 0, 1), 1.4)
+-    for i in range(12): a = r.random() * TAU; d = r.uniform(.1, .36); s_ = r.uniform(.010, .026); stone(m, (np.cos(a) * d, .05 - d * .12, np.sin(a) * d), (s_, s_ * .8, s_), i, col=lin([.36, .30, .24]) * 1.8, tris=26, k=1.2)
++    m = Mesh(59); q = np.random.default_rng(59); hi = lambda p: np.exp(-(np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 2.5 + .6)) * np.hypot(p[:, 0], p[:, 2]) / .018) ** 2); f = lambda p: ell(p, (0, -.10, 0), (.30, .17, .30)) + fbm3(p * 8 + 2) * .035 + .05 * hi(p); V, F, N = field(f, (-.42, -.1, -.42), (.42, .14, .42), .020, 1100); g = noise3(V * 30) * .30 + noise3(V * 11) * .25; c = np.array([.245, .22, .215]) * (1 + g - .72 * np.clip(hi(V) * 1.4, 0, 1))[:, None]; m.trimesh(V, F, N, ARAKABE, np.clip(c, 0, 1), 3.4)
++    for i in range(20): a = q.random() * TAU; d = q.uniform(.10, .33); s_ = q.uniform(.006, .020); tsuchi(m, (np.cos(a) * d, max(-.10 + .172 * (1 - min(d / .31, 1) ** 2) ** .5, .006) + s_ * .3, np.sin(a) * d), s_, q, np.array([.29, .255, .25]) * q.uniform(.7, 1.2))
++    for i in range(12): a = q.random() * TAU; d = q.uniform(.15, .33); ochiba(m, (np.cos(a) * d, max(-.10 + .172 * (1 - min(d / .31, 1) ** 2) ** .5, .004) + .013, np.sin(a) * d), q.random() * TAU, q.uniform(.07, .12), q.uniform(.010, .015), q, lin([.60, .48, .30]) * q.uniform(.55, 1.25))
+     return m
+ @model
+ def fumidai():  # 踏み台
+     m = Mesh(61); m.box((0, .180, 0), (.66, .036, .36), WOOD, W3, .008); [m.box((x, .082, 0), (.034, .166, .31), WOOD, W1, .006) for x in (-.26, .26)]; m.box((0, .09, 0), (.50, .05, .026), WOOD, W1, .004); return m
+ @model
+ def kizuchi():  # 木槌。柄 y0→.26、頭は上
+-    m = Mesh(62); m.tube([(0, 0, 0), (0, .27, 0)], .011, 8, NEWWOOD, W3); m.lathe([(0, -.062), (.036, -.062), (.040, -.052), (.040, .052), (.036, .062), (0, .062)], 14, NEWWOOD, lin([.80, .66, .46])) if 0 else m.box((0, .275, 0), (.066, .074, .135), NEWWOOD, lin([.82, .68, .48]), .014); return m
++    m = Mesh(62); tsuka(m, [(0, 0, 0), (0, .05, 0), (0, .10, 0), (0, .18, 0), (0, .318, 0)], [.0118, .0112, .0106, .0106, .0102], 8, NEWWOOD, (.90, .88, 1), cols=[.80, .66, .70, .96, 1.08], n=1); x = np.array([-.068, -.040, 0, .040, .068]); return tsuka(m, np.stack([0 * x, 0 * x + .272, x], 1), [.0345, .0365, .0372, .0365, .0345], 14, NEWWOOD, (.80, .78, .92), cols=[.82, .98, 1, .98, .82], rnd=.16, n=1, ko=.84)
+ @model
+ def kogatana():  # 竹をけずる小刀。柄 y0→.11、刃はその先
+-    m = Mesh(63); m.tube([(0, 0, 0), (0, .115, 0)], .012, 8, WOOD, W1); m.box((0, .165, .001), (.004, .11, .022), NUNO, lin([.72, .74, .76]), .001); return m
++    m = Mesh(63); tsuka(m, [(0, 0, 0), (0, .03, 0), (0, .07, 0), (0, .112, 0)], [.0118, .0122, .0112, .0116], 9, NEWWOOD, (.62, .56, .60), (.80, 1.10), cols=[1, .72, .74, 1], n=2); w = np.linspace(0, TAU, 10); men(m, [np.stack([np.cos(w) * .0100 * e, 0 * w + y, np.sin(w) * .0134 * e], -1) for y, e in ((.100, 1), (.1155, 1), (.1165, 0))], None, NUNO, lin([.30, .28, .28]) * np.array([1.2, 1.7, .7])[:, None, None], frm=(0, .10, 0), loop=1)
++    y = np.array([.112, .15, .19, .2090, .2205]); mi = np.array([-.0108, -.0110, -.0112, -.0115, -.0115]); ha = np.array([.0085, .0110, .0112, .0110, -.0050]); sh = mi + (ha - mi) * np.array([.58, .56, .56, .54, .5]); jg, hg = lin([.36, .37, .40]), lin([.68, .70, .73])
++    for s in (1, -1): men(m, np.stack([np.stack([0 * y + s * .0019, y, mi], -1), np.stack([0 * y + s * .0019, y, sh], -1)], 1), None, TAKE, jg * np.array([.6, .9, 1, 1.05, 1.1])[:, None, None], to=(s, 0, 0)); men(m, np.stack([np.stack([0 * y + s * .0019, y, sh], -1), np.stack([0 * y + s * .0003, y, ha], -1)], 1), None, TAKE, np.stack([hg * .80, hg])[None], to=(s, 0, .1))
++    return men(m, np.stack([np.stack([0 * y + e * .0019, y, mi], -1) for e in (1, -1)], 1), None, TAKE, jg * .7, to=(0, 0, -1))
+ @model
+ def wan():  # 手に持つ椀（筍ごはん）
+-    m = Mesh(60); m.lathe([(0, 0), (.024, 0), (.024, .010), (.030, .012), (.052, .034), (.058, .058), (.054, .058), (.048, .036), (0, .030)], 18, NUNO, lin([.40, .12, .09])); m.lathe([(0, .070), (.030, .066), (.052, .050)][::-1], 16, NUNO, lin([.95, .90, .78]))
+-    for i in range(8): a = r.random() * TAU; q = r.random() * .036; m.box((np.cos(a) * q, .070 - q * .25, np.sin(a) * q), (.020, .006, .013), NUNO, lin([.90, .74, .42]), .002, rot('y', a))
+-    return m
++    m = Mesh(60); q = np.random.default_rng(60); r.random(24); owan(m, (0, 0, 0), .88, lin([.36, .11, .08]), lin([.54, .16, .11])); return gohan(m, (0, .0465, 0), .0515, .0215, q)
+ if __name__ == '__main__':
+     from concurrent.futures import ProcessPoolExecutor
+     import time; out = sys.argv[1]; names = sys.argv[2:] or list(M); t = time.time(); D = {k: (M[k](), {'ground': k not in ('wheel', 'bridge', 'kakehi', 'shishi', 'honoo', 'sao'), 'ao': k not in ('honoo',)}) for k in names}; print('造形', round(time.time() - t, 1)); meta = pack(D, out + '/props.bin'); print('AO', round(time.time() - t, 1)); print({k: e['i'] // 3 for k, e in meta.items()}, sum(e['i'] // 3 for e in meta.values()), os.path.getsize(out + '/props.bin') // 1024, 'KB')

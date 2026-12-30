@@ -1,0 +1,225 @@
+diff --git a/games/p03/tools/mapsynth/presets/sasa_litter.preset b/games/p03/tools/mapsynth/presets/sasa_litter.preset
+index d9d500d..21a941f 100644
+--- a/games/p03/tools/mapsynth/presets/sasa_litter.preset
++++ b/games/p03/tools/mapsynth/presets/sasa_litter.preset
+@@ -9,10 +9,10 @@ soil_rough 0.92
+ bed_relief 0.05
+ soil 0.085 0.055 0.032
+ soil_damp 0.045 0.030 0.018
+-fall crumb 3500 0.002 0.007 0.8 1 0 0.2 0.085 0.055 0.03 0.06 0.04 0.022
+-fall leaf_lance 1500 0.05 0.12 0.75 1.0 0.1 0.6 0.24 0.17 0.095 0.15 0.10 0.055
++fall crumb 4500 0.002 0.007 0.4 0.8 0 0.2 0.085 0.055 0.03 0.06 0.04 0.022
++fall leaf_lance 2600 0.05 0.12 0.45 0.8 0.1 0.6 0.27 0.195 0.11 0.19 0.13 0.072
+ fall leaf_ellipse 14 0.10 0.17 0.5 0.8 0.2 0.5 0.26 0.17 0.09 0.17 0.105 0.055
+ fall twig 45 0.06 0.20 0.2 0.7 0 0.3 0.16 0.12 0.07 0.11 0.08 0.045
+-fall leaf_lance 1500 0.06 0.13 0.15 0.6 0.15 0.5 0.50 0.40 0.235 0.33 0.24 0.135
++fall leaf_lance 1300 0.06 0.13 0.15 0.6 0.35 0.5 0.47 0.385 0.24 0.33 0.245 0.142
+ fall leaf_lance 60 0.06 0.12 0.0 0.2 0.4 0.4 0.22 0.27 0.085 0.33 0.29 0.13
+ finish 0.16 3 0.10 0.03 0.055 0.075 0.022
+diff --git a/games/p03/tools/mapsynth/presets/sato_grass.preset b/games/p03/tools/mapsynth/presets/sato_grass.preset
+index f280d0d..65e4cad 100644
+--- a/games/p03/tools/mapsynth/presets/sato_grass.preset
++++ b/games/p03/tools/mapsynth/presets/sato_grass.preset
+@@ -7,12 +7,12 @@ seed 5
+ size_m 1.8
+ soil_rough 0.9
+ bed_relief 0.05
+-soil 0.12 0.085 0.045
+-soil_damp 0.07 0.052 0.028
+-fall crumb 2500 0.002 0.007 0.6 1 0 0.2 0.13 0.09 0.05 0.09 0.065 0.035
+-fall straw 700 0.02 0.07 0.5 1 0.1 0.3 0.34 0.28 0.15 0.22 0.17 0.09
+-fall rosette 500 0.012 0.024 0 0.2 0.7 0.35 0.085 0.17 0.035 0.17 0.18 0.06
+-fall tuft 1700 0.04 0.10 0 0.3 0.25 0.5 0.105 0.185 0.034 0.21 0.21 0.075
+-fall tuft 1500 0.03 0.08 0 0.3 0.15 0.3 0.135 0.235 0.045 0.24 0.25 0.09
++soil 0.15 0.108 0.064
++soil_damp 0.095 0.069 0.040
++fall crumb 5000 0.002 0.008 0.1 0.6 0 0.2 0.165 0.12 0.072 0.12 0.086 0.05
++fall straw 1500 0.02 0.08 0.5 1 0.1 0.3 0.34 0.28 0.15 0.22 0.17 0.09
++fall rosette 700 0.012 0.024 0 0.2 0.9 0.4 0.085 0.17 0.035 0.17 0.18 0.06
++fall tuft 1500 0.04 0.10 0 0.5 0.6 0.4 0.105 0.170 0.040 0.21 0.21 0.075
++fall tuft 1200 0.03 0.08 0 0.4 0.55 0.25 0.140 0.210 0.055 0.24 0.25 0.09
+ fall rosette 160 0.012 0.026 0 0.1 0.85 0.3 0.10 0.21 0.05 0.17 0.18 0.06
+ finish 0.16 3 0 0.03 0.1 0.15 0.04
+diff --git a/games/p03/tools/mapsynth/presets/sato_ishidatami.preset b/games/p03/tools/mapsynth/presets/sato_ishidatami.preset
+index 943489e..17fd013 100644
+--- a/games/p03/tools/mapsynth/presets/sato_ishidatami.preset
++++ b/games/p03/tools/mapsynth/presets/sato_ishidatami.preset
+@@ -3,28 +3,28 @@ name sato_ishidatami
+ scan sato_ishidatami
+ engine masonry
+ align_grain 0
+-seed 14
+-size_m 2.6
+-bond ashlar
+-courses 5
+-aspect 1.25
+-irregular 0.85
++seed 29
++size_m 3.4
++bond cobble
++courses 7
++aspect 1
++irregular 0.62
+ joint_w 5
+-joint_d 0.012
+-round_r 26
+-corner 34
+-wobble 9
+-dome 0.006
+-tilt 0.008
+-rough_amp 0.006
+-chip 0.12
++joint_d 0.014
++round_r 20
++corner 20
++wobble 12
++dome 0.007
++tilt 0.010
++rough_amp 0.009
++chip 0.35
+ plaster 0
+ plaster_d 0.005
+ wet 0
+ stone0 0.165 0.158 0.145
+ stone1 0.265 0.255 0.235
+ stone2 0.36 0.345 0.315
+-mortar 0.085 0.095 0.035
++mortar 0.095 0.096 0.045
+ plaster_col 0.3 0.3 0.3
+-swatches 0.20 0.195 0.18 0.25 0.27 0.262 0.245 0.3 0.33 0.315 0.285 0.25 0.24 0.235 0.235 0.2
+-finish 0.16 4 0.16 0.06 0.12 0.145 0.055
++swatches 0.185 0.178 0.162 0.25 0.265 0.254 0.232 0.32 0.325 0.308 0.275 0.22 0.235 0.222 0.198 0.21
++finish 0.22 4 0.12 0.10 0.12 0.14 0.06
+diff --git a/games/p03/tools/mapsynth/presets/sato_iwa.preset b/games/p03/tools/mapsynth/presets/sato_iwa.preset
+index 79fe07d..f3772d4 100644
+--- a/games/p03/tools/mapsynth/presets/sato_iwa.preset
++++ b/games/p03/tools/mapsynth/presets/sato_iwa.preset
+@@ -5,21 +5,21 @@ engine rock
+ align_grain 0
+ seed 23
+ size_m 2.4
+-facets 7
++facets 11
+ block_step 0.05
+ facet_tilt 0.0004
+-rough_amp 0.05
+-round_r 14
+-round_d 0.012
+-joint_d 0.012
+-chips 60
+-stain_w 16
+-rock0 0.13 0.127 0.118
+-rock1 0.225 0.218 0.20
+-rock2 0.34 0.33 0.30
++rough_amp 0.062
++round_r 26
++round_d 0.016
++joint_d 0.009
++chips 30
++stain_w 5
++rock0 0.105 0.103 0.097
++rock1 0.215 0.208 0.192
++rock2 0.40 0.39 0.355
+ chip0 0.27 0.26 0.235
+ chip1 0.36 0.33 0.28
+-joint 0.4 0.25 3 0 1.2
+-joint 1.9 0.3 3 0 0.9
+-joint 1.1 0.7 6 170 0.6
+-finish 0.2 3 0.30 0.07 0.095 0.135 0.038
++joint 0.4 0.35 1 0 0.9
++joint 1.9 0.4 1 0 0.7
++joint 1.1 0.9 5 190 0.45
++finish 0.26 5 0.24 0.12 0.10 0.125 0.045
+diff --git a/games/p03/tools/mapsynth/presets/sato_kawara.preset b/games/p03/tools/mapsynth/presets/sato_kawara.preset
+index ffd2936..1706196 100644
+--- a/games/p03/tools/mapsynth/presets/sato_kawara.preset
++++ b/games/p03/tools/mapsynth/presets/sato_kawara.preset
+@@ -9,9 +9,10 @@ soil_rough 0.7
+ bed_relief 0.03
+ soil 0.19 0.165 0.13
+ soil_damp 0.12 0.105 0.085
+-fall crumb 9000 0.002 0.007 0.3 1 0 0.3 0.26 0.23 0.18 0.19 0.165 0.13
+-fall pebble 1500 0.012 0.03 0 0.6 0.1 0.4 0.30 0.29 0.265 0.21 0.20 0.18
+-fall pebble 420 0.03 0.07 0 0.6 0.1 0.5 0.33 0.33 0.32 0.20 0.205 0.20
+-fall pebble 90 0.07 0.13 0 0.6 0.05 0.6 0.36 0.35 0.33 0.22 0.22 0.21
+-fall pebble 160 0.02 0.05 0 0.3 0.05 0.6 0.44 0.38 0.31 0.25 0.20 0.16
+-finish 0.12 3 0 0.03 0.1 0.1 0.1
++fall crumb 16000 0.002 0.006 0 0.6 0 0.3 0.26 0.23 0.18 0.19 0.165 0.13
++fall pebble 5200 0.006 0.016 0 0.5 0.15 0.4 0.29 0.27 0.235 0.20 0.185 0.16
++fall pebble 1500 0.014 0.032 0 0.6 0.35 0.45 0.31 0.295 0.265 0.17 0.165 0.15
++fall pebble 130 0.02 0.045 0 0.3 0.2 0.6 0.42 0.36 0.285 0.25 0.20 0.16
++fall pebble 380 0.03 0.065 0 0.6 0.45 0.5 0.32 0.31 0.29 0.175 0.175 0.168
++fall pebble 80 0.065 0.12 0 0.6 0.5 0.6 0.33 0.315 0.285 0.20 0.196 0.184
++finish 0.16 3 0 0.06 0.1 0.1 0.1
+diff --git a/games/p03/tools/mapsynth/presets/sato_path.preset b/games/p03/tools/mapsynth/presets/sato_path.preset
+index 75ac0d2..45bb9e6 100644
+--- a/games/p03/tools/mapsynth/presets/sato_path.preset
++++ b/games/p03/tools/mapsynth/presets/sato_path.preset
+@@ -6,12 +6,13 @@ align_grain 0
+ seed 9
+ size_m 2.0
+ soil_rough 0.93
+-bed_relief 0.022
++bed_relief 0.028
+ soil 0.235 0.178 0.118
+ soil_damp 0.155 0.116 0.076
+-fall crumb 9000 0.002 0.006 0.3 1 0 0.3 0.265 0.203 0.137 0.185 0.139 0.09
+-fall pebble 420 0.006 0.018 0.2 0.8 0.35 0.5 0.36 0.32 0.26 0.27 0.23 0.18
+-fall pebble 45 0.02 0.045 0.2 0.8 0.2 0.5 0.33 0.30 0.25 0.25 0.22 0.17
+-fall straw 90 0.02 0.07 0.5 1 0.3 0.3 0.45 0.36 0.21 0.33 0.25 0.14
+-fall leaf_lance 26 0.05 0.10 0.3 0.8 0.4 0.4 0.44 0.34 0.19 0.30 0.21 0.12
+-finish 0.14 3 0 0.03 0.2 0.15 0.08
++fall crumb 14000 0.002 0.006 0 0.55 0.3 0.4 0.265 0.203 0.137 0.185 0.139 0.09
++fall pebble 900 0.003 0.011 0 0.5 0.55 0.45 0.36 0.32 0.26 0.27 0.23 0.18
++fall crumb 220 0.010 0.028 0 0.4 0.6 0.5 0.255 0.195 0.13 0.20 0.15 0.098
++fall pebble 26 0.014 0.030 0 0.5 0.4 0.5 0.33 0.30 0.25 0.25 0.22 0.17
++fall straw 160 0.02 0.07 0.5 1 0.3 0.3 0.45 0.36 0.21 0.33 0.25 0.14
++fall leaf_lance 14 0.05 0.10 0.3 0.6 0.4 0.4 0.44 0.34 0.19 0.30 0.21 0.12
++finish 0.20 4 0 0.05 0.2 0.15 0.08
+diff --git a/games/p03/tools/mapsynth/presets/sato_tanbo.preset b/games/p03/tools/mapsynth/presets/sato_tanbo.preset
+index f657bd5..f224426 100644
+--- a/games/p03/tools/mapsynth/presets/sato_tanbo.preset
++++ b/games/p03/tools/mapsynth/presets/sato_tanbo.preset
+@@ -9,8 +9,8 @@ soil_rough 0.72
+ bed_relief 0.09
+ soil 0.115 0.083 0.053
+ soil_damp 0.062 0.047 0.032
+-fall crumb 5000 0.004 0.016 0.4 1 0.1 0.3 0.13 0.094 0.06 0.085 0.062 0.04
+-fall crumb 260 0.02 0.05 0.4 1 0.2 0.4 0.14 0.10 0.066 0.09 0.066 0.042
+-fall straw 110 0.03 0.09 0.5 1 0.3 0.3 0.33 0.26 0.14 0.22 0.16 0.09
++fall crumb 7000 0.003 0.012 0 0.6 0.4 0.35 0.13 0.094 0.06 0.085 0.062 0.04
++fall crumb 170 0.02 0.055 0 0.55 0.5 0.45 0.14 0.10 0.066 0.09 0.066 0.042
++fall straw 260 0.03 0.10 0.3 0.8 0.3 0.3 0.33 0.26 0.14 0.22 0.16 0.09
+ fall rosette 24 0.012 0.022 0 0.2 0.8 0.3 0.09 0.18 0.04 0.17 0.18 0.06
+-finish 0.16 3 0 0.03 0.1 0.1 0.1
++finish 0.20 3 0 0.05 0.1 0.1 0.1
+diff --git a/games/p03/tools/textures.py b/games/p03/tools/textures.py
+index fc6a8fb..968a13c 100644
+--- a/games/p03/tools/textures.py
++++ b/games/p03/tools/textures.py
+@@ -9,11 +9,10 @@ rng = np.random.default_rng(7)
+ 
+ def load(name, k, n):
+     im = Image.open(f'{SRC}/{name}_{k}_1k.png')
+-    im = im.convert('L' if k in ('disp', 'rough') else 'RGB')
+-    if k == 'disp':
++    if k == 'disp':  # 高さは16bit。先に8bitへ直すと白く飛んで高さが消えるので、数のまま幅をそろえる
+         a = np.asarray(im, float); lo, hi = np.percentile(a, 1), np.percentile(a, 99)
+         im = Image.fromarray((np.clip((a - lo) / max(hi - lo, 1), 0, 1) * 255).astype('u1'))
+-    return np.asarray(im.resize((n, n), Image.LANCZOS), float) / 255
++    im = im.convert('L' if k in ('disp', 'rough') else 'RGB'); return np.asarray(im.resize((n, n), Image.LANCZOS), float) / 255
+ 
+ def save(name, alb, nor, hei):
+     n = alb.shape[0]
+@@ -48,7 +47,10 @@ def terrain():
+         ('t2_path', 'sato_path', .86, (1, .985, .95), .98), ('t3_moss', 'sato_moss', .9, (1, 1, .9), 1.0),
+         ('t4_kawara', 'sato_kawara', .9, (1, 1, 1), .95), ('t5_tanbo', 'sato_tanbo', .9, (1, 1, 1), .95),
+         ('t6_ishidatami', 'sato_ishidatami', .8, (1, .985, .94), .9), ('t7_iwa', 'sato_iwa', .8, (1, .99, .94), .92)]:
+-        save(name, sat(load(src, 'diff', 1024), s, tint, g), load(src, 'nor_gl', 1024), load(src, 'disp', 1024))
++        h = load(src, 'disp', 1024)
++        if name[1] == '6':  # 石畳は1枚ごとに高さの番号を足す。道の端で、土が低い石から1枚ずつ埋めていく（番号は mapsynth --stack の出力）
++            i = np.asarray(Image.open(f'{SRC}/{src}_id.png')).astype(int); h = np.where(i > 0, .30 + .30 * h + .40 * np.random.default_rng(3).permutation(i.max() + 1)[i] / i.max(), .18 * h)
++        save(name, sat(load(src, 'diff', 1024), s, tint, g), load(src, 'nor_gl', 1024), h)
+ 
+ def kaya(n):
+     h = tn((n, n), (6, 3), 3) * .3; c = np.zeros((n, n)); 

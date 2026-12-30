@@ -1,0 +1,146 @@
+diff --git a/games/p03/src/engine/common.js b/games/p03/src/engine/common.js
+index 32240d9..2ce20a9 100644
+--- a/games/p03/src/engine/common.js
++++ b/games/p03/src/engine/common.js
+@@ -6,7 +6,7 @@ const v4s = n => Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 0));
+ export const U = {
+   uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(.5, .6, .4) }, uSunCol: { value: new THREE.Vector3(3, 2.8, 2.4) },
+   uSkyCol: { value: new THREE.Vector3(.5, .6, .8) }, uGndCol: { value: new THREE.Vector3(.25, .22, .16) },
+-  uFogCol: { value: new THREE.Vector3(.7, .78, .85) }, uFogSun: { value: new THREE.Vector3(1, .85, .6) }, uFogK: { value: new THREE.Vector4(.006, .02, 8, .0) }, // 距離・低地もや・もやの高さ・林もや
++  uFogCol: { value: new THREE.Vector3(.7, .78, .85) }, uFogSun: { value: new THREE.Vector3(1, .85, .6) }, uFogK: { value: new THREE.Vector4(.006, .02, 8, .0) }, // 距離・低地もや・もやの高さ・姫のかざし（姫のまわりだけの弱い照り返し）
+   uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: { value: 1 }, uShadowSoft: { value: 1.4 / 2048 },
+   uShade: { value: null }, uNoise: { value: null }, uWorld: { value: 112 },
+   uLampPos: { value: v4s(MAX_LAMPS) }, uLampCol: { value: v4s(MAX_LAMPS) },
+@@ -59,7 +59,7 @@ float capAO(vec3 wp, vec3 n){
+   float v=1.; for(int i=0;i<CAPS;i++){ vec4 A=uCapA[i]; if(A.w<=0.) continue; vec3 d=vec3(A.x,A.y+A.w*.5,A.z)-wp; float l2=dot(d,d); if(l2>6.) continue; float r=A.w*1.5; v*=1.-.62*sat(r*r/(l2+r*r*.55))*sat(dot(n,normalize(d))*.6+.5); } return v; }
+ vec4 shadeAt(vec3 wp){ return texture(uShade, wp.xz/(uWorld*2.)+.5); }
+ vec3 lampSum(vec3 wp, vec3 n, float tr){
+-  vec3 s=vec3(0.); for(int i=0;i<LAMPS;i++){ vec4 p=uLampPos[i]; if(p.w<=0.) continue; vec3 d=p.xyz-wp; float l2=dot(d,d); float a=sat(1.-l2/(p.w*p.w)); if(a<=0.) continue; float nl=dot(n,d)*inversesqrt(l2+1e-4); s+=uLampCol[i].rgb*(sat(nl*.8+.2)+tr*sat(-nl))*a*a/(l2*.55+.35); } return s; }
++  vec3 s=vec3(0.); for(int i=0;i<LAMPS;i++){ vec4 p=uLampPos[i]; if(p.w<=0.) continue; vec3 d=p.xyz-wp; float l2=dot(d,d); float a=sat(1.-l2/(p.w*p.w)); if(a<=0.) continue; float nl=dot(n,d)*inversesqrt(l2+1e-4); s+=uLampCol[i].rgb*(sat(nl*.8+.2)+tr*sat(-nl))*a*a/(l2*.40+.44); } return s; }
+ struct Surf{ vec3 alb; vec3 n; float rough; float ao; float trans; float spec; };
+ vec3 light(Surf s, vec3 wp, vec3 V, bool caps){
+   vec4 sh = shadeAt(wp); float under = sat(1.-(wp.y-1.)*.09);          // 竹の頭より下だけ林の暗さを受ける
+@@ -71,9 +71,9 @@ vec3 light(Surf s, vec3 wp, vec3 V, bool caps){
+   vec3 dif = uSunCol*sun*mix(max(nl,0.), lit, step(.001,s.trans));
+   float up = s.n.y*.5+.5;
+   vec3 amb = mix(uGndCol, uSkyCol, up*up*(3.-2.*up)*.75+up*.25);
+-  vec3 grove = vec3(.62,.80,.46)*dot(uSkyCol,vec3(.36));                 // 林の中は葉を通った光で青緑に寄る
++  vec3 grove = mix(vec3(.62,.80,.46),vec3(.86,1.20,1.50),uNight)*dot(uSkyCol,vec3(.36)); // 林の中は葉を通った光で青緑に寄る。夜は月の青
+   amb = mix(amb*mix(1.,.55,1.-open)+uSunCol*.028*(1.-uNight), grove*(.55+.45*up), (1.-open)*.62);
+-  
++  vec3 hd=wp-uHero; amb += uSkyCol*(uFogK.w*sat(1.-dot(hd,hd)*1.5)*(.4+.6*sat(dot(s.n,V)))); // 姫が背景に沈まないためのかざし
+ #ifdef NOGAO
+   float ao = s.ao;
+ #else
+@@ -84,7 +84,7 @@ vec3 light(Surf s, vec3 wp, vec3 V, bool caps){
+   vec3 c = s.alb*(dif + amb*ao + lampSum(wp,s.n,s.trans)*mix(.6,1.,ao));
+   if(s.spec>0.){ vec3 H=normalize(uSunDir+V); float a=s.rough*s.rough, a2=a*a, nh=sat(dot(s.n,H)), d=nh*nh*(a2-1.)+1.; float vh=sat(dot(V,H));
+     float F=.04+.96*pow(1.-vh,5.); float D=a2/(3.1416*d*d); float nv=abs(dot(s.n,V))+.05; float k=a*.5; float G=.25/((sat(nl)*(1.-k)+k)*(nv*(1.-k)+k));
+-    c += uSunCol*sun*min(D*F*G,6.)*sat(nl)*s.spec*3.14; float fr=pow(1.-min(abs(dot(s.n,V)),1.),4.); c += uSkyCol*fr*(1.-s.rough)*.55*ao*s.spec*open; }
++    c += uSunCol*sun*min(D*F*G,s.trans>.01?1.3:6.)*sat(nl)*s.spec*3.14; float fr=pow(1.-min(abs(dot(s.n,V)),1.),4.); c += uSkyCol*fr*(1.-s.rough)*.55*ao*s.spec*open; }
+   return c; }
+ vec3 fogged(vec3 c, vec3 wp){
+   vec3 d=wp-uEye; float L=length(d); vec3 v=d/max(L,.001);
+diff --git a/games/p03/src/world/shafts.js b/games/p03/src/world/shafts.js
+index 65d1fcf..c2e3901 100644
+--- a/games/p03/src/world/shafts.js
++++ b/games/p03/src/world/shafts.js
+@@ -3,8 +3,19 @@ import * as THREE from 'three';
+ import { shader, U, rng, clamp, smooth } from '../engine/common.js';
+ import * as L from './layout.js';
+ export function shafts(scene) {
+-  const N = 34, r = rng(31), g = new THREE.InstancedBufferGeometry(), a = new Float32Array(N * 4); let n = 0; for (let i = 0; i < 900 && n < N; i++) { const x = r.r(-45, 8), z = r.r(-33, 20); if (L.grove(x, z) < .25 && L.pathD(x, z) > .4 || L.groveAt(x, z) < .45) continue; let ok = 1; for (let k = 0; k < n; k++) if (Math.hypot(a[k * 4] - x, a[k * 4 + 2] - z) < 2.6) ok = 0; if (!ok) continue; a.set([x, L.H(x, z), z, r.r(.35, .95)], n++ * 4); }
++  const N = 34, M = 30, r = rng(31), g = new THREE.InstancedBufferGeometry(), a = new Float32Array((N + M) * 4); let n = 0; for (let i = 0; i < 900 && n < N; i++) { const x = r.r(-45, 8), z = r.r(-33, 20); if (L.grove(x, z) < .25 && L.pathD(x, z) > .4 || L.groveAt(x, z) < .45) continue; let ok = 1; for (let k = 0; k < n; k++) if (Math.hypot(a[k * 4] - x, a[k * 4 + 2] - z) < 2.6) ok = 0; if (!ok) continue; a.set([x, L.H(x, z), z, r.r(.55, 1.5)], n++ * 4); }
++  // 朝もやの帯（iA.w が負）：川すじ・田の上・林の奥の低い所にだけ寝かせる。人の通る道からは離す
++  const P = L.PADDY, e = n + M; for (let i = 0; i < 900 && n < e; i++) { const k = i % 3, p = P[(i / 3 | 0) % 3], R = L.RIVER[r.r(L.RIVER.length * .30, L.RIVER.length * .72) | 0], x = k === 0 ? R[0] : k === 1 ? r.r(p.x0 + 3, p.x1 - 3) : r.r(-48, 10), z = k === 0 ? R[1] : k === 1 ? r.r(p.z0 + 2, p.z1 - 1) : r.r(-42, 16); if (k === 2 && (L.groveAt(x, z) < .5 || L.pathD(x, z) < 3)) continue; let ok = 1; for (let j = 0; j < n; j++) if (a[j * 4 + 3] < 0 && Math.hypot(a[j * 4] - x, a[j * 4 + 2] - z) < 4) ok = 0; if (!ok) continue; a.set([x, (k === 0 ? R[2] : k === 1 ? p.y : L.H(x, z)) - .1, z, -r.r(3.5, 6)], n++ * 4); }
+   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
+-  const u = { uK: { value: 0 } }, m = new THREE.Mesh(g, shader({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: u, vs: `attribute vec4 iA; uniform vec3 uSunDir,uEye; varying vec2 q; varying vec3 wp; varying float s; void main(){ vec3 b=iA.xyz, d=uSunDir*(9./max(uSunDir.y,.25)); vec3 c=b+d*.5; vec3 R=normalize(cross(d,uEye-c)); wp=b+d*position.y+R*position.x*iA.w; q=vec2(position.x,position.y); s=iA.w; gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.); }`, fs: `varying vec2 q; varying vec3 wp; varying float s; uniform float uK; void main(){ float e=1.-q.x*q.x; float n=texture(uNoise,vec2(q.x*.12+s*3.,q.y*.10+uTime*.006)).r; float st=smoothstep(.35,.75,n+.12*e); float a=e*e*st*smoothstep(0.,.10,q.y)*smoothstep(1.,.45,q.y); float d=length(uEye-wp); a*=smoothstep(1.5,5.,d)*smoothstep(42.,18.,d); gl_FragColor=vec4(finish(uSunCol*.32)*a*uK,1.); }` })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 4; m.name = 'shafts'; scene.add(m);
+-  return t => { const k = t < 1 ? .26 - .17 * t : t < 2 ? .09 + (t - 1) * .20 : .29 * (1 - smooth(2, 2.35, t)) + .08 * smooth(2.7, 3, t); u.uK.value = k; m.visible = k > .01; };
++  const u = { uK: { value: 0 }, uM: { value: 0 } }, m = new THREE.Mesh(g, shader({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u,
++    vs: `attribute vec4 iA; uniform vec3 uSunDir,uEye; uniform float uK,uM; varying vec2 q; varying vec3 wp; varying float s,vk; void main(){ q=position.xy; s=iA.w; vec3 b=iA.xyz;
++      if(s>0.){ vec3 d=uSunDir*(9./max(uSunDir.y,.25)), e=normalize(uEye-b-d*.5); wp=b+d*position.y+normalize(cross(d,e))*position.x*s; float al=abs(dot(e,uSunDir)); vk=uK*(1.-al*al*al)*(.6+.8*pow(max(.5-.5*dot(e,uSunDir),0.),3.)); }
++      else { vec3 e=uEye-b; float D=length(e.xz); vec3 R=vec3(e.z,0.,-e.x)/max(D,.01); wp=b+R*position.x*(-s)+vec3(sin(uTime*.05+b.z)*.8,position.y*(1.0-s*.17),cos(uTime*.04+b.x)*.6); vk=uM*smoothstep(4.,11.,D)*smoothstep(75.,40.,D); }
++      gl_Position=vk>.004?projectionMatrix*viewMatrix*vec4(wp,1.):vec4(2.,2.,2.,1.); }`,
++    fs: `varying vec2 q; varying vec3 wp; varying float s,vk; void main(){ float e=1.-q.x*q.x;
++      if(s<0.){ float n=texture(uNoise,vec2(q.x*.16+s*3.+uTime*.004,q.y*.10+s)).r, a=e*e*smoothstep(0.,.35,q.y)*smoothstep(1.,.25,q.y)*smoothstep(.15,.75,n)*vk; vec3 v=normalize(wp-uEye); gl_FragColor=vec4(finish(mix(uFogCol,uFogSun,pow(sat(dot(v,uSunDir)*.5+.5),7.))*1.04)*a,a); return; }
++      // 葉のすき間：影の焼き置きをそのまま引く（日の向きに沿った板なので、すき間が細い筋になって伸びる）
++      vec3 c=(uShadowMat*vec4(wp,1.)).xyz; float o=.25; if(max(abs(c.x-.5),abs(c.y-.5))<.49){ const vec2 r=vec2(.0008,.0005); o=(texture(uShadowMap,vec3(c.xy+r,c.z))+texture(uShadowMap,vec3(c.xy-r,c.z)))*.5; }
++      float n=texture(uNoise,vec2(q.x*s*.10+s*3.,q.y*.03+uTime*.003)).a, m=texture(uNoise,vec2(s*5.+q.x*.05,q.y*.16-uTime*.008)).r; float a=e*e*(.42+.75*o)*smoothstep(.22,.74,n)*(.45+.9*m)*smoothstep(.85,.45,shadeAt(wp).r)*smoothstep(0.,.16,q.y)*smoothstep(1.,.35,q.y); float d=length(uEye-wp); a*=smoothstep(1.5,5.,d)*smoothstep(42.,18.,d); gl_FragColor=vec4(finish(uSunCol*.32)*a*vk,0.); }` })); m.material.premultipliedAlpha = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 4; m.name = 'shafts'; scene.add(m);
++  return t => { const k = t < 1 ? .52 - .34 * t : t < 2 ? .18 + (t - 1) * .48 : .66 * (1 - smooth(2.1, 2.45, t)) + .42 * smooth(2.62, 3, t); u.uK.value = k; u.uM.value = .55 * Math.max(clamp(1 - t / .65), .30 * smooth(2.55, 3, t)); m.visible = k > .01 || u.uM.value > .01; };
+ }
+diff --git a/games/p03/src/world/sky.js b/games/p03/src/world/sky.js
+index 979477c..9be1527 100644
+--- a/games/p03/src/world/sky.js
++++ b/games/p03/src/world/sky.js
+@@ -1,28 +1,42 @@
+ import * as THREE from 'three';
+ import { U, shader, lerp, clamp } from '../engine/common.js';
+ const V = (x, y, z) => new THREE.Vector3(x, y, z);
+-// 四つの刻。仕事の進みで 0(朝)→1(昼)→2(夕)→3(夜) と動く
++// 刻の見本。at は仕事の進みの時刻：0朝もや 1昼 1.5昼下がり 2夕 2.32茜 2.5日の入り(ここで日と月が入れかわる) 2.74宵 3月夜。あいだは一直線につなぐ
++// sun光の向き sc光 sky空あかり gnd照り返し fog/fsもや(ふだん/光の側) fk[距離,低地,高さ,姫のかざし] top/hor空 dusk残照 cov雲の少なさ soft影のふち
+ const T = [
+-  { sun: V(.70, .50, .50), sc: V(3.9, 2.95, 1.95), sky: V(.50, .62, .82), gnd: V(.34, .32, .24), fog: V(.70, .79, .82), fs: V(1.22, 1.02, .72), fk: [.0026, .0070, 5], top: V(.23, .43, .74), hor: V(.86, .86, .80), exp: .78, gr: 1.08, star: 0, disc: 1 },
+-  { sun: V(.30, .84, .45), sc: V(4.1, 3.75, 3.1), sky: V(.48, .62, .86), gnd: V(.37, .35, .26), fog: V(.66, .77, .88), fs: V(.95, .95, .90), fk: [.0018, .0012, 6], top: V(.13, .34, .72), hor: V(.70, .82, .93), exp: .74, gr: 1.10, star: 0, disc: 1 },
+-  { sun: V(-.42, .30, .86), sc: V(4.4, 2.25, .92), sky: V(.46, .44, .62), gnd: V(.38, .27, .19), fog: V(.86, .62, .48), fs: V(1.55, .92, .46), fk: [.0024, .0026, 6], top: V(.24, .31, .58), hor: V(1.18, .70, .38), exp: .80, gr: 1.08, star: 0, disc: 1 },
+-  { sun: V(.46, .62, .62), sc: V(.36, .48, .78), sky: V(.115, .165, .32), gnd: V(.060, .072, .105), fog: V(.075, .115, .205), fs: V(.16, .24, .38), fk: [.0030, .0030, 7], top: V(.018, .040, .115), hor: V(.095, .150, .270), exp: 1.45, gr: 1.05, star: 1, disc: .6 },
++  { at: 0, sun: V(.74, .46, .54), sc: V(3.9, 3.05, 2.15), sky: V(.49, .65, .90), gnd: V(.32, .32, .27), fog: V(.66, .78, .87), fs: V(1.14, 1.04, .84), fk: [.0028, .0085, 4.5, .75], top: V(.12, .34, .72), hor: V(.71, .82, .90), dusk: V(0, 0, 0), exp: .78, gr: 1.05, star: 0, disc: 1, cov: .60, soft: 2.3 },
++  { at: .42, sun: V(.55, .66, .52), sc: V(4.1, 3.5, 2.7), sky: V(.47, .63, .90), gnd: V(.35, .34, .26), fog: V(.65, .78, .90), fs: V(1.04, 1.0, .86), fk: [.0021, .0034, 5, .70], top: V(.075, .28, .71), hor: V(.66, .80, .93), dusk: V(0, 0, 0), exp: .75, gr: 1.08, star: 0, disc: 1, cov: .59, soft: 2.1 },
++  { at: 1, sun: V(.30, .84, .45), sc: V(4.2, 3.85, 3.2), sky: V(.45, .62, .92), gnd: V(.36, .35, .27), fog: V(.58, .74, .92), fs: V(.84, .92, .97), fk: [.0017, .0010, 6, .65], top: V(.045, .22, .67), hor: V(.56, .76, .95), dusk: V(0, 0, 0), exp: .73, gr: 1.12, star: 0, disc: 1, cov: .58, soft: 1.8 },
++  { at: 1.5, sun: V(-.10, .62, .78), sc: V(4.5, 3.5, 2.3), sky: V(.45, .57, .86), gnd: V(.38, .33, .24), fog: V(.68, .76, .84), fs: V(1.22, 1.02, .74), fk: [.0019, .0015, 6, .65], top: V(.055, .23, .67), hor: V(.68, .78, .87), dusk: V(0, 0, 0), exp: .74, gr: 1.10, star: 0, disc: 1, cov: .57, soft: 2.1 },
++  { at: 2, sun: V(-.42, .30, .86), sc: V(4.7, 2.45, 1.0), sky: V(.40, .45, .74), gnd: V(.34, .25, .20), fog: V(.80, .59, .47), fs: V(1.6, .94, .42), fk: [.0024, .0026, 6, .75], top: V(.095, .21, .58), hor: V(1.14, .66, .34), dusk: V(0, 0, 0), exp: .80, gr: 1.12, star: 0, disc: 1, cov: .54, soft: 2.4 },
++  { at: 2.32, sun: V(-.47, .155, .87), sc: V(3.1, 1.30, .52), sky: V(.37, .36, .66), gnd: V(.25, .18, .18), fog: V(.56, .38, .42), fs: V(1.6, .70, .36), fk: [.0026, .0030, 6, .80], top: V(.075, .14, .42), hor: V(1.06, .42, .25), dusk: V(.25, .06, 0), exp: .98, gr: 1.12, star: 0, disc: 1, cov: .54, soft: 2.5 },
++  { at: 2.5, sun: V(-.50, .10, .87), sc: V(.06, .05, .07), sky: V(.26, .34, .65), gnd: V(.16, .15, .20), fog: V(.29, .30, .47), fs: V(.30, .31, .47), fk: [.0027, .0030, 6.5, .80], top: V(.042, .095, .32), hor: V(.43, .30, .36), dusk: V(.75, .26, .10), exp: 1.18, gr: 1.06, star: 0, disc: 0, cov: .55, soft: 2.5 },
++  { at: 2.5001, sun: V(.46, .15, .86), sc: V(.06, .05, .07), sky: V(.26, .34, .65), gnd: V(.16, .15, .20), fog: V(.29, .30, .47), fs: V(.30, .31, .47), fk: [.0027, .0030, 6.5, .80], top: V(.042, .095, .32), hor: V(.43, .30, .36), dusk: V(.75, .26, .10), exp: 1.18, gr: 1.06, star: 0, disc: 0, cov: .55, soft: 2.5 },
++  { at: 2.74, sun: V(.41, .30, .85), sc: V(.28, .38, .62), sky: V(.17, .235, .47), gnd: V(.09, .095, .14), fog: V(.13, .165, .30), fs: V(.22, .27, .42), fk: [.0028, .0042, 6, .80], top: V(.028, .055, .17), hor: V(.17, .19, .32), dusk: V(.22, .07, .05), exp: 1.38, gr: 1.02, star: .7, disc: 0, cov: .58, soft: 2.4 },
++  { at: 3, sun: V(.36, .40, .84), sc: V(.50, .68, 1.06), sky: V(.114, .178, .365), gnd: V(.080, .100, .155), fog: V(.068, .118, .240), fs: V(.13, .21, .37), fk: [.0030, .0055, 6, .80], top: V(.007, .024, .092), hor: V(.050, .096, .205), dusk: V(0, 0, 0), exp: 1.45, gr: 1.0, star: 1, disc: 0, cov: .60, soft: 2.3 },
+ ];
+ for (const t of T) t.sun.normalize();
+ export class Day {
+   constructor(scene) {
+-    this.t = 0; this.target = 0; this.u = { top: { value: V(0, 0, 0) }, hor: { value: V(0, 0, 0) }, star: { value: 0 }, disc: { value: 1 } };
++    this.t = 0; this.target = 0; this.u = { top: { value: V(0, 0, 0) }, hor: { value: V(0, 0, 0) }, dusk: { value: V(0, 0, 0) }, star: { value: 0 }, disc: { value: 1 }, cov: { value: .6 } };
+     this.dome = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), shader({ side: THREE.BackSide, depthWrite: false, uniforms: this.u,
+       vs: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
+-      fs: `varying vec3 d; uniform vec3 top,hor; uniform float star,disc;
++      fs: `varying vec3 d; uniform vec3 top,hor,dusk; uniform float star,disc,cov;
+       float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+-      void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(hor,top,pow(sat(y*1.35),.52)); float s=dot(v,uSunDir);
+-        c=mix(c,uFogSun,pow(sat(s*.5+.5),14.)*.75*exp(-y*2.2)); 
+-        vec2 q=v.xz/(v.y+.16); float n=texture(uNoise,q*.055+uTime*.0011).b, m=texture(uNoise,q*.17-uTime*.0017).b; float cl=smoothstep(.50,.80,n*.72+m*.34)*smoothstep(.02,.22,v.y);
+-        float lt=texture(uNoise,q*.055+uSunDir.xz*.03+uTime*.0011).b; vec3 cc=mix(uSkyCol*.95,uSunCol*.36+uSkyCol*.55,sat(.55+(n-lt)*3.2)); if(uNight>.5) cc*=.8; c=mix(c,cc,cl*.85);
+-        if(star>.01){ vec3 g=floor(v*150.); float r=h3(g); float tw=.6+.4*sin(uTime*2.+r*90.); c+=star*step(.9972,r)*tw*(1.-cl)*smoothstep(.0,.25,v.y)*vec3(.75,.85,1.)*1.1*smoothstep(.55,.0,length(fract(v*150.)-.5)); 
+-          float mr=.043; vec3 mu=normalize(cross(uSunDir,vec3(0,1,0))), mv=cross(mu,uSunDir); vec2 mp=vec2(dot(v,mu),dot(v,mv))/mr; float ml=length(mp); float mm=smoothstep(1.,.95,ml)*step(0.,s); float cr=texture(uNoise,mp*.11+.3).r; c=mix(c,vec3(1.05,1.0,.82)*(.72+.42*cr),mm*star); c+=star*vec3(.30,.36,.42)*pow(sat(s),180.)*.8+star*vec3(.10,.14,.2)*pow(sat(s),18.); }
+-        else { c+=uSunCol*disc*(smoothstep(.99955,.9998,s)*3.+pow(sat(s),900.)*.6+pow(sat(s),60.)*.045); }
++      void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(hor,top,pow(sat(y*1.35),.52)); float s=dot(v,uSunDir), h=sat(s*.5+.5), sw=pow(h,14.)*.75;
++        float af=pow(sat(dot(v.xz,vec2(-.5,.866))*.5+.5),3.); c=mix(c,uFogSun,sw*exp(-y*2.2)); c+=dusk*af*exp(-y*5.5);   // 日の入ったあとの西の残照
++        if(star>.01){ vec3 g=floor(v*150.); float r=h3(g), b=sat((r-.990)*100.); float tw=.7+.3*sin(uTime*2.+r*900.); c+=star*b*b*b*tw*smoothstep(.0,.25,v.y)*mix(vec3(1.,.90,.78),vec3(.72,.84,1.),fract(r*7e3))*2.2*smoothstep(.46,.0,length(fract(v*150.)-.5)); 
++          float th=length(v-uSunDir); c+=star*(vec3(.20,.24,.29)*exp(-th*th*90.)+vec3(.038,.058,.092)*exp(-th*4.2)+vec3(.016,.020,.025)*exp(-pow((th-.20)*30.,2.)));   // 月のまわりのにじみと、うすい暈
++          vec3 mu=normalize(cross(uSunDir,vec3(0,1,0))), mv=cross(mu,uSunDir); vec2 mp=vec2(dot(v,mu),dot(v,mv))/.036; float mm=smoothstep(1.,.94,length(mp))*step(0.,s); float cr=texture(uNoise,mp*.11+.3).r; c=mix(c,vec3(1.05,1.0,.82)*(.72+.42*cr),mm*star); }
++        else { vec3 dc=uSunCol/max(uSunCol.r,.5); c=mix(c,dc*2.1,smoothstep(.99966,.99984,s)*disc); c+=uSunCol*disc*(pow(sat(s),700.)*.28+pow(sat(s),60.)*.045); }
++        // 雲：ゆがめた二重のむら。日の側へ少しずらした濃さとの差で、日の当たる側と陰をつける
++        vec2 q=v.xz/(y+.16), ld=normalize(uSunDir.xz/(max(uSunDir.y,0.)+.16)-q+1e-4), w=texture(uNoise,q*.045+uTime*.0005).rg-.5, p=q*.135+w*.10+uTime*vec2(.0011,.0003);
++        float n=texture(uNoise,p).b, m=texture(uNoise,q*.43+w*.22-uTime*.0012).b, lt=texture(uNoise,p+ld*.024).b; float cl=max(smoothstep(cov,cov+.17,n*.70+m*.32),smoothstep(.56,.95,m)*.34)*smoothstep(.015,.14,v.y);
++        vec3 cs=mix(uSkyCol,hor,.40)*.92+dusk*af*.25, cb=uSunCol*.27+uSkyCol*.52+dusk*af*.75; c=mix(c,mix(cs,cb,sat(.5+(n-lt)*3.4+(1.-cl)*.22))*mix(1.,.55,uNight),cl*.88); c+=uFogSun*cl*(1.-cl)*pow(h,9.)*1.1;   // ふちが日や月に透ける
++        // 里の外の山なみ三重。遠いほど空の色に溶け、ふもとはもやに沈む
++        if(v.y<.24){ float az=atan(v.z,v.x)*.15915494; vec3 hz=mix(hor,uFogSun,sw)+dusk*af*.6, dk=uSkyCol*vec3(.27,.39,.43)+uSunCol*.018; float ms=sat(.18+uFogK.y*75.);
++          float r0=.105+.115*textureLod(uNoise,vec2(az*2.+.13,.21),0.).r, r1=.066+.105*textureLod(uNoise,vec2(az*3.+.60,.57),0.).r, r2=.030+.080*textureLod(uNoise,vec2(az*3.+.31,.83),0.).r+.009*textureLod(uNoise,vec2(az*21.,.40),0.).a;
++          c=mix(c,mix(mix(dk,hz,.76),hz,ms*smoothstep(r0,.02,v.y)),smoothstep(.0012,-.0012,v.y-r0)); c=mix(c,mix(mix(dk,hz,.56),hz,ms*smoothstep(r1,.01,v.y)),smoothstep(.0012,-.0012,v.y-r1)); c=mix(c,mix(mix(dk,hz,.36),hz,ms*smoothstep(r2,.0,v.y)),smoothstep(.0012,-.0012,v.y-r2)); }
+         gl_FragColor=vec4(finish(c),1.); }` }));
+     this.dome.frustumCulled = false; this.dome.renderOrder = 5; this.dome.material.depthFunc = THREE.LessEqualDepth; scene.add(this.dome); this.apply();
+   }
+@@ -30,11 +44,9 @@ export class Day {
+   go(t) { this.target = t; }
+   update(dt) { if (Math.abs(this.t - this.target) < 1e-4) return false; const d = this.target - this.t; this.t += Math.sign(d) * Math.min(Math.abs(d), dt * (d < 0 || Math.abs(d) > 1.5 ? .5 : .085)); this.apply(); return true; }
+   apply() {
+-    const i = clamp(Math.floor(this.t), 0, 2), f = clamp(this.t - i), a = T[i], b = T[i + 1], s = f * f * (3 - 2 * f), L = (o, k) => o.lerpVectors(a[k], b[k], s);
+-    // 夕→夜は、日が沈みきってから月に入れかえる
+-    if (i === 2) { if (f < .5) { U.uSunDir.value.copy(a.sun).lerp(V(-.5, .045, .87), f * 2).normalize(); U.uSunCol.value.copy(a.sc).multiplyScalar(1 - f * 1.96).add(V(.02, .02, .03)); } else { U.uSunDir.value.copy(b.sun); U.uSunCol.value.copy(b.sc).multiplyScalar(f * 2 - 1); } } else { L(U.uSunDir.value, 'sun').normalize(); L(U.uSunCol.value, 'sc'); }
+-    L(U.uSkyCol.value, 'sky'); L(U.uGndCol.value, 'gnd'); L(U.uFogCol.value, 'fog'); L(U.uFogSun.value, 'fs'); U.uFogK.value.set(lerp(a.fk[0], b.fk[0], s), lerp(a.fk[1], b.fk[1], s), lerp(a.fk[2], b.fk[2], s), 0);
+-    L(this.u.top.value, 'top'); L(this.u.hor.value, 'hor'); U.uExposure.value = lerp(a.exp, b.exp, s); U.uGrade.value.x = lerp(a.gr, b.gr, s); this.u.star.value = lerp(a.star, b.star, clamp(s * 2 - 1)); this.u.disc.value = lerp(a.disc, b.disc, s); U.uNight.value = i === 2 ? s : 0;
++    let i = 0; while (i < T.length - 2 && this.t >= T[i + 1].at) i++; const a = T[i], b = T[i + 1], s = clamp((this.t - a.at) / (b.at - a.at)), L = (o, k) => o.lerpVectors(a[k], b[k], s), N = k => lerp(a[k], b[k], s), F = k => lerp(a.fk[k], b.fk[k], s);
++    L(U.uSunDir.value, 'sun').normalize(); L(U.uSunCol.value, 'sc'); L(U.uSkyCol.value, 'sky'); L(U.uGndCol.value, 'gnd'); L(U.uFogCol.value, 'fog'); L(U.uFogSun.value, 'fs'); U.uFogK.value.set(F(0), F(1), F(2), F(3));
++    L(this.u.top.value, 'top'); L(this.u.hor.value, 'hor'); L(this.u.dusk.value, 'dusk'); U.uExposure.value = N('exp'); U.uGrade.value.x = N('gr'); U.uShadowSoft.value = N('soft') / 2048; this.u.star.value = N('star'); this.u.disc.value = N('disc'); this.u.cov.value = N('cov'); const n = clamp(this.t - 2); U.uNight.value = n * n * (3 - 2 * n);
+   }
+ }
+ // 影の焼き置き：動かない物だけを、姫のまわり±30mぶん深度に描く。姫が進むか日が動いたときだけ描き直す

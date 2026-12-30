@@ -1,0 +1,242 @@
+diff --git a/games/p03/tools/props.py b/games/p03/tools/props.py
+index 0d234e4..058a5c6 100644
+--- a/games/p03/tools/props.py
++++ b/games/p03/tools/props.py
+@@ -15,75 +15,189 @@ def thatch(m, ex, ez, rx, y0, y1, th=.46, inx=.8, bulge=.24, nu=88, nv=20):
+     def out(u, e=4.6): a = u * TAU; c, s = np.cos(a), np.sin(a); return np.sign(c) * np.abs(c) ** (2 / e), np.sign(s) * np.abs(s) ** (2 / e)
+     def f(u, v):
+         x, z = out(u); q = v ** .94; X = x * (ex + (rx - ex) * q); Z = z * (ez + (.10 - ez) * q); b = np.sin(np.pi * np.clip(v, 0, 1)) * bulge; nn = np.stack([x * .35, np.ones_like(x), z], -1); P = np.stack([X, y0 + (y1 - y0) * q ** 1.03 - .10 * np.abs(x) ** 6 * 0 + .10 * (np.abs(x) * np.abs(z)) ** 3 * (1 - v), Z], -1) + nn * b[..., None] * .7; w = noise3(P.reshape(-1, 3) * 1.7).reshape(X.shape) * .05 + noise3(P.reshape(-1, 3) * 6).reshape(X.shape) * .018; return P + nn * w[..., None] * (1 - v ** 6)[..., None]
+-    def cf(u, v): P = f(u, v).reshape(-1, 3); n = np.clip(noise3(P * .9) * .5 + .5, 0, 1); g = np.clip((noise3(P * 1.6 + 9) - .12) * 2.2, 0, 1) * np.clip(v.ravel() * 1.3 + .15, 0, 1); c = (.62 + .40 * n)[:, None] * np.array([1.0, .95, .86]); return (c * (1 - g[:, None]) + g[:, None] * np.array([.50, .66, .28]) * .85).reshape(*u.shape, 3)
++    def cf(u, v):  # 日に焼けた金茶と雨にさらされた灰茶。雨のすじ、棟の下・北・軒先の苔
++        P = f(u, v).reshape(-1, 3); w = v.ravel(); n = np.clip(noise3(P * .9) * .5 + .5, 0, 1); an = np.arctan2(P[:, 2] / ez, P[:, 0] / ex); sj = np.clip(noise3(np.stack([np.cos(an) * 26, np.sin(an) * 26, w * 2.2], 1)) * 1.3, 0, 1) * np.clip(1.1 - w, .25, 1); g = np.clip((noise3(P * 1.6 + 9) - .10 + .22 * (P[:, 2] < 0) + .20 * np.exp(-w / .07)) * 2.0, 0, 1) * np.clip(w * 1.1 + .28, 0, 1) * .9; old = np.clip(.30 + .55 * noise3(P * .55 + 4) + .3 * (w < .18), 0, .85)[:, None]
++        c = (.66 + .40 * n)[:, None] * ((1 - old) * np.array([1.0, .94, .82]) + old * np.array([.74, .71, .66])) * (1 - .34 * sj)[:, None]; return (c * (1 - g[:, None]) + g[:, None] * np.array([.44, .56, .27]) * (.75 + .3 * n)[:, None]).reshape(*u.shape, 3)
+     m.grid(f, nu, nv, KAYA, uv=(26, 5.2), flip=True, colf=cf)
+-    def edge(u, v): x, z = out(u); a = f(u, np.zeros_like(u)); lip = np.sin(v * np.pi) * .035; jag = noise3(np.stack([u * 220, v * 2, u * 0], -1).reshape(-1, 3)).reshape(u.shape) * .02 * v; return np.stack([a[..., 0] - x * (.10 * v - lip) , a[..., 1] - th * v + jag, a[..., 2] - z * (.10 * v - lip)], -1)
+-    m.grid(edge, nu * 2, 4, KAYA, uv=(60, .5), flip=False, colf=lambda u, v: np.repeat((.52 + .30 * (1 - v) + .10 * np.sin(v * 9))[..., None], 3, -1) * np.array([1, .92, .78]))
++    # 軒の切り口：四段に葺き重ねた茅。段ごとに少し内へ入り、境目が影になる
++    D, O, T = [0.], [.0], [.62]
++    for k, t in enumerate((.74, .56, .80, .50)): D += [k / 4 + .035, k / 4 + .13, k / 4 + .235]; O += [.020 - .034 * k, .026 - .034 * k, -.002 - .034 * k]; T += [t * .80, t, t * .42]
++    D[-1] = 1.; ix = np.arange(len(D)); pick = lambda A, v: np.interp(v * (len(D) - 1), ix, A)
++    def edge(u, v): x, z = out(u); a = f(u, np.zeros_like(u)); o = pick(O, v); jag = noise3(np.stack([u * 220, v * 2, u * 0], -1).reshape(-1, 3)).reshape(u.shape) * .02 * v; return np.stack([a[..., 0] + x * o, a[..., 1] - th * pick(D, v) + jag, a[..., 2] + z * o], -1)
++    m.grid(edge, nu, len(D) - 1, KAYA, uv=(34, 5.5), flip=False, colf=lambda u, v: (pick(T, v) * (.86 + .30 * noise3(np.stack([u * 60, v * 5, u * 0 + 3], -1).reshape(-1, 3)).reshape(u.shape)))[..., None] * np.array([1, .90, .74]))
+     def und(u, v): a = edge(u, np.ones_like(u)); return a * np.array([1, 1, 1]) - np.stack([a[..., 0] * v * inx, -v * .55, a[..., 2] * v * inx], -1)
+     m.grid(und, nu, 3, KAYA, (.34, .30, .24), (30, 2), flip=False)
+-def shoji(m, c, w, h, nx=3, ny=5, lit=True):
+-    c = np.asarray(c, float); m.box(c, (w - .05, h - .05, .012), GLOW if lit else SHIKKUI, (.98, .95, .86), .002, var=0)
+-    for x in (-w / 2 + .025, w / 2 - .025): m.box(c + (x, 0, 0), (.05, h, .036), WOOD, W0, .006)
+-    for y in (-h / 2 + .03, h / 2 - .03): m.box(c + (0, y, 0), (w, .06, .034), WOOD, W0, .006)
+-    m.box(c + (0, -h / 2 + .20, .002), (w - .08, .30, .02), WOOD, W1, .004)
+-    for i in range(1, nx + 1): m.box(c + (-w / 2 + w * i / (nx + 1), .14, .008), (.014, h - .42, .018), WOOD, W0, .003)
+-    for j in range(1, ny + 1): m.box(c + (0, -h / 2 + .34 + (h - .42) * j / (ny + 1), .008), (w - .08, .014, .016), WOOD, W0, .003)
++def shoji(m, c, w, h, nx=3, ny=5, lit=True, tsugi=()):  # 紙は桟のきわが影になる。tsugi=破れを花の形に切った紙で繕った所
++    c = np.asarray(c, float); W, y0, y1 = w - .08, -h / 2 + .34, h / 2 - .05; ev = lambda q, n: .5 + .5 * np.abs(((q * n) % 1) - .5) * 2; L = GLOW if lit else SHIKKUI
++    m.push(c); m.grid(lambda u, v: np.stack([(u - .5) * W, y0 + (y1 - y0) * v, u * 0], -1), 2 * (nx + 1), 2 * (ny + 1), L, uv=(W / 1.3, (y1 - y0) / 1.3), colf=lambda u, v: ((1 - .24 * (ev(u, nx + 1) > .9)) * (1 - .20 * (ev(v, ny + 1) > .9)) * (.90 + .10 * v))[..., None] * np.array([.99, .95, .85]))
++    for x, y, k in tsugi: a = np.linspace(0, TAU, 21)[:-1]; q = k * (.78 + .22 * np.abs(np.cos(a * 2.5)) ** .6 - .10 * (np.abs(np.cos(a * 2.5)) > .98)); m.raw(np.vstack([[x, y, .0035], np.stack([x + np.sin(a) * q, y + np.cos(a) * q, a * 0 + .0035], 1)]), [(0, 0, 1)] * 21, np.full((21, 2), .4), [[0, (i + 1) % 20 + 1, i + 1] for i in range(20)], L, (.98, .80, .76))
++    for x in (-w / 2 + .025, w / 2 - .025): ita(m, (x, 0, 0), (.05, h, .044), col=W0, skip='z-y-')
++    for y in (-h / 2 + .03, h / 2 - .03, -h / 2 + .335): ita(m, (0, y, 0), (w - .1, .06 if abs(y) > h * .4 else .035, .040), col=W0, skip='z-x-x+')
++    ita(m, (0, -h / 2 + .20, .002), (w - .08, .30, .02), col=W1, skip='z-x-x+y-y+')
++    for i in range(1, nx + 1): ita(m, (-W / 2 + W * i / (nx + 1), (y0 + y1) / 2, .010), (.014, y1 - y0, .022), col=W0, skip='z-y-y+')
++    for j in range(1, ny + 1): ita(m, (0, y0 + (y1 - y0) * j / (ny + 1), .009), (W, .013, .018), col=W0, skip='z-x-x+')
++    return m.pop()
+ def stone(m, c, s, seed, col=(.92, .92, .9), tris=260, flat=0, k=1.6):
+     f = lambda p: np.maximum(ell(p, (0, 0, 0), s) + fbm3(p / max(s) * k + seed * 3.1) * max(s) * .24 + np.abs(fbm3(p / max(s) * 1.1 + seed)) * max(s) * .16, (p[:, 1] - s[1] * flat) if flat else -1e3); e = max(s) * 1.35; V, F, N = field(f, [-e] * 3, [e] * 3, max(s) / 13, tris); mo = np.clip((N[:, 1] - .45) * 1.6 + fbm3(V / max(s) * 2 + seed) * .9, 0, 1)[:, None]; C = np.asarray(col) * (1 - mo * .62) + np.array([.50, .58, .30]) * mo * .62; m.push(c); m.trimesh(V, F, N, IWA, C, .42 if max(s) > .4 else .9); return m.pop()
+-def daikon(m, a, b, n, col, L=.3, rad=.035, leaf=True):
++def daikon(m, a, b, n, col, L=.3, rad=.035, leaf=True):  # 縄に葉を掛けて干した大根
+     a, b = np.asarray(a, float), np.asarray(b, float); rope(m, [a, (a + b) / 2 - (0, .06, 0), b], .01)
+     for i in range(n):
+-        q = a + (b - a) * (i + .5) / n - (0, .06 * np.sin(np.pi * (i + .5) / n), 0); l = L * r.uniform(.85, 1.15); m.tube([q - (0, .03, 0), q - (0, .06, 0), q - (0, l * .6, 0), q - (r.normal(0, .02), l, 0)], [.012, rad, rad * .9, .004], 7, NUNO, col, var=.08)
+-def firewood(m, c, w, h, d=.42):
+-    y = .05
+-    while y < h:
+-        x = -w / 2 + .05
+-        while x < w / 2 - .03: q = r.uniform(.045, .065); m.push(np.asarray(c) + (x, y, r.normal(0, .02))); a = r.random() * 6; m.tube([(0, 0, -d / 2), (0, 0, d / 2)], q, 6, SUGI, (.95, .9, .8), (1, 1), squash=lambda w_, t: np.where(np.cos(w_ - a) > .45, .62, 1.0)); [np.multiply(k, 1.0) for k in ()]; m.pop(); x += q * 1.85
+-        y += .098
++        q = a + (b - a) * (i + .5) / n - (0, .06 * np.sin(np.pi * (i + .5) / n), 0); l = L * q5.uniform(.8, 1.15); t = q - (0, .13, 0); k = rad * q5.uniform(.85, 1.12); sw = q5.normal(0, .02, 2); m.tube([t, t - (0, .012, 0), t - (0, l * .35, 0), t - (sw[0] * .5, l * .75, sw[1] * .5), t - (sw[0], l, sw[1])], [k * .55, k * .92, k, k * .72, .004], 7, NUNO, col * q5.uniform(.82, 1.05), var=.05, cap=False)
++        if leaf: blades(m, t + (0, .005, 0), 5, .17, .030, lin([.52, .53, .27]) * q5.uniform(.7, 1.1), up=1)
++def blades(m, c, n, L, w, col, up=-1, spread=.05, layer=NUNO):  # しおれた葉・穂の束。表と裏の細い帯
++    for i in range(n):
++        a = i / n * TAU + q5.random(); d = np.array([np.cos(a), 0, np.sin(a)]); s = np.array([-np.sin(a), 0, np.cos(a)]); l = L * q5.uniform(.75, 1.1); C = np.asarray(col) * q5.uniform(.75, 1.2); P = []
++        for t, k in ((0, .35), (.55, 1.), (1., .25)): e = np.asarray(c, float) + d * (.008 + spread * np.sin(t * 2.2)) + np.array([0, up * l * t, 0]); P += [e - s * w * k * .5, e + s * w * k * .5]
++        I = np.array([[0, 2, 1], [1, 2, 3], [2, 4, 3], [3, 4, 5]]); g = np.cross(P[2] - P[0], P[1] - P[0]) @ d; I = I if g > 0 else I[:, ::-1]; U = [(0, 0), (.1, 0), (0, .3), (.1, .3), (0, .6), (.1, .6)]; m.raw(P, [d] * 6, U, I, layer, C); m.raw(P, [-d] * 6, U, I[:, ::-1], layer, C * .7)
++def firewood(m, c, w, h, d=.42, both=True):  # 割った薪の山。割り口は白く、皮は黒い
++    m.push(c); zs = (1, -1) if both else (1,); [ita(m, (0, h * .48, s * (d / 2 - .05)), (w * .97, h * .94, .01), col=(.07, .055, .045), skip='x-x+y-y+' + ('z-' if s > 0 else 'z+')) for s in zs]; y, H = .0, .104
++    while y < h - .05:
++        x = -w / 2; last = y + H >= h - .05; row = q5.uniform(-.02, .02)
++        while x < w / 2 - .04:
++            b = q5.uniform(.10, .15); n = 6; a = np.arange(n) / n * TAU + q5.normal(0, .16, n) + .5; Q = np.stack([x + b / 2 + np.cos(a) * b * .56 * q5.uniform(.86, 1.05, n), y + H / 2 + np.sin(a) * H * .60 * q5.uniform(.86, 1.05, n) + row * .5], 1); Q[:, 1] = np.maximum(Q[:, 1], .0); t = np.array([1.0, .84, .60]) * q5.uniform(.62, 1.05); o = q5.random(2)
++            for s in zs: z = s * (d / 2 + q5.uniform(-.03, .02)); P = np.vstack([[Q[:, 0].mean(), Q[:, 1].mean(), z + s * .004], np.c_[Q, np.full(n, z)]]); C = np.vstack([t, [t * k for k in q5.uniform(.42, .85, n)]]); I = np.array([[0, i + 1, (i + 1) % n + 1] for i in range(n)]); m.raw(P, [(0, 0, s)] * (n + 1), P[:, :2] * 2.2 + o, I if s > 0 else I[:, ::-1], NEWWOOD, C)
++            if last or x < -w / 2 + .01 or x + b > w / 2 - .04: R = np.vstack([Q, Q[:1]]); e = d / 2 - .01; N = np.c_[R - Q.mean(0), np.zeros(n + 1)]; P = np.vstack([np.c_[R, np.full(n + 1, e)], np.c_[R, np.full(n + 1, -e)]]); I = np.array([[i, i + n + 1, i + 1, i + 1, i + n + 1, i + n + 2] for i in range(n)]).reshape(-1, 3); m.raw(P, np.vstack([N, N]), np.vstack([np.c_[np.arange(n + 1) / n, np.zeros(n + 1)], np.c_[np.arange(n + 1) / n, np.full(n + 1, .5)]]), I, SUGI, np.array([.95, .88, .78]) * q5.uniform(.6, 1.1))
++            x += b * .97
++        y += H * .97
++    return m.pop()
++# ── 家まわりの手仕事。建物の形に溶けこませる（触れる物は増やさない）
++q5 = np.random.default_rng(505); MOSS, SUSU = np.array([.44, .58, .25]), lin([.175, .155, .145])  # 道具の乱数とは分ける
++def ita(m, c, size, layer=WOOD, col=(1, 1, 1), R=None, skip='', var=.07, uvs=None):  # 面取りのない板。見えない面(skip='z-y+'など)は作らない
++    h = np.asarray(size, float) / 2; Lg = int(np.argmax(h)); wd = layer in (WOOD, NEWWOOD); sc = uvs or (.5 if wd else 1 / 1.3); off = q5.random(2) * 3; P, N, V, I = [], [], [], []
++    for ax in range(3):
++        for sg in (-1, 1):
++            if 'xyz'[ax] + ('+' if sg > 0 else '-') in skip: continue
++            a, d = (ax + 1) % 3, (ax + 2) % 3; a, d = (d, a) if d == Lg else (a, d); k = len(P); n = np.zeros(3); n[ax] = sg
++            for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)): e = np.zeros(3); e[ax] = sg * h[ax]; e[a] = u * h[a]; e[d] = v * h[d]; P.append(e); N.append(n); V.append([e[a] * sc + off[0], e[d] * sc * (2 if wd else 1) + off[1]])
++            I += [k, k + 1, k + 2, k, k + 2, k + 3] if np.dot(np.cross(P[k + 1] - P[k], P[k + 2] - P[k]), n) > 0 else [k, k + 2, k + 1, k, k + 3, k + 2]
++    R = np.eye(3) if R is None else R; return m.raw(np.array(P) @ R.T + np.asarray(c, float), np.array(N) @ R.T, V, I, layer, col, var)
++def itab(m, a, b, w, t=None, layer=WOOD, col=(1, 1, 1), up=(0, 1, 0), skip='', var=.07): a, b = np.asarray(a, float), np.asarray(b, float); return ita(m, (a + b) / 2, (w, np.linalg.norm(b - a), t or w), layer, col, basis(b - a, up), skip, var)
++def furubi(m, i0=0, y1=.7, dirt=.5, moss=.6, gray=0., gy=9., keep=()):  # 古び：地ぎわの泥はねと苔、日と雨にさらされた上向きの面の灰色
++    P, N, L = np.concatenate(m.P[i0:]), np.concatenate(m.N[i0:]), np.concatenate(m.L[i0:]); C = np.concatenate([np.array(c, float) for c in m.C[i0:]]); n = np.clip(fbm3(P * 1.9 + 3.3) * 1.1 + .5, 0, 1); lo = np.clip((y1 - P[:, 1]) / y1, 0, 1) ** 1.3 * (.55 + .7 * n); up = np.clip(N[:, 1], 0, 1) * gray * (P[:, 1] < gy); ok = ~np.isin(L, (GLOW, 13) + tuple(keep)); lo, up = lo * ok, up * ok
++    D = C * (1 - np.clip(lo * dirt, 0, .9))[:, None]; g = np.clip(lo * 1.5 * (n - .18), 0, 1)[:, None] * moss; D = D * (1 - g) + MOSS * (.35 + .8 * D.mean(1, keepdims=True)) * g; l = D.mean(1, keepdims=True); u = up[:, None] * (.6 + .5 * n[:, None]); D = D * (1 - u) + (l * np.array([1.06, 1.03, .98]) * 1.05) * u; D = D * (1 - (u > 0) * .55 * np.clip(n - .62, 0, 1)[:, None] * 2) + MOSS * .8 * (u > 0) * .55 * np.clip(n - .62, 0, 1)[:, None] * 2; k = 0
++    for j in range(i0, len(m.P)): e = len(m.P[j]); m.C[j] = np.clip(D[k:k + e], 0, 1); k += e
++    return m
++def kabe(m, w, h, nu, nv, layer, colf, uvs=.77, wob=.004):  # 塗り壁の一面（+z 向き、下の端が y=0）。色で雨だれや泥はねを描く
++    return m.grid(lambda u, v: np.stack([(u - .5) * w, v * h, noise3(np.stack([u * w * 2, v * h * 2, u * 0], -1).reshape(-1, 3)).reshape(u.shape) * wob], -1), nu, nv, layer, uv=(w * uvs, h * uvs), colf=lambda u, v: colf((u - .5) * w, v * h))
++def amadare(x, y, h, seed, base, k=.24, mud=.30):  # 雨だれのすじと、すそのはねた泥
++    n = lambda a, b, s: noise3(np.stack([a, b, a * 0 + s], -1).reshape(-1, 3)).reshape(x.shape); s = np.clip(n(x * 5.5, y * .5, seed) * 1.5, 0, 1) * np.clip(.35 + y / h * .8, 0, 1); d = np.exp(-y / .20) * (.6 + .5 * n(x * 3, y, seed + 5)); return np.asarray(base) * (.95 + .10 * n(x * 1.3, y * 1.3, seed + 9) - k * s)[..., None] * (1 - np.clip(d, 0, 1)[..., None] * mud * np.array([.7, 1., 1.35]))
++def ware(m, x, y, a, L, z=.006, w=.007, col=(.30, .25, .19), layer=ARAKABE, n=6):  # 壁のひび
++    P = [np.array([x, y])]; [P.append(P[-1] + L / n * np.array([np.cos(a + e), np.sin(a + e)])) for e in q5.normal(0, .55, n)]; P = np.array(P); T = norm(np.gradient(P, axis=0)); S = np.stack([-T[:, 1], T[:, 0]], 1) * (w * .5 * np.sin(np.linspace(.35, np.pi - .05, n + 1)))[:, None]; Q = np.empty((2 * n + 2, 3)); Q[0::2, :2] = P - S; Q[1::2, :2] = P + S; Q[:, 2] = z; return m.raw(Q, [(0, 0, 1)] * len(Q), Q[:, :2], [k for i in range(n) for k in (2 * i, 2 * i + 2, 2 * i + 1, 2 * i + 1, 2 * i + 2, 2 * i + 3)], layer, col)
++def nuri(m, x, y, rx, ry, col, z=.005, layer=ARAKABE, n=11): a = np.arange(n) / n * TAU; k = q5.uniform(.78, 1.1, n); P = np.vstack([[x, y, z], np.stack([x + np.cos(a) * rx * k, y + np.sin(a) * ry * k, a * 0 + z], 1)]); return m.raw(P, [(0, 0, 1)] * (n + 1), P[:, :2] * .77 + .3, [[0, i + 1, (i + 1) % n + 1] for i in range(n)], layer, np.vstack([col, np.tile(np.asarray(col) * .90, (n, 1))]))  # 塗りなおした跡
++def mura(m, amp=.15, f=6): m.C[-1] = np.clip(np.array(m.C[-1], float) * (1 + amp * noise3(m.P[-1] * f))[:, None], 0, 1); return m
++def taga(m, y, q, col, seg=16, w=.013): return m.lathe([(q - .002, y - w), (q + .007, y), (q - .002, y + w)], seg, TAKE, col, (5, 1))
++def tub(m, c, r0, r1, h, col=W1, R=None, seg=16, hoop=(.18, .80), layer=NEWWOOD):  # 桶・樽
++    m.push(c, R); m.lathe([(0, .03), (r0 - .02, .03), (r0 - .02, 0), (r0, 0), (r1, h), (r1 - .018, h), (r1 - .02, h * .55), (0, h * .55)], seg, layer, col, (6, 1)); k = m.C[-1].reshape(-1, seg + 1, 3); t = q5.uniform(.78, 1.12, seg + 1); t[-1] = t[0]; m.C[-1] = np.clip((k * t[None, :, None]).reshape(-1, 3), 0, 1); [taga(m, h * v, r0 + (r1 - r0) * v, YEL * .62, seg) for v in hoop]; return m.pop()
++def enza(m, c, R=.21): m.push(c); p = [(R - .012, 0), (R, .016)] + [(R * (1 - i / 5) - (0 if i % 2 else .012), .036 + (.010 if i % 2 else 0)) for i in range(5)] + [(0, .044)]; m.lathe(p, 16, KAYA, (.98, .84, .54), (16, 3), cols=[np.array([.98, .84, .54]) * (.72 if i % 2 == 0 else 1.) for i in range(len(p))]); return m.pop()  # 藁の円座
++def yunomi(m, c, col): m.push(c); m.lathe([(0, .004), (.020, 0), (.022, .008), (.030, .020), (.033, .062), (.029, .062), (.027, .044), (0, .042)], 12, SHIKKUI, col, (1, .5), cols=[np.asarray(col) * k for k in (.6, .6, .6, .9, 1.1, 1.1, .5, .35)]); return m.pop()
++def hoki(m, a, b, L=.42):  # 竹箒。a=穂の先 b=柄の先
++    a, b = np.asarray(a, float), np.asarray(b, float); d = norm(b - a); pole(m, a + d * L * .7, b, .013, YEL * .8, .3, 6); m.push(a, basis(d)); m.lathe([(.075, .0), (.085, .05), (.050, L * .62), (.020, L)], 10, KAYA, (.62, .48, .34), (3, 1.2), wob=.10); [taga(m, y, q, (.30, .22, .14), 10, .010) for y, q in ((L * .74, .040), (L * .90, .028))]; return m.pop()
++def hashigo(m, a, b, w=.38, n=7, up=(0, 0, 1)):  # 梯子
++    a, b = np.asarray(a, float), np.asarray(b, float); d = b - a; s = norm(np.cross(up, d)) * w / 2; [m.tube([a + s * k, b + s * k * .86], [.030, .024], 6, SUGI, (.95, .82, .68), (1, 1)) for k in (-1, 1)]
++    for i in range(n): t = (i + .7) / (n + .3); c = a + d * t; e = s * (1.18 - .14 * t); m.tube([c - e, c + e], .017, 6, TAKE, YEL * .72); [wrap(m, c + s * k * (1 - .14 * t), .034, d, 1, .016) for k in (-1, 1)] if i % 2 == 0 else 0
++    return m
++def waraji(m, c, a, k=1.):  # 草鞋
++    m.push(c, rot('y', a), k); t = np.linspace(0, TAU, 13)[:-1]; P = np.stack([np.sin(t) * .042 * (1 + .14 * np.cos(t)), t * 0 + .014, np.cos(t) * .105], 1); I = [[0, i + 1, (i + 1) % 12 + 1] for i in range(12)]; m.raw(np.vstack([[0, .017, 0], P]), [(0, 1, 0)] * 13, np.vstack([[0, 0], P[:, [0, 2]] * 6]), I, KAYA, (.98, .82, .52)); Q = np.vstack([P, P[:1]]); B = Q * (1.04, 0, 1.03); n = Q * (1, 0, 1); m.raw(np.vstack([Q, B]), np.vstack([n, n]), np.vstack([np.c_[np.arange(13), np.zeros(13)], np.c_[np.arange(13), np.full(13, .3)]]), [k_ for i in range(12) for k_ in (i, i + 13, i + 1, i + 1, i + 13, i + 14)], KAYA, (.62, .50, .32)); [m.tube(curve([(s * .034, .014, -.045), (s * .026, .040, .015), (0, .022, .068)], 3), .0055, 4, NUNO, lin([.70, .26, .20]), cap=False) for s in (-1, 1)]; return m.pop()
++def nawa(m, c, R=.13, n=4, R0=None):  # 束ねた縄
++    m.push(c, R0); a = np.linspace(0, TAU, 15); [m.tube(np.stack([np.cos(a) * R * k, np.sin(a) * R * 1.25 * k, a * 0 + z], 1), .013, 5, KAYA, np.array([.92, .78, .50]) * q5.uniform(.75, 1.05), (1, 7), cap=False) for k, z in ((1, .0), (.90, .018), (1.04, .024), (.95, -.016))[:n]]; m.tube([(0, R * 1.05, .02), (0, R * 1.5, 0)], .012, 5, KAYA, (.8, .66, .42), (1, 5)); return m.pop()
++def kasa(m, c, R0=None, R=.24): m.push(c, R0); m.lathe([(R - .004, 0), (R, .006), (R * .55, .085), (R * .14, .135), (0, .142)], 18, KAYA, (.92, .80, .55), (22, 1.6)); m.lathe([(0, .125), (R * .5, .078), (R - .004, 0)], 18, KAYA, (.40, .33, .22), (12, 1)); return m.pop()  # 菅笠
++def mino(m, c, w=.56, h=.86):  # 蓑。壁に掛けた藁の雨具
++    m.push(c); g = lambda k, y0, y1, W0_, W1_, z: m.grid(lambda u, v: np.stack([(u - .5) * (W0_ + (W1_ - W0_) * v), y0 + (y1 - y0) * v + (np.abs(np.sin(u * 47)) * .035 * v), z * np.sin(np.pi * np.clip(u, .02, .98)) ** .6 * (.7 + .3 * v)], -1), 12, 3, KAYA, uv=(3.2, .9), flip=True, colf=lambda u, v: (k * (.72 + .28 * np.abs(np.sin(u * 23))) * (1 - .22 * v))[..., None] * np.array([.95, .82, .56])); g(.78, -.30, -h, w * .72, w, .10); g(.98, 0, -.50, w * .36, w * .92, .14); m.tube([(-.10, .0, .03), (0, .07, .02), (.10, .0, .03)], .012, 5, KAYA, (.8, .62, .4), cap=False); return m.pop()
++def tsubo(m, c, R, H, col, seg=14): m.push(c); m.lathe([(0, 0), (R * .62, 0), (R * .92, H * .28), (R, H * .52), (R * .80, H * .82), (R * .55, H * .92), (R * .62, H), (R * .48, H), (R * .42, H * .88), (0, H * .80)], seg, SHIKKUI, col, (2, 1), cols=[np.asarray(col) * k for k in (.6, .7, .8, .9, 1.2, 1.45, 1.5, 1.2, .3, .15)]); mura(m, .18, 9); return m.pop()  # 焼き締めの壺
++def taruki(m, X, Z, ex, ez, yf, ys, yo, sp=.46, rad=.030, col=YEL * .46):  # 軒裏に見える垂木と、それを受ける木舞
++    for s in (-1, 1):
++        for x in np.arange(-X, X + .01, X * 2 / round(X * 2 / sp)): m.tube([(x, yf, s * Z), (x, yo, s * ez)], rad, 5, TAKE, col, cap=False)
++        for z in np.arange(-Z, Z + .01, Z * 2 / round(Z * 2 / sp))[1:-1]: m.tube([(s * X, ys, z), (s * ex, yo, z)], rad, 5, TAKE, col, cap=False)
++        for t in (.45, .92): m.tube([(-X - (ex - X) * t, yf + (yo - yf) * t + rad * 1.6, s * (Z + (ez - Z) * t)), (X + (ex - X) * t, yf + (yo - yf) * t + rad * 1.6, s * (Z + (ez - Z) * t))], rad * .7, 5, TAKE, col * 1.2, cap=False); m.tube([(s * (X + (ex - X) * t), ys + (yo - ys) * t + rad * 1.6, -Z - (ez - Z) * t), (s * (X + (ex - X) * t), ys + (yo - ys) * t + rad * 1.6, Z + (ez - Z) * t)], rad * .7, 5, TAKE, col * 1.2, cap=False)
++        for q in (-1, 1): m.tube([(s * X, ys, q * Z), (s * (ex - .22), yo + .05, q * (ez - .22))], rad * 1.5, 6, SUGI, (.7, .6, .5), cap=False)
++    return m
+ M = {}
+ def model(f): M[f.__name__] = f; return f
+ 
+ @model
+ def house():
+-    m = Mesh(1); X, Z, fl = 3.9, 2.7, .52; xs = np.linspace(-X, X, 5)
++    m = Mesh(1); X, Z, fl = 3.9, 2.7, .52; xs = np.linspace(-X, X, 5); P2 = np.pi / 2
+     for i, x in enumerate(np.linspace(-X - .1, X + .1, 9)):
+         for z in (Z + .95, -Z): stone(m, (x, .03, z), (.24, .13, .22), i + z, tris=70, flat=.6)
+-    m.box((0, .14, -.0), (X * 2 - .1, .3, Z * 2 - .1), ISHIGAKI, (.72, .7, .66), .03)
++    m.box((0, .14, -.0), (X * 2 - .1, .3, Z * 2 - .1), ISHIGAKI, (.66, .64, .59), .03)
+     m.box((0, fl - .04, -.0), (X * 2, .08, Z * 2), WOOD, W0)
+     for x in xs:
+-        for z in (-Z, Z): m.box((x, 1.45, z), (.15, 2.75, .15), WOOD, W2, .02)
+-    for z in (-Z, Z): m.box((0, 2.52, z), (X * 2 + .5, .20, .16), WOOD, W2, .02); m.box((0, 2.06, z), (X * 2, .10, .10), WOOD, W2)
+-    for x in (-X, X): m.box((x, 2.52, 0), (.16, .20, Z * 2 + .4), WOOD, W2, .02); m.box((x, 1.45, 0), (.15, 2.75, .15), WOOD, W2, .02)
+-    def wall(c, w, ax):  # 荒壁＋腰板
+-        R = rot('y', np.pi / 2 if ax else 0); c = np.asarray(c, float); m.push(c, R); m.box((0, 1.62, 0), (w, 1.75, .07), ARAKABE, (1, .97, .9), .005, var=.03); n = max(int(w / .2), 1)
+-        for i in range(n): m.box((-w / 2 + w * (i + .5) / n, .68, .045), (w / n - .008, .58, .03), WOOD, W0, .006, var=.12); m.box((-w / 2 + w * (i + .5) / n, .68, -.045), (w / n - .008, .58, .03), WOOD, W0, .006, var=.12)
+-        for y in (.40, .98): m.box((0, y, .055), (w, .06, .05), WOOD, W2, .008); m.box((0, y, -.055), (w, .06, .05), WOOD, W2, .008)
+-        m.pop()
+-    for i in range(4): wall(((xs[i] + xs[i + 1]) / 2, 0, -Z), xs[1] - xs[0] - .14, 0)
+-    for x in (-X, X):
+-        for z in (-Z / 2, Z / 2): wall((x, 0, z), Z - .14, 1)
++        for z in (-Z, Z): m.box((x, 1.45, z), (.155, 2.75, .155), WOOD, W2, .026)
++    for z in (-Z, Z): m.box((0, 2.52, z), (X * 2 + .5, .20, .16), WOOD, W2, .02); m.box((0, 2.06, z), (X * 2, .11, .11), WOOD, W2)
++    for x in (-X, X): m.box((x, 2.52, 0), (.16, .20, Z * 2 + .4), WOOD, W2, .02); m.box((x, 1.45, 0), (.155, 2.75, .155), WOOD, W2, .026)
++    for x in xs: [ita(m, (x + d, 2.06, Z + .082), (.026, .036, .02), col=np.array(W1) * .9, skip='z-') for d in (-.035, .035)]  # 込み栓
++    for s in (-1, 1): [ita(m, (s * (X + .082), 2.40, z), (.02, .04, .028), col=np.array(W1) * .9, skip='x' + '-+'[s < 0]) for z in (-Z, 0, Z)]
++    def wall(c, w, a, sd, peel=0):  # 荒壁（雨だれ・ひび・塗りなおし）＋腰板。+z が外
++        m.push(c, rot('y', a)); m.push((0, .98, .035)); kabe(m, w, 1.50, max(int(w / .24), 6), 6, ARAKABE, lambda x, y: amadare(x + sd * 3, y, 1.5, sd, (1, .96, .87)))
++        if sd % 3 != 1: nuri(m, q5.uniform(-.25, .25) * w, q5.uniform(.5, 1.0), .22, .15, np.array([1.12, 1.06, .94]))
++        [ware(m, q5.uniform(-.42, .42) * w, y, a_, L) for y, a_, L in ((q5.uniform(1.1, 1.4), -1.9, .55), (.05, q5.uniform(1.0, 2.0), .45))]
++        if peel:  # 土が落ちて、下地の竹と縄が見える
++            x0, y0 = -w * .16, .52; nuri(m, x0, y0, .27, .20, np.array([.80, .70, .56]), .006); nuri(m, x0, y0, .23, .165, np.array([.20, .16, .12]), .009); [ita(m, (x0, y0 + d, .012), (.40 - abs(d) * 1.2, .020, .010), TAKE, YEL * .55, skip='z-x-x+') for d in (-.11, -.055, 0, .055, .11)]; [ita(m, (x0 + d, y0, .018), (.018, .27 - abs(d) * .6, .010), TAKE, YEL * .48, skip='z-y-y+') for d in (-.14, -.05, .05, .14)]
++        m.pop(); ita(m, (0, 1.42, -.036), (w, 2.0, .01), ARAKABE, (.80, .74, .64), skip='x-x+y-y+z+'); n = max(int(w / .2), 1)
++        for i in range(n): ita(m, (-w / 2 + w * (i + .5) / n, .68, .045 + q5.uniform(-.004, .004)), (w / n - .009, .58, .03), col=np.array(W0) * q5.uniform(.80, 1.22), skip='z-y-y+')
++        for y in (.40, .98): ita(m, (0, y, .055), (w, .06, .055), col=W2, skip='z-x-x+')
++        ita(m, (0, .68, -.05), (w, .60, .02), col=np.array(W0) * .8, skip='z+x-x+y-'); m.pop()
++    for i in range(4): wall(((xs[i] + xs[i + 1]) / 2, 0, -Z), xs[1] - xs[0] - .14, np.pi, i)
++    for k, (x, z) in enumerate(((X, Z / 2), (X, -Z / 2), (-X, Z / 2), (-X, -Z / 2))): wall((x, 0, z), Z - .14, P2 * np.sign(x), 4 + k, k == 2)
+     m.push((X + .06, 1.55, .0 - Z / 2)); m.box((0, 0, 0), (.03, .62, .9), GLOW, (.95, .85, .62), .002)  # 連子窓
+-    for i in range(8): m.box((.03, 0, -.42 + i * .12), (.035, .66, .035), WOOD, W2, .005)
++    for i in range(8): ita(m, (.03, 0, -.42 + i * .12), (.035, .66, .035), col=W2, skip='x-y-y+')
+     for y in (-.36, .36): m.box((.03, y, 0), (.07, .07, 1.04), WOOD, W2, .01)
+-    m.pop()
+-    y = fl + .02; hh = 1.44
+-    for i, x in enumerate((-3.42, -2.46, -1.50)): shoji(m, (x, y + hh / 2 + .02, Z - .02 - .04 * (i % 2)), .97, hh)
+-    for i, x in enumerate((1.46, 2.42, 3.38)): shoji(m, (x, y + hh / 2 + .02, Z - .02 - .04 * (i % 2)), .97, hh)
+-    m.box((0, 1.0, -.5), (1.9, 1.5, .04), WOOD, (.16, .13, .11), .005)  # 開いた間口の奥
+-    m.box((0, fl + .03, .6), (2.0, .04, 2.0), KAGO, (.62, .66, .42), .004, uvs=.45); m.box((0, 2.28, Z), (X * 2, .34, .05), SHIKKUI, (.92, .87, .76), .004)
+-    n = 7
+-    for i in range(n): m.box((0, fl - .03, Z + .14 + i * .125), (X * 2 + .2, .045, .118), WOOD, W1, .008, var=.09)  # 縁側
++    m.pop(); y = fl + .02; hh = 1.44
++    for i, x in enumerate((-3.42, -2.46, -1.50)): shoji(m, (x, y + hh / 2 + .02, Z - .02 - .04 * (i % 2)), .97, hh, tsugi=[(), ((.12, -.06, .062),), ((-.24, .30, .05), (.13, .10, .066))][i])
++    for i, x in enumerate((1.46, 2.42, 3.38)): shoji(m, (x, y + hh / 2 + .02, Z - .02 - .04 * (i % 2)), .97, hh, tsugi=[((-.12, .40, .058),), (), ((.12, .11, .064),)][i])
++    # 欄間：左右は煤けた小壁、まん中は竹の格子に紙
++    for i in range(4):
++        x, w = (xs[i] + xs[i + 1]) / 2, xs[1] - xs[0] - .15
++        if i in (1, 2): ita(m, (x, 2.265, Z - .01), (w, .31, .02), GLOW, (.92, .85, .70), skip='z-x-x+y-y+', uvs=.8); [m.tube([(x + w * (k / 9 - .5), 2.11, Z + .012), (x + w * (k / 9 - .5), 2.42, Z + .012)], .010, 5, TAKE, YEL * .55, cap=False) for k in range(1, 9)]; ita(m, (x, 2.265, Z + .014), (w, .016, .016), col=W0, skip='z-x-x+')
++        else: m.push((x, 2.11, Z)); kabe(m, w, .32, 8, 3, SHIKKUI, lambda a, b: ((.88 - .42 * np.clip(b / .32, 0, 1) ** 2 - .10 * np.abs(noise3(np.stack([a * 4 + i, b * 4, a * 0], -1).reshape(-1, 3)).reshape(a.shape)))[..., None] * np.array([.95, .88, .75]))); m.pop()
++    # 奥：板戸と煤けた小壁、囲炉裏と自在鉤、筵、行灯
++    for i in range(6): x = -3.25 + i * 1.3; zz = -.62 + .05 * (i % 2); [ita(m, (x + (k - 1.5) * .31, 1.24, zz), (.302, 1.40, .02), col=np.array(W0) * q5.uniform(.75, 1.05), skip='z-y-y+x-x+') for k in range(4)]; [ita(m, (x + d, 1.24, zz + .02), (.06, 1.44, .035), col=W2, skip='z-y-y+') for d in (-.63, .63)]; [ita(m, (x, h_, zz + .02), (1.24, .055, .03), col=W2, skip='z-x-x+') for h_ in (.56, .98, 1.50, 1.93)]
++    ita(m, (0, 2.03, -.58), (X * 2, .12, .14), col=W2, skip='z-x-x+'); ita(m, (0, 2.30, -.62), (X * 2, .44, .02), ARAKABE, (.55, .48, .40), skip='z-x-x+y-y+')
++    for z in (.35, 1.75): m.tube(curve([(-X, 2.44, z), (-1.2, 2.36, z + .05), (1.4, 2.40, z - .04), (X, 2.45, z)], 3), .105, 8, SUGI, (.34, .28, .24), (1, .6), cap=False)  # 煤けた丸太の梁
++    m.push((.05, fl, .98)); ita(m, (0, .012, 0), (.78, .02, .62), IWA, (.88, .84, .78), skip='x-x+z-z+y-', uvs=.9); [m.box((0, .035, s * .37), (1.02, .07, .11), WOOD, W1, .014) for s in (-1, 1)]; [m.box((s * .455, .035, 0), (.11, .07, .64), WOOD, W1, .014) for s in (-1, 1)]
++    [m.tube([(np.cos(a) * .05, .02, np.sin(a) * .05), (np.cos(a) * .17, .045, np.sin(a) * .14)], [.022, .016], 5, SUGI, (.16, .14, .13)) for a in (.4, 1.9, 3.4, 5.0)]; m.lathe([(.0, .02), (.16, .035), (.05, .055), (0, .056)], 10, IWA, (.95, .92, .88), wob=.08)
++    pole(m, (0, 1.88, 0), (0, .92, 0), .020, YEL * .42, .3, 7); m.tube([(0, .95, .0), (0, .62, .0)], .007, 5, NUNO, SUSU, cap=False)  # 自在鉤（横木は魚のかたち）
++    m.push((0, .98, .03), rot('z', .10)); m.tube([(-.20, .0, 0), (-.17, .012, 0), (-.08, .02, 0), (.03, .016, 0), (.10, .004, 0), (.135, 0, 0)], [.004, .022, .036, .030, .013, .008], 8, WOOD, np.array(W1) * .9, squash=lambda w, t: 1 - .45 * np.abs(np.sin(w))); [m.beam((.125, 0, 0), (.20, s * .045, 0), .034, .010, col=np.array(W1) * .85, bev=.002) for s in (-1, 1)]; m.pop()
++    m.lathe([(0, .26), (.07, .27), (.125, .34), (.13, .42), (.09, .50), (.055, .515), (.05, .53), (.0, .55)], 16, NUNO, SUSU, (3, 2)); m.tube(curve([(-.10, .47, 0), (-.09, .60, 0), (0, .66, 0), (.09, .60, 0), (.10, .47, 0)], 3), .007, 5, NUNO, SUSU, cap=False); m.tube([(.10, .40, .02), (.17, .46, .03), (.19, .50, .035)], [.022, .014, .010], 6, NUNO, SUSU); m.pop()
++    for x, z, w, d in ((-.98, 1.0, .78, 1.3), (1.12, 1.0, .82, 1.3)): m.box((x, fl + .012, z), (w, .024, d), KAYA, (.80, .74, .56), .006, uvs=.9); [ita(m, (x + s * w / 2, fl + .014, z), (.035, .026, d), NUNO, lin([.24, .27, .34]), skip='y-') for s in (-1, 1)]
++    enza(m, (.98, fl + .025, 1.12), .20); m.push((1.45, fl, -.18)); ita(m, (0, .30, 0), (.24, .42, .24), GLOW, (.98, .86, .62), skip='y-y+'); [ita(m, (a * .125, .27, b * .125), (.022, .54, .022), col=W2) for a in (-1, 1) for b in (-1, 1)]; [ita(m, (0, h_, 0), (.27, .022, .27), col=W2) for h_ in (.08, .52)]; m.pop()
++    # 縁側：板ごとに継ぎ目をずらす。人の座る所は白く減り、壁ぎわと隅は黒ずむ
++    zs, ys = np.array([0, .010, .108, .118]), np.array([-.008, 0, 0, -.008])
++    def wear(x, z): return np.clip(.95 * np.exp(-((x - .3) / 1.35) ** 2) * np.clip((z - Z) / .55, 0, 1) + .55 * np.exp(-((x + 2.55) / .6) ** 2) * np.clip((z - Z - .3) / .3, 0, 1) + .25 * np.clip((z - Z - .75) / .2, 0, 1), 0, 1)
++    for i in range(7):
++        q = (-1.95, 1.62, .02, -1.0, 1.95, -.4, .9)[i]; z0 = Z + .14 - .059 + i * .125
++        for a, b in ((-X - .1, q - .002), (q + .002, X + .1)):
++            t = np.array(W1) * q5.uniform(.86, 1.10); at = lambda u, v: (a + (b - a) * u, z0 + np.interp(v * 3, range(4), zs)); m.grid(lambda u, v: np.stack([at(u, v)[0], fl - .0075 + np.interp(v * 3, range(4), ys) - .005 * wear(*at(u, v)), at(u, v)[1]], -1), max(int((b - a) / .42), 3), 3, WOOD, uv=((b - a) * .5, .12), flip=True, colf=lambda u, v: ((.62 + .62 * wear(*at(u, v)) - .16 * (np.abs(at(u, v)[0]) > X - .5))[..., None] * (t * (1 - .3 * wear(*at(u, v))[..., None]) + .3 * wear(*at(u, v))[..., None] * np.array([1., .93, .82])))); m.UV[-1] = m.UV[-1] + q5.random(2) * 3
++    ita(m, (0, fl - .032, Z + .948), (X * 2 + .2, .045, .006), col=np.array(W1) * 1.05, skip='z-y-x-x+'); [ita(m, (s * (X + .1), fl - .032, Z + .52), (.006, .045, .87), col=np.array(W1) * .8, skip='y-x' + '-+'[s < 0]) for s in (-1, 1)]
+     for x in np.linspace(-X, X, 5): m.box((x, .25, Z + .86), (.10, .50, .10), WOOD, W2, .015)
+     m.box((0, fl - .1, Z + .90), (X * 2 + .2, .10, .07), WOOD, W2, .01)
+-    for x in (-X - .05, X + .05): m.box((x, 1.35, Z + .92), (.12, 2.5, .12), WOOD, W2, .018)
+-    stone(m, (0, .13, Z + 1.32), (.62, .22, .28), 4, tris=260, flat=.55)
+-    thatch(m, 5.15, 4.35, 2.75, 2.68, 6.35)
+-    m.tube([(x, 6.42 + .05 * np.cos(x * 1.1) , 0) for x in np.linspace(-3.05, 3.05, 12)], [.12, .26] + [.28] * 8 + [.26, .12], 12, KAYA, (.55, .48, .38), (2, .8))
++    # 縁の柱・丸太の出し桁・つなぎ
++    for x in (-X - .05, -1.95, 1.95, X + .05): m.box((x, 1.19, Z + .92), (.12, 2.18, .12), WOOD, W2, .022); m.beam((x, 2.10, Z), (x, 2.10, Z + 1.02), .085, .13, col=W2, bev=.014); ita(m, (x, 2.10, Z + .985), (.030, .045, .02), col=W1, skip='z-')
++    m.tube(curve([(-X - .55, 2.235, Z + .92), (-1.5, 2.25, Z + .915), (1.6, 2.24, Z + .925), (X + .55, 2.25, Z + .92)], 4), .078, 9, SUGI, (.62, .52, .44), (1, .6))
++    furubi(m, 0, .75, .45, .5)
++    # 沓脱石と草鞋
++    f = lambda p: smax(np.linalg.norm(np.maximum(np.abs(p) - (.60, .10, .20), 0), axis=1) - .10 + fbm3(p * 3.1 + 2) * .07, p[:, 1] - .115, .03); V, F, N = field(f, (-.85, -.25, -.45), (.85, .30, .45), .045, 420); mo = np.clip(fbm3(V * 4) * 1.5 + .25 - 1.2 * (N[:, 1] > .8) * np.exp(-(V[:, 0] / .4) ** 2) + .5 * (V[:, 1] < 0), 0, 1)[:, None] * .7; m.push((0, .15, Z + 1.30)); m.trimesh(V, F, N, IWA, np.array([.90, .88, .84]) * (1 - mo) + MOSS * 1.2 * mo, .6); m.pop(); waraji(m, (-.20, .268, Z + 1.30), .12); waraji(m, (-.07, .268, Z + 1.31), -.05); waraji(m, (.36, .268, Z + 1.27), .5, .8); waraji(m, (.47, .268, Z + 1.33), .22, .8)
++    for i in range(34): x = -4.7 + i * .285; k = q5.uniform(.05, .10); m.lathe([(k, -.03), (k * .9, .012), (k * .5, .032), (0, .036)], 6, IWA, np.array([.85, .84, .80]) * q5.uniform(.7, 1.1), (1, 1), wob=.12) if 0 else (m.push((x + q5.normal(0, .05), 0, Z + 1.58 + q5.normal(0, .04)), rot('y', q5.random() * 6), (1, 1, 1)[0]), m.lathe([(k, -.03), (k * .86, .012), (0, .030)], 6, IWA, np.array([.82, .81, .77]) * q5.uniform(.65, 1.1), (1, 1), wob=.14), m.pop()) if abs(x) > .95 else 0  # 雨落ちの小石
++    # 屋根
++    thatch(m, 5.15, 4.35, 2.75, 2.68, 6.35); taruki(m, X, Z, 5.0, 4.2, 2.43, 2.335, 2.185)
++    m.tube([(x, 6.42 + .05 * np.cos(x * 1.1) , 0) for x in np.linspace(-3.05, 3.05, 12)], [.12, .26] + [.28] * 8 + [.26, .12], 10, KAYA, (.50, .44, .36), (2, .8))
++    kb = lambda u, v: np.stack([(u - .5) * 6.0, 6.45 + .05 * np.cos((u - .5) * 6.6) + .33 * np.cos((v - .5) * 4.0) - .10 * np.abs(v - .5), .36 * np.sin((v - .5) * 4.0) * (1 + .5 * np.abs(v - .5)) + (np.abs(v - .5) > .45) * .03 * np.sign(v - .5) * np.sin(u * 60)], -1); m.grid(kb, 24, 10, SUGI, uv=(5, 1.4), flip=True, colf=lambda u, v: (.62 + .30 * (np.floor(u * 9 + .5 * (v > .5)) % 2) * .5 + .15 * np.sin(u * 37))[..., None] * np.array([.86, .76, .66]))  # 棟を包む杉皮
+     for x in np.linspace(-2.6, 2.6, 6):
+-        for sg in (-1, 1): m.beam((x, 6.95, sg * -.16), (x, 5.98, sg * .74), .11, .09, SUGI, (.8, .72, .62), .015)
+-        wrap(m, (x, 6.72, 0), .16, (1, 0, 0), 3, .022)
+-    for z, yy in ((-.40, 6.38), (.40, 6.38), (-.56, 6.12), (.56, 6.12)): pole(m, (-3.0, yy, z), (3.0, yy, z), .04, YEL * .8, .4)
+-    daikon(m, (-3.6, 2.42, Z + .75), (-1.9, 2.42, Z + .75), 9, lin([.93, .90, .80]), .36, .036); daikon(m, (2.1, 2.42, Z + .75), (3.6, 2.42, Z + .75), 8, lin([.86, .52, .18]), .13, .042)
++        for sg in (-1, 1): m.beam((x, 7.02, sg * -.16), (x, 5.96, sg * .80), .11, .09, SUGI, (.72, .65, .57), .015)
++        wrap(m, (x, 6.80, 0), .16, (1, 0, 0), 3, .022)
++    for z, yy in ((-.44, 6.42), (.44, 6.42), (-.62, 6.12), (.62, 6.12)): pole(m, (-3.15, yy, z), (3.15, yy, z), .042, YEL * .62, .8, 7)
++    pole(m, (-3.2, 6.86, 0), (3.2, 6.86, 0), .05, YEL * .6, .8, 7)
++    # ── 暮らしの跡（家のきわ・軒下・縁の上だけ）
++    YB = 2.14; pole(m, (-3.92, YB, Z + .70), (-1.90, YB, Z + .70), .02, YEL * .75, .4, 6); daikon(m, (-3.72, YB + .03, Z + .70), (-2.12, YB + .03, Z + .70), 9, lin([.90, .86, .74]), .34, .036)
++    pole(m, (1.92, YB, Z + .70), (3.95, YB, Z + .70), .02, YEL * .75, .4, 6)
++    for i in range(8): x = 2.12 + i * .23; q = (x, YB - .02, Z + .70 + q5.normal(0, .01)); (blades(m, q, 9, .40, .060, lin([.50, .54, .27]), -1, .07), blades(m, (x, YB + .03, Z + .70), 4, .07, .02, lin([.66, .68, .46]), 1, .03)) if i % 3 != 2 else (blades(m, q, 10, .44, .030, lin([.78, .64, .32]), -1, .09, KAYA), wrap(m, (x, YB - .06, Z + .70), .022, (0, 1, 0), 2, .012))  # 干し菜と、来年まく種の穂
++    enza(m, (-2.95, fl - .008, Z + .62)); enza(m, (-2.20, fl - .008, Z + .66)); m.push((-2.58, fl - .006, Z + .62)); m.lathe([(.12, 0), (.135, .02), (.125, .02), (.115, .008), (0, .008)], 16, WOOD, W1, (2, .3)); yunomi(m, (-.045, .008, .02), lin([.46, .42, .34])); yunomi(m, (.05, .008, -.03), lin([.36, .29, .22])); m.pop()
++    hoki(m, (-3.62, fl + .0, Z + .30), (-3.50, fl + 1.42, Z + .085))  # 縁の端に立てかけた箒
++    m.push((X + .30, .03, 1.42), rot('y', P2)); firewood(m, (0, 0, 0), 2.1, 1.02, .40, False); m.pop(); [ita(m, (X + .30, .02, z), (.40, .04, .07), col=W2, skip='y-') for z in (.6, 1.4, 2.2)]  # 東の軒下：薪、漬物の樽と重し、伏せた桶
++    tub(m, (X + .36, .02, -2.28), .25, .28, .56, np.array(W1) * .82, hoop=(.12, .5, .86)); m.lathe([(0, .50), (.235, .50), (.235, .535), (0, .54)], 16, WOOD, W3, (1, .5)); m.P[-1] += (X + .36, .02, -2.28); stone(m, (X + .35, .64, -2.27), (.16, .11, .14), 21, tris=90, flat=.7, col=(.8, .79, .76))
++    tub(m, (X + .34, .30, -1.56), .20, .23, .27, np.array(W3) * .80, rot('x', np.pi)); tub(m, (X + .36, .24, -1.02), .145, .17, .22, np.array(W3) * .92, rot('x', np.pi)); 
++    hashigo(m, (-X - .62, .02, 1.75), (-X - .14, 2.42, 1.62), .40, 8, (0, 0, 1)); hoki(m, (-X - .22, .03, .72), (-X - .10, 1.52, .62)); nawa(m, (-X - .11, 1.62, .12), .14, 4, rot('y', -P2)); m.push((-X - .32, .03, -1.35), rot('y', -P2)); firewood(m, (0, 0, 0), 1.9, .80, .40, False); m.pop()  # 西：梯子、箒、縄、薪
++    m.push((0, .03, -Z - .32), rot('y', np.pi)); firewood(m, (-1.9, 0, 0), 2.6, .92, .40, False); m.pop(); [pole(m, (.4 + k * .02, .06 + .075 * (k // 3), -Z - .16 - .085 * (k % 3)), (3.5 + k * .03, .06 + .075 * (k // 3), -Z - .16 - .085 * (k % 3)), .036, (GRN if k % 2 else YEL) * .9, .5, 6) for k in range(5)]
+     return m
+ @model
+ def shed():

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>竹林の里と姫</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#e9efe0">
+<link rel="icon" href="data:,">
+<style>
+:root{--p:0}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#dfe8d6;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;position:fixed;inset:0}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity .9s}.ready #c{opacity:1}
+#load{position:fixed;inset:0;display:grid;place-items:center;transition:opacity .8s;pointer-events:none}.ready #load{opacity:0}
+#load svg{width:min(26vw,220px);overflow:visible}#shoot{transform:translateY(calc((1 - var(--p))*132px));transition:transform .5s}
+#title{position:fixed;right:max(7vw,40px);top:9vh;font:600 clamp(34px,6.4vh,64px)/1.25 "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif JP",serif;display:flex;flex-direction:column;align-items:center;gap:.10em;color:#fffaf0;text-shadow:0 2px 14px rgba(30,40,20,.75),0 0 3px rgba(30,40,20,.6);opacity:0;transition:opacity .8s;pointer-events:none}
+#title b{font-weight:600;line-height:1.08}#title b.s{font-size:.8em}.ready:not(.play) #title{opacity:1}
+#start{position:fixed;left:0;right:0;bottom:max(6vh,28px);display:flex;gap:28px;justify-content:center;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .6s}.ready:not(.play) #start{opacity:1;pointer-events:auto}.play #start{pointer-events:none!important}
+#start button{border:0;border-radius:50%;background:rgba(255,251,240,.94);box-shadow:0 6px 26px rgba(40,30,10,.34),inset 0 0 0 5px rgba(196,164,104,.42);padding:0;display:grid;place-items:center;touch-action:none}
+#go{width:148px;height:148px;animation:puka 2.2s ease-in-out infinite}#go img{width:104px;height:104px;object-fit:contain;-webkit-user-drag:none;pointer-events:none}#new{width:78px;height:78px;display:none!important;opacity:.92}.has #new{display:grid!important}#new svg{width:48px;pointer-events:none}@keyframes puka{50%{transform:scale(1.06)}}
+#fade{position:fixed;inset:0;background:#fbf5e6;opacity:0;pointer-events:none;transition:opacity 1.25s}
+body:not(.play) #hud,body:not(.play) .fuki,body:not(.play) .hint{visibility:hidden}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><clipPath id="k"><rect x="0" y="-60" width="200" height="222"/></clipPath></defs><g clip-path="url(#k)"><g id="shoot"><path d="M100 24c22 30 40 78 40 142H60c0-64 18-112 40-142z" fill="#7a5a3a"/><path d="M100 24c10 22 16 54 12 86-14-6-24-6-34 2 0-34 8-64 22-88z" fill="#94704a"/><path d="M61 166c4-28 20-48 40-54 22 6 36 26 39 54z" fill="#684a2e"/><path d="M100 24c-8 4-13 13-14 24 6-3 9-6 14-6s9 3 14 6c-1-11-6-20-14-24z" fill="#a9bf6a"/></g></g><path d="M22 166c30-12 126-12 156 0 10 6 6 18-8 20H30c-14-2-18-14-8-20z" fill="#8a6b47"/></svg></div>
+<div id="title" aria-label="竹林の里と姫"><b>竹</b><b>林</b><b class="s">の</b><b>里</b><b class="s">と</b><b>姫</b></div>
+<div id="start"><button id="go" aria-label="はじめる"><img id="ic" alt=""></button><button id="new" aria-label="はじめから"><svg viewBox="0 0 48 48" fill="none" stroke="#b9572e" stroke-width="3.400" stroke-linecap="round"><path d="M12 33a12 12 0 0 1 24 0z" fill="#ef9a4a"/><path d="M5 33h38M24 8v7M8 15l5 5M40 15l-5 5"/><path d="M11 41h26"/></svg></button></div>
+<div id="fade"></div>
+<script defer src="./dist/main.js"></script>
+</body>
+</html>
