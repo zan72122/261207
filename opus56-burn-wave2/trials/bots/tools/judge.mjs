@@ -29,7 +29,8 @@ export const short = b => BOT_NAMES[b].slice(0, -1);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const f = process.argv[2], o = Object.fromEntries(process.argv.slice(3).join(' ').split('--').filter(Boolean).map(s => s.trim().split(/\s+/)));
-  const R = load(f), G = group(R, +(o.secs || 0)), num = v => Math.abs(v) >= 100 ? v.toFixed(0) : (+v.toFixed(1)).toString(), list = o.builds ? o.builds.split(',') : Object.keys(G);
+  const R = load(f); if (!R.length) { console.error('記録がありません: ' + f); process.exit(1); }
+  const G = group(R, +(o.secs || 0)), num = v => Math.abs(v) >= 100 ? v.toFixed(0) : (+v.toFixed(1)).toString(), list = o.builds ? o.builds.split(',') : Object.keys(G);
   console.log('| 版 | 判定 | 総合点 | 触る点 | 選ぶ点 | ' + [...A_PAIRS, ...B_PAIRS].map(([x, y]) => `${short(x)}×${short(y)}`).join(' | ') + ' | 放置と完全に同じ |\n|---|---' + '|---:'.repeat(9) + '|');
   for (const b of list) { const J = judge(G[b], metricsOf(b)), I = identical(R.filter(r => r.build === b)), p = [...J.A, ...J.B]; console.log(`| ${b} | ${LABEL[J.verdict]} | **${J.total.toFixed(2)}** | ${J.touch?.toFixed(2) ?? '-'} | ${J.pick?.toFixed(2) ?? '-'} | ` + [...A_PAIRS, ...B_PAIRS].map(q => p.find(z => z.pair.join() === q.join())?.s.toFixed(2) ?? '-').join(' | ') + ` | ${I.same}/${I.all}回 |`); }
   for (const build of list) {

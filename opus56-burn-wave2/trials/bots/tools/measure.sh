@@ -12,3 +12,5 @@ $RUN --out results/valid.jsonl --builds m01-auto,m09-dead,m01-dead --seeds 101-1
 $RUN --out results/extra.jsonl --builds m09-eff10,m09-eff25,m09-eff50,m09-eff75 --bots mash,curious,shortest,twin --seeds 1-5
 # 4. 手数をそろえなかったら：毎秒1回の連打型・好奇心型（種 1〜5）
 $RUN --out results/extra.jsonl --builds m09-anytap,m09,m01 --bots mash,curious --rate 1 --seeds 1-5
+# 5. 見逃す例：正しい物を押すと決まった一歩だけ進む「一本道」（種 1〜5）
+$RUN --out results/extra.jsonl --builds m01-story --seeds 1-5

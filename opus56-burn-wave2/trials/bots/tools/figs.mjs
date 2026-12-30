@@ -1,12 +1,15 @@
-// 図を描いて PNG にする。例: node tools/figs.mjs --data results/calib.jsonl,results/valid.jsonl --extra results/extra.jsonl --out figs
+// 図を描いて PNG にする。図1・図2は検証の測定、図3は種 1〜5 の測定（基準決め＋追加）を使う
+// 使い方: node tools/figs.mjs（既定の記録から figs/ へ）。--data --base --extra --out で変えられる
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
+import { join, isAbsolute } from 'node:path';
+import { ROOT } from './run.mjs';
 import { load, median } from './stats.mjs';
 import { group, judge, metricsOf, short, TH } from './judge.mjs';
 import { RULES, totals, isReal } from './rules.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const o = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(s => s.trim().split(/\s+/)));
-const R = o.data.split(',').flatMap(load), X = o.extra ? load(o.extra) : [], out = o.out || 'figs'; mkdirSync(out, { recursive: true });
+const at = f => isAbsolute(f) ? f : join(ROOT, f), R = load(at(o.data || 'results/valid.jsonl')), B0 = load(at(o.base || 'results/calib.jsonl')), X = load(at(o.extra || 'results/extra.jsonl')), out = at(o.out || 'figs'); mkdirSync(out, { recursive: true });
 const C = { ink: '#191919', sub: '#666666', grid: '#e7e7e7', real: '#257de0', fake: '#f47230' };
 const T = (x, y, s, { size = 15, fill = C.sub, a = 'start', w = 400 } = {}) => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${a}" font-weight="${w}">${s}</text>`;
 const L = (x1, y1, x2, y2, c = C.grid, w = 1, dash = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
@@ -38,15 +41,15 @@ const figs = {}, G = group(R);
   ids.forEach((id, i) => {
     const y = top + rh * i, t = totals(G, id, builds); if (i) b += L(20, y, sx(1), y); const nm = RULES[id].name; b += T(20, y + rh / 2 + 5, nm, { fill: C.ink, w: id === 'full' ? 700 : 400 });
     const F = builds.filter(z => !isReal(z) && t[z]), zero = F.filter(z => t[z].total < .02), rest = F.filter(z => t[z].total >= .02);
-    if (zero.length) b += dot(sx(0), y + 52, C.fake) + T(sx(0) + 11, y + 57, `ダミー${zero.length}本（重なり）`, { size: 13 }); rest.forEach(z => { b += dot(sx(t[z].total), y + 52, C.fake) + T(sx(t[z].total) + 11, y + 57, names[z], { size: 13 }); });
-    for (const z of builds.filter(isReal)) { const v = t[z].total, right = v > .9; b += dot(sx(v), y + 24, C.real) + T(sx(v) + (right ? -11 : 11), y + 29, z, { size: 13, a: right ? 'end' : 'start' }); }
+    if (zero.length) b += dot(sx(0), y + 52, C.fake) + T(sx(0) + 11, y + 57, `ダミー${zero.length}本`, { size: 13 }); rest.forEach(z => { b += dot(sx(t[z].total), y + 52, C.fake) + T(sx(t[z].total) + 11, y + 57, names[z], { size: 13 }); });
+    for (const z of builds.filter(isReal)) { const v = t[z].total, right = v > .9 || v > .07 && v < TH.ng; b += dot(sx(v), y + 24, C.real) + T(sx(v) + (right ? -11 : 11), y + 29, z, { size: 13, a: right ? 'end' : 'start' }); }
   });
   figs.rules = svg(980, top + rh * ids.length + 58, b);
 }
 
 // 図3：操作の効きを弱めていくと、点はどう下がるか
 if (X.length) {
-  const E = group(X.filter(r => r.rate === 4)), base = group(R.filter(r => r.seed <= 5)), pts = [0, 10, 25, 50, 75, 100].map(e => { const B = e === 0 ? base['m09-cosmetic'] : e === 100 ? base.m09 : { ...E['m09-eff' + e], idle: base.m09.idle }; return B && B.mash ? [e, judge(B, metricsOf('m09'))] : null; }).filter(Boolean);
+  const E = group(X.filter(r => r.rate === 4)), base = group(B0.filter(r => r.seed <= 5)), pts = [0, 10, 25, 50, 75, 100].map(e => { const B = e === 0 ? base['m09-cosmetic'] : e === 100 ? base.m09 : { ...E['m09-eff' + e], idle: base.m09.idle }; return B && B.mash && B.curious && B.shortest && B.twin ? [e, judge(B, metricsOf('m09'))] : null; }).filter(Boolean);
   const x0 = 70, pw = 760, top = 50, ph = 300, sx = v => x0 + v / 100 * pw, sy = v => top + ph - v / .8 * ph; let b = '';
   for (let v = 0; v <= .81; v += .2) b += L(x0, sy(v), x0 + pw, sy(v)) + T(x0 - 10, sy(v) + 5, v.toFixed(1), { size: 13, a: 'end' }); for (const e of [0, 10, 25, 50, 75, 100]) b += T(sx(e), top + ph + 24, e + '%', { size: 13, a: 'middle' });
   b += T(x0 + pw / 2, top + ph + 50, '触った回のうち、本物どおりに効く割合', { size: 14, a: 'middle' }) + T(20, 26, '点', { size: 14 }) + L(x0, sy(TH.ok), x0 + pw, sy(TH.ok), C.sub, 1.5, '6 4') + T(x0 + pw + 8, sy(TH.ok) + 5, `合格の線 ${TH.ok}`, { size: 13 }) + L(x0, sy(TH.ng), x0 + pw, sy(TH.ng), C.sub, 1.5, '6 4') + T(x0 + pw + 8, sy(TH.ng) + 5, `疑いの線 ${TH.ng}`, { size: 13 });

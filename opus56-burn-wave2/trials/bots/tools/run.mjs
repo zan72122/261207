@@ -3,7 +3,7 @@
 // 1行 = 1回ぶんの遊び。すでに記録がある組み合わせは飛ばすので、途中で止めても続きから再開できる。
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join } from 'node:path';
+import { isAbsolute, dirname, join } from 'node:path';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -33,7 +33,7 @@ const range = s => s.split(',').flatMap(p => { const [a, b] = p.split('-').map(N
 
 async function main() {
   const A = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(s => { const [k, ...v] = s.trim().split(/\s+/); return [k, v.join(' ') || '1']; }));
-  const builds = (A.builds || 'm09,m01').split(','), bots = (A.bots || 'idle,mash,curious,shortest,twin').split(','), seeds = range(A.seeds || '1-3'), secs = +(A.secs || 180), rate = +(A.rate || 4), out = join(ROOT, A.out || 'results/main.jsonl');
+  const builds = (A.builds || 'm09,m01').split(','), bots = (A.bots || 'idle,mash,curious,shortest,twin').split(','), seeds = range(A.seeds || '1-3'), secs = +(A.secs || 180), rate = +(A.rate || 4), out = isAbsolute(A.out || '') ? A.out : join(ROOT, A.out || 'results/main.jsonl');
   mkdirSync(dirname(out), { recursive: true }); const key = r => [r.build, r.bot, r.seed, r.secs, r.rate].join('|'), have = new Set(existsSync(out) ? readFileSync(out, 'utf8').split('\n').filter(Boolean).map(l => key(JSON.parse(l))) : []);
   // twin（照合用）は、同じ種の shortest の手の動きが要るので、組にして続けて走らせる
   const jobs = []; for (const seed of seeds) for (const build of builds) { const todo = bots.filter(bot => !have.has(key({ build, bot, seed, secs, rate }))); if (todo.includes('twin')) { jobs.push({ build, seed, bots: ['shortest', 'twin'].filter(b => b === 'twin' || todo.includes(b)), needLog: true }); } for (const b of todo) if (b !== 'twin' && !(b === 'shortest' && todo.includes('twin'))) jobs.push({ build, seed, bots: [b] }); }
