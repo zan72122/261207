@@ -39,15 +39,15 @@ export function buildGround(pk) {
   const fm = mat({ vs: UV + `out vec3 vP;void main(){vP=position;vec4 h=textureLod(uFH,fuv(position.xz),0.);float R=smoothstep(.3,.7,textureLod(uGm,guv(position.xz),0.).r);vP.y=h.r-.022*R+(1.-R)*.050*smoothstep(.0,.9,h.a);/* 溝は、雪がとけて初めて現れる */gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`, fs: UV + /* glsl */`uniform sampler2D uSn_;in vec3 vP;void main(){
  vec2 p=vP.xz;vec4 H=texture(uFH,fuv(p)),L=texture(uFLm,fuv(p)),g=texture(uGm,guv(p));vec3 v=cameraPosition-vP;float d=length(v);v/=d;
  float f1=smoothstep(11.,2.,d),f2=smoothstep(5.,1.,d);vec4 s1=texture(uSn,p*.83),s2=texture(uSn,mat2(.8,.6,-.6,.8)*p*.21);vec4 ns=n3(vec3(p*.62,.3)),n2=n3(vec3(p*2.7,.7)),nf=n3(vec3(p*11.,.2));
- float R=g.r,th=smoothstep(.40,.60,R+(ns.x*.55+n2.y*.45-.5)*.95*(1.-abs(2.*R-1.))),slush=smoothstep(.10,.42,R)*(1.-th),wet=g.g*smoothstep(.15,.6,H.a);
+ float R=g.r,th=smoothstep(.40,.60,R+(ns.x*.55+n2.y*.45-.5)*.95*(1.-abs(2.*R-1.))),slush=smoothstep(.10,.42,R)*(1.-th),wet=g.g*smoothstep(.40,.80,H.a);
  /* 歩いた跡: 裾がなでた、やわらかなくぼみ */
  float tr=g.a*(1.-th);vec2 e_=vec2(1.4/192.,1.4/240.);vec2 dt_=vec2(texture(uGm,guv(p)+vec2(e_.x,0.)).a-texture(uGm,guv(p)-vec2(e_.x,0.)).a,texture(uGm,guv(p)+vec2(0.,e_.y)).a-texture(uGm,guv(p)-vec2(0.,e_.y)).a);
  vec2 bump=(s1.xy-.5)*.50*f1*(1.-.55*tr)+(s2.xy-.5)*.34+(nf.xy-.5)*.22*f2;
  float zk=(1.-th)*smoothstep(.0,.12,H.a);vec3 n=normalize(vec3(H.y*(1.-.88*zk),1.,H.z*(1.-.88*zk))+vec3(bump.x,0.,bump.y)*mix(1.,.55,slush)*(1.-.35*th)+vec3(dt_.x,0.,dt_.y)*.42*(1.-th));
  float ao=L.a*occl(vP+vec3(0.,.02,0.),vec3(0.,1.,0.));vec3 E=aoTint(warm(L.rgb),ao)*(1.+1.0*dot(n-vec3(0.,1.,0.),normalize(vec3(.75,.55,-.28))));vec3 sl=sunLight(vP+vec3(0.,.02,0.),2.6);
  vec3 snow=mix(${O(.915, .022, 238)},${O(.968, .012, 92)},.45+.45*s1.z);snow=mix(snow,snow*${O(.84, .045, 226)}*1.45,slush*.8+tr*.10);
- float mo=n2.x*.55+nf.z*.45;vec3 mos=mix(${O(.47, .080, 138)},${O(.71, .125, 122)},smoothstep(.22,.80,mo));mos=mix(mos,${O(.80, .135, 112)},smoothstep(.62,.85,ns.z)*.45);mos=mix(mos,${O(.44, .040, 66)},smoothstep(.62,.80,n2.w)*.55);mos*=.72+.62*nf.w;
- mos=mix(mos,${O(.50, .035, 95)}*(.7+.6*nf.x),wet);                                              /* 水の底は小石と砂 */
+ float mo=n2.x*.55+nf.z*.45;vec4 nh=n3(vec3(p*29.,.6));vec3 mos=mix(${O(.52, .085, 142)},${O(.76, .115, 122)},smoothstep(.22,.80,mo*.7+nh.x*.3));mos=mix(mos,${O(.84, .115, 108)},smoothstep(.55,.85,ns.z*.6+n2.y*.4)*.55);mos=mix(mos,${O(.62, .065, 165)},smoothstep(.55,.80,ns.y)*.45);mos=mix(mos,${O(.50, .045, 70)},smoothstep(.66,.84,n2.x)*.40);mos*=mix(1.,.66+.68*nh.w,f2*.8+.2);
+ mos=mix(mos,${O(.60, .045, 110)}*(.75+.5*nf.x),wet);                                              /* 水の底は小石と砂 */
  vec3 alb=mix(snow,mos,th);float eg=th*(1.-th)*4.;float nl=dot(n,uSun);
  vec3 c=alb*(E*(1.-.42*eg*step(.5,th))+sl*(sat(nl*.95+.16)*mix(1.62,1.75,th))+lamps(vP,n));
  c+=${O(.80, .075, 220)}*sat(1.-ao)*lum(E)*.10*(1.-th);c+=(E*.5+sl*.6)*eg*(1.-th)*.32;                 /* 雪のふちは光を透かす */
@@ -59,13 +59,13 @@ export function buildGround(pk) {
   const floor = new T.Mesh(fg, fm); floor.frustumCulled = false; floor.name = 'floor'; G.group.add(floor); G.floor = floor;
   /* 水面 */
   const wg = new T.PlaneGeometry(7.6, 7.4, 100, 98); wg.rotateX(-Math.PI / 2); wg.translate(.2, 0, .4); { const p = wg.attributes.position.array, ix = wg.index.array, keep = []; for (let i = 0; i < p.length; i += 3) p[i + 1] = slope(p[i], p[i + 2]); const z = k => zone(p[k * 3], p[k * 3 + 2]) > .001; for (let i = 0; i < ix.length; i += 3) if (z(ix[i]) || z(ix[i + 1]) || z(ix[i + 2])) keep.push(ix[i], ix[i + 1], ix[i + 2]); wg.setIndex(keep); }
-  const wm = mat({ transparent: true, uniforms: { uRfl: { value: null }, uRM: { value: new T.Matrix4() }, uRK: { value: 0 } }, vs: UV + `out vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`, fs: UV + /* glsl */`uniform vec4 uRip[8];uniform sampler2D uRfl;uniform mat4 uRM;uniform float uRK;in vec3 vP;void main(){vec2 p=vP.xz;vec4 H=texture(uFH,fuv(p)),g=texture(uGm,guv(p));float dp=vP.y-(H.r-.022*smoothstep(.3,.7,g.r))-(1.-g.g)*.075;if(dp<=0.)discard;vec3 v=cameraPosition-vP;float d=length(v);v/=d;
+  const wm = mat({ transparent: true, uniforms: { uRfl: { value: null }, uRM: { value: new T.Matrix4() }, uRK: { value: 0 } }, vs: UV + `out vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);/* 岸の線は、床の網目ではなく水の深さで決める: 奥行きだけ少し手前に置く */vec4 c_=projectionMatrix*viewMatrix*vec4(vP+normalize(cameraPosition-vP)*.055,1.);gl_Position.z=c_.z/c_.w*gl_Position.w;}`, fs: UV + /* glsl */`uniform vec4 uRip[8];uniform sampler2D uRfl;uniform mat4 uRM;uniform float uRK;in vec3 vP;void main(){vec2 p=vP.xz,fu=fuv(p),e=vec2(.85/320.,.85/400.);vec4 g=texture(uGm,guv(p));vec4 H=(texture(uFH,fu+e)+texture(uFH,fu-e)+texture(uFH,fu+vec2(e.x,-e.y))+texture(uFH,fu+vec2(-e.x,e.y)))*.25;float dp=vP.y+(n3(vec3(p*1.9,.4)).x-.5)*.010-(H.r-.022*smoothstep(.3,.7,g.r))-(1.-g.g)*.075;if(dp<=0.)discard;vec3 v=cameraPosition-vP;float d=length(v);v/=d;
  vec4 a=n3(vec3(p*.8+vec2(uTime*.03,-uTime*.02),uTime*.035)),b=n3(vec3(p*3.1-vec2(uTime*.05,uTime*.03),uTime*.07));vec2 w=(a.xy-.5)*.10+(b.xy-.5)*.09;float hl=0.;
  for(int i=0;i<8;i++){vec4 r=uRip[i];float t=uTime-r.z;if(t<0.||t>3.2)continue;vec2 q=p-r.xy;float l=length(q)+1e-4,x=(l-t*.62)*17.,e=exp(-x*x*.10)*exp(-t*1.1)*r.w*smoothstep(0.,.1,t);w+=q/l*cos(x*1.6)*e*.55;hl+=e*max(0.,cos(x*1.6));}
  vec3 n=normalize(vec3(w.x,1.,w.y));float nv=sat(dot(n,v)),F=F_S(.03,nv);vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 E=warm(texture(uFLm,fuv(p)).rgb);
  vec3 rf=envR(vP,r,.05);if(uRK>.5){vec4 c4=uRM*vec4(vP+vec3(w.x,0.,w.y)*.9,1.);vec4 m=texture(uRfl,c4.xy/c4.w*.5+.5);rf=mix(rf,m.rgb/max(1.-max(m.r,max(m.g,m.b)),.05),m.a);}
- float k=1.-exp(-dp*30.);vec3 sl=sunLight(vP+vec3(0.,.02,0.),3.);vec3 c=mix(${O(.80, .070, 200)},${O(.62, .095, 214)},k)*(E*.75+sl*.35);float sh=smoothstep(.010,.0,dp);
- float al=mix(.22,.70,k);vec3 o=c*al+rf*F*1.3+sl*3.*pow(sat(dot(r,uSun)),240.)*8.+E*hl*.35+(E+sl)*sh*.25;float A=sat(al+F*.8+sh*.2);oC=vec4(o/max(A,.05),A);}` });
+ float k=1.-exp(-dp*30.);vec3 sl=sunLight(vP+vec3(0.,.02,0.),3.);vec3 c=mix(${O(.86, .075, 192)},${O(.66, .105, 208)},k)*(E*.85+sl*.40);float sh=smoothstep(.012,.0,dp);
+ float al=mix(.22,.70,k);float gli=pow(sat(a.z*.6+b.z*.55-.02),14.);vec3 o=c*al+rf*min(F*2.4+.05,1.)+sl*3.*pow(sat(dot(r,uSun)),240.)*8.+(E*.6+sl*1.6)*gli+E*hl*.45+(E+sl)*sh*.30;float A=sat(al+F*1.2+sh*.25);oC=vec4(o/max(A,.05),A*smoothstep(0.,.005,dp));}` });
   const water = new T.Mesh(wg, wm); water.frustumCulled = false; water.name = 'water'; water.renderOrder = 2; G.group.add(water); G.water = water; G.wm = wm;
   G.step(1, 1); return G;
 }

@@ -12,7 +12,7 @@ export function buildRoom(pk) {
  vec4 a=n3(vP*.55),b=n3(vP*vec3(2.6,4.1,2.6)+a.xyz*.5),c=n3(vP*vec3(9.,15.,9.));float f1=smoothstep(16.,4.,d),f2=smoothstep(6.,1.2,d);
  vec3 dn=(b.xyz-.5)*.34*f1+(c.xyz-.5)*.38*f2;vec3 n=normalize(gn+dn-gn*dot(gn,dn));
  float ao=vL.a;vec3 E=aoTint(warm(vL.rgb),ao)*(1.+1.15*dot(n-gn,normalize(vec3(.72,.62,-.30))));
- vec3 alb=mix(${O(.905, .026, 236)},${O(.965, .012, 95)},.35+.5*a.y);alb*=.95+.10*b.w;
+ vec3 alb=mix(${O(.900, .042, 252)},${O(.955, .018, 320)},.25+.5*a.y);alb=mix(alb,${O(.965, .014, 95)},.35*sat(gn.y+.2));alb*=.95+.10*b.w;
  vec3 sl=sunLight(vP+gn*.02,3.);float nl=dot(n,uSun);vec3 cc=alb*(E+sl*sat(nl*.85+.15)+lamps(vP,n)*.8);
  cc+=${O(.72, .085, 218)}*sat(1.-ao)*lum(E)*.10;                                                   /* 奥まった雪の、透けた青 */
  float h=length(vP-uWH.xyz);cc+=${O(.86, .11, 78)}*uWH.w*exp(-h*h*5.)*(.5+b.x);
@@ -22,12 +22,15 @@ export function buildRoom(pk) {
   const iceM = (kind) => mat({ uniforms: { uGlow: R.glow, ...R.hit }, vs: iceV, fs: ICE + /* glsl */`uniform vec4 uWH;in vec3 vP,vN;in vec4 vL;in float vE;void main(){
  vec3 gn=normalize(vN),v=cameraPosition-vP;float d=length(v);v/=d;vec4 a=n3(vP*vec3(1.7,.55,1.7)),b=n3(vP*vec3(7.,2.3,7.));float f=smoothstep(9.,2.,d);
  vec3 n=normalize(gn+(a.xyz-.5)*.16+(b.xyz-.5)*.22*f);float ao=vL.a;vec3 E=aoTint(warm(vL.rgb),ao);
- float fr=smoothstep(.55,.85,b.w*.5+a.w*.6)*.55+smoothstep(.45,.0,vP.y)*.55;                         /* 根元と所々に霜 */
- ${kind ? 'float th=.55+.35*a.x,cv=0.;' : 'float th=.16+.12*a.x,cv=max(0.,vE-.62)*1.3;fr*=.7;'}
+ float fr=smoothstep(.52,.80,b.x*.40+a.y*.62)*.42+smoothstep(.55,.0,vP.y+(b.y-.5)*.3)*.60;                         /* 根元と所々に霜 */
+ ${kind ? 'float th=.40+.34*a.x,cv=smoothstep(.10,.9,length(fwidth(gn))*5./max(d,1.))*.55;' : 'float th=.16+.12*a.x,cv=max(0.,vE-.62)*1.3;fr*=.7;'}
  vec3 c=iceShade(vP,vP,n,gn,v,E,ao,th,sat(fr),cv,0.);vec3 sl=sunLight(vP+gn*.02,3.);c+=sl*sat(dot(n,uSun))*.28*(.4+fr);c+=lamps(vP,n)*.25;
  float h=length(vP-uWH.xyz);c+=${O(.86, .11, 78)}*uWH.w*exp(-h*h*3.)*(.6+b.x)*1.4;oC=vec4(c,1.);}` });
   const X = { l: 'aL', e: 'aE', a: 'aId' }, add = (n, m, mir) => { const g = pk.geo(n, X); if (!g.attributes.aE && m !== wall) g.setAttribute('aE', new T.BufferAttribute(new Float32Array(g.attributes.position.count), 1)); if (n == 'arcade') { /* 面の向きを持たせてあるので裏も描く */ } g.computeBoundingSphere(); g.computeBoundingBox(); const s = new T.Mesh(g, m); s.name = n; R.group.add(s); s.matrixAutoUpdate = false; return s; };
   for (const n of ['wBack', 'wFront', 'wLeft', 'wRight', 'wCeil', 'caps', 'capsF', 'knots', 'knotsF']) add(n, wall);
+  /* 天井と側壁は焼き込みを分けたので、境目の明るさがずれる: 同じ点どうしを平均し、差をまわりへなじませる */
+  { const M = new Map(), PS = ['wBack', 'wFront', 'wLeft', 'wRight', 'wCeil'].map(n => R.group.children.find(c => c.name == n).geometry); PS.forEach((g, k) => { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const h = Math.round(p[i] * 250) + '_' + Math.round(p[i + 1] * 250) + '_' + Math.round(p[i + 2] * 250); (M.get(h) || M.set(h, []).get(h)).push([k, i / 3]); } }); const F = PS.map(g => new Float32Array(g.attributes.position.count * 5)); for (const q of M.values()) { if (q.length < 2 || q.every(e => e[0] == q[0][0])) continue; const a = [0, 0, 0, 0]; for (const [k, i] of q) for (let c = 0; c < 4; c++) a[c] += PS[k].attributes.aL.array[i * 4 + c] / q.length; for (const [k, i] of q) { for (let c = 0; c < 4; c++) F[k][i * 5 + c] = a[c] - PS[k].attributes.aL.array[i * 4 + c]; F[k][i * 5 + 4] = 1; } }
+    PS.forEach((g, k) => { const f = F[k], n = f.length / 5, ix = g.index.array, L = g.attributes.aL.array; let A = new Float32Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) A[i * 4 + c] = f[i * 5 + c]; for (let it = 0; it < 26; it++) { const B = new Float32Array(n * 5); for (let t = 0; t < ix.length; t += 3) for (let e = 0; e < 3; e++) { const a = ix[t + e], b = ix[t + (e + 1) % 3]; for (let c = 0; c < 4; c++) { B[a * 5 + c] += A[b * 4 + c]; B[b * 5 + c] += A[a * 4 + c]; } B[a * 5 + 4]++; B[b * 5 + 4]++; } for (let i = 0; i < n; i++) if (!f[i * 5 + 4] && B[i * 5 + 4]) for (let c = 0; c < 4; c++) A[i * 4 + c] = B[i * 5 + c] / B[i * 5 + 4] * .985; } for (let i = 0; i < n * 4; i++) L[i] = Math.max(0, L[i] + A[i]); }); }
   const aM = iceM(0), arc = add('arcade', aM), pil = add('pillars', iceM(1)); aM.side = T.FrontSide;
   const wn = mat({ uniforms: { uWarmW: { value: 0 }, uTap: { value: new T.Vector4(0, 0, -9, -1) } }, vs: `in vec4 aW;out vec3 vP,vN;out vec4 vW;void main(){vP=position;vN=normal;vW=aW;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, fs: /* glsl */`uniform vec4 uTap;in vec3 vP,vN;in vec4 vW;void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vP);float w=floor(vW.w+.02);bool sd=w<1.5;vec2 q=sd?vP.zy:vP.xy;
  vec4 a=n3(vec3(q*vec2(.9,1.6)+vW.x*7.3,vW.x)),b=n3(vec3(q*vec2(5.,8.),vW.x*3.)),c=n3(vec3(q*.21,.4));
