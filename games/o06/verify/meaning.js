@@ -18,7 +18,7 @@ module.exports = [
   { key: 'bear', name: 'しろくま', cat: 'さわる', mean: '雪の小山だと思ったら、眠っていた子。谷があたたまると起きる', act: '大きな息をして、鼻先をあげる', next: '星座', touch: ['bear'], ev: [], mesh: ['bear', 'mound'], law: '2・7', gen: 1 },
   { key: 'seal', name: 'あざらし', cat: 'さわる', mean: '氷の穴から顔を出す子', act: 'ひれをたたいて鳴く', next: '星座', touch: ['seal'], ev: [], mesh: ['seal'], law: '7', gen: 1 },
   { key: 'bird', name: 'しまえなが（3羽）', cat: 'さわる', mean: 'はだかの木にならぶ小鳥。灯ろうのてっぺんで暖をとる', act: 'ふくらんで、小さくさえずる', next: '星座', touch: ['bird'], ev: [], mesh: ['bird'], law: '7', gen: 1 },
-  { key: 'momo', name: 'ももんが', cat: 'さわる', mean: '木の枝にいる夜の子。地面には下りず、木のちょうちんだけを目ざす', act: 'ちちっと鳴く。別の木にちょうちんがともると、木をのぼり、膜をひろげて滑ってくる', next: '木のちょうちん・星座', touch: ['momo'], ev: ['climb', 'glide'], mesh: ['momo'], law: '7・10', gen: 2, idea: 2 },
+  { key: 'momo', name: 'ももんが', cat: 'さわる', mean: '木の枝にいる夜の子。地面には下りず、明かりの届いた木から木へ渡る', act: 'ちちっと鳴く。別の木にちょうちんがともるか、木の足もとが明るくなると、木をのぼり、膜をひろげて滑ってくる', next: '木のちょうちん・星座', touch: ['momo'], ev: ['climb', 'glide'], mesh: ['momo'], law: '7・10', gen: 2, idea: 2 },
   { key: 'crystal', name: '雪の結晶', cat: 'さわる', mean: '明かりのそばでだけ見える、ひとつぶの雪', act: '手の中で大きくなり、のぼって空の星になる', next: '結晶の星', touch: ['crystal'], ev: ['crystal', 'crystalSeen'], law: '1・6', gen: 1 },
   { key: 'sky', name: '夜空', cat: 'さわる', mean: '谷を見おろす空。灯りが増えるほど、星も見えてくる', act: 'なぞった所の星が明るくなる', next: '―', touch: ['sky'], ev: ['sky'], law: '1', gen: 1 },
   { key: 'aurora', name: 'オーロラ', cat: 'さわる', mean: '地上の火が空へのぼったもの。帯は灯した場所、色は見つけた動物', act: 'なぞった所が波うつ', next: '月', touch: ['aurora'], ev: ['aurora', 'ripple'], law: '1・6', gen: 1 },
@@ -36,7 +36,7 @@ module.exports = [
   { key: 'wave', name: '風のとおり道', cat: '待つ', mean: '谷を左から右へ渡る風', act: '地吹雪が灯りの色にそまって通り、枝がゆれ、動物が目をほそめる。灯りが順にゆれる', next: '枝の雪', ev: ['wave'], law: '1・4', gen: 1, idea: 5 },
   { key: 'fish', name: '氷の下の魚', cat: '待つ', mean: '明かりは氷の下にも届く。魚は光へ寄ってくる', act: '氷に火があると影が集まり、ゆっくり回る。氷の花にさわると、すっと散ってまた戻る', next: '氷の花', ev: ['fish'], law: '1・2', gen: 2, idea: 1 },
   { key: 'iceSong', name: '氷のうた', cat: '待つ', mean: '凍った湖は、夜に鳴る', act: '氷の花が灯ると氷が鳴り、割れ目の光が輪になって広がる。ほかの氷の花に届くと、それも明るくなる', next: '氷の花', ev: ['iceSong', 'iceAnswer'], law: '1', gen: 2, idea: 6 },
-  { key: 'echo', name: '遠くのふくろう', cat: '待つ', mean: '谷の外にも、夜は続いている', act: 'ふくろうが鳴くと、少しおいて山の向こうから返事が来る。遠くの木に目が光り、みんなが耳を立てる', next: 'ふくろう', ev: ['echo'], law: '1・7', gen: 2, idea: 7 },
+  { key: 'echo', name: '遠くのふくろう', cat: '待つ', mean: '谷の外にも、夜は続いている', act: 'ふくろうを見つけたときや、さわって鳴いたとき、少しおいて山の向こうから返事が来る。遠くの木に目が光り、みんなが耳を立てる', next: 'ふくろう', ev: ['echo'], law: '1・7', gen: 2, idea: 7 },
   { key: 'cap', name: 'つもる雪', cat: '待つ', mean: 'じっと休んだ時間', act: '休む動物の頭と背に雪がつもる。さわったり歩きだしたりすると、ぷるっと落とす', next: '動物', ev: ['cap', 'shake'], law: '9', gen: 2, idea: 3 },
   { key: 'nose', name: '鼻さきの結晶', cat: '待つ', mean: 'ひとつぶの雪と、動物の出会い', act: '動物が結晶を目で追い、鼻に乗ると、くしゅんとする。乗る前にさわれば星になる', next: '雪の結晶', ev: ['nose'], law: '7', gen: 2, idea: 4 },
   // ---- たまるもの ----

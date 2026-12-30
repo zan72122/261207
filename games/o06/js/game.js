@@ -65,7 +65,7 @@ const Game = (() => {
   const KINDS = ['rabbit', 'kit', 'fox', 'deer', 'owl', 'bear', 'seal', 'bird', 'bird', 'bird', 'momo'];
   function newNight(night, seed) {
     rnd = RNG(seed); World.build(night, seed);
-    Object.assign(S, { night, seed, phase: 'play', phaseT: 0, lamps: [], animals: [], kindleCd: 0, cov: 0, waveT: 14, waveX: -99, aur: 0, crystals: [], stars: 0, starList: [], stamps: [], newStamps: [], clearTrace: true, puffs: [], shoot: null, constel: {}, moon: 0, moonAsk: 0, liftTo: 0, dark: null, lampSeq: 0, holdBreath: 0, warmth: 0, fallV: 1, allLit: 0, worldDirty: true, sing: null, echoAt: 0, echoT: S.t, far: null, noseT: 9, fishScare: 0, fishSeen: false, sleepEnd: 0, first: null, crySeen: false });
+    Object.assign(S, { night, seed, phase: 'play', phaseT: 0, lamps: [], animals: [], kindleCd: 0, cov: 0, waveT: 14, waveX: -99, aur: 0, crystals: [], stars: 0, starList: [], stamps: [], newStamps: [], clearTrace: true, puffs: [], shoot: null, constel: {}, moon: 0, moonAsk: 0, liftTo: 0, dark: null, lampSeq: 0, holdBreath: 0, warmth: 0, fallV: 1, allLit: 0, fullAt: S.t, worldDirty: true, sing: null, echoAt: 0, echoT: S.t, far: null, noseT: 9, fishScare: 0, fishSeen: false, sleepEnd: 0, first: null, crySeen: false });
     { const P = World.pond; S.fish = []; for (let i = 0; i < 5; i++) { const g = rnd() * TAU; S.fish.push({ x: P.x + Math.cos(g) * P.rx * .7, z: P.z + Math.sin(g) * P.rz * .7, th: rnd() * TAU, a: 0, ph: g, R: .92 + .17 * (i % 4), dir: i % 2 ? 1 : -1, v: 0 }); } }
     S.pointers.clear(); cur.d.fill(0); cur.v.fill(0); cur.A.fill(0);
     let bi = 0; const H = World.homes;
@@ -221,7 +221,7 @@ const Game = (() => {
   function reveal(a) {
     a.found = true; a.shadowSeen = true; setSt(a, 'greet'); a.look = cam.eye.slice(); a.lookT = 2.2; a.lid = 1; a.earDown = 0;
     if (!S.constel[a.sp] && a.sp !== 'kit') S.constel[a.sp] = { p: 0, t: S.t };
-    ev('found', 'major', a.sp); Sound.found(a.sp, panOf(a.x)); burst(a.x, a.y + .5, a.z, 4, VOICE(a).tone[0], .6);
+    ev('found', 'major', a.sp); Sound.found(a.sp, panOf(a.x)); a.seen = S.t; if (a.sp === 'owl') S.echoAt = S.t + 3.4; burst(a.x, a.y + .5, a.z, 4, VOICE(a).tone[0], .6);
   }
   function goTo(a, l) { a.lamp = l; a.seat = seatFor(a, l); a.perchTo = !!a.seat.top; if (VOICE(a).flyer || (a.sp === 'seal' && a.perch)) { a.path = { x0: a.x, y0: a.y, z0: a.z, t: 0, d: Math.max(.9, Math.hypot(a.seat.x - a.x, a.seat.z - a.z, a.seat.y - a.y) / (a.sp === 'seal' ? .7 : 1.5)), arc: a.sp === 'seal' ? .25 : a.sp === 'owl' ? .9 : .6 }; } a.perch = 0; setSt(a, 'walk'); a.sleepy = 0; }
 
@@ -301,9 +301,12 @@ const Game = (() => {
   const noseOf = a => M4.pt(a.bones.subarray(16, 32), ...VOICE(a).nose);
   // ---- ももんが：灯った木のちょうちんへ、木から木へ すべる ----
   function treeLife(a) {
-    let l = null; for (const o of S.lamps) if (o.tree && o.lit && !o.held && (!l || o.litT > l.litT)) l = o; if (!l) { if (a.lamp && !S.lamps.includes(a.lamp)) a.lamp = null; return; }
-    if (l.tree === a.tree) { a.lamp = l; return; } if (a.stT < 1.6 || !free() || S.phase === 'hush' || S.phase === 'thread' || S.phase === 'sleep') return;
-    const t0 = a.tree, t1 = l.tree, H1 = treeH(t1), side = Math.abs(t1.x) > 9.5 ? -Math.sign(t1.x) : l.x > t1.x ? -1 : 1, top = Math.max(a.y + .1, t0.y + treeH(t0) * .86), D0 = Math.hypot(t1.x - t0.x, t1.z - t0.z);
+    let l = null; for (const o of S.lamps) if (o.tree && o.lit && !o.held && (!l || o.litT > l.litT)) l = o; let t1 = l && l.tree;
+    if (!l && a.stT > 6 && S.hush > .4) for (const o of S.lamps) if (o.lit && !o.held && o.litT > (a.seen || 0)) { // ちょうちんが無ければ、足もとに明かりが届いた木へ
+      const t = World.props.reduce((b, p) => (p.kind[0] === 'f' || p.kind === 'bare') && p !== a.tree && Math.abs(p.x) < 11 && p.z > -14 && Math.hypot(p.x - o.x, p.z - o.z) < (b ? Math.hypot(b.x - o.x, b.z - o.z) : 3) ? p : b, null); if (t && Math.hypot(t.x - a.x, t.z - a.z) > 3.5) { l = o; t1 = t; } }
+    if (!l) { if (a.lamp && !S.lamps.includes(a.lamp)) a.lamp = null; return; }
+    if (t1 === a.tree) { a.lamp = l; return; } if (a.stT < 1.6 || !free() || S.phase === 'hush' || S.phase === 'thread' || S.phase === 'sleep') return;
+    a.seen = S.t; const t0 = a.tree, H1 = treeH(t1), side = Math.abs(t1.x) > 9.5 ? -Math.sign(t1.x) : l.x > t1.x ? -1 : 1, top = Math.max(a.y + .1, t0.y + treeH(t0) * .86), D0 = Math.hypot(t1.x - t0.x, t1.z - t0.z);
     let f = clamp((l.gy + l.h - t1.y + .30) / H1, .30, .72); f = clamp(Math.min(f, (top - .45 - t1.y) / H1), .20, .72); const q = bough(t1, f, side); // すべるだけなので、出発の枝より低い所にしか着けない
     a.seat = { ...q }; a.lamp = l; a.tree = t1; a.path = { glide: 1, x0: a.x, y0: a.y, z0: a.z, top, t: 0, climb: 1.1 + (top - a.y) * .5, d: Math.max(2.2, D0 * 1.5 / QUIET.maxGlide) }; a.perch = 0; setSt(a, 'walk'); a.sleepy = 0; ev('climb', 'micro');
   }
@@ -403,7 +406,8 @@ const Game = (() => {
   function coverage() {
     let n = 0, dk = null, dv = 9; const L = S.lamps.filter(l => l.lit && !l.held); for (const c of S.cells) { let s = 0; for (const l of L) s += win(Math.hypot(l.x - c.x, l.z - c.z), 4.9); c.l = s; if (s > .26) n++; else { const v = s + Math.hypot(c.x, c.z + 3) * .012; if (v < dv) { dv = v; dk = c; } } }
     S.cov = S.cells.length ? n / S.cells.length : 0; S.dark = dk; S.warmth = clamp(S.cov);
-    if (S.phase === 'play' && (S.cov >= .955 || (S.lamps.length >= MAXL - 2 && S.cov > .7))) {
+    if (S.lamps.length < MAXL - 2) S.fullAt = S.t; // 灯りを使い切ったら、かたよって集まっていても、待てば必ず山場に届く（約5）
+    if (S.phase === 'play' && (S.cov >= .955 || (S.lamps.length >= MAXL - 2 && S.cov > .7 - (S.t - S.fullAt) * .012))) {
       // 全部灯っても、すぐには始めない。手を止めて待つと、みんなが出てきて空がひらく。さわがしいままでも、いずれ必ずひらく
       S.allLit = S.allLit || S.t; const w = S.t - S.allLit; if (S.lamps.some(l => l.st === 'ember' || (l.st === 'kindle' && l.t < 2.2)) && w < 60) return;
       if ((S.lamps.some(l => l.held) && w < 24) || !free()) return; if (S.hush < .75 && w < 16) return; if (S.animals.some(a => a.st === 'greet' || a.st === 'walk' || a.st === 'shadow') && w < 22) return;
@@ -413,7 +417,7 @@ const Game = (() => {
   }
   function updateSky(dt) {
     if (S.phase === 'hush' && S.phaseT > 3.4) { S.phase = 'thread'; S.phaseT = 0; S.liftTo = 1; const o = S.lamps.slice().sort((p, q) => p.order - q.order); S.thr = o; S.thrI = 0; S.thrT = 0; Sound.breathe(); }
-    if (S.phase === 'thread') { S.thrT -= dt; if (S.thrT <= 0 && S.thrI < S.thr.length) { const l = S.thr[S.thrI++]; l.thread = 0; l.pulse = 1; S.thrT = clamp(9.5 / S.thr.length, .42, .95); ev('thread', 'major', S.thrI); Sound.thread(l.f, panOf(l.x), S.thrI / S.thr.length); } if (S.thrI >= S.thr.length && S.thr.every(l => l.thread > .8)) { S.phase = 'after'; S.phaseT = 0; ev('aurora'); Sound.pad(true); } }
+    if (S.phase === 'thread') { S.thrT -= dt; while (S.thrI < S.thr.length && !S.lamps.includes(S.thr[S.thrI])) S.thrI++; if (S.thrT <= 0 && S.thrI < S.thr.length) { const l = S.thr[S.thrI++]; l.thread = 0; l.pulse = 1; S.thrT = clamp(9.5 / S.thr.length, .42, .95); ev('thread', 'major', S.thrI); Sound.thread(l.f, panOf(l.x), S.thrI / S.thr.length); } if (S.thrI >= S.thr.length && (S.phaseT > 30 || S.thr.every(l => l.thread > .8 || !S.lamps.includes(l)))) { /* 途中で重なって消えた灯りは待たない */ S.phase = 'after'; S.phaseT = 0; ev('aurora'); Sound.pad(true); } }
     for (const l of S.lamps) if (l.thread >= 0 && l.thread < 2) { l.thread += dt / 3.1; if (l.thread > .75) l.sky = damp(l.sky, 1, .8, dt); }
     const ws = S.lamps.reduce((s, l) => s + l.sky, 0) / Math.max(6, S.lamps.length); const pre = S.phase === 'play' ? sstep(.45, 1, S.cov) * .10 : 0;
     S.aur = damp(S.aur, S.phase === 'sleep' ? 0 : S.phase === 'thread' || S.phase === 'after' ? Math.min(1, ws * 1.15) : pre, S.phase === 'sleep' ? .6 : 1.2, dt);
