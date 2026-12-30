@@ -1,0 +1,299 @@
+<!doctype html>
+<!--
+  対抗：遅れは「行って帰る道の長さ」で決まる。1回の拍手が同じ速さで左右へ広がり、近い岩からは早く、遠い山からは遅く戻る。
+  担い手＝お姫様を囲む雲の海のうねり（輪）。雲はその場で持ち上がるだけで、輪が固い岩に当たって折り返す。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#FFE0C2 }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <rect width="960" height="540" fill="#FFE0C2"/>
+  <circle cx="590" cy="236" r="112" fill="#FFEBCB"/>
+  <circle cx="590" cy="236" r="74" fill="#FFC861"/>
+  <path fill="#F6B9B4" d="M0 330L96 236Q112 222 128 236L214 306L318 206Q336 190 354 206L470 318L560 262Q576 252 592 262L690 326L782 236Q798 222 814 236L960 356V400H0Z"/>
+  <g id="sea"></g>
+  <g id="rocks">
+    <path fill="#4FA98F" d="M-10 120C-6 74 28 62 42 80C58 62 92 74 90 104C104 108 106 126 98 138H-10Z"/>
+    <path fill="#76599C" d="M-10 540V112L18 106Q28 104 36 108L86 128Q96 132 100 142L110 176Q112 184 112 194V540Z"/>
+    <path fill="#9C7CC0" d="M112 330V194Q112 184 110 176L100 142Q97 134 90 130L62 164Q56 172 60 181L82 226Q86 234 82 242L64 280Q60 289 67 296L98 334Q106 340 112 330Z"/>
+    <path fill="#9C7CC0" d="M112 376Q104 366 94 372L58 398Q50 404 53 413L66 456V540H112Z"/>
+    <path fill="#5D4382" d="M-10 112L18 106L34 152Q37 160 32 167L6 206Q1 214 5 222L26 270Q30 278 25 286L-10 334Z"/>
+    <path fill="#4FA98F" d="M860 118C850 84 880 62 902 76C906 44 948 38 962 62L980 60V140H860Z"/>
+    <path fill="#76599C" d="M970 540V84L936 80Q926 79 918 85L872 116Q862 122 859 132L848 176Q846 184 846 194V540Z"/>
+    <path fill="#9C7CC0" d="M846 318V194Q846 184 848 176L859 132Q861 124 868 119L900 160Q906 168 902 177L876 232Q872 240 877 248L894 278Q899 286 893 293L862 322Q852 330 846 318Z"/>
+    <path fill="#9C7CC0" d="M846 364Q854 354 864 360L906 388Q914 394 911 403L896 452L904 540H846Z"/>
+    <path fill="#5D4382" d="M970 84L938 80L922 132Q920 140 925 147L950 184Q955 192 951 200L926 252Q922 260 927 268L970 322Z"/>
+  </g>
+  <g id="near"></g>
+  <g id="stand"><g id="princess">
+    <g data-p="hair"><g data-p="bob">
+      <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+      <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+    </g></g>
+    <g data-p="shoeL">
+      <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+      <path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253"/>
+    </g>
+    <g data-p="shoeR">
+      <path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+      <path fill="#BD214B" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/>
+    </g>
+    <g data-p="gown">
+      <path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+      <path fill="#FF7772" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+      <path fill="#BD214B" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+      <path fill="#BD214B" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+      <path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+      <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+      <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
+      <g data-p="hold"></g>
+      <g data-p="back">
+        <g data-p="armL">
+          <g data-p="handL">
+            <path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
+            <path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/>
+          </g>
+          <path data-p="puffL" fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/>
+        </g>
+        <g data-p="armR">
+          <g data-p="handR">
+            <path fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
+            <path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
+          </g>
+          <path data-p="puffR" fill="#FF7772" d="M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
+        </g>
+      </g>
+    </g>
+    <g data-p="head">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+      <g data-p="cheeks" fill="#FF9F78">
+        <ellipse cx="-39" cy="115.5" rx="8" ry="5"/>
+        <ellipse cx="39" cy="115.5" rx="8" ry="5"/>
+      </g>
+      <g data-p="look">
+        <path data-p="brows" fill="none" stroke="#753D32" stroke-width="3.3" stroke-linecap="round" d="M-35 81 Q-28 73 -20 78 M35 81 Q28 73 20 78"/>
+        <g data-p="eyes">
+          <g fill="#251925">
+            <ellipse cx="-25" cy="100.5" rx="7.1" ry="13"/>
+            <ellipse cx="25" cy="100.5" rx="7.1" ry="13"/>
+          </g>
+          <g fill="#FFFEF6">
+            <circle cx="-26.5" cy="96" r="2.7"/>
+            <circle cx="23.5" cy="96" r="2.7"/>
+          </g>
+        </g>
+        <path data-p="mouth" fill="none" stroke="#632D32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M-15.5 122 C-8 130 8 130 15.5 122"/>
+      </g>
+      <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+      <path fill="#B75730" d="M-69.9 90 C-69.9 52 -42 24 0 24 Q17 24 28 33 C19 56 -11 67 -44 68 Q-62 71 -69 89"/>
+      <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+      <path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+      <g fill="#FFCE34">
+        <circle cy="5" r="5"/>
+        <circle cx="-33.5" cy="14.5" r="4.7"/>
+        <circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+    </g>
+    <g data-p="front"></g>
+  </g></g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration = 28;
+  // ---- time helpers ----
+  const get = id => document.getElementById(id);
+  const put = (el,name,value) => el.setAttribute(name,value);
+  const NS = 'http://www.w3.org/2000/svg';
+  const make = (parent,tag,attrs={}) => {
+    const el = document.createElementNS(NS,tag);
+    for (const k in attrs) put(el,k,attrs[k]);
+    parent.appendChild(el);
+    return el;
+  };
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = (v,a=0,b=1) => Math.max(a,Math.min(b,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = u => u*u*(3-2*u);
+  const step = (t,a,b) => ease(ramp(t,a,b));
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const bump = (t,a,b) => { const u=step(t,a,b); return 4*u*(1-u); };
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      const [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  const blink = (t,...at) =>
+    1-.94*Math.max(0,...at.map(b=>hold(t,b-.12,b-.02,b+.03,b+.15)));
+  // One flat colour at every instant; never a gradient.
+  const rgb = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const tint = stops => {
+    const c = stops.map(rgb), n = c.length-1;
+    return u => {
+      const p = clamp(u)*n, i = Math.min(n-1,Math.floor(p)), f = p-i;
+      return 'rgb('+c[i].map((v,j)=>Math.round(mix(v,c[i+1][j],f)))+')';
+    };
+  };
+
+  // ---- the princess: every shape is the reference vector, only joints turn ----
+  function doll(root) {
+    const p = {};
+    root.querySelectorAll('[data-p]').forEach(el => { p[el.dataset.p]=el; });
+    let raised = false;
+    return function pose({x,y,s,lean=0,tilt=0,nod=0,flutter=0,look=0,down=0,eyes=1,brow=0,
+                          smile=1,open=0,left=0,right=0,shrug=0,stepL=0,stepR=0}) {
+      put(root,'transform',`translate(${x} ${y}) scale(${s}) rotate(${lean} 0 268)`);
+      const neck = `translate(0 ${nod}) rotate(${tilt} 0 141)`;
+      put(p.hair,'transform',neck); put(p.head,'transform',neck);
+      put(p.bob,'transform',`rotate(${flutter} 0 60)`);
+      put(p.look,'transform',`translate(${look} ${down})`);
+      put(p.cheeks,'transform',`translate(${look*.6} ${down*.6})`);
+      put(p.brows,'transform',`translate(0 ${-brow})`);
+      put(p.eyes,'transform',`translate(0 100.5) scale(1 ${eyes}) translate(0 -100.5)`);
+      if (open<.02 && smile>.98) {
+        put(p.mouth,'fill','none');
+        put(p.mouth,'d','M-15.5 122 C-8 130 8 130 15.5 122');
+      } else {
+        const w = mix(mix(8,15.5,smile),mix(8.5,14,smile),open);
+        const y0 = 122-2*open, a = mix(8*smile,3*smile,open), b = a+21*open, k = w*.52;
+        put(p.mouth,'fill','#632D32');
+        put(p.mouth,'d',`M${-w} ${y0} C${-k} ${y0+a} ${k} ${y0+a} ${w} ${y0}`+
+          (open<.02?'':` C${k*1.35} ${y0+b} ${-k*1.35} ${y0+b} ${-w} ${y0}Z`));
+      }
+      // Arms: positive angles swing out and up, negative ones bring the hands together.
+      const arm = (side,a) => {
+        const puff = a<0 ? a*.35 : a, px = side*39;
+        put(p[side<0?'handL':'handR'],'transform',`rotate(${-side*a} ${px} 159)`);
+        put(p[side<0?'puffL':'puffR'],'transform',`rotate(${-side*puff} ${px} 159)`);
+        put(p[side<0?'armL':'armR'],'transform',`translate(0 ${-shrug})`);
+      };
+      arm(-1,left); arm(1,right);
+      const up = Math.max(left,right)>72;
+      if (up!==raised) { raised=up; (up?p.front:p.back).append(p.armL,p.armR); }
+      put(p.shoeL,'transform',`translate(0 ${-stepL})`);
+      put(p.shoeR,'transform',`translate(0 ${-stepR})`);
+    };
+  }
+
+  // ---- the cloud sea: puffs that rise in place while the ring runs outward ----
+  const speed = 105, reach = 44, span = 1.15, lift = 34;
+  const here = [318,430], walls = [112,846], flat = .42;
+  const claps = [1.6,14.6];
+  const rowTint = ['#F3D3E4','#F9E0EA','#EFD6EC','#FAE6F0','#EFDDF3','#FBEDF6','#EDE2F7','#FDF4FB','#EBE6FA','#FFFFFF'];
+  const puffs = [];
+  rowTint.forEach((c,j) => {
+    const y = 316+j*25, r = 33+j*2.1, front = y>here[1]+8;
+    const g = make(get(front?'near':'sea'),'g');
+    make(g,'rect',{x:-10,y:y+6,width:980,height:70,fill:c});
+    const paint = tint([c,'#FFB9B4','#FF8494']);
+    for (let i=0; i<19; i++) {
+      const x = -30+i*56+(j%2)*28, z = (y-here[1])/flat;
+      const far = X => Math.hypot(x-X,z);
+      puffs.push({x,y,r,paint,d:[far(here[0]),far(2*walls[0]-here[0]),far(2*walls[1]-here[0])],
+                  el:make(g,'circle',{cx:x,cy:y,r,fill:c})});
+    }
+  });
+  const hump = v => v>0&&v<1 ? .5-.5*Math.cos(2*Math.PI*v) : 0;
+  function swell(t,x,d) {
+    let k = 0;
+    for (const c of claps) {
+      const at = i => hump((t-c-Math.max(0,d[i]-reach)/speed)/span);
+      if (x>walls[0]-30 && x<walls[1]+30) {
+        k = Math.max(k, at(0),
+          at(1)*(1-ramp(x,here[0]+30,here[0]+230)),
+          at(2)*ramp(x,here[0]-190,here[0]-20));
+      }
+    }
+    return k;
+  }
+  function drawSea(t) {
+    for (const p of puffs) {
+      const k = swell(t,p.x,p.d), w = 2*Math.PI*(4*t/duration+p.x*.004+p.y*.013);
+      put(p.el,'cy',(p.y-lift*k+2*Math.sin(w)).toFixed(2));
+      put(p.el,'fill',p.paint(k));
+    }
+  }
+
+  const girl = doll(get('princess'));
+  const trip = claps.flatMap(c => walls.map(w => c+(2*Math.abs(w-here[0])-reach)/speed));
+  const [nearA,farA,nearB,farB] = trip;
+  function draw(t) {
+    drawSea(t);
+    const k = p => keys(t,p);
+    const clap = Math.max(...claps.map(c=>hold(t,c-.36,c,c+.16,c+.7)));
+    const cup = hold(t,.3,1.1,1.9,2.7)+hold(t,13.3,14.1,14.9,15.7);
+    const up = swell(t,here[0],[0,2*(here[0]-walls[0]),2*(walls[1]-here[0])]);
+
+    // First the near side answers, much later the far side.
+    const earL = hold(t,nearA-.1,nearA+.6,nearA+1.3,nearA+2)+hold(t,nearB-1.5,nearB-.7,nearB+1.1,nearB+1.8);
+    const earR = hold(t,farA-2.4,farA-1.5,farA+.9,farA+1.6)+hold(t,farB-3.9,farB-3,farB+.9,farB+1.6);
+    const heard = Math.max(...trip.map(b=>hold(t,b,b+.45,b+.95,b+1.6)));
+    const glad = hold(t,farA+1.1,farA+1.8,farA+2.1,farA+2.7)+hold(t,farB+1.1,farB+1.8,farB+2.5,farB+3.3);
+    const hop = bump(t,farB+1.5,farB+2.1)+.8*bump(t,farB+2.15,farB+2.7);
+    const ring = trip.reduce((v,b)=>v+(t>b?Math.sin((t-b)*14)*Math.exp(-(t-b)*2.4):0),0);
+    const waitR = hold(t,nearA+2,nearA+2.8,farA-.4,farA+.2)+hold(t,nearB+2,nearB+2.8,farB-.4,farB+.2);
+    const sway = Math.sin(2*Math.PI*(t-nearA)/1.75)*waitR;
+    girl({x:here[0],y:82-25*up-13*hop,s:1.28,
+      left:-52*cup-38*clap+112*earL+64*glad*(1-earL),
+      right:-52*cup-38*clap+112*earR+64*glad*(1-earR),
+      shrug:3*Math.max(earL,earR,glad),
+      lean:1.5*sway-1.4*hold(t,2.6,3.2,4.6,5.2)-1.4*hold(t,15.7,16.3,17.4,18),
+      tilt:-5*earL+4.5*earR+2.2*sway,
+      nod:1.1*Math.sin(t*2*Math.PI*9/duration)+3*clap+2.5*heard,
+      flutter:2.4*ring,
+      look:k([[0,0],[1.5,0],[2.5,-6],[4.6,-7],[6.2,-5],[7,6],[9.4,7],[11.2,6],[12.8,1],[14.6,0],
+              [15.6,-6],[18.2,-7],[19.2,-5],[20,6],[22.6,7],[24.4,6],[26,1],[28,0]]),
+      down:k([[0,0],[.4,0],[1.1,4],[1.7,4],[2.7,2],[4.6,1],[6.2,-1],[11.2,1],[12.8,0],[13.4,0],[14,4],
+              [14.8,4],[15.8,1],[24.4,1],[26,0],[28,0]]),
+      eyes:blink(t,2.3,4.1,7.5,9.8,13.2,16.2,19.6,22.3,27)*(1+.1*heard),
+      brow:4.5*heard+2*glad,
+      smile:k([[0,1],[2.2,1],[3,.6],[4.9,.6],[5.8,1],[7,.8],[7.8,.5],[10.9,.5],[12,1],[28,1]]),
+      open:.5*heard+.5*glad});
+  }
+
+  // ---- the story clock runs only while the picture can be seen ----
+  let origin = performance.now(), last = origin, pausedAt = null, onScreen = true;
+  const awake = () => onScreen && !document.hidden;
+  const tick = () => {
+    last = performance.now();
+    if (awake()) draw(((last-origin)/1000)%duration);
+  };
+  const settle = () => {
+    if (!awake()) { if (pausedAt===null) pausedAt = performance.now(); }
+    else if (pausedAt!==null) { origin += performance.now()-pausedAt; pausedAt = null; tick(); }
+  };
+  document.addEventListener('visibilitychange',settle);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(list => {
+      onScreen = list[list.length-1].isIntersecting; settle();
+    }).observe(document.querySelector('svg'));
+  }
+  const frame = () => { tick(); requestAnimationFrame(frame); };
+  draw(0);
+  settle();
+  requestAnimationFrame(frame);
+  // Some embedded views hold back frame callbacks while the page is showing.
+  setInterval(() => { if (performance.now()-last>90) tick(); },50);
+})();
+</script>
+</body>
+</html>
