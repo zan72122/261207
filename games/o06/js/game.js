@@ -126,7 +126,8 @@ const Game = (() => {
   function stamp(x, z, r, ang, kind, amt) { const s = [x, z, r, ang, kind, amt]; S.newStamps.push(s); if (S.stamps.length < 4000) S.stamps.push(s); }
   function burst(x, y, z, n, col, sp) { for (let i = 0; i < n; i++) { const a = rnd() * TAU; puff(x + Math.cos(a) * .15, y, z + Math.sin(a) * .15, Math.cos(a) * .25 * sp, rnd.range(.25, .6) * sp, Math.sin(a) * .25 * sp, rnd.range(.10, .2), rnd.range(1.2, 2.2), col, .16, 0); } }
   function puff(x, y, z, vx, vy, vz, s, life, col, a, kind, g = 0, b = 0) { if (S.puffs.length > 90) S.puffs.shift(); S.puffs.push({ x, y, z, vx, vy, vz, s, life, t: 0, col, a, kind, g, b }); }
-  function lumps(x, y, z, w, n, up) { for (let i = 0; i < n; i++) puff(x + rnd.range(-w, w), y + rnd.range(-.1, .1), z + rnd.range(0, w), rnd.range(-.5, .5), up * rnd.range(.6, 1.3), rnd.range(.05, .45), rnd.range(.05, .11), rnd.range(.9, 1.4), [.62, .69, .84], .62, 2, 6.5); } // こぼれ落ちる雪のかたまり
+  const snowCol = (x, z) => { const [m, w] = lightAt(x, z), c = w ? w.col : [0, 0, 0]; return [.020 + c[0] * m * .66, .026 + c[1] * m * .66, .044 + c[2] * m * .66]; }; // 雪は自分で光らない。暗い所では、夜の色のまま落ちる（約1）
+  function lumps(x, y, z, w, n, up) { const c = snowCol(x, z); for (let i = 0; i < n; i++) puff(x + w * ((i + rnd.range(.1, .9)) / n * 2 - 1), y + rnd.range(-.18, .18), z + rnd.range(0, w), rnd.range(-.5, .5), up * rnd.range(.6, 1.3), rnd.range(.05, .45), rnd.range(.05, .11), rnd.range(.9, 1.4), c, .85, 2, 6.5); } // こぼれ落ちる雪のかたまり
 
   // ---- 指 ----
   const WIDE = { deer: .55, bear: 1.0, fox: .42, owl: .34, rabbit: .32, kit: .34, seal: .48, bird: .27, momo: .27 };
@@ -135,7 +136,7 @@ const Game = (() => {
     let best = null, bd = 1; for (const a of S.animals) { if (!a.found) continue; const d = Creatures.D[a.sp], p = proj(a.x, a.y + d.tall * d.scale * .45, a.z), k = ppm(p[2]) * d.scale; const q = Math.hypot((px - p[0]) / Math.max(27, WIDE[a.sp] * k), (py - p[1]) / Math.max(29, d.tall * .56 * k)); if (q < bd) { bd = q; best = a; } } return [best, bd];
   }
   function hitLamp(px, py) { let b = null, bd = 1; for (const l of S.lamps) { if (l.held) continue; const p = proj(l.x, l.gy + (l.kind === 2 ? l.h : .45), l.z), q = Math.hypot(px - p[0], (py - p[1]) * .9) / Math.max(30, .52 * ppm(p[2])); if (q < bd) { bd = q; b = l; } } return [b, bd]; }
-  function hitCrystal(px, py) { for (const c of S.crystals) if (c.st === 'fall' && c.a > .25) { const p = proj(c.x, c.y, c.z); if (Math.hypot(px - p[0], py - p[1]) < 46) return c; } return null; }
+  function hitCrystal(px, py, R = 46) { for (const c of S.crystals) if (c.st === 'fall' && c.a > .25) { const p = proj(c.x, c.y, c.z); if (Math.hypot(px - p[0], py - p[1]) < R) return c; } return null; }
   function hitTree(px, py, tmax) {
     let b = null; for (const p of World.props) { if (p.kind !== 'fir' && p.kind !== 'fir2' && p.kind !== 'bare') continue; const H = (p.kind === 'fir' ? 3.8 : p.kind === 'fir2' ? 2.9 : 3.0) * p.s;
       for (let f = .22; f < .92; f += .07) { const hw = p.kind === 'bare' ? .28 : .95 * p.s * (1 - f) + .1, q = proj(p.x, p.y + H * f, p.z), k = cam.w / (2 * cam.tx) / q[2]; if (Math.abs(px - q[0]) < hw * k && Math.abs(py - q[1]) < H * .05 * k + 4 && q[2] < tmax + 1.5 && (!b || q[2] < b.w)) b = { p, y: H * f, hw, w: q[2] }; } } return b;
@@ -148,8 +149,7 @@ const Game = (() => {
     S.lastInput = S.t; S.title = 0; S.count.taps++; S.activity += .42;
     const P = { x: px, y: py, sx: px, sy: py, t: S.t, lamp: null, mode: 'none', moved: 0, fresh: false, v: 0 }; S.pointers.set(id, P);
     if (S.phase === 'sleep') { const g = rayGround(px, py); if (g) burst(g.x, World.ground(g.x, g.z) + .1, g.z, 3, [.32, .38, .52], .4); else touchSky(px, py, .3); ev('hushTouch', 'input'); return 'asleep'; } // おやすみのあいだは、雪がそっと舞うだけ
-    const c = hitCrystal(px, py); if (c) { catchCrystal(c); P.mode = 'crystal'; const [l] = hitLamp(px, py); if (l) { P.mode = 'lamp'; P.lamp = l; } return 'crystal'; } // 結晶ごしでも、灯ろうは運べる
-    const [l, lq] = hitLamp(px, py), [a, aq] = hitAnimal(px, py);
+    const [l, lq] = hitLamp(px, py), [a, aq] = hitAnimal(px, py), c = hitCrystal(px, py, a ? 20 : 46); if (c) { catchCrystal(c); P.mode = 'crystal'; if (l) { P.mode = 'lamp'; P.lamp = l; } return 'crystal'; } // 結晶ごしでも、灯ろうは運べる
     if (a && !(l && lq < aq)) { P.mode = 'pet'; P.animal = a; touchAnimal(a); return P.mode; }
     if (l) { P.mode = 'lamp'; P.lamp = l; touchLamp(l); return P.mode; }
     const g = rayGround(px, py), tr = hitTree(px, py, g ? g.t : 99);
@@ -191,10 +191,11 @@ const Game = (() => {
     if (S.aur > .3 && S.t - (S.skyNote || 0) > .42) { S.skyNote = S.t; Sound.aurora(px / cam.w); ev('ripple', 'input'); }
     T.az = s.az; T.el = s.el; T.w = 1;
   }
-  function tapMoon() { if (S.phase === 'after' && S.moonAsk > .5 && S.hush > .5) { ev('sleep'); S.phase = 'sleep'; S.phaseT = 0; S.sleepEnd = clamp(2.8 + S.lamps.length * .17, 4.4, 7.4); for (const a of S.animals) if (a.found && (!a.lamp || !S.lamps.includes(a.lamp))) a.sleepy = 2; Sound.sleep(); } else { S.moon = 1; ev('moon', 'input'); Sound.star(.5); } }
+  function tapMoon() { if (S.phase === 'after' && S.moonAsk > .5) { // 合図が出ていれば、さわがしくても一度で眠る（約5）
+    ev('sleep'); S.phase = 'sleep'; S.phaseT = 0; S.sleepEnd = clamp(2.8 + S.lamps.length * .17, 4.4, 7.4); for (const a of S.animals) if (a.found && (!a.lamp || !S.lamps.includes(a.lamp))) a.sleepy = 2; Sound.sleep(); } else { S.moon = 1; ev('moon', 'input'); Sound.star(.5); } }
   function shed(p) { // 枝の雪が そっと落ちる
     if (S.t - (p.shedT || -9) < 1.5) return; p.shedT = S.t; p.shed = 1; Sound.fusa(panOf(p.x)); const h = p.kind === 'bare' ? 1.8 : 1.7; lumps(p.x, p.y + h * p.s * .8, p.z + .5 * p.s, .5 * p.s, 7, .1);
-    for (let i = 0; i < 9; i++) { const a = rnd() * TAU, r = rnd.range(.3, .8) * p.s; puff(p.x + Math.cos(a) * r, p.y + h * p.s * rnd.range(.5, 1.1), p.z + Math.abs(Math.sin(a)) * r + .2, 0, -.35, 0, rnd.range(.14, .32), rnd.range(1.4, 2.4), [.45, .52, .68], .20, 1); }
+    const c = snowCol(p.x, p.z + .8); for (let i = 0; i < 9; i++) { const a = rnd() * TAU, r = rnd.range(.3, .8) * p.s; puff(p.x + Math.cos(a) * r, p.y + h * p.s * rnd.range(.5, 1.1), p.z + Math.abs(Math.sin(a)) * r + .2, 0, -.35, 0, rnd.range(.14, .32), rnd.range(1.4, 2.4), c, .30, 1); }
   }
   function catchCrystal(c) { c.st = 'caught'; c.t = 0; const p = proj(c.x, c.y, c.z); c.px = p[0]; c.py = p[1]; S.stars++; { const i = S.stars, u = (i * .618034) % 1, v = (i * .754877) % 1; c.star = { az: (u - .5) * .92, el: .105 + v * .12 }; } ev('crystal', 'input', S.stars); Sound.crystal(c.v, p[0] / cam.w); }
   function touchAnimal(a) { a.react = 1; a.reactT = 0; a.sleepy = 0; a.lookAt = null; a.look = cam.eye.slice(); a.lookT = 2.5; ev('touchAnimal', 'input', a.sp); Sound.animal(a.sp, panOf(a.x), .7); if (a.sp === 'owl' && !S.echoAt) S.echoAt = S.t + 2.9; }
@@ -271,7 +272,8 @@ const Game = (() => {
     else if (a.st === 'rest') {
       if (d.tree) treeLife(a); else if (a.sp !== 'bear') { const l = a.lamp; if (l && S.lamps.includes(l)) { if (l.held && Math.hypot(l.x - a.x, l.z - a.z) > d.seat + .4) setSt(a, 'follow'); else if (!l.held && a.stT > 1 && Math.hypot(l.x - a.x, l.z - a.z) > d.seat + 1.3) goTo(a, l); } else { const n = nearLamp(a); if (n && Math.hypot(n.x - a.x, n.z - a.z) < 9) goTo(a, n); }
         for (const p of S.pointers.values()) if (p.lamp && p.lamp.held && p.lamp !== a.lamp && Math.hypot(p.lamp.x - a.x, p.lamp.z - a.z) < 1.9) { a.lamp = p.lamp; setSt(a, 'follow'); ev('followme', 'input', a.sp); } }
-      a.th += angDiff(a.th, a.sp === 'bear' ? a.home.th : facing(a, a.lamp)) * Math.min(1, dt * 1.6);
+      let th = a.sp === 'bear' ? a.home.th : facing(a, a.lamp); if (a.hear > 0) { a.hear -= dt; earDown = -.75; if (a.sp !== 'bear') { const h = Math.atan2(a.hearAt.x - a.x, a.hearAt.z - a.z), r = angDiff(a.th, h); th = Math.abs(r) > .7 ? h - Math.sign(r) * .7 : a.th; } }
+      a.th += angDiff(a.th, th) * Math.min(1, dt * (a.hear > 0 ? 3.2 : 1.6));
       const awake = S.phase === 'hush' || S.phase === 'thread' || (S.phase === 'after' && S.phaseT < 45); a.sleepy = awake ? 0 : a.sleepy + dt / 60; if (S.fallV > .3 && a.pet <= 0 && a.react <= 0 && !a.capGo) { const c = a.cap; a.cap = Math.min(1, a.cap + dt / QUIET.capTime); if (c < .5 && a.cap >= .5) ev('cap', 'micro', a.sp); } if (a.sleepy > 1) { lidTo = 1; earDown = .35; }
       a.lookT -= dt; if (a.lookT <= 0) pickGaze(a);
     }
@@ -283,9 +285,9 @@ const Game = (() => {
     let hyAdd = 0, hpAdd = 0, sq = 0; a.clap = 0;
     if (a.react > 0) {
       a.reactT += dt; const u = a.reactT, k = Math.max(0, 1 - u / 1.7); if (u > 1.7) a.react = 0; const b = Math.sin(clamp(u / 1.7) * Math.PI);
-      if (a.sp === 'owl') hyAdd = sstep(0, 1.6, u) * TAU; else if (a.sp === 'deer') hpAdd = b * .55; else if (a.sp === 'seal') a.clap = Math.max(0, Math.sin(u * 7.5)) * k; else if (a.sp === 'bear') { hpAdd = -b * .30; lidTo = b > .5 ? 1 : lidTo; } else if (a.sp === 'bird') sq = b * .16; else if (a.sp === 'fox') a.tail = Math.sin(u * 5) * .5 * k; else if (d.hop && a.st === 'rest') { walk = b * .8; a.walkPhase += dt * 6.5; }
+      if (a.sp === 'owl') hyAdd = sstep(0, 1.6, u) * TAU; else if (a.sp === 'deer') hpAdd = b * .55; else if (a.sp === 'seal') a.clap = Math.max(0, Math.sin(u * 7.5)) * k; else if (a.sp === 'bear') { hpAdd = -b * .30; lidTo = b > .5 ? 1 : lidTo; } else if (a.sp === 'bird') sq = b * .16; else if (a.sp === 'fox') a.tail = Math.sin(u * 5) * .5 * k; else if (d.glide && a.st === 'rest') { sq = -.13 * Math.sin(u * 7.4) * k; hpAdd = -.26 * b; a.tail = Math.sin(u * 7.4) * .55 * k; } else if (d.hop && a.st === 'rest') { walk = b * .8; a.walkPhase += dt * 6.5; }
     }
-    if (a.sz > 0) { const u = 2.0 - (a.sz -= dt); if (u < .7) hyAdd += .10 * Math.sin(u * 14); else if (u < 1.2) { hpAdd -= .40 * sstep(.7, 1.15, u); lidTo = 1; } else if (u < 1.7) { hpAdd += .52 * (1 - sstep(1.25, 1.7, u)); lidTo = 1; if (!a.szGo) { a.szGo = true; const n = noseOf(a), f = a.th + a.hy; for (let i = 0; i < 9; i++) puff(n[0], n[1], n[2], Math.sin(f) * rnd.range(.7, 1.6) + rnd.range(-.25, .25), rnd.range(-.1, .4), Math.cos(f) * rnd.range(.7, 1.6), rnd.range(.035, .07), rnd.range(.6, 1.1), [.62, .69, .84], .6, 2, .8); Sound.sneeze(a.sp, panOf(a.x)); } } else if (a.sz <= 0) a.szGo = false; }
+    if (a.sz > 0) { const u = 2.0 - (a.sz -= dt); if (u < .7) hyAdd += .10 * Math.sin(u * 14); else if (u < 1.2) { hpAdd -= .40 * sstep(.7, 1.15, u); lidTo = 1; } else if (u < 1.7) { hpAdd += .52 * (1 - sstep(1.25, 1.7, u)); lidTo = 1; if (!a.szGo) { a.szGo = true; const n = noseOf(a), f = a.th + a.hy; for (let i = 0; i < 9; i++) puff(n[0], n[1], n[2], Math.sin(f) * rnd.range(.7, 1.6) + rnd.range(-.25, .25), rnd.range(-.1, .4), Math.cos(f) * rnd.range(.7, 1.6), rnd.range(.035, .07), rnd.range(.6, 1.1), snowCol(n[0], n[2]), .85, 2, .8); Sound.sneeze(a.sp, panOf(a.x)); } } else if (a.sz <= 0) a.szGo = false; }
     if (S.waveX > -90 && a.found && Math.abs(S.waveX - a.x) < 1.6 && a.st === 'rest') { lidTo = Math.max(lidTo, .55); earDown = Math.max(earDown, .4); a.tail += Math.sin(S.t * 6) * .01; } // 風が通ると、目をほそめる
     if (a.sp === 'owl') sit = 1;
     a.walkAmt = damp(a.walkAmt, walk, 6, dt); a.sit = damp(a.sit, sit, 2.2, dt); a.crouch = damp(a.crouch, crouch, 3, dt); a.earDown = damp(a.earDown, earDown, 3.5, dt); a.sq = sq + (a.sp === 'bird' ? .02 * Math.sin(a.breath) : 0);
@@ -341,14 +343,15 @@ const Game = (() => {
   }
   // ---- 遠くのふくろうの返事 ----
   function echo() {
-    S.echoAt = 0; S.echoT = S.t; const o = S.animals.find(a => a.sp === 'owl'), p = { x: o.x > 0 ? -12 : 12, y: 6, z: -34 }; // 谷の外、ふくろうと反対の山の向こう
-    Sound.farOwl(panOf(p.x)); ev('echo', 'micro'); for (const a of S.animals) if (a.found && a.st === 'rest' && a.sleepy <= 1) { a.look = [p.x, p.y, p.z]; a.lookT = 3.6; a.twitch = .8; }
+    S.echoAt = 0; S.echoT = S.t; const o = S.animals.find(a => a.sp === 'owl'), p = { x: o.x > 0 ? -60 : 60, y: 9, z: -8 }; // 谷の外。ふくろうと反対がわの、山の向こう
+    Sound.farOwl(o.x > 0 ? -.85 : .85); ev('echo', 'micro'); for (const a of S.animals) if (a.found && a.st === 'rest' && a.sleepy <= 1) { a.look = [p.x, p.y, p.z]; a.lookT = 4.4; a.hear = 4; a.hearAt = p; a.twitch = .5; } // 耳を立て、体ごと声の方へ
   }
   function step(a, dx, dz, D, dt, calm, d) { // 一歩ずつ。さわがしいと立ち止まる
     for (const p of World.props) { const ex = a.x - p.x, ez = a.z - p.z, r = Math.hypot(ex, ez), R = p.rad + .55 * d.scale; if (r < R && r > .01) { const k = (R - r) / R * 2.2, side = (ex * dz - ez * dx) > 0 ? 1 : -1; dx += ex / r * k + ez / r * side * k * .7; dz += ez / r * k - ex / r * side * k * .7; } }
+    for (const o of S.animals) if (o !== a && o.found && !(o.y > World.ground(o.x, o.z) + .5)) { const ex = a.x - o.x, ez = a.z - o.z, r = Math.hypot(ex, ez), R = (WIDE[a.sp] + WIDE[o.sp]) * 1.25; if (r < R && r > .01) { const k = (R - r) / R * 2.4; dx += ex / r * k; dz += ez / r * k; } } // ほかの子をよける
     const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; a.froze = calm < .4 ? (a.froze || 0) + dt : 0; const go = calm < .4 ? (a.froze > 3 ? .45 : 0) : 1, turn = angDiff(a.th, Math.atan2(dx, dz)); a.th += clamp(turn, -1, 1) * Math.min(1, dt * 3.2);
     const v = Math.min(QUIET.maxWalk, d.speed * Math.min(1, D * 1.4 + .25)) * go * Math.max(.15, Math.cos(turn)) * (a.lamp && a.lamp.held ? 1.35 : 1); let k = v;
-    if (d.hop) k = v * (Math.sin(a.walkPhase) > 0 ? 1.65 : .12);
+    if (d.hop) k = v * (Math.sin(a.walkPhase) > 0 ? 1.65 : .12); k = Math.min(k, QUIET.maxWalk);
     a.x += Math.sin(a.th) * k * dt; a.z += Math.cos(a.th) * k * dt; a.y = damp(a.y, World.ground(a.x, a.z), d.slide ? 4 : 14, dt);
     const pp = a.walkPhase; a.walkPhase += dt * go * (d.hop ? 5.6 : d.slide ? 4.2 : v / d.scale * (a.sp === 'deer' ? 4.6 : 7.5));
     // 足あと
@@ -393,7 +396,7 @@ const Game = (() => {
     S.waveT -= dt; const lit = S.lamps.filter(l => l.lit); if (S.waveT < 0 && lit.length >= 3 && (S.phase === 'play' || S.phase === 'after')) { S.waveX = -15; S.waveT = 30 + rnd() * 10; ev('wave', 'micro', lit.length); S.waveShed = 2; Sound.gust(); }
     const wx0 = S.waveX; if (S.waveX > -90) { S.waveX += dt * 3.6; if (S.waveX > 15) S.waveX = -99; }
     if (S.waveX > -90) { S.windEnd = S.t; // 地吹雪：明かりの上を通るときだけ、その色に見える
-      S.smoke = (S.smoke || 0) + dt * 15; while (S.smoke > 1) { S.smoke--; const z = rnd.range(-15, 3.5), x = S.waveX + rnd.range(-1.4, .6), [m, w] = lightAt(x, z), c = w ? w.col : [0, 0, 0]; puff(x, World.ground(x, z) + rnd.range(.06, .4), z, 1.7, .10, rnd.range(-.1, .1), rnd.range(.45, .95), rnd.range(1.3, 2.1), [.16 + c[0] * m * .7, .20 + c[1] * m * .7, .30 + c[2] * m * .7], .15, 1, 0, 3.4); }
+      S.smoke = (S.smoke || 0) + dt * 26; while (S.smoke > 1) { S.smoke--; const z = rnd.range(-15, 3.5), x = S.waveX + rnd.range(-1.4, .6), [m, w] = lightAt(x, z), c = w ? w.col : [0, 0, 0]; puff(x, World.ground(x, z) + rnd.range(.05, .28), z, 2.4, .03, rnd.range(-.1, .1), rnd.range(.32, .66), rnd.range(1.0, 1.7), [.16 + c[0] * m * .7, .20 + c[1] * m * .7, .30 + c[2] * m * .7], .24, 3, 0, 2.2); }
       for (const p of World.props) if (S.waveShed > 0 && p.kind[0] === 'f' && p.z > -13 && wx0 < p.x && S.waveX >= p.x && rnd() < .4) { S.waveShed--; shed(p); }
     }
     if (S.sing && (S.sing.t += dt) > 6.5) S.sing = null;
@@ -429,7 +432,7 @@ const Game = (() => {
     if (S.phase === 'hush' && S.phaseT > 3.4) { S.phase = 'thread'; S.phaseT = 0; S.liftTo = 1; const o = S.lamps.slice().sort((p, q) => p.order - q.order); S.thr = o; S.thrI = 0; S.thrT = 0; Sound.breathe(); }
     if (S.phase === 'thread') { S.thrT -= dt; while (S.thrI < S.thr.length && !S.lamps.includes(S.thr[S.thrI])) S.thrI++; if (S.thrT <= 0 && S.thrI < S.thr.length) { const l = S.thr[S.thrI++]; l.thread = 0; l.pulse = 1; S.thrT = clamp(9.5 / S.thr.length, .42, .95); ev('thread', 'major', S.thrI); Sound.thread(l.f, panOf(l.x), S.thrI / S.thr.length); } if (S.thrI >= S.thr.length && (S.phaseT > 30 || S.thr.every(l => l.thread > .8 || !S.lamps.includes(l)))) { /* 途中で重なって消えた灯りは待たない */ S.phase = 'after'; S.phaseT = 0; ev('aurora'); Sound.pad(true); } }
     for (const l of S.lamps) if (l.thread >= 0 && l.thread < 2) { l.thread += dt / 3.1; if (l.thread > .75) l.sky = damp(l.sky, 1, .8, dt); }
-    const ws = S.lamps.reduce((s, l) => s + l.sky, 0) / Math.max(6, S.lamps.length); const pre = S.phase === 'play' ? sstep(.45, 1, S.cov) * .10 : 0;
+    const ws = S.lamps.reduce((s, l) => s + l.sky, 0) / Math.max(6, S.lamps.length); const pre = S.phase === 'play' ? sstep(.45, 1, S.cov) * .04 : 0;
     S.aur = damp(S.aur, S.phase === 'sleep' ? 0 : S.phase === 'thread' || S.phase === 'after' ? Math.min(1, ws * 1.15) : pre, S.phase === 'sleep' ? .6 : 1.2, dt);
     if (S.phase === 'after') { S.moonAsk = damp(S.moonAsk, S.phaseT > 22 ? 1 : 0, .4, dt); S.liftTo = S.phaseT > 14 ? .62 : 1; if (S.pointers.size === 0 && S.phaseT > 6) { S.auT = (S.auT || 0) - dt; if (S.auT < 0) { S.auT = 7.5; const l = rnd.pick(S.lamps); if (l) { const X = l.x * 2.9, i = clamp(Math.round((X / CX * .5 + .5) * (CN - 1)), 8, CN - 9); for (let k = -8; k <= 8; k++) cur.v[i + k] += Math.exp(-k * k / 14) * 5; } } } }
     if (S.phase === 'sleep') { S.moonAsk = damp(S.moonAsk, 0, 1, dt); if (S.phaseT > S.sleepEnd) S.fadeTo = 1; if (S.phaseT > S.sleepEnd + 4.4) { Sound.pad(false); newNight(S.night + 1, (S.seed * 48271 + 11) % 2147483647); S.fade = 1; S.fadeTo = 0; S.lift = 0; } }
@@ -458,10 +461,10 @@ const Game = (() => {
     const lit = S.lamps.filter(l => l.lit && !l.held); const want = S.phase === 'play' || S.phase === 'after' ? Math.min(9, Math.max(0, lit.length - 1)) : 0; const on = S.crystals.filter(c => c.st === 'fall').length; S.cryT = (S.cryT || 0) - dt;
     if (on < want && S.cryT < 0) { const c = S.crystals.find(c => c.st === 'off'), l = rnd.pick(lit); if (c && l) { S.cryT = 1.6 + rnd() * 1.4; const a = rnd() * TAU, r = rnd.range(.5, 1.9); Object.assign(c, { st: 'fall', t: 0, a: 0, x: l.x + Math.cos(a) * r, z: l.z + Math.sin(a) * r * .7 + .3, y: World.ground(l.x, l.z) + rnd.range(2.1, 3.2), s: rnd.range(.17, .25), r: rnd() * TAU, spin: rnd.range(-.35, .35), v: Math.floor(rnd() * 8), ph: rnd() * 9, to: null }); if (!S.crySeen) { S.crySeen = true; ev('crystalSeen', 'major'); } } }
     S.noseT -= dt; if (S.noseT < 0 && lit.length && (S.phase === 'play' || S.phase === 'after')) { // ときどき一粒が、休んでいる動物の鼻先へ
-      const A = S.animals.filter(a => a.found && a.st === 'rest' && a.sleepy <= 1 && a.react <= 0 && a.pet <= 0 && a.light > .16 && !(a.sp === 'bear' && a.mound > 0)), c = S.crystals.find(c => c.st === 'off'); S.noseT = 3; if (A.length && c) { S.noseT = 15 + rnd() * 6; const a = rnd.pick(A), n = noseOf(a); Object.assign(c, { st: 'fall', t: 0, a: 0, x: n[0], z: n[2], y: n[1] + 1.35, s: .17, r: rnd() * TAU, spin: .25, v: Math.floor(rnd() * 8), ph: 0, to: a }); } }
+      const A = S.animals.filter(a => a.found && a.st === 'rest' && a.sleepy <= 1 && a.react <= 0 && a.pet <= 0 && a.light > .16 && !(a.sp === 'bear' && a.mound > 0)), c = S.crystals.find(c => c.st === 'off'); S.noseT = 3; if (A.length && c) { S.noseT = 15 + rnd() * 6; const a = rnd.pick(A), n = noseOf(a); Object.assign(c, { st: 'fall', t: 0, a: 0, x: n[0], z: n[2], y: n[1] + 1.35, s: .105, r: rnd() * TAU, spin: .25, v: Math.floor(rnd() * 8), ph: 0, to: a }); } }
     for (const c of S.crystals) {
       if (c.st === 'fall' && c.to) { const a = c.to; if (a.st !== 'rest' || a.react > 0 || a.pet > 0) c.to = null; else { const n = noseOf(a); c.t += dt; c.x = damp(c.x, n[0], 3, dt); c.z = damp(c.z, n[2] + .05, 3, dt); c.y -= dt * .24; c.r += c.spin * dt; c.a = damp(c.a, sstep(0, 1, c.t), 2.5, dt); a.look = [c.x, c.y, c.z + .3]; a.lookT = Math.max(a.lookT, .5); if (c.y <= n[1] + .06) { c.st = 'nose'; c.on = a; c.to = null; a.sz = 2.0; a.szGo = false; ev('nose', 'micro', a.sp); } continue; } }
-      if (c.st === 'nose') { const a = c.on, n = noseOf(a); c.x = n[0]; c.y = n[1] + .055; c.z = n[2] + .05; c.a = damp(c.a, .9, 5, dt); c.s = damp(c.s, .115, 4, dt); if (a.szGo || a.sz <= 0 || a.st !== 'rest') { const f = a.th + a.hy; c.st = 'blow'; c.t = 0; c.vx = Math.sin(f) * 1.1; c.vz = Math.cos(f) * 1.1; c.vy = .7; } continue; }
+      if (c.st === 'nose') { const a = c.on, n = noseOf(a); c.x = n[0]; c.y = n[1] + .055; c.z = n[2] + .05; c.a = damp(c.a, .9, 5, dt); c.s = damp(c.s, .062, 4, dt); if (a.szGo || a.sz <= 0 || a.st !== 'rest') { const f = a.th + a.hy; c.st = 'blow'; c.t = 0; c.vx = Math.sin(f) * 1.1; c.vz = Math.cos(f) * 1.1; c.vy = .7; } continue; }
       if (c.st === 'blow') { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.vx *= 1 - 1.6 * dt; c.vz *= 1 - 1.6 * dt; c.vy -= .9 * dt; c.r += dt * 3; c.a = .9 * sstep(1.3, .4, c.t); if (c.t > 1.3) { c.st = 'off'; c.a = 0; } continue; }
       c.t += dt; if (c.st === 'fall') { const up = S.fallV; c.y -= dt * .20 * up; c.x += Math.sin(c.t * .7 + c.ph) * .10 * dt; c.r += c.spin * dt; const g = World.ground(c.x, c.z), lv = clamp(lightAt(c.x, c.z)[0] * 2.2, .0, 1); c.a = damp(c.a, sstep(0, 1.5, c.t) * sstep(.12, .7, c.y - g) * lv * sstep(5.5, 4.2, c.y - g), 2.5, dt); if (c.y < g + .1 || c.y > g + 6) c.st = 'off'; }
       else if (c.st === 'caught') { c.r += dt * .28; if (c.t > 4.6) { c.st = 'off'; c.a = 0; S.starList.push(c.star); } }

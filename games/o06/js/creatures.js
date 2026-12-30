@@ -148,7 +148,7 @@ const Creatures = (() => {
 
   // ---- ももんが（木から木へ すべる） ----
   D.momo = {
-    scale: 1.42, eyeY: .49, neck: [0, .36, .02], ear: [.10, .585, .02], tail: [0, .10, -.14], seat: .8, speed: 1.2, tone: [oklch(.84, .08, 105)], flyer: 1, glide: 1, tree: 1, tall: .66, wing: [.13, .24, .02], nose: [0, .455, .205],
+    scale: 1.28, eyeY: .49, neck: [0, .36, .02], ear: [.10, .585, .02], tail: [0, .10, -.14], seat: .8, speed: 1.2, tone: [oklch(.84, .08, 105)], flyer: 1, glide: 1, tree: 1, tall: .66, wing: [.13, .24, .02], nose: [0, .455, .205],
     build() {
       const o = oklch(.76, .020, 75), w = oklch(.95, .010, 82), m = oklch(.70, .024, 68), k = oklch(.34, .03, 40);
       const ps = [
@@ -163,7 +163,7 @@ const Creatures = (() => {
       eyes(M, .098, .485, .148, .056); M.ball([0, .452, .207], [.017, .013, .012], 1, k, 2, 8);
       const v0 = M.p.length / 3; M.ball([0, .23, -.02], [.47, .33, .024], 4, w.map((v, i) => lerp(v, m[i], .55)), 0, 28); // 膜：四すみの丸い一枚。ふだんは体の中にたたんである
       for (let i = v0; i < M.p.length / 3; i++) { const x = M.p[i * 3] / .47, y = (M.p[i * 3 + 1] - .23) / .33, r = Math.hypot(x, y); if (r < 1e-4) continue; const c = x / r, t = y / r, q = Math.pow(c ** 6 + t ** 6, -1 / 6) * (1 - .10 * (1 - Math.min(1, Math.abs(c * t) * 2.6))); M.p[i * 3] *= q; M.p[i * 3 + 1] = .23 + (M.p[i * 3 + 1] - .23) * q; }
-      for (const x of [1, -1]) for (const y of [.50, -.04]) M.ball([.43 * x, y, .0], [.045, .040, .040], 4, w, 0, 8); return M;
+      for (const x of [1, -1]) for (const y of [.50, -.04]) M.ball([.415 * x, y, .012], [.036, .024, .020], 4, w, 0, 8); return M;
     }
   };
 
@@ -200,7 +200,7 @@ const Creatures = (() => {
     } else if (d.slide) { const q = .5 * Math.sin(ph) * w + (a.clap || 0); set(2, chain(body, M4.about(.22, .16, .1, 0, q, .25 * (a.clap || 0)))); set(3, chain(body, M4.about(-.22, .16, .1, 0, -q, -.25 * (a.clap || 0)))); set(4, body); set(5, body); }
     else for (let i = 2; i < 6; i++) set(i, body);
     const t = d.tail; set(6, chain(body, M4.about(t[0], t[1], t[2], (d.sitter ? .52 * a.sit + .18 * w : 0) + (d.slide ? .12 * Math.sin(ph + 1) * w : 0) - (d.glide ? 1.25 * Math.max(a.fly, a.clb || 0) : 0), a.tail * (d.sitter ? 1 + a.sit * 1.2 : 1), 0)));
-    const e = d.ear; for (const [i, q] of [[7, 1], [8, -1]]) set(i, chain(head, M4.about(e[0] * q, e[1], e[2], -.55 * a.earDown + (q > 0 ? a.earL : a.earR) * -.25, 0, -q * .30 * a.earDown + (q > 0 ? a.earL : a.earR) * q * -.35)));
+    const e = d.ear, fold = d.glide ? a.fly * 1.15 : 0; for (const [i, q] of [[7, 1], [8, -1]]) set(i, chain(head, M4.about(e[0] * q, e[1], e[2], -.55 * a.earDown - fold + (q > 0 ? a.earL : a.earR) * -.25, 0, -q * .30 * a.earDown + (q > 0 ? a.earL : a.earR) * q * -.35)));
     set(9, chain(head, M4.about(0, d.eyeY, 0, 0, 0, 0, 1, Math.max(.10, 1 - a.lid), 1)));
     return out;
   }

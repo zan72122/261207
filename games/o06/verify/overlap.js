@@ -1,0 +1,6 @@
+// 動物どうしのめりこみ：灯ろうを運び続ける間に、体の幅より近づいた時間の割合。node verify/overlap.js
+const { sandbox } = require('./sim.js'); const W={ deer: .55, bear: 1.0, fox: .42, owl: .34, rabbit: .32, kit: .34, seal: .48 };
+let n=0,ov=0,hole=0,deep=0;for(const seed of [11,28,45,62]){const {S,W:w}=sandbox();S.resize(1194,834,1);S.newNight(0,seed);S.fade=0;let r0=seed,next=1,drag=0,D;const r=()=>(r0=(r0*16807)%2147483647)/2147483647;
+while(S.t<110){S.update(1/30);if(S.t<45){if(S.t>next){next=S.t+2.2;const d=S.cells.filter(c=>c.l<.3),c=d[Math.floor(r()*d.length)];if(c){S.down('p',c.sx,c.sy);S.up('p');}}}else{if(!drag){const l=S.lamps[Math.floor(r()*S.lamps.length)],q=S.proj(l.x,l.gy+.4,l.z);S.down('d',q[0],q[1]);D=[q[0],q[1],(r()-.5)*8,(r()-.5)*4];drag=200;}else{drag--;if(drag<190){D[0]+=D[2]*.5;D[1]+=D[3]*.5;S.move('d',Math.max(60,Math.min(1134,D[0])),Math.max(400,Math.min(780,D[1])));}if(!drag)S.up('d');}
+const A=S.animals.filter(a=>a.found&&W[a.sp]);for(let i=0;i<A.length;i++)for(let j=0;j<i;j++){const a=A[i],b=A[j];if(Math.abs(a.y-b.y)>.6)continue;n++;const g=Math.hypot(a.x-b.x,a.z-b.z)/(W[a.sp]+W[b.sp]);if(g<1){ov++;if(g<.6)deep++;}}}}}
+console.log('組',n,'重なり',(ov/n*100).toFixed(2)+'%','深い',(deep/n*100).toFixed(2)+'%');

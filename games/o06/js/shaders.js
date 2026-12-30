@@ -107,7 +107,7 @@ void main(){ vec4 n=texture(uNz,vL.xz*2.3+vL.y*1.9); if(fO<.02) discard; vec3 V=
 void main(){ q=aQ; c=iC; k=vec2(iS.z,iS.w); vec3 p=iP.xyz; vec3 v=normalize(uEye-p); p+=v*iP.w; float r=iS.z<2.5?0.:iS.w; vec2 a=vec2(cos(r)*aQ.x-sin(r)*aQ.y,sin(r)*aQ.x+cos(r)*aQ.y)*iS.xy; gl_Position=uVP*vec4(p+uRt*a.x+uUp*a.y,1.); }`,
     sprF: H + `in vec2 q; flat in vec4 c; flat in vec2 k; uniform sampler2D uNz,uAt; out vec4 o;
 void main(){ float r=length(q); vec2 gx=dFdx(q)*vec2(.125,.25),gy=dFdy(q)*vec2(.125,.25); if(k.x<.5){ float g=max(0.,1.-r); o=vec4(c.rgb*c.a*(g*g*g*.75+.25*exp(-r*r*18.)*step(r,1.)),0.); }
- else if(k.x<1.5){ float n=textureLod(uNz,q*.16+k.y,1.).r; float g=smoothstep(1.,.1,r+(n-.5)*.7); o=vec4(c.rgb*c.a*g,0.); }
+ else if(k.x<1.5){ float n=textureLod(uNz,q*.16+k.y,1.).r; float g=smoothstep(1.,.1,r+(n-.5)*.7)*smoothstep(1.,.6,r); o=vec4(c.rgb*c.a*g,0.); }
  else if(k.x<2.5){ float g=exp(-q.x*q.x*9.)*smoothstep(-1.,.55,q.y)*smoothstep(1.,.82,q.y); o=vec4(c.rgb*c.a*g*g,0.); }
  else { float v=k.x-3.; vec2 a=(q*.5+.5+vec2(mod(v,4.),floor(v/4.)))*vec2(.25,.5); vec4 t=textureGrad(uAt,a,gx,gy); o=vec4(c.rgb*c.a*(t.r*1.15+t.g*.16),0.); } }`,
     // ---- ふる雪 ----

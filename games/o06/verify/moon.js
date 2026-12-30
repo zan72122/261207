@@ -1,0 +1,5 @@
+// 連打しつづける子でも、月で眠れるか（山場のあとは、毎秒 n 回どこかを、ときどき月をさわる）
+const { sandbox } = require('./sim.js');
+for (const [seed, rate] of [[11,2],[28,3],[45,4],[62,8]]) { const { S, W } = sandbox(); S.resize(1194, 834, 1); S.newNight(0, seed); S.fade = 0; let r0 = seed, k = 0, moon = 0, ask, slept; const r = () => (r0 = (r0 * 16807) % 2147483647) / 2147483647; let ph = 'play', tA;
+ while (S.t < 420 && !slept) { S.update(1 / 60); if (S.phase === 'after' && tA === undefined) tA = S.t; if (S.phase === 'after' && S.moonAsk > .5 && ask === undefined) ask = S.t; if (S.phase === 'sleep') { slept = S.t; break; } if (++k % Math.round(60 / rate) === 0) { if (ask !== undefined && k % (Math.round(60 / rate) * 6) === 0) { const m = S.moonPos(), q = S.skyProj(m.az, m.el); S.down('p', q[0], q[1]); S.up('p'); moon++; } else { S.down('p', 1194 * r(), 834 * (.3 + .65 * r())); S.up('p'); } } }
+ console.log('種', seed, '毎秒', rate, '| オーロラ', tA && tA.toFixed(0), '| 月の合図', ask && ask.toFixed(0), '| 眠り', slept ? slept.toFixed(1) : '―', '| 月をさわった回数', moon); }
