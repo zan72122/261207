@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, '..', '..');
 /* ---------------- runs inside the page ---------------- */
 function play({ seeds, ...rest }) { return seeds.map((seed) => pair({ seed, ...rest, start: seed % 2 }));
 function pair({ seed, roles, follow, secs, start }) {
-  const swap = roles === 'swap', NEAR = 110; // points: 2.3 cm on an 11-inch iPad, two hands are in each other's way
+  const swap = roles === 'swap', NEAR = 110; // points: 2.1 cm on an 11-inch iPad, two hands are in each other's way
   const o = window.__o05, at = (x, y, z) => { const [a, b] = o.toScreen(x, y, z); return { x: a, y: b }; }, was0 = { ...o.G.ev };
   let r = seed * 7919 + 13;
   const R = (a = 1, b) => { r = (r * 16807) % 2147483647; const u = r / 2147483647; return b === undefined ? u * a : a + u * (b - a); };

@@ -1963,8 +1963,8 @@ function downShop(p, u) {
   if (free) { p.used = true; pickUp(free, p); free.moved = true; free.scooped = false; return; }
   // 4. The basket, with generous edges around both grips, unless the finger is plainly on a cupboard.
   const w = worldAt(x, y, LANE + 1), bk = W.bk, bw = BK.hw + bk.d, dx = abs(w.x - bk.x), inY = w.y < BK.rim + 0.75 && w.y > -0.7, ci = cupAt(x, y);
-  const grip = AREA && dx < bw + 1.05 && w.y > BK.rim - 0.75; // the whole handle counts as basket, as it looks
-  if (dx < bw + (grip ? 1.05 : 0.95) && inY && (grip || !(ci >= 0 && dx > bw + 0.62))) { p.used = true; clash(p, hold[0], 'basket'); grabBasket(p); return; }
+  // (A larger grip was tried and measured: it stole touches meant for the cupboards beside it. See METHOD2.md.)
+  if (dx < bw + 0.95 && inY && !(ci >= 0 && dx > bw + 0.62)) { p.used = true; clash(p, hold[0], 'basket'); grabBasket(p); return; }
   // 5. The cupboards.
   if (ci >= 0) { const o = [...ptr.values()].find((q) => q !== p && q.kind === 'blind' && q.obj === ci); if (o && !(blinds[ci].open.x > 0.5)) clash(p, o, 'blind'); touchCup(ci, p); return; }
   // 6. A wish: the friend shows where it is.
