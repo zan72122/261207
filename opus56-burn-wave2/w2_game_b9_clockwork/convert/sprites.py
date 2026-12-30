@@ -17,10 +17,10 @@ def cell(kind, v):
         q = [(float(x), float(n - y)) for x, y in P]; c = tuple(int(np.clip(val * t, 0, 255)) for t in tint); d.polygon(q, fill=c); a.polygon(q, fill=255)
         if vein is not None: d.line([(float(x), float(n - y)) for x, y in vein], fill=tuple(int(min(255, k * 1.16)) for k in c), width=max(2, n // 340))
     if kind == 0:  # 葉の房：奥（暗い）→手前（明るい）。いくつかの小枝に分けて、縁をでこぼこにする
-        K = 74; tw = [np.array([.5 + .17 * np.cos(q * 1.257 + v), .5 + .17 * np.sin(q * 1.257 + v)]) * n + r.normal(0, .035 * n, 2) for q in range(5)]
+        K = 330; T = 9; tw = [np.array([.5 + (.06 if q < 2 else .235) * np.cos(q * .9 + v), .5 + (.06 if q < 2 else .235) * np.sin(q * .9 + v)]) * n + r.normal(0, .035 * n, 2) for q in range(T)]
         for i in range(K):
-            f = i / K; t0 = tw[i % 5]; ang = r.uniform(0, 2 * np.pi); rad = np.sqrt(r.random()) * .185 * n; c = t0 + rad * np.array([np.cos(ang), np.sin(ang)]); o2 = c - .5 * n; ang = np.arctan2(o2[1], o2[0]); L = r.uniform(.125, .20) * n; W = L * r.uniform(.21, .30); th = ang - np.pi / 2 + r.normal(0, .75); P = rot(leaf(L, W), th) + c - rot(np.array([[0, L * .4]]), th); up = (c[1] / n - .5)
-            val = 40 + 112 * f ** 1.15 + 44 * up + r.normal(0, 13); tint = (1 + r.normal(0, .06), 1.0, 1 - .14 * f + r.normal(0, .04)); P = np.clip(P, 6, n - 6); half = P[len(P) // 2:]
+            f = i / K; t0 = tw[i % T]; ang = r.uniform(0, 2 * np.pi); rad = np.sqrt(r.random()) * .150 * n; c = t0 + rad * np.array([np.cos(ang), np.sin(ang)]); o2 = c - .5 * n; ang = np.arctan2(o2[1], o2[0]); L = r.uniform(.066, .108) * n; W = L * r.uniform(.17, .25); th = ang - np.pi / 2 + r.normal(0, .75); P = rot(leaf(L, W), th) + c - rot(np.array([[0, L * .4]]), th); up = (c[1] / n - .5)
+            val = 46 + 104 * f ** 1.15 + 40 * up + r.normal(0, 11); tint = (1 + r.normal(0, .05), 1.0, 1 - .14 * f + r.normal(0, .035)); P = np.clip(P, 6, n - 6); half = P[len(P) // 2:]
             put(P, val * .90, tint); put(np.concatenate([P[:15][:, :] * .5 + P[15:][::-1] * .5, P[15:]]), val * 1.13, tint, (P[:15] + P[15:][::-1]) * .5)
     elif kind == 1:  # 花の房：五弁の花を重ねる
         K = 13

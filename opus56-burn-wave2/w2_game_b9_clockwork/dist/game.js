@@ -34542,7 +34542,7 @@ var IN_ID = `flat in ivec2 vId;`;
 var G = {
   solid: {
     vs: `in vec2 aU;in vec4 aN;out vec2 vU;out vec3 vP,vN;flat out vec2 vC;${OUT_ID}
-void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vec3 n=unoct(vec2(s8(aN.x),s8(aN.y)));ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);float gl,aux;poke(id.x,p,n,gl,aux);vId=id;vU=aU;vP=p;vN=n;vC=vec2(aN.z,gl);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz;vec3 n=unoct(vec2(s8(aN.x),s8(aN.y)));ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);float gl,aux;poke(id.x,p,n,gl,aux);vId=id;vU=aU*3.99993896;vP=p;vN=n;vC=vec2(aN.z,gl);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fs: `uniform sampler2D uTex;in vec2 vU;in vec3 vP,vN;flat in vec2 vC;${IN_ID}
 void main(){vec3 c=decE(texture(uTex,vU,-.35).rgb);vec3 n=normalize(vN);{float D=distance(uCam,vP),f=smoothstep(15.,2.5,D);if(f>0.&&vC.x<18.5){bool gd=vC.x>3.5&&vC.x<4.5||vC.x>17.5;vec4 t=tri(vP,n,gd?.9:2.1),t2=tri(vP,n,gd?3.7:7.3);float q=(t.r-.5)*.55+(t2.g-.5)*.6;c*=1.+q*f*(gd?1.05:vC.x<1.5?.34:.5);}}c=shadeDyn(c,vP,n);float k=vC.x;if(k>1.5&&k<2.5||k>14.5&&k<15.5){vec3 v=normalize(uCam-vP);vec3 r=reflect(-v,n);float f=pow(1.-max(dot(n,v),0.),3.);vec3 tint=c/max(.02,dot(c,vec3(.4,.4,.2)));c=c*(.80-.2*f)+envRad(r,.42)*tint*(.13+.30*f);}
  if(k>12.5&&k<13.5){vec3 v=normalize(uCam-vP);float f=pow(1.-max(dot(n,v),0.),4.);c=mix(c,envRad(reflect(-v,n),.05),.12+.5*f);c+=vec3(1.9,1.15,.42)*uLamp*(.55+.45*sin(float(vId.x)*7.))*.8;}
@@ -36370,7 +36370,7 @@ var V2 = (x2, y, z) => new Vector3(x2, y, z);
 var PETAL = [lch(0.8, 0.11, 5), lch(0.84, 0.09, 60), lch(0.78, 0.1, 330), lch(0.88, 0.07, 95), lch(0.76, 0.1, 300), lch(0.86, 0.05, 20)];
 var WING = [lch(0.8, 0.13, 85), lch(0.74, 0.12, 250), lch(0.78, 0.12, 340), lch(0.82, 0.1, 160)];
 var GOLD = [1, 0.68, 0.24];
-var TONE = { spin: [1, 0.66, 0.24], glint: [0.55, 0.72, 1], bloom: [1, 0.6, 0.66], rustle: [0.66, 0.92, 0.4], splash: [0.45, 0.8, 0.95], bell: [1, 0.78, 0.4], open: [1, 0.72, 0.45], chime: [1, 0.82, 0.5], lamp: [1, 0.74, 0.34], hop: [0.95, 0.74, 0.62], ring: [1, 0.8, 0.52], wave: [0.74, 0.95, 0.46], bob: [0.5, 0.82, 0.95], coil: [0.62, 0.55, 1] };
+var TONE = { spin: [1, 0.66, 0.24], glint: [0.55, 0.72, 1], bloom: [1, 0.6, 0.66], rustle: [0.66, 0.92, 0.4], splash: [0.45, 0.8, 0.95], bell: [1, 0.78, 0.4], open: [1, 0.72, 0.45], chime: [1, 0.82, 0.5], lamp: [1, 0.74, 0.34], hop: [0.95, 0.74, 0.62], ring: [1, 0.8, 0.52], wave: [0.74, 0.95, 0.46], bob: [0.5, 0.82, 0.95], coil: [0.62, 0.55, 1], engine: [1, 0.7, 0.3], cam: [1, 0.62, 0.78] };
 var Touch = class {
   constructor({ world, sem, power, sound, fx, mech, wsem }) {
     this.w = world;
@@ -36397,6 +36397,12 @@ var Touch = class {
     this.sh = Array.from({ length: this.base }, () => []);
     const ov = new Map(mech.over.map((o) => [o[0] + "_" + o[1], o[2]]));
     for (const [s, h] of world.W.parts) if (s >= 0 && h >= 0) this.sh[s].push(ov.get(s + "_" + h) ?? h);
+    const dr = new Map((mech.links?.s || []).map((s, i2) => [s, mech.links.d[i2]]));
+    for (const c2 of mech.chain || []) for (const [s] of c2.b) dr.set(s, s);
+    this.lg = this.sh.map((L2) => {
+      const q = L2.find((h) => dr.has(h));
+      return q == null ? -1 : mech.shafts[q][7];
+    });
     this.water = [];
     for (let i2 = 0; i2 < this.base; i2++) if (this.L[i2].effect === "splash") this.water.push(i2);
     this.mid = this.box.map((b) => V2((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2));
@@ -36468,6 +36474,7 @@ var Touch = class {
     }
     const S = this.sound, N2 = s.note;
     S.play(s.sound, N2, snd * (e === "bell" ? 0.8 : 1), late);
+    if (this.lg[i2] >= 0) this.power.kick(this.lg[i2], (gen ? 3 : 11) * k);
     switch (e) {
       case "spin":
       case "glint": {
@@ -36488,6 +36495,11 @@ var Touch = class {
         this.ripple(m, c2, 0.55 * k);
         break;
       }
+      case "engine":
+        this.ripple(m, c2, 0.7 * k);
+        this.fx.burst(m, fl2(16), { c: c2, s: 0.045 * big, v: 1.7 * big ** 0.6, k: 1, gr: 2 });
+        break;
+      case "cam":
       case "bloom":
         this.bloom(m, Math.min(4.2, 1.6 + this.size[i2] * 0.35) * (0.7 + 0.3 * k), 14);
         this.ripple(m, c2, 0.8 * k);
@@ -36586,7 +36598,7 @@ var Touch = class {
       }
       const f = Math.exp(-t * 3.4), g = a.k * Math.min(1, t * 14) * Math.exp(-t * 2.1);
       let st = 0, ti = 0;
-      const stiff = a.e === "spin" && !a.pop || a.e === "glint" && !a.pop || a.e === "ring" || a.e === "wave" || a.e === "coil" || a.e === "splash";
+      const stiff = a.e === "spin" && !a.pop || a.e === "glint" && !a.pop || a.e === "ring" || a.e === "wave" || a.e === "coil" || a.e === "splash" || a.e === "engine" || a.e === "cam";
       if (!stiff) {
         st = Math.sin(t * 15) * f * 0.2 * a.k * a.z;
         ti = a.e === "rustle" ? Math.sin(t * 11) * f * 0.16 * a.k * a.z : Math.sin(t * 12 + 1) * f * 0.045 * a.k * a.z;

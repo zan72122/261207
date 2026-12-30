@@ -24,12 +24,12 @@ const float WD=.755;
 float well(float x,float g,float slope,float dep){float t=x+slope*dep,s=.012+dep*.03;return smoothstep(-s,s,t)*smoothstep(-s,s,g-t);}
 vec3 floorAt(vec2 e,float r,float x,float g,vec3 v,float sh,float turn){float sl=dot(uSunDir.xy,e)/max(uSunDir.z,.12);float lit=well(x,g,sl,WD)*sh;float an=atan(e.y,e.x)*.15915;float o=.5*(g-x)/sqrt((g-x)*(g-x)+WD*WD)+.5*x/sqrt(x*x+WD*WD);
  vec4 b1=texture(uTexN,vec2(r*.23+an,an*2.+.2)),f1=texture(uTexN,vec2(r*1.9+an*.6,an*.35)),f2=texture(uTexN,vec2(r*6.3+an*1.4,an*.8+.4));
- vec3 c=lab(.70,.085,70.)*(.86+.34*b1.r);float fresh=max(exp(-x*2.4),.55*exp(-(g-x)*4.));float w=clamp((.10+.95*fresh)*(.16+.95*smoothstep(.42,.72,f1.g)*(.5+.9*smoothstep(.40,.70,f2.r))),0.,1.);c=mix(c,lab(.965,.050,86.),w*.85);
+ vec3 c=lab(.72,.098,64.)*(.86+.34*b1.r);float fresh=max(exp(-x*2.4),.55*exp(-(g-x)*4.));float w=clamp((.10+.95*fresh)*(.16+.95*smoothstep(.42,.72,f1.g)*(.5+.9*smoothstep(.40,.70,f2.r))),0.,1.);c=mix(c,lab(.965,.050,86.),w*.85);
  float bd=smoothstep(.62,.74,texture(uTexN,vec2(r*.86+an,.61)).g);c=mix(c,lab(.42,.055,52.),bd*.55*(1.-.5*fresh));
  // 帯の下の縁から垂れた油
  if(e.y<-.2){float qx=e.x*r;float d1=texture(uTexN,vec2(qx*.83+floor(turn)*.37,.83)).r,d2=texture(uTexN,vec2(qx*2.9,floor(turn)*.21)).g;float st=smoothstep(.66,.70,d1*.55+d2*.55)*smoothstep(.62*d2+.10,.0,x);c*=1.-.72*st;float d=-e.y*r-4.30+.16*e.x*r/4.;c*=mix(vec3(1.),vec3(.16,.12,.10),smoothstep(0.,.06,d));}
  vec3 rf=reflect(-v,vec3(0.,0.,1.));return c*(ambient(vec3(0.,.35,.94))*(o*1.05+.05)+uSunE*(.3183*uSunDir.z*lit+.030*o*min(1.,g*1.6)*sh))+c*envRad(rf,.45)*.30*o;}
-void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<0.)n=-n;float x=vA.x,gap=vG.x;vec3 a=x<.22?mix(lab(.76,.085,84.),lab(.56,.105,28.),smoothstep(.02,.22,x)):x<.42?mix(lab(.56,.105,28.),lab(.45,.115,312.),smoothstep(.22,.42,x)):mix(lab(.45,.115,312.),lab(.50,.115,258.),smoothstep(.42,.70,x));a*=1.38;
+void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<0.)n=-n;float x=vA.x,gap=vG.x;vec3 a=x<.22?mix(lab(.72,.085,74.),lab(.54,.105,36.),smoothstep(.02,.20,x)):x<.44?mix(lab(.54,.105,36.),lab(.40,.070,20.),smoothstep(.24,.44,x)):mix(lab(.40,.070,20.),lab(.40,.070,262.),smoothstep(.46,.72,x));a*=1.22;
  float dep=clamp(-28.045-vP.z,0.,WD);vec2 q=vP.xy-vec2(-14.6,4.7);float r=length(q);vec2 e=q/max(r,.01);vec3 c;float sh=sunStatic(vP+vec3(0.,0.,.12+dep),vec3(0.,0.,1.));
  if(vA.y>1.5)c=floorAt(e,r,(vA.y-2.)*gap,gap,v,sh,vG.y);
  else{float rub=smoothstep(.10,.03,vA.y);float sd=sign(dot(n.xy,e));float sl=dot(uSunDir.xy,e)/max(uSunDir.z,.12)*sd;
