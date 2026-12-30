@@ -12,6 +12,10 @@ R={s['i']:k for k,s in enumerate(w['st'])};miss=set()
 for q in w['pids']:
     if q[0] not in R: miss.add(q[0])
     q[0]=R.get(q[0],0)
+# ゆったり行き来する飛行船のうち、列車の通り道に届くものは、動く幅を狭める
+SLIDE={'airship_hoshimaru':36}
+for q in w['pids']:
+    if q[1]==3 and w['st'][q[0]]['id'] in SLIDE: q[8]=SLIDE[w['st'][q[0]]['id']]
 L=[l for l in w['lights'] if l[7] in R]
 for l in L: l[7]=R[l[7]]
 print('structures',len(w['st']),'pids without structure',len(miss),'lights',len(L),'/',len(w['lights']));w['lights']=L
