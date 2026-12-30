@@ -4781,18 +4781,20 @@ function chorus(a){
 let outT=14;
 const bowPt=(x0,z0,x1,z1,u,b)=>{const q=sin(u*PI)*b,dx=x1-x0,dz=z1-z0,l=hypot(dx,dz)||1;return [mix(x0,x1,u)-dz/l*q,mix(z0,z1,u)+dx/l*q];};
 /* 通り道の空きぐあい：ほかの動物・花の横・葉の舟にぶつからない弧をさがす */
-function bestBow(a,x1,z1,skip){let B=0,M=-9;for(let b=-2.2;b<=2.21;b+=.2){let m=9;for(let i=1;i<16;i++){const [x,z]=bowPt(a.x,a.z,x1,z1,i/16,b);for(const o of animals)if(!skip.includes(o)&&o.st!=='come')m=min(m,hypot(o.x-x,(o.z-z)*1.1)-.42*(o.s+a.s)/2);for(const l of leaves)if(l.big)m=min(m,hypot(l.x-x,l.z-z)-.2);if(abs(x)>6.6||z>4.6||z<-5)m-=1;}m-=abs(b)*.03;if(m>M){M=m;B=b;}}return [B,M];}
+function bestBow(a,x1,z1,skip,del=0,plans=[]){let B=0,M=-9;const len=hypot(x1-a.x,z1-a.z)*1.1/1.3;for(let b=-2.2;b<=2.21;b+=.2){let m=9;for(let i=1;i<16;i++){const [x,z]=bowPt(a.x,a.z,x1,z1,i/16,b);for(const o of animals)if(!skip.includes(o)&&o.st!=='come')m=min(m,hypot(o.x-x,(o.z-z)*1.1)-.42*(o.s+a.s)/2);for(const l of leaves)if(l.big)m=min(m,hypot(l.x-x,l.z-z)-.2);if(abs(x)>6.6||z>4.6||z<-5)m-=1;
+    for(const p of plans){const u=clamp((i/16*len+del-p.del)/p.len),[X,Z]=bowPt(p.x,p.z,p.x1,p.z1,u,p.b);m=min(m,hypot(X-x,Z-z)-.42*(a.s+p.s)/2);}}m-=abs(b)*.03;if(m>M){M=m;B=b;}}return [B,M];}
 function walkTo(a,seat,p,delay,bow){const i=a.p.list.indexOf(a);if(i>=0)a.p.list.splice(i,1);a.p=p;a.seat=seat;p.list.push(a);[a.tx,a.tz]=seat.xz;a.fx=a.x;a.fz=a.z;let d=0,q=[a.x,a.z];for(let i=1;i<=8;i++){const r=bowPt(a.fx,a.fz,a.tx,a.tz,i/8,bow);d+=hypot(r[0]-q[0],r[1]-q[1]);q=r;}
   a.bow=bow;a.st='come';a.walk=true;a.t=-delay;a.d=d/1.3;a.n=max(3,Math.round(d/(KIND.duck.step*a.s)));a.ln=0;a.seen=false;a.wet=1;a.ty=0;}
 function outing(){
   const D=animals.filter(a=>a.k==='duck'&&!a.baby&&a.st==='stay');let B=null;
   for(const a of D)for(const b of D){if(a.i>=b.i||!a.p.near.includes(b.p)||game.lastOut===a.i*100+b.i)continue;
-    const kid=p=>animals.find(q=>q.baby&&q.k==='duck'&&q.p===p&&q.st==='stay'),ka=kid(a.p),kb=kid(b.p),G=ka&&kb?[a,b,ka,kb]:[a,b],u=bestBow(a,...b.seat.xz,G),v=bestBow(b,...a.seat.xz,G);
-    let m=min(u[1],v[1])+rnd()*.05;const gap=abs(u[0]+v[0]);if(gap<.7)m-=.7-gap; // すれちがう2羽は、べつの弧を通る
-    if(!B||m>B.m)B={m,a,b,G,u,v};}
-  if(!B||B.m<.04)return false;const {a,b,G,u,v}=B,pa=a.p,pb=b.p,sa=a.seat,sb=b.seat;game.lastOut=a.i*100+b.i;
-  voice('duck',a.s,.5);after(.35,()=>voice('duck',b.s,.4));walkTo(a,sb,pb,.1,u[0]);walkTo(b,sa,pa,.5,v[0]);
-  if(G.length>2){const [,,ka,kb]=G,ra=ka.seat,rb=kb.seat;walkTo(ka,rb,pb,.85,u[0]);walkTo(kb,ra,pa,1.25,v[0]);}game.outings=(game.outings||0)+1;return B.m;
+    const kid=p=>animals.find(q=>q.baby&&q.k==='duck'&&q.p===p&&q.st==='stay'),ka=kid(a.p),kb=kid(b.p),W=[[a,b,.1],[b,a,.5]];if(ka&&kb)W.push([ka,kb,.85],[kb,ka,1.25]);
+    // 1羽ずつ順に道を決める。先に決まった道とも、同じ時刻にぶつからないように
+    const G=W.map(w=>w[0]),plans=[];let m=9;for(const [p,q,del] of W){const [x1,z1]=q.seat.xz,r=bestBow(p,x1,z1,G,del,plans);m=min(m,r[1]);plans.push({x:p.x,z:p.z,x1,z1,b:r[0],del,len:hypot(x1-p.x,z1-p.z)*1.1/1.3,s:p.s});}
+    m+=rnd()*.05;if(!B||m>B.m)B={m,W,plans};}
+  if(!B||B.m<.04)return false;const [[a],[b]]=B.W;game.lastOut=min(a.i,b.i)*100+max(a.i,b.i);voice('duck',a.s,.5);after(.35,()=>voice('duck',b.s,.4));
+  const S=B.W.map(([p,q])=>[q.seat,q.p]);B.W.forEach(([p,,del],i)=>walkTo(p,S[i][0],S[i][1],del,B.plans[i].b));
+  game.outings=(game.outings||0)+1;return B.m;
 }
 /* ---- わすれものは、かくれが（かさのうしろのはりねずみ・長ぐつのカエル） ---- */
 const mkHide=o=>({i:90,yaw:0,jy:0,vy:0,sq:0,vq:0,look:0,turn:0,tilt:0,nod:0,lean:0,roll:0,arm:0,armX:0,wav:0,hand:1,happy:0,blink:2,puff:0,leaf:null,up:0,want:0,peek:rr(4,8),hops:0,p:null,...o});
@@ -4856,6 +4858,9 @@ function drawMore(t){
 function leafDrops(i){for(const l of leaves){if(!l.big||l.g<.05||i>=320)continue;const p=leafTip(l),s=.03+.065*l.g;trs(_m,p[0],p[1]-s*.8,p[2],0,0,0,s*.9,s*1.15,s*.9).toArray(dropI.instanceMatrix.array,i++*16);}return i;}
 /* 拡充で足した物にさわる */
 function touchMore(x,y,g){
+  for(const a of animals){if(a.st!=='come'||a.t<=0)continue;const v=a.y+.45*a.s,q=scr(a.x,v,a.z),u=unitPx(a.x,v,a.z)*a.s; // 歩いている子
+    if(max(abs(q[0]-x)/(u*.55),abs(q[1]-y)/(u*.62))<1){a.happy=1.6;a.vq-=5;voice(a.k,a.s,1);hearts(a.x,a.y+.85*a.s,a.z,2);const p=a.p;beads.push({a:[a.x,a.y+.6*a.s,a.z],b:[p.x+rr(-.3,.3),.05,p.z+rr(-.15,.15)],t:0,d:.6,h:1,q:p,gen:0,s:.1,x:a.x,y:-1,z:a.z,c:game.round?rainAt(rnd()):[.9,.97,1]});return true;}}
+  for(const h of hides){const v=h.y+.42*h.s,q=scr(h.x,v,h.z),u=unitPx(h.x,v,h.z)*h.s;if((h.y1===undefined||h.up>.3)&&hypot(q[0]-x,(q[1]-y)*.9)<u*.62){peekaboo(h);return true;}}
   for(const l of leaves){if(!l.big)continue;const t=leafTip(l),a=scr(mix(l.x,t[0],.55),mix(l.y,t[1],.45),mix(l.z,t[2],.55)),u=unitPx(l.x,l.y,l.z),b=scr(...t);if(hypot(a[0]-x,a[1]-y)<u*.4||hypot(b[0]-x,b[1]-y)<u*.24){dropLeaf(l,true);note(pent(9),0,{v:.05,d:.5,wet:.5});return true;}}
   {const q=scr(BOOT.x+.2,.4,BOOT.z),u=unitPx(BOOT.x,.3,BOOT.z);if(hypot(q[0]-x,q[1]-y)<u*.55){peekaboo(hides[1]);return true;}}
   for(const c of cloths){if(c.g<.5)continue;const q=scr(c.x,ropeY(c.x)-c.h*.5,LINE.z),u=unitPx(c.x,1,LINE.z);if(abs(q[0]-x)<u*.31&&abs(q[1]-y)<u*.45){shakeCloth(c);return true;}}

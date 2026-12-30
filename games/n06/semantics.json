@@ -49,6 +49,7 @@
   {"id":"puddle_tap","label":"水たまりにさわる","reply":"波紋・しずく・水の音","chain":"動物が来る、花が咲く、輝くと隣へしずくがとぶ"},
   {"id":"animal_tap","label":"動物にさわる","reply":"はねて鳴く","chain":"足もとの水に波紋"},
   {"id":"frog_tap","label":"カエルにさわる","reply":"のどをふくらませて鳴く","chain":"近いカエルから順に鳴きかわし、それぞれの水たまりに波","since":2},
+  {"id":"walker_tap","label":"歩いている動物にさわる","reply":"歩きながらよろこんで鳴く","chain":"行き先の水たまりへしずくがとび、波紋","since":2},
   {"id":"mirror_animal","label":"水に映った動物にさわる","reply":"本人が気づいて手をふる","chain":"波紋で像がゆれる","since":2},
   {"id":"mirror_flower","label":"水に映った花にさわる","reply":"本物の花がゆれて花びらが3枚落ちる","chain":"花びらが水に浮き、波で流れる","since":2},
   {"id":"mirror_cloud","label":"水に映った雲にさわる","reply":"雲がふるえ、残りのしずくがぱらぱら落ちる","chain":"その水たまりと隣2つに小さな波紋","since":2},
@@ -63,5 +64,5 @@
   {"id":"grass_tap","label":"草地にさわる","reply":"花がひとつ咲いて残る"},
   {"id":"sky_tap","label":"空にさわる","reply":"光のつぶ"}
  ],
- "counts": {"placed_kinds":34,"placed_total":804,"grows_kinds":6,"reactions":16}
+ "counts": {"placed_kinds":34,"placed_total":804,"grows_kinds":6,"reactions":17}
 }
