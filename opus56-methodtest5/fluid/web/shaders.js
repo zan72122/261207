@@ -195,22 +195,23 @@ float adv(vec3 p,vec3 u,float s,float len_){float k=uTime*.9;float a=fract(k),b=
  float g=mix(1.,2.05,smoothstep(.1,2.5,sp))*mix(1.35,1.,m*m+(1.-m)*(1.-m));return clamp(.5+(n-.5)*g,0.,1.);}
 // 泡の高さ：運ばれる模様を引き伸ばさずに読む（隣の画素との差ではなく、面の上の 3 点で読んで傾きを出す）
 float hgt(vec3 p,vec3 u){float k=uTime*.9;float a=fract(k),b=fract(k+.5);vec3 pa=(p-u*(a-.5)*.45)*2.3+floor(k)*.37,pb=(p-u*(b-.5)*.45)*2.3+floor(k+.5)*.61;return mix(tx(pa),tx(pb),abs(a*2.-1.));}
-void main(){vec2 uv=gl_FragCoord.xy/uRes.xy;vec3 V=normalize(uEye-vP);vec3 N=normalize(vN);float dist=length(uEye-vP);{float sp0=length(vU);float am=(.05+.30*smoothstep(.25,2.6,sp0)+.34*smoothstep(.6,2.2,sp0)*(1.-smoothstep(.5,1.,vW)))*smoothstep(.15,.7,abs(N.y))*(1.-smoothstep(9.,22.,dist))*mix(.4,1.,uFoam);vec2 r=rpl(vP,vU,.95)*.6+rpl(vP+1.3,vU,2.7)*.4;N=normalize(N-vec3(r.x,0.,r.y)*am);}if(dot(N,V)<0.)N=normalize(N-V*(dot(N,V)*1.02));
+void main(){vec2 uv=gl_FragCoord.xy/uRes.xy;vec3 V=normalize(uEye-vP);vec3 N=normalize(vN);float dist=length(uEye-vP);{float sp0=length(vU);float am=(.15+.30*smoothstep(.25,2.6,sp0)+.34*smoothstep(.6,2.2,sp0)*(1.-smoothstep(.5,1.,vW)))*smoothstep(.15,.7,abs(N.y))*(1.-smoothstep(9.,22.,dist))*mix(.4,1.,uFoam);vec2 r=rpl(vP,vU,.95)*.6+rpl(vP+1.3,vU,2.7)*.4;N=normalize(N-vec3(r.x,0.,r.y)*am);}if(dot(N,V)<0.)N=normalize(N-V*(dot(N,V)*1.02));
 vec4 th=texture(uThk,uv);float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,uV[1].z,uV[2].z);float cosv=max(.2,dot(-V,fw));float bot=od/cosv-dist;
  float thick=th.r+(th.g<-.5?(-th.g)*(od/cosv):0.);thick=clamp(min(thick,bot),0.004,3.);
  // 屈折：曲がった光線の行き先を画面へ投影して背景を拾う。手前の物や画面の外を拾ったら戻す
- bool open_=th.g<-.5;float s0=od/cosv-dist;float Lr=min(open_?s0:min(thick,s0),1.2);vec3 Td=refract(-V,N,.7519);vec4 qc=uVP*vec4(vP+Td*Lr*.92,1);vec2 ru=qc.xy/qc.w*.5+.5;vec2 e2=min(ru,1.-ru);float ed=smoothstep(0.,.03,min(e2.x,e2.y));ru=mix(uv,clamp(ru,.001,.999),ed);float rz=texture(uDep,ru).r;float rd=lin(rz);if(rd<dist*cosv-.015){ru=uv;rz=texture(uDep,uv).r;}
+ bool open_=th.g<-.5;float s0=od/cosv-dist;float Lr=min(open_?s0:min(thick,s0),1.2);vec3 Td=refract(-V,N,.7519);vec4 qc=uVP*vec4(vP+Td*Lr*.92,1);
+ vec3 T2=Td;bool jet=uFoam<.5&&!open_&&thick<s0*.5;/* 宙に浮く細い水の柱や玉：入る所と出る所で二度曲げる（出口の面は、丸い断面とみなして入口の面から求める） */if(jet){T2=refract(Td,-reflect(N,Td),1.33);if(dot(T2,T2)<.1)T2=Td;qc=uVP*vec4(vP+Td*thick+T2*min(s0,7.),1);}vec2 ru=qc.xy/qc.w*.5+.5;vec2 e2=min(ru,1.-ru);float ed=smoothstep(0.,.03,min(e2.x,e2.y));float ej=qc.w>.05?ed:0.;ru=jet?clamp(ru,.002,.998):mix(uv,clamp(ru,.001,.999),ed);float rz=texture(uDep,ru).r;float rd=lin(rz);if(rd<dist*cosv-.015){ru=uv;rz=texture(uDep,uv).r;}
  vec4 wp=uIVP*vec4(vec3(ru,rz)*2.-1.,1);float bd=length(wp.xyz/wp.w-vP);float pth=max(open_?min(bd,4.):min(thick,bd),.003);
- vec3 bg=textureLod(uScn,ru,min(2.5,vA*4.)).rgb;
+ vec3 bg=textureLod(uScn,ru,min(2.5,vA*4.)).rgb;if(jet)bg=mix(env(vP,T2,.08),bg,ej);
  float sh=shadow(vP,N,2.);vec3 irr=mix(uHor,uZen,.45)*.62;
  vec3 ab=vec3(1.05,.17,.21)*uTint;vec3 T=exp(-ab*pth);
  float nl=dot(N,uSun);vec3 body=lch(.62,.062,186.)*(uSunE*(.3+.7*sh)*.045+irr*.16);vec3 col=bg*T+body*(1.-exp(-pth*.55*uTint));
  // 光を背に受けた薄い水の透け
  float back=pow(clamp(dot(-V,uSun)*.5+.5,0.,1.),4.);col+=lch(.80,.09,178.)*uSunE*sh*back*.05*(1.-exp(-thick*9.));
  float nv=max(dot(N,V),0.);float F=.02+.98*pow(1.-nv,5.);vec3 R=reflect(-V,N);R.y=abs(R.y)*.98+.02;
- vec3 rf=ssr(vP+N*.02,R,env(vP,R,.03));vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.);float rgh=.085;
+ vec3 rf=ssr(vP+N*.02,R,env(vP,R,.07));vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.);float rgh=.085;
  vec3 sp=uSunE*sh*max(nl,0.)*ggx(nh,rgh)*visS(max(nl,.01),max(nv,.05),rgh)*(.02+.98*pow(1.-max(dot(V,H),0.),5.));sp=min(sp,vec3(26.));
- /* 落ちる膜は粒より薄く、向きが三角ごとにしか分からない。鏡のような照り返しは針金に見えるので弱める */sp*=1.-.93*smoothstep(1.2,2.6,length(vU))*(1.-smoothstep(.55,.85,N.y));
+ /* 落ちる膜は粒より薄く、向きが三角ごとにしか分からない。鏡のような照り返しは針金に見えるので弱める */sp*=1.-.93*uFoam*smoothstep(1.2,2.6,length(vU))*(1.-smoothstep(.55,.85,N.y));
  // 空気：水中の気泡（青みのある乳白）と、水面に集まった泡（粒子の速度で運ばれるレース模様）を分けて重ねる
  float a=vA,sp_=length(vU);float fast=smoothstep(1.3,3.4,sp_);float shal=(1.-smoothstep(.35,1.,vW))*smoothstep(.7,1.8,sp_);float n1=adv(vP,vU,1.5,mix(.22,.34,shal)),n2=adv(vP+3.3,vU,4.7,mix(.07,.15,shal));float n=n1*.55+n2*.45;
  float a2=clamp(a*1.75,0.,1.);
