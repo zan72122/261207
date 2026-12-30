@@ -124,7 +124,12 @@ def paper():
 def iron():
     n = 256; g = noise(n, n, (12, 12), 4, 31); c = np.array([46, 44, 50.]) * (1 + .18 * g[..., None]); save(Image.fromarray(np.clip(c, 0, 255).astype('u1')), 'iron_c')
 
+def cap():   # きのこの傘：湿ったむらと、頂上からふちへ走る細い繊維。色は頂点色で付ける
+    n = 512; a = noise(n, n, (5, 5), 5, 71); f = noise(n, n, (90, 4), 3, 72); g = noise(n, n, (40, 40), 3, 73); c = np.array([224, 220, 212.]) * (1 + .07 * a + .018 * f + .025 * g)[..., None]; save(Image.fromarray(np.clip(c, 0, 255).astype('u1')), 'cap_c'); save(normal_rough(a * .22 + f * .10 + g * .28, np.clip(.46 + .13 * a + .05 * g, .2, .9), 1.1), 'cap_n')
+def fiber():   # 柄・ひだ・しだ：縦に走る繊維
+    n = 512; a = noise(n, n, (4, 3), 4, 81); f = noise(n, n, (48, 2), 4, 82, .7); g = noise(n, n, (30, 30), 3, 83); c = np.array([226, 220, 208.]) * (1 + .05 * a + .045 * f + .03 * g)[..., None]; save(Image.fromarray(np.clip(c, 0, 255).astype('u1')), 'fiber_c'); save(normal_rough(f * .34 + g * .28, np.clip(.74 + .08 * a, .3, .98), 1.4), 'fiber_n')
 
-jobs = [(n, lambda n=n: sheet(n)) for n in 'ashlar flags setts mossstone cliff boulder meadow woodland sand bark oak walnut rug_a rug_b dome_night star_floor trim panel net bindings brass leather linen'.split()] + [('glass', glass), ('globe', globe), ('copper', copper), ('paper', paper), ('iron', iron)]
+
+jobs = [(n, lambda n=n: sheet(n)) for n in 'ashlar flags setts mossstone cliff boulder meadow woodland sand bark oak walnut rug_a rug_b dome_night star_floor trim panel net bindings brass leather linen'.split()] + [('glass', glass), ('globe', globe), ('copper', copper), ('paper', paper), ('iron', iron), ('cap', cap), ('fiber', fiber)]
 with ThreadPoolExecutor(4) as ex: list(ex.map(lambda j: j[1](), [j for j in jobs if not only or j[0] in only]))
 print(sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)) / 1e6, 'MB')

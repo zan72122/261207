@@ -43,5 +43,5 @@ export function wallT(o, d, top = 15, m = .12, ri = 9.0) { // 視線が壁に当
 }
 
 // 太い柱（木の幹・天球儀）に視線が当たるまでの距離
-const POSTS = [[0, 0, 1.15, 0, 9], [-34.1, 0, 1.5, .4, 7], [0, -31.5, 1.2, 1.8, 4.9], [-32.6, 6.7, .45, 1, 4], [-31, -6.9, .45, .7, 4], [-26.6, 6.9, .45, .6, 4], [-25.8, -6.3, .45, .6, 4]];
+export const POSTS = [[0, 0, 1.15, 0, 9], [-34.1, 0, 1.5, .4, 7], [0, -31.5, 1.2, 1.8, 4.9], [-32.6, 6.7, .45, 1, 4], [-31, -6.9, .45, .7, 4], [-26.6, 6.9, .45, .6, 4], [-25.8, -6.3, .45, .6, 4]];
 export function postT(o, d) { let m = 1e9; for (const [x, z, r, y0, y1] of POSTS) { const X = o.x - x, Z = o.z - z, a = d.x * d.x + d.z * d.z, b = X * d.x + Z * d.z, c = X * X + Z * Z - r * r; if (c < 0 || b > 0) continue; const h = b * b - a * c; if (h < 0) continue; const t = (-b - Math.sqrt(h)) / a, y = o.y + d.y * t; if (t > 0 && t < m && y > y0 && y < y1) m = t; } return m; }

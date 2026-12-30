@@ -2,7 +2,7 @@
 // node bench/run.mjs OUT.json [組] 組 = main | brute | gap
 import { execFileSync } from 'node:child_process'; import { writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import os from 'node:os';
 const self = fileURLToPath(import.meta.url);
-if (process.argv[2] === '--one') { const { measure } = await import('./core.js'); const [n, c, s, gap] = process.argv.slice(3); const o = gap ? { gap: +gap } : {}; measure(300, 'spread', s, { limitMs: 250 }); measure(300, 'point', s, { limitMs: 250 }); measure(300, 'slotsNland', s, { limitMs: 250 }); console.log(JSON.stringify(measure(+n, c, s, { limitMs: 2200, ...o }))); process.exit(0); }
+if (process.argv[2] === '--one') { const { measure } = await import('./core.js'); const [n, c, s, gap] = process.argv.slice(3); const o = gap ? { gap: +gap } : {}; measure(300, 'spread', s, { limitMs: 250 }); measure(300, 'point', s, { limitMs: 250 }); measure(300, 'slotsNland', s, { limitMs: 250 }); console.log(JSON.stringify(measure(+n, c, s, { limitMs: 20000, ...o }))); process.exit(0); }
 const [out, set = 'main'] = process.argv.slice(2); const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1]; const J = [];
 if (set === 'main') for (const n of [100, 200, 400, 800, 1600]) for (const c of ['spread', 'point', 'slots8', 'slots32', 'slotsN4', 'slotsN', 'slotsNland', 'pointCap']) J.push([n, c, 'hash']);
 if (set === 'brute') for (const n of [100, 200, 400, 800, 1600]) for (const c of ['spread', 'point']) J.push([n, c, 'brute']);

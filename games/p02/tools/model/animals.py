@@ -31,8 +31,8 @@ def face(P, T, ref):
 
 
 # ---- 小鳥 -----------------------------------------------------------------------------------------
-FLY = np.array([(-.066, .005, .006, .005), (-.050, .003, .016, .014), (-.028, -.001, .0275, .026), (-.004, -.003, .034, .033), (.018, -.001, .0335, .033), (.038, .004, .028, .029), (.052, .010, .0245, .026), (.066, .0145, .0245, .0255), (.079, .0150, .0205, .021), (.0885, .0130, .0125, .013), (.093, .0115, .005, .005)])
-PER = np.array([(-.052, .026, .006, .005), (-.044, .033, .016, .014), (-.028, .044, .0285, .026), (-.010, .058, .0355, .034), (.005, .074, .035, .034), (.0135, .090, .0285, .029), (.0165, .102, .0250, .026), (.0215, .1125, .0245, .0250), (.0310, .1185, .0205, .0205), (.0405, .1190, .0125, .0130), (.0450, .1180, .005, .005)])
+FLY = np.array([(-.066, .005, .006, .005), (-.050, .003, .016, .014), (-.028, -.001, .0275, .026), (-.004, -.003, .034, .033), (.018, -.001, .0335, .033), (.038, .004, .028, .029), (.052, .010, .0268, .0275), (.066, .0145, .0275, .0280), (.079, .0150, .0232, .0235), (.0885, .0130, .0140, .0142), (.093, .0115, .005, .005)])
+PER = np.array([(-.052, .026, .006, .005), (-.044, .033, .016, .014), (-.028, .044, .0285, .026), (-.010, .058, .0355, .034), (.005, .074, .035, .034), (.0135, .090, .0285, .029), (.0165, .102, .0268, .0275), (.0215, .1125, .0275, .0278), (.0310, .1185, .0232, .0230), (.0405, .1190, .0140, .0142), (.0450, .1180, .005, .005)])
 
 
 def rings(R, na):
@@ -41,7 +41,7 @@ def rings(R, na):
 
 
 def bird(B, name, na, nr, prim, sec, cov, legs):
-    G = Geo(['pf', 'nf', 'pp', 'np', 'info']); q = np.linspace(0, 10, nr); f = np.arange(11); FR = np.stack([np.interp(q, f, FLY[:, i]) for i in range(4)], 1); PR = np.stack([np.interp(q, f, PER[:, i]) for i in range(4)], 1); T = gtri(nr, na + 1)
+    G = Geo(['pf', 'nf', 'pp', 'np', 'info']); q = np.linspace(0, 10, nr); from_ = __import__('scipy.interpolate', fromlist=['PchipInterpolator']).PchipInterpolator; f = np.arange(11); FR = from_(f, FLY)(q); PR = from_(f, PER)(q); T = gtri(nr, na + 1)
     P1, c1, a = rings(FR, na); P2, c2, _ = rings(PR, na); N1, T1 = face(P1.reshape(-1, 3), T, np.repeat(c1, na + 1, 0)); N2, _ = face(P2.reshape(-1, 3), T1, np.repeat(c2, na + 1, 0))
     for N in (N1, N2): m = N.reshape(nr, na + 1, 3); m[:, 0] = m[:, -1] = norm(m[:, 0] + m[:, -1])
     G.add(T1, pf=P1.reshape(-1, 3), nf=N1, pp=P2.reshape(-1, 3), np=N2, info=np.stack([np.zeros(nr * (na + 1)), np.zeros(nr * (na + 1)), np.repeat(np.linspace(0, 1, nr), na + 1), np.tile(np.sin(a), nr)], 1))
@@ -51,8 +51,8 @@ def bird(B, name, na, nr, prim, sec, cov, legs):
             d = norm(np.array(d)); u = np.array([0, d[2], -d[1]]); k = 5; an = np.linspace(0, np.pi, k); base = np.array([0, y0, z0]); P = [base + np.array([np.cos(t) * .0070, 0, 0]) + u * up * np.sin(t) * (.0062 if up > 0 else .0045) for t in an]; P.append(base + d * (.0215 if up > 0 else .019) + u * (-.0015 if up > 0 else -.0005)); return np.array(P)
         P1 = beak(.0885, .0128, (0, -.12, 1)); P2 = beak(.0405, .1185, (0, -.18, 1)); t = np.array([[i, i + 1, 5] for i in range(4)]); r1 = np.repeat(P1.mean(0)[None] - np.array([0, .003 * up, 0]), 6, 0); r2 = np.repeat(P2.mean(0)[None] - np.array([0, .003 * up, 0]), 6, 0); N1, t1 = face(P1, t, r1); N2, _ = face(P2, t1, r2); G.add(t1, pf=P1, nf=N1, pp=P2, np=N2, info=[(2, 0, 0, up)] * 5 + [(2, 0, 1, up)])
     # 目
-    e = ball(1.0, 8, 5) if legs else ball(1.0, 5, 3)
-    for s in (-1, 1): E1, E2 = np.array([s * .0200, .0205, .0765]), np.array([s * .0205, .1215, .0320]); G.add(e.tri, pf=E1 + e.pos * .0052, nf=e.nrm, pp=E2 + e.pos * .0052, np=e.nrm, info=np.tile([3, 0, 0, 0], (len(e.pos), 1)))
+    e = ball(1.0, 12, 8) if legs else ball(1.0, 6, 4)
+    for s in (-1, 1): E1, E2 = np.array([s * .0205, .0195, .0765]), np.array([s * .0210, .1210, .0320]); G.add(e.tri, pf=E1 + e.pos * np.array([.0032, .0050, .0050]), nf=e.nrm, pp=E2 + e.pos * np.array([.0032, .0050, .0050]), np=e.nrm, info=np.tile([3, 0, 0, 0], (len(e.pos), 1)))
     # 羽の一枚。両方の姿で (付け根, 向き, 長さ, 幅, 面の向き) を与える
     def feather(kind, A, Bp, su, n=3, tone=0.0):
         r = []
@@ -66,17 +66,20 @@ def bird(B, name, na, nr, prim, sec, cov, legs):
         m = len(ts) - 1; t = []
         for i in range(m - 1): t += [(2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2)]
         k = 2 * (m - 1); t.append((k, k + 1, k + 2)); inf = [(kind, su, tt, s) for tt, ww in zip(ts, wd) for s in ((-1, 1) if ww > 0 else (0,))]; G.add(t, pf=r[0][0], nf=r[0][1], pp=r[1][0], np=r[1][1], info=np.array(inf, float) + [tone, 0, 0, 0])
-    X = lambda u: .022 + .185 * u; Z = lambda u: .024 + .030 * np.sin(np.minimum(u / .42, 1) * np.pi / 2) - .070 * np.maximum((u - .42) / .58, 0) ** 1.5; fd = np.array([0, -.66, -.75]); step = 2 if na < 10 else 3
+    X = lambda u: .020 + .150 * u; Z = lambda u: .026 + .030 * np.sin(np.minimum(u / .42, 1) * np.pi / 2) - .070 * np.maximum((u - .42) / .58, 0) ** 1.5; fd = np.array([0, -.66, -.75]); step = 2 if na < 10 else 3
     for s in (-1, 1):
         for i in range(prim):   # 初列
-            q = i / max(prim - 1, 1); u = lerp(.95, .50, q); al = np.radians(lerp(20, 76, q ** .85)); L = lerp(.098, .084, q) * (1 + .12 * np.sin(q * np.pi)); w = .0105 * (9 / prim) ** .75; j = lerp(1, .42, q)
-            feather(1, ((s * X(u), .012 + .0012 * q, Z(u) - .004), (s * np.cos(al), .02, -np.sin(al)), L, w, (0, 1, 0)), ((s * lerp(.0345, .0330, q), lerp(.066, .076, q), lerp(.000, -.004, q)), (s * -.13, fd[1] - .05 * q, fd[2]), L * lerp(.98, .74, q), w * .92, (s * .95, .30, -.25)), s * u, step)
+            q = i / max(prim - 1, 1); u = lerp(.95, .50, q); al = np.radians(lerp(34, 80, q ** .8)); L = lerp(.090, .094, q) * (1 + .10 * np.sin(q * np.pi)); w = .0165 * (9 / prim) ** .8; j = lerp(1, .42, q)
+            feather(1, ((s * X(u), .012 + .0012 * q, Z(u) - .004), (s * np.cos(al), .02, -np.sin(al)), L, w, (0, 1, 0)), ((s * lerp(.0345, .0330, q), lerp(.066, .076, q), lerp(.000, -.004, q)), (s * -.13, fd[1] - .05 * q, fd[2]), L * lerp(.98, .74, q), w * .62, (s * .95, .30, -.25)), s * u, step)
         for i in range(sec):    # 次列
-            q = i / max(sec - 1, 1); u = lerp(.46, .06, q); al = np.radians(lerp(80, 97, q)); L = lerp(.078, .066, q); w = .0125 * (8 / sec) ** .8
-            feather(1, ((s * X(u), .0135, Z(u) - .008), (s * np.cos(al), .0, -np.sin(al)), L, w, (0, 1, 0)), ((s * lerp(.0330, .0205, q), lerp(.079, .0905, q), lerp(-.002, -.012, q)), (s * -.12, fd[1] + .04 * q, fd[2]), L * lerp(.92, .80, q), w * .95, (s * lerp(.92, .5, q), .5, -.45)), s * u, step)
+            q = i / max(sec - 1, 1); u = lerp(.46, .06, q); al = np.radians(lerp(82, 97, q)); L = lerp(.094, .080, q); w = .0165 * (8 / sec) ** .8
+            feather(1, ((s * X(u), .0135, Z(u) - .008), (s * np.cos(al), .0, -np.sin(al)), L, w, (0, 1, 0)), ((s * lerp(.0330, .0205, q), lerp(.079, .0905, q), lerp(-.002, -.012, q)), (s * -.12, fd[1] + .04 * q, fd[2]), L * lerp(.92, .80, q), w * .72, (s * lerp(.92, .5, q), .5, -.45)), s * u, step)
         for i in range(cov):    # 雨おおい
-            q = i / max(cov - 1, 1); u = lerp(.90, .07, q); al = np.radians(lerp(38, 92, min(1, q * 1.5))); L = lerp(.030, .042, min(1, q * 2)); w = .0115 * (10 / cov) ** .8
+            q = i / max(cov - 1, 1); u = lerp(.90, .07, q); al = np.radians(lerp(38, 92, min(1, q * 1.5))); L = lerp(.034, .050, min(1, q * 2)); w = .0145 * (10 / cov) ** .8
             feather(5, ((s * X(u), .0165, Z(u) - .003), (s * np.cos(al), .02, -np.sin(al)), L, w, (0, 1, 0)), ((s * lerp(.0350, .0260, q), lerp(.074, .0945, q), lerp(.010, -.001, q)), (s * -.10, fd[1], fd[2]), L * .95, w * .9, (s * .9, .5, -.2)), s * u, step)
+        # 羽の下の一枚の面：どこから見ても翼が面に見える。止まる姿では体の中へたたむ
+        mu, mv = (12, 5) if na >= 14 else (8, 4); uu = np.linspace(0, 1.0, mu); vv = np.linspace(0, 1, mv); Us, Vs = np.meshgrid(uu, vv, indexing='ij'); ch = np.where(Us < .5, lerp(.088, .094, Us / .5), .094 * np.sqrt(np.maximum(1 - ((Us - .5) / .56) ** 2, .02))); ang = np.radians(np.where(Us < .5, 94, lerp(88, 46, (Us - .5) / .5)))
+        P1 = np.stack([s * (X(Us) + np.cos(ang) * ch * Vs), .0118 - .10 * ch * Vs ** 2, Z(Us) - np.sin(ang) * ch * Vs], -1).reshape(-1, 3); P2 = np.stack([s * (.006 + .010 * Vs), lerp(.074, .050, Us), lerp(.004, -.018, Us)], -1).reshape(-1, 3); T = gtri(mu, mv); G.add(T, pf=P1, nf=np.tile([0, 1.0, 0], (len(P1), 1)), pp=P2, np=np.tile([0, 1.0, 0], (len(P1), 1)), info=np.stack([np.full(len(P1), 1.0), np.maximum(Us, .001).ravel() * s, Vs.ravel(), (np.sin(Us * 60) * .6).ravel()], 1))
         # 前縁のふくらみ
         m = 10 if na >= 10 else 5; k = 5; us = np.linspace(-.02, 1.0, m); an = np.linspace(-.5 * np.pi, .62 * np.pi, k); P1 = np.zeros((m, k, 3)); P2 = P1.copy(); ref1 = P1.copy(); ref2 = P1.copy()
         for i, u in enumerate(us):
@@ -159,7 +162,7 @@ def book(B, name, nu, nv):
 
 
 def build(B):
-    return dict(geo=dict(bird0=bird(B, 'bird0', 12, 11, 9, 8, 10, True), bird1=bird(B, 'bird1', 6, 7, 4, 3, 0, False), fish=fish(B), whale=whale(B), book0=book(B, 'book0', 9, 4), book1=book(B, 'book1', 5, 2), **owl(B)))
+    return dict(geo=dict(bird0=bird(B, 'bird0', 16, 21, 9, 8, 10, True), bird1=bird(B, 'bird1', 9, 9, 5, 4, 0, False), fish=fish(B), whale=whale(B), book0=book(B, 'book0', 9, 4), book1=book(B, 'book1', 5, 2), **owl(B)))
 
 
 if __name__ == '__main__':

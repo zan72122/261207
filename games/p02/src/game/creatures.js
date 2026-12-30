@@ -11,13 +11,13 @@ const DEPTH_MAIN = 'uniform mat4 viewMatrix, projectionMatrix; void main(){ vec3
 // ---- 小鳥 ----------------------------------------------------------------------------------------
 const PAL = [ // 背, 腹, 風切り, 雨おおい, 頭, ほお
   [.80, .77, .72, .90, .87, .82, .74, .72, .72, .88, .85, .80, .90, .86, .79, .88, .60, .40], [.20, .38, .07, .74, .70, .26, .085, .15, .045, .30, .50, .09, .14, .34, .09, .86, .58, .09],
-  [.05, .31, .58, .84, .78, .70, .035, .12, .28, .09, .47, .72, .045, .40, .68, .86, .42, .20], [.045, .055, .25, .80, .56, .17, .028, .03, .115, .09, .09, .40, .06, .06, .32, .94, .66, .17]];
+  [.05, .31, .58, .84, .78, .70, .035, .12, .28, .09, .47, .72, .045, .40, .68, .86, .42, .20], [.105, .115, .40, .86, .62, .24, .075, .080, .24, .17, .17, .56, .12, .12, .46, .94, .66, .17]];
 const BEAK = [.70, .34, .18, .62, .42, .16, .13, .11, .11, .80, .52, .12];
 const BIRD_XF = QROT + /* glsl */`
 in vec3 pf, nf, pp, np; in vec4 info, iA, iQ, iB, iC;
 vec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
 void xf(out vec3 w, out vec3 n){ vec3 a = pf, na = nf; float kd = info.x, pc = smoothstep(0., 1., iB.w); float s = sign(info.y), u = abs(info.y);
-  if (u > 0.) { float ph = iB.y, am = iB.z; vec3 pv = vec3(s * .022, .012, .0); a -= pv; float up = cos(ph); a.x *= 1. - .30 * am * max(up, 0.) * u; a.z -= .035 * am * max(up, 0.) * u; float t1 = .13 + am * (.18 + .92 * sin(ph)), t2 = am * .85 * sin(ph - 1.15) * smoothstep(.38, 1., u); float wr = s * .078; if (u > .38) { a.xy = vec2(wr, 0.) + rot(a.xy - vec2(wr, 0.), s * t2); na.xy = rot(na.xy, s * t2); } a.xy = rot(a.xy, s * t1); na.xy = rot(na.xy, s * t1); a += pv; }
+  if (u > 0.) { float ph = iB.y, am = iB.z; vec3 pv = vec3(s * .022, .012, .0); a -= pv; { float cd = max(.050 - a.z, 0.), inc = .30 + .42 * am * cos(ph) * (.35 + .65 * u); a.y -= cd * inc + cd * cd * 1.3; na = normalize(na - vec3(0., 0., inc + cd * 2.6) * sign(na.y)); } float up = cos(ph); a.x *= 1. - .22 * am * max(up, 0.) * u; a.z -= .035 * am * max(up, 0.) * u; float t1 = .13 + am * (.18 + .92 * sin(ph)), t2 = am * .85 * sin(ph - 1.15) * smoothstep(.38, 1., u); float wr = s * .066; if (u > .38) { a.xy = vec2(wr, 0.) + rot(a.xy - vec2(wr, 0.), s * t2); na.xy = rot(na.xy, s * t2); } a.xy = rot(a.xy, s * t1); na.xy = rot(na.xy, s * t1); a += pv; }
   if (kd > 5.9) { a.x *= 1. + iC.z * .5; }
   vec3 p = mix(a, pp, pc); n = normalize(mix(na, np, pc)); 
   float hw = (kd < .5 ? smoothstep(.52, .70, info.z) : (kd > 1.5 && kd < 3.5) ? 1. : 0.); if (hw > 0.) { vec3 c = mix(vec3(0., .010, .050), vec3(0., .098, .015), pc); p -= c; float y = iC.x * hw; p.xz = vec2(cos(y) * p.x + sin(y) * p.z, -sin(y) * p.x + cos(y) * p.z); n.xz = vec2(cos(y) * n.x + sin(y) * n.z, -sin(y) * n.x + cos(y) * n.z); float h = iC.w * hw * .7; p.xy = rot(p.xy, h); p += c; }
@@ -35,7 +35,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(uCam - vP); if (dot(N, V) < 0
   else if (kd < 4.5) { c = vec3(.42, .22, .14); s.rough = .5; s.sheen = 0.; }
   else if (kd < 5.8) { float r = abs(vI.w); c = mix(uPal[b + 3], uPal[b], .30 + .3 * smoothstep(.5, 1., r)); if (vSp == 3) c = mix(c, vec3(.90, .66, .20), smoothstep(.80, .95, vI.z) * .8); if (vSp == 1) c = mix(c, vec3(.62, .66, .14), smoothstep(.8, .96, vI.z) * .6); c *= .86 + .14 * r; }
   else { c = mix(uPal[b + 2], uPal[b], .35 + .35 * abs(vI.w)); if (vSp == 2) c = mix(c, vec3(.75, .85, .9), smoothstep(.85, .97, vI.z) * .7); }
-  c *= .92 + .16 * fract(vSd * 57.); s.alb = c; s.trans = kd > .5 && kd < 2. ? .45 : 0.; vec3 L = lit(s, vP); if (kd > 2.5 && kd < 3.5) { vec3 up = vec3(0., 1., 0.); float g = pow(max(dot(N, normalize(V + up * .8)), 0.), 60.); L += g * (vL3.r * uSky + vL3.b * uLamp) * 1.2; } outC = fogged(L, vP); }`;
+  c *= .92 + .16 * fract(vSd * 57.); s.alb = c; s.trans = kd > .5 && kd < 2. || kd > 5. ? .85 : 0.; { float bk = pow(max(dot(-V, uSunDir), 0.), 2.); s.alb = mix(s.alb, sqrt(s.alb) * .85, bk * .55); } vec3 L = lit(s, vP); if (kd > 2.5 && kd < 3.5) { vec3 up = vec3(0., 1., 0.); float g = pow(max(dot(N, normalize(V + up * .8)), 0.), 60.); L += g * (vL3.r * uSky + vL3.b * uLamp) * 1.2; } outC = fogged(L, vP); }`;
 
 export class BirdMesh {
   constructor(R, cast, cap, near = 72) {
@@ -59,9 +59,9 @@ export class FishMesh {
   constructor(R, cast, cap) {
     const g = geometry(cast, 'fish', true); this.at = {}; for (const k of ['iA', 'iQ', 'iB']) { const b = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); this.at[k] = b; } g.instanceCount = 0; this.g = g;
     this.mesh = new THREE.Mesh(g, program(FISH_XF + `uniform mat4 viewMatrix, projectionMatrix; out vec3 vP, vN, vL3, vI, vO; flat out int vSp; void main(){ xf(vP, vN); vI = info; vO = pos; vSp = int(iB.x); vL3 = max(probe(vP, vN), vec3(.45, .15, 0.)); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`, /* glsl */`in vec3 vP, vN, vL3, vI, vO; flat in int vSp; out vec4 outC;
-void main(){ vec3 N = normalize(vN), V = normalize(uCam - vP); if (dot(N, V) < 0.) N = -N; Surf s; s.n = s.ng = N; s.metal = 0.; s.rough = .28; s.trans = vI.x > .5 && vI.x < 2.5 ? .9 : 0.; s.sheen = 0.; s.specK = 2.2; s.l3 = vL3; vec3 a = vSp == 0 ? vec3(.92, .34, .05) : vSp == 1 ? vec3(.95, .70, .10) : vSp == 2 ? vec3(.85, .13, .20) : vec3(.10, .42, .78); vec3 b = vSp == 1 ? vec3(.10, .30, .62) : vec3(.93, .88, .80); vec3 c;
+void main(){ vec3 N = normalize(vN), V = normalize(uCam - vP); if (dot(N, V) < 0.) N = -N; Surf s; s.n = s.ng = N; s.metal = 0.; s.rough = .28; s.trans = vI.x > .5 && vI.x < 1.5 ? .9 : vI.x < 2.5 && vI.x > .5 ? .12 : 0.; s.sheen = 0.; s.specK = 2.2; s.l3 = vL3; vec3 a = vSp == 0 ? vec3(.92, .34, .05) : vSp == 1 ? vec3(.95, .70, .10) : vSp == 2 ? vec3(.85, .13, .20) : vec3(.10, .42, .78); vec3 b = vSp == 1 ? vec3(.10, .30, .62) : vec3(.93, .88, .80); vec3 c;
   if (vI.x < .5) { float t = vI.y, d = vI.z; float band = vSp == 0 ? smoothstep(.02, .0, abs(t - .72) - .035) + smoothstep(.02, 0., abs(t - .42) - .045) : vSp == 1 ? smoothstep(.45, .75, d) : vSp == 3 ? smoothstep(.05, .0, abs(d - .1) - .10) : 0.; c = mix(a, b, clamp(band, 0., 1.)); c = mix(c, vec3(.95, .90, .80), smoothstep(-.35, -.95, d) * .8); vec2 q = vec2(vO.z * 34., vO.y * 34.); q.y += step(1., mod(q.x, 2.)) * .5; vec2 f = fract(q) - .5; float sc = smoothstep(.55, .35, length(f + vec2(.2, 0.))); float fd = smoothstep(4., 1.5, distance(vP, uCam)); c *= mix(1., .80 + .28 * sc, fd); s.metal = .18; }
-  else if (vI.x < 2.5) { c = mix(a, b, .35 * vI.y) * (.85 + .15 * sin(vI.z * 60.)); }
+  else if (vI.x < 2.5) { c = mix(a, b, (vI.x > 1.5 ? .10 : .35) * vI.y) * (.80 + .20 * sin(vI.z * 44.)); s.rough = .5; s.specK = .6; }
   else { float r = length(vec2(vO.y - .035, vO.z - .378)); c = r < .017 ? vec3(.01) : vec3(.90, .80, .50); s.rough = .1; }
   s.alb = c; vec3 L = lit(s, vP); float ca = pow(1. - abs(vnoise(vec3(vP.xz * 5. + vP.y * 2., uTime * .9)) * 2. - 1.), 5.); L += c * uSunCol * ca * .10 * smoothstep(-.2, .6, N.y); outC = fogged(L, vP); }`, { probe: true, side: THREE.DoubleSide })); this.mesh.frustumCulled = false; this.mesh.layers.enable(L_DYN); this.mesh.userData.depth = depthMaterial(FISH_XF + DEPTH_MAIN); R.scene.add(this.mesh); R.dynamics.push(this.mesh);
   }

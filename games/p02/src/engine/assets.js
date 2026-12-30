@@ -10,5 +10,5 @@ export async function bin(url) { const b = new Uint8Array(await get(url)); retur
 export async function json(url) { return JSON.parse(new TextDecoder().decode(await get(url))); }
 export async function texture(url, { srgb = false, repeat = true, mip = true, aniso = 4, wrapT } = {}) {
   const img = await createImageBitmap(new Blob([await get(url)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  const t = new THREE.Texture(img); t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.wrapT = wrapT ?? t.wrapS; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t;
+  const t = new THREE.Texture(img); t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.wrapT = wrapT ?? t.wrapS; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; t.onUpdate = () => { t.onUpdate = null; img.close(); }; /* GPU へ送ったら手もとの画素は手放す */ return t;
 }

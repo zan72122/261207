@@ -244,7 +244,7 @@ def outside(sc, nav):
             for (w, y0, y1) in ((.46, 0, .12), (.36, .12, .84), (.50, .84, .94)):
                 b = rbox(w, y1 - y0, w, .02); b.uv = b.uv * .3 + np.array([0, .82]); sc.add(b.move(0, (y0 + y1) / 2, RT).turn(a), 'trim', 'vl')
             f = ball(.19, 20, 12); f.uv = f.uv * np.array([.4, .15]) + np.array([0, .82]); sc.add(f.move(*polar(a, RT, 1.14)), 'trim', 'vl'); p = lathe([(.10, .94), (.07, .97), (.09, 1.0)], n=14, uv=(.2, [.8, .85, .9])); sc.add(p.move(*polar(a, RT)), 'trim', 'vl')
-    for a in (np.pi / 2, np.pi, np.pi * 1.5): sc.add(ring(13.0, 14.75, .0, n=8, a0=a - .105, a1=a + .105, turns=1, rows=3), 'setts', 'lm', density=.8)
+    for a in (np.pi / 2, np.pi, np.pi * 1.5): sc.add(ring(13.0, 13.97, .0, n=8, a0=a - .105, a1=a + .105, turns=1, rows=2), 'setts', 'lm', density=.8)
     # 縁の草地と南の庭
     A = np.linspace(0, TAU, 241); Rm = island_radius(A); t = np.linspace(0, 1, 14); R = lerp(13.04, Rm[:, None], t[None])
     X, Z = np.sin(A)[:, None] * R, np.cos(A)[:, None] * R
@@ -275,9 +275,10 @@ def underside(sc, radius, depth, seed, y0=-.5, cx=0, cz=0, cy=0, group=None, anc
     R = R0[:, None] ** .999 * prof[None]; k = smooth(.25, 1, t)[None]; R = R * (1 - k) + (R0.mean() * prof[None]) * k
     P = np.stack([np.sin(A)[:, None] * R, y0 - depth * t[None] ** 1.05 + 0 * R, np.cos(A)[:, None] * R], -1)
     d = fbm3(P * .28 + seed, 5, seed)[..., None]; s = fbm3(P * np.array([.12, .9, .12]) + seed * 2, 4, seed + 5)[..., None]
-    out = norm(P * np.array([1, .15, 1])); amp = smooth(0, .10, t)[None, :, None]; P = P + out * (d * 2.2 + s * 1.1) * amp; P[..., 1] += (d[..., 0] * 1.4 * amp[..., 0]); P[-1] = P[0]
+    out = norm(P * np.array([1, .15, 1])); amp = smooth(0, .10, t)[None, :, None]; P = P + out * (d * 2.2 + s * 1.1) * amp; P[..., 1] += (d[..., 0] * 1.4 * amp[..., 0]); P[-1] = P[0]; P[:, -1] = P[:-1, -1].mean(0) - np.array([0, .25, 0])
     lid = P[:, :1] * np.array([.78, 1, .78]) + np.array([0, .12, 0]); P = np.concatenate([lid, P], 1) # 縁の内側に棚をつけて、草とのすきまから裏が見えないようにする
     L = np.concatenate([np.zeros((na + 1, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1).mean(0); g = orient(grid(P, np.stack(np.broadcast_arrays(A[:, None] / TAU * round(TAU * R0.mean() / 4), -L[None] / 4), -1), flip=False), (0, y0 - depth * .3, 0)); q = P.reshape(-1, 3)
+    F_ = g.tri; fn = np.cross(q[F_[:, 1]] - q[F_[:, 0]], q[F_[:, 2]] - q[F_[:, 0]]) * np.array([1, .8, 1]); ax = np.argmax(np.abs(fn), 1); u_, inv = np.unique((F_ * 3 + ax[:, None]).ravel(), return_inverse=True); vi, va = u_ // 3, u_ % 3; N_ = g.nrm[vi]; q = q[vi]; g = Patch(q, N_, np.where((va == 0)[:, None], q[:, [2, 1]], np.where((va == 1)[:, None], q[:, [0, 2]], q[:, [0, 1]])) / 4.0, inv.reshape(-1, 3))
     m = smooth(-.2, .5, g.nrm[:, 1]) * .8 + smooth(y0 - 1.6, y0, q[:, 1]) * .8; g.tint(lerp(np.array(base), np.array([.55, .78, .36]), np.clip(m * moss, 0, 1)[:, None]))
     r = np.random.default_rng(seed); ps = [(g, 'cliff')]
     for i in range(16):
@@ -489,7 +490,11 @@ def birds_place(sc, nav):
         # 鎖：楕円の輪をつなぐ
         L = 11.0; m = 80; d = norm(polar(t, 2.9 - R, L)); e = np.linspace(0, TAU, 8)
         for j in range(m): c = polar(t, R, .09) + d * (L * (j + .5) / m); u = polar(t + (np.pi / 2 if j % 2 else 0), 1.0); ps.append(tube(c + u * (np.cos(e) * .034)[:, None] + d * (np.sin(e) * .086)[:, None], np.full(8, .0085), n=3, uv=(.1, 1)))
-    sc.node('ring', (0, 4.75, 0), 0, [(join(ps), 'brass')])
+    sc.node('ring', (0, 4.75, 0), 0, [(join(ps), 'brass')]); ps = []
+    for i in range(4):   # 天窓の縁に残る鎖。輪が下がっても上が切れない
+        t = i / 4 * TAU + np.pi / 4; d = norm(polar(t, .15, 11.0)); e = np.linspace(0, TAU, 8)
+        for j in range(60, 80): c = polar(t, R, 4.84) + d * (11.0 * (j + .5) / 80); u = polar(t + (np.pi / 2 if j % 2 else 0), 1.0); ps.append(tube(c + u * (np.cos(e) * .034)[:, None] + d * (np.sin(e) * .086)[:, None], np.full(8, .0085), n=3, uv=(.1, 1)))
+    sc.add(join(ps), 'brass')
     c = polar(-.74, 3.45); st = join([lathe([(.19, 0), (.19, .03), (.14, .06), (.055, .10), (.035, .18), (.05, .24), (.030, .32), (.028, .78), (.045, .84), (.030, .90), (.034, .97), (.0, .985)], n=24, uv=(.5, .6)), tube(np.stack([np.linspace(-.24, .24, 9), .985 + .012 * np.cos(np.linspace(-3, 3, 9)), np.zeros(9)], 1), np.interp(np.linspace(0, 1, 9), [0, .1, .9, 1], [.030, .022, .022, .030]), n=10, uv=(.2, .6))]); sc.add(st.turn(-.74).move(c), 'walnut'); nav.block_disk(c[0], c[2], .24); sc.data['owl'] = [(c[0], 1.0, c[2], -.74 + .25)]; sc.touch('owl', 'owl', c + v(0, 1.22, 0), r=.34, stand=polar(-.74, 4.35))
     P = []; r = np.random.default_rng(6); arc = lambda R, y, a0, a1, n, z, inw: [P.append((*polar(t, R, y), t + (np.pi if r.random() < inw else 0), z)) for t in np.linspace(a0, a1, n)]
     arc(8.14, 5.42 + .785, 0, TAU * 59 / 60, 60, 0, .8); gap = 1.25 / RT; S = .56

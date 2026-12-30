@@ -38,5 +38,6 @@ export const KINDS = {
   bridge: { name: '本の橋', real: '踏めば少し沈む', meaning: '鳥の重さが開いた道', reply: '沈んで光る・頁の音', chain: '歩くと一歩ごとに同じ返事をする' },
   ground: { name: '床・草・砂', real: '歩ける', meaning: 'どこでも歩いてよい', reply: '足もとに光の輪・小さな音・姫が歩いて来る', chain: 'なし' },
   sleeping: { name: 'まだ眠っている島', real: '遠くの島', meaning: 'これから開く世界', reply: '岩が光をこぼす・低い音・姫が見る', chain: '道案内の鳥が、今いる世界の本へ飛ぶ' },
+  wall: { name: '壁・窓・天井', real: '石は動かない', meaning: '図書館の体。本たちを守っている', reply: '触れた所に光の粒・小さな音・姫がそばまで歩いて来る', chain: 'なし' },
   sky: { name: '空と雲', real: '触れない', meaning: '鳥の住む所', reply: '光の粒が散る・風の音', chain: '近くの鳥がそこへ寄る' },
 };

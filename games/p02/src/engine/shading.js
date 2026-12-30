@@ -12,14 +12,14 @@ export const U = {
   uEnvIn: { value: null }, uEnvOut: { value: null }, uEnvK: { value: v3(1, 1, 0) },
   uPL: { value: [0, 1, 2].map(() => new THREE.Vector4(0, -99, 0, 1)) }, uPLC: { value: [v3(), v3(), v3()] },
   uProbe: { value: null }, uProbeK: { value: new THREE.Vector4() },
-  uWind: { value: 0.5 }, uLift: { value: 0 },
+  uWind: { value: 0.5 }, uLift: { value: 0 }, uFeet: { value: new THREE.Vector4(0, -99, 0, .4) },
 };
 
 export const LSCALE = 'vec3(1.0, 0.5, 1.6)';
 
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2DShadow; precision highp samplerCube;
-uniform float uTime, uFogK, uWind; uniform vec3 uCam, uSunDir, uSunCol, uSky, uBounce, uLamp, uFog, uEnvK;
+uniform float uTime, uFogK, uWind; uniform vec4 uFeet; uniform vec3 uCam, uSunDir, uSunCol, uSky, uBounce, uLamp, uFog, uEnvK;
 float h11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float h13(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float vnoise(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -53,7 +53,7 @@ float shadowD(vec3 p, vec3 n){
   return mix(s, 1., smoothstep(.42, .495, max(e.x, e.y))); }
 vec3 sunAt(vec3 p, vec3 n){
   float s = shadowS(p, n); if (s <= 0.) return vec3(0.); s *= shadowD(p, n);
-  vec3 q = (uShSM * vec4(p, 1.)).xyz; vec4 g = texture(uTint, q.xy); vec3 t = q.z > g.a + .0004 ? g.rgb * 1.6 : vec3(1.);
+  vec3 q = (uShSM * vec4(p, 1.)).xyz; vec4 g = texture(uTint, q.xy); vec3 t = vec3(1.); if (q.z > g.a + .0004) { float h = .0052; vec3 b = (g.rgb * 2. + texture(uTint, q.xy + vec2(h, h * .4)).rgb + texture(uTint, q.xy + vec2(-h * .4, h)).rgb + texture(uTint, q.xy + vec2(-h, -h * .4)).rgb + texture(uTint, q.xy + vec2(h * .4, -h)).rgb) / 6.; t = mix(vec3(dot(b, vec3(.33))), b, .85) * 1.15; }
   return uSunCol * s * t; }
 vec3 envAt(vec3 p, vec3 r, float rough){
   float inside = smoothstep(10.0, 9.2, length(p.xz)) * smoothstep(15.2, 14.6, p.y); float lod = rough * 6.;
@@ -154,6 +154,7 @@ void main(){
 #else
   s.l3 = vL3;
 #endif
+  { vec3 f = vP - uFeet.xyz; float k = exp(-dot(f.xz, f.xz) / (uFeet.w * uFeet.w)) * smoothstep(.35, .0, abs(f.y)) * max(s.ng.y, 0.); s.l3 *= 1. - .72 * k; s.alb *= 1. - .22 * k; }
   outC = fogged(lit(s, vP), vP); }
 `;
 

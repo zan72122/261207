@@ -67,11 +67,22 @@ LSCALE = np.array([1.0, .5, 1.6])  # 8 bit に収める目盛り：sqrt(x/scale)
 def enc(l): return np.clip(np.sqrt(np.clip(l / LSCALE, 0, 1)) * 255 + .5, 0, 255).astype(np.uint8)
 
 
+def settle(sc, off, pt):
+    """頂点ごとに焼いた光をならす：同じ場所の頂点（図版の継ぎ目）をそろえ、となりと少しだけ混ぜて粒を消す"""
+    for p, o in zip(sc.patches, off):
+        if o < 0 or len(p.pos) < 40: continue
+        n = len(p.pos); L = pt[o:o + n].astype(float); N = norm(p.nrm); _, k = np.unique(np.round(p.pos * 2000).astype(np.int64), axis=0, return_inverse=True); k = k.ravel(); c = np.bincount(k); M = np.stack([np.bincount(k, N[:, i]) for i in range(3)], 1)[k]; same = (np.einsum('ij,ij->i', N, norm(M)) > .80); w = same.astype(float); W = np.bincount(k, w); G = np.stack([np.bincount(k, L[:, i] * w) for i in range(3)], 1) / np.maximum(W, 1)[:, None]; L = np.where((same & (c[k] > 1))[:, None], G[k], L)
+        T = p.tri; E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); a, b = np.concatenate([E[:, 0], E[:, 1]]), np.concatenate([E[:, 1], E[:, 0]]); w = np.clip(np.einsum('ij,ij->i', N[a], N[b]), 0, 1) ** 6
+        for _ in range(2):
+            s = np.bincount(a, w, n); A = np.stack([np.bincount(a, w * L[b, i], n) for i in range(3)], 1); L = np.where(s[:, None] > 1e-6, L * .45 + .55 * A / np.maximum(s, 1e-6)[:, None], L); G = np.stack([np.bincount(k, L[:, i] * same) for i in range(3)], 1) / np.maximum(W, 1)[:, None]; L = np.where((same & (c[k] > 1))[:, None], G[k], L)
+        pt[o:o + n] = L
+
+
 def pack(work, out):
     from PIL import Image
     sc, nav, off, extra, vb = pickle.load(open(f'{work}/scene.pkl', 'rb')); raw = np.fromfile(f'{work}/bake.out', '<f4').reshape(-1, 3); W = WHOLE; img = raw[:W * W].reshape(W, W, 3); pt = raw[W * W:]
     print('light mean', img[img[..., 0] >= 0].mean(0), 'p99', np.percentile(img[img[..., 0] >= 0], 99, axis=0), 'pts p99', np.percentile(pt, 99, axis=0))
-    os.makedirs(out, exist_ok=True); Image.fromarray(enc(np.maximum(img, 0))).save(f'{out}/light.webp', quality=92, method=6)
+    settle(sc, off, pt); os.makedirs(out, exist_ok=True); Image.fromarray(enc(np.maximum(img, 0))).save(f'{out}/light.webp', quality=92, method=6)
     blob = bytearray(); meshes = []
     # 動く部品：焼いたときの姿勢で影になる所にも、最低限の光を残す
     floor = {'node:clamUp': (.55, .40, .02), 'node:clamLow': (.55, .40, .02), 'node:arm0': (.42, .22, .10), 'node:arm1': (.42, .22, .10), 'node:arm2': (.42, .22, .10), 'node:armCore': (.42, .22, .10), 'node:ring': (.30, .16, .22)}

@@ -10,6 +10,7 @@ import { Game } from './game/game.js';
 const cv = document.getElementById('c'), q = new URLSearchParams(location.search);
 const R = new Renderer(cv); const dpr = +(q.get('dpr') ?? Math.min(window.devicePixelRatio || 1, 1.6)); if (q.has('dpr')) R.auto = false;
 const fit = () => R.size(window.innerWidth, window.innerHeight, dpr); fit(); addEventListener('resize', fit); if (q.has('dpr')) R.scale = R.maxScale;
+cv.addEventListener('webglcontextlost', (e) => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => location.reload()); // 描画の命令が失われたら、保存した所から開きなおす
 const bar = document.getElementById('bar'); const tick = setInterval(() => { bar.style.strokeDashoffset = 260 * (1 - A.progress()); }, 150);
 const [sky0, sky1, puff] = await Promise.all([A.texture('sky0.webp', { wrapT: THREE.ClampToEdgeWrapping }), A.texture('sky1.webp', { wrapT: THREE.ClampToEdgeWrapping }), A.texture('puff.webp', { repeat: false })]);
 const sky = new Sky(R, { sky0, sky1, puff }); sky.set('morning'); const world = await new World(R, sky).load(); const cast = await loadCast(); clearInterval(tick); bar.style.strokeDashoffset = 0;

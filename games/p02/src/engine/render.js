@@ -97,5 +97,5 @@ void main(){ vec3 c = texture(tCol, vUv).rgb; c += texture(tRays, vUv).rgb; vec3
     if (i === 5) U.uEnvOut.value = this.envB.texture; if (i === 11) U.uEnvIn.value = this.envA.texture;
   }
   // 動きを見て解像度を決める（1 秒ごと）
-  tune(ms) { if (!this.auto) return; this._acc = (this._acc ?? 0) + ms; this._n = (this._n ?? 0) + 1; if (this._acc < 1200) return; const avg = this._acc / this._n; this._acc = this._n = 0; if (avg > 19.5 && this.scale > this.minScale) this.scale = Math.max(this.minScale, this.scale - .12); else if (avg < 17.2 && this.scale < this.maxScale) { this._up = (this._up ?? 0) + 1; if (this._up > 6) { this._up = 0; this.scale = Math.min(this.maxScale, this.scale + .06); } } }
+  tune(ms) { if (!this.auto) return; this._acc = (this._acc ?? 0) + ms; this._n = (this._n ?? 0) + 1; if (this._acc < 1200) return; const avg = this._acc / this._n; this._acc = this._n = 0; if (avg > 19.5 && this.scale > this.minScale) { this.scale = Math.max(this.minScale, this.scale - .12); this._up = 0; this._need = Math.min(400, (this._need ?? 6) * 6); /* 一度下げたら、当分は上げない */ } else if (avg < 17.2 && this.scale < this.maxScale) { this._up = (this._up ?? 0) + 1; if (this._up > (this._need ?? 6)) { this._up = 0; this.scale = Math.min(this.maxScale, this.scale + .06); } } }
 }

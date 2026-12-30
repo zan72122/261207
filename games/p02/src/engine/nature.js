@@ -7,14 +7,16 @@ import { L_STATIC } from './render.js';
 export function waterMaterial(grow, ripples) {
   return program(VERT_STATIC, /* glsl */`
 in vec3 vP, vN, vC, vL3; in vec2 vUv; uniform vec4 uRip[4]; out vec4 outC;
-float H(vec2 p){ float f = vUv.y > .01 ? vUv.y * 1.0 : 0.; vec2 q = p + vec2(0., f > 0. ? 0. : 0.); float t = uTime; vec2 fl = f > 0. ? vec2(0., 1.6 * t) : vec2(0.);
-  float h = vnoise(vec3(q * 2.1 + fl * .8, t * .45)) * .55 + vnoise(vec3(q * 5.3 + vec2(t * .3, -t * .2) + fl * 1.6, t * .8)) * .25 + vnoise(vec3(q * 11. + fl * 2.6, t * 1.2)) * .10; h *= .055;
+float W(vec2 q, vec2 fl, float t){ return vnoise(vec3(q * 2.1 + fl * .8, t * .45)) * .55 + vnoise(vec3(q * 5.3 + vec2(t * .3, -t * .2) + fl * 1.6, t * .8)) * .25 + vnoise(vec3(q * 11. + fl * 2.6, t * 1.2)) * .10; }
+// vUv.x＝水の深さ、vUv.y＝流れの強さ（溝では外へ流れる）
+float H(vec2 p){ float t = uTime, f = clamp(vUv.y, 0., 1.); float h = f < .99 ? W(p, vec2(0.), t) : 0.; if (f > .01) h = mix(h, W(p, vec2(-1.6 * t, 0.), t) * 1.3, f); h *= .055;
   for (int i = 0; i < 4; i++) { float a = t - uRip[i].z; if (a < 0. || a > 5.) continue; float d = distance(vP.xz, uRip[i].xy); h += uRip[i].w * .05 * sin((d - a * 1.5) * 11.) * exp(-pow((d - a * 1.5) * 1.7, 2.)) * exp(-a * .8); } return h; }
 void main(){ vec2 e = vec2(.035, 0.); float h0 = H(vP.xz); vec3 N = normalize(vec3(h0 - H(vP.xz + e.xy), .035, h0 - H(vP.xz + e.yx))); vec3 V = normalize(uCam - vP); float nv = max(dot(N, V), .02); float f = .02 + .98 * pow(1. - nv, 5.);
   vec3 l = vL3.r * uSky + vL3.g * uBounce * .6 + vL3.b * uLamp; vec3 sun = sunAt(vP, vec3(0., 1., 0.)); vec3 R = reflect(-V, N); R.y = abs(R.y);
   float ca = pow(1. - abs(vnoise(vec3(vP.xz * 2.6, uTime * .5)) * 2. - 1.), 6.) + pow(1. - abs(vnoise(vec3(vP.xz * 3.7 + 7., -uTime * .6)) * 2. - 1.), 6.);
   vec3 body = vC * (l * .62 + sun * .16) + sun * ca * .10 * vec3(.7, 1., .9); vec3 refl = envAt(vP, R, .05) * f + uSunCol * sunAt(vP, vec3(0., 1., 0.)).r / max(uSunCol.r, .01) * pow(max(dot(R, uSunDir), 0.), 420.) * 5.;
-  float a = clamp(.52 + f * .4, 0., 1.); outC = vec4(body * a + refl, a); }`, { defines: grow ? { GROW: 1 } : {}, uniforms: { uGrow: grow ?? { value: 1 }, uRip: { value: ripples } }, ...BLEND });
+  float dp = vUv.x + (vnoise(vec3(vP.xz * 3., uTime * .35)) - .5) * .05 + .012 * sin(uTime * .9 + vP.x * .7), fo = smoothstep(.055, .018, dp) * smoothstep(-.03, .004, dp) * (.45 + .55 * vnoise(vec3(vP.xz * 17., uTime * .5))); // 水ぎわの泡
+  float a = clamp(.30 + .30 * smoothstep(0., .30, dp) + f * .4, 0., 1.) * smoothstep(-.012, .03, dp); vec3 foam = vec3(.92, .96, .97) * (l * .8 + sun * .5); outC = vec4(mix(body * a + refl * smoothstep(-.01, .03, dp), foam, fo * .8), max(a, fo * .8)); }`, { defines: grow ? { GROW: 1 } : {}, uniforms: { uGrow: grow ?? { value: 1 }, uRip: { value: ripples } }, ...BLEND });
 }
 const BLEND = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 export { BLEND };
