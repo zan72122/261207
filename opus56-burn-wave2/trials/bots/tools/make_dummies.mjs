@@ -1,12 +1,13 @@
 // わざと操作の効きを変えたダミー版を、原本から作る。使い方: node tools/make_dummies.mjs
 // 原本との違いは、下に書いた差し込みだけ。差し込み先が1か所に決まらなければ止まる。
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), src = g => readFileSync(join(ROOT, `games/${g}/index.html`), 'utf8');
 const put = (s, mark, make) => { const n = s.split(mark).length - 1; if (n !== 1) throw new Error(`差し込み先が ${n} か所ある: ${mark}`); return s.replace(mark, () => make(mark)); };
 const title = (s, t) => s.replace(/<title>(.*?)<\/title>/, (_, a) => `<title>${a}（ダミー：${t}）</title>`);
-const list = {}, save = (id, game, label, s) => { mkdirSync(join(ROOT, 'dummies', id), { recursive: true }); writeFileSync(join(ROOT, 'dummies', id, 'index.html'), s); list[id] = { game, label, file: `dummies/${id}/index.html` }; };
+const write = (f, s) => { if (!existsSync(f) || readFileSync(f, 'utf8') !== s) writeFileSync(f, s); }; // 中身が同じなら触らない
+const list = {}, save = (id, game, label, s) => { mkdirSync(join(ROOT, 'dummies', id), { recursive: true }); write(join(ROOT, 'dummies', id, 'index.html'), s); list[id] = { game, label, file: `dummies/${id}/index.html` }; };
 
 // 指の入力を、ゲームに届く前にすべて捨てる
 const BLOCK = `<script>/* ダミー版：操作を無効にする。指の入力はゲームに一切届かない */
@@ -57,4 +58,25 @@ const AUTO = `var apZ = 3, apD = 1, apT = 0;
     autopilot(dt);`;
 save('m01-auto', 'm01', '自動進行', title(put(put(src('m01'), '<head>', m => m + '\n' + BLOCK), 'function tick(dt) {', () => AUTO), '自動進行'));
 
-writeFileSync(join(ROOT, 'dummies/list.json'), JSON.stringify(list, null, 1)); console.log(Object.entries(list).map(([k, v]) => `${k.padEnd(14)} ${v.label}`).join('\n'));
+// 5. 一本道：いま進めるための物を押すと決まった一歩が進み、ほかの場所では何も起きない。進む順も、できあがりも毎回同じ（紙芝居をめくるのと同じ）
+const STORY = `var apI = 0, apD = 1, apGo = 0, apOn = false;
+  window.__story = (down, x, y) => { // ダミー版：一本道
+    apOn = false; if (!down) return; const w = window.__game, near = (p, r = 0) => p && Math.hypot(p.x - x, p.y - y) < Math.max(60, p.ppu * r * 1.2);
+    if (G.stage === "roll" && ball && near(w.at(ball.p.x, ball.r, ball.p.z), ball.r)) { apOn = true; apGo = 2.5; }
+    else if (G.stage === "deco" && tray.some((t) => t.st === "tray" && near(w.item(t.it.id)))) fly(tray.find((t) => t.st === "tray"));
+    else if (G.stage === "party" && seed && ball && near(w.at(ball.p.x, (ball.y || 0) + ball.r * 0.5, ball.p.z), ball.r)) startCycle();
+  };
+  function tick(dt) {
+    if (apGo > 0 && G.stage === "roll" && ball) { if (!apOn) apGo -= dt; let tx = 0, tz = -1.5; if (!G.ready) { tx = apD * 5.5; tz = 2.4 + (apI % 3) * 1.2; if (Math.abs(ball.p.x - tx) < 1) { apD = -apD; apI++; } } ball.goal = HOME.clone().set(tx, 0, tz); ball.goalT = 0.1; }`;
+const BLOCK2 = BLOCK.replace('e => e.stopImmediatePropagation()', "e => { e.stopImmediatePropagation(); if (k === 'pointerdown' || k === 'pointerup') window.__story?.(k === 'pointerdown', e.clientX, e.clientY); }").replace('操作を無効にする。指の入力はゲームに一切届かない', '一本道。指の入力は「いま進めるための物を押したか」だけに使う');
+save('m01-story', 'm01', '一本道', title(put(put(src('m01'), '<head>', m => m + '\n' + BLOCK2), 'function tick(dt) {', () => STORY), '一本道'));
+list['m01-story'].more = ['dummies/m01-story/bot.js']; write(join(ROOT, 'dummies/m01-story/bot.js'), `// 一本道版の最短型：いま進めるための物だけを叩きつづける（ほかは m01 と同じ）
+window.__ADAPTER.shortest = function* (c, tap) {
+  for (;;) {
+    const g = window.__game, s = g.G.stage, b = g.ball, q = s === 'deco' && g.state().tray.find(q => q.st === 'tray'), p = s === 'roll' && b ? g.at(b.p.x, b.r, b.p.z) : q ? g.item(q.id) : s === 'party' && g.state().seed && b ? g.at(b.p.x, (b.y || 0) + b.r * .5, b.p.z) : null;
+    if (p && p.x > 5 && p.y > 5 && p.x < c.W - 5 && p.y < c.H - 5) yield* tap(p.x, p.y); else yield null;
+  }
+};
+`);
+
+write(join(ROOT, 'dummies/list.json'), JSON.stringify(list, null, 1)); console.log(Object.entries(list).map(([k, v]) => `${k.padEnd(14)} ${v.label}`).join('\n'));

@@ -53,5 +53,13 @@
   "game": "m01",
   "label": "自動進行",
   "file": "dummies/m01-auto/index.html"
+ },
+ "m01-story": {
+  "game": "m01",
+  "label": "一本道",
+  "file": "dummies/m01-story/index.html",
+  "more": [
+   "dummies/m01-story/bot.js"
+  ]
  }
 }

@@ -9,7 +9,7 @@ import os from 'node:os';
 const { chromium } = createRequire(import.meta.url)('playwright');
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// 測る版の一覧：file = 開くファイル、game = 使う指標・対象の定義
+// 測る版の一覧：file = 開くファイル、game = 使う指標・対象の定義、more = その版だけの追加ファイル
 export const BUILDS = {
   m09: { game: 'm09', file: 'games/m09/index.html' }, m01: { game: 'm01', file: 'games/m01/index.html' },
 };
@@ -22,7 +22,7 @@ export async function openPage(browser, build, cfg, scale = 1) {
   const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: scale }), page = await ctx.newPage(), problems = [];
   page.on('pageerror', e => problems.push('pageerror ' + e.message)); page.on('request', r => { if (/^https?:/.test(r.url())) problems.push('外部通信 ' + r.url()); });
   await page.addInitScript(c => { window.__BOT_CFG = c; }, cfg);
-  for (const f of ['src/harness.js', 'src/bots.js', `src/games/${B.game}.js`]) await page.addInitScript({ path: join(ROOT, f) });
+  for (const f of ['src/harness.js', 'src/bots.js', `src/games/${B.game}.js`, ...(B.more || [])]) await page.addInitScript({ path: join(ROOT, f) });
   await page.goto(pathToFileURL(join(ROOT, B.file)).href + (B.query || '')); return { ctx, page, problems };
 }
 export async function playOnce(browser, build, cfg) {
