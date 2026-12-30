@@ -1,6 +1,6 @@
 {
  "summary": {
-  "at": "2026-12-30 16:26:53 JST",
+  "at": "2026-12-30 16:30:22 JST",
   "sha256": {
    "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
    "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
@@ -218,7 +218,7 @@
      "tapMax": 34,
      "tapNotes": 825,
      "stolen": 763.333,
-     "shortened": 68,
+     "shortened": 120.667,
      "refused": 0,
      "stolenMusic": 0
     },
@@ -229,7 +229,7 @@
      "tapMax": 35,
      "tapNotes": 976,
      "stolen": 948.667,
-     "shortened": 256,
+     "shortened": 332.333,
      "refused": 0,
      "stolenMusic": 0
     },
@@ -240,7 +240,7 @@
      "tapMax": 36,
      "tapNotes": 965.667,
      "stolen": 901.333,
-     "shortened": 17,
+     "shortened": 39,
      "refused": 0,
      "stolenMusic": 0
     },
@@ -251,7 +251,7 @@
      "tapMax": 34,
      "tapNotes": 883,
      "stolen": 756.333,
-     "shortened": 15,
+     "shortened": 10.667,
      "refused": 0,
      "stolenMusic": 0
     },
@@ -262,7 +262,7 @@
      "tapMax": 33,
      "tapNotes": 832.333,
      "stolen": 633.333,
-     "shortened": 9,
+     "shortened": 12,
      "refused": 0,
      "stolenMusic": 0
     },
@@ -273,7 +273,7 @@
      "tapMax": 33,
      "tapNotes": 803.333,
      "stolen": 657.333,
-     "shortened": 6,
+     "shortened": 13,
      "refused": 0,
      "stolenMusic": 0
     }
@@ -382,96 +382,112 @@
   },
   "realPath9": {
    "none": {
-    "mean": 16.38,
-    "p95": 21,
+    "mean": 16.001,
+    "p95": 20.667,
     "max": 27,
     "tapMax": 0,
     "tapNotes": 0,
     "stolen": 0,
+    "shortened": 0,
+    "refused": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null,
     "peak": 0.772
    },
    "tap3": {
-    "mean": 20.413,
-    "p95": 26,
+    "mean": 20.175,
+    "p95": 25.667,
     "max": 31,
-    "tapMax": 10,
-    "tapNotes": 126,
+    "tapMax": 11,
+    "tapNotes": 130,
     "stolen": 0,
+    "shortened": 0,
+    "refused": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null,
-    "peak": 0.797
+    "peak": 0.836
    },
    "tap3_game": {
-    "mean": 32.542,
-    "p95": 39,
-    "max": 43,
+    "mean": 31.679,
+    "p95": 38.333,
+    "max": 45,
     "tapMax": 25,
-    "tapNotes": 363,
+    "tapNotes": 357.667,
     "stolen": 0,
+    "shortened": 0,
+    "refused": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null,
     "peak": 0.933
    },
    "tap8": {
-    "mean": 27.956,
+    "mean": 27.636,
     "p95": 34,
     "max": 40,
-    "tapMax": 20,
-    "tapNotes": 347,
+    "tapMax": 23,
+    "tapNotes": 349.667,
     "stolen": 0,
+    "shortened": 0,
+    "refused": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null,
-    "peak": 0.822
+    "peak": 0.869
    },
    "tap8_game": {
-    "mean": 44.192,
-    "p95": 50,
+    "mean": 43.131,
+    "p95": 49,
     "max": 56,
-    "tapMax": 33,
-    "tapNotes": 680,
-    "stolen": 595,
+    "tapMax": 35,
+    "tapNotes": 662.333,
+    "stolen": 531,
+    "shortened": 259,
+    "refused": 0,
     "stolenMusic": 0,
-    "playedAtCut": 0.919,
-    "secAtCut": 1.168,
-    "peak": 0.84
+    "playedAtCut": 0.856,
+    "secAtCut": 1.152,
+    "peak": 0.898
    },
    "tap15": {
-    "mean": 37.172,
-    "p95": 45,
+    "mean": 37.261,
+    "p95": 45.333,
     "max": 52,
-    "tapMax": 33,
-    "tapNotes": 673,
-    "stolen": 82,
+    "tapMax": 34,
+    "tapNotes": 665.667,
+    "stolen": 109.667,
+    "shortened": 19.333,
+    "refused": 0,
     "stolenMusic": 0,
-    "playedAtCut": 0.98,
-    "secAtCut": 0.968,
-    "peak": 0.888
+    "playedAtCut": 0.908,
+    "secAtCut": 0.916,
+    "peak": 0.934
    },
    "tap15_game": {
-    "mean": 47.181,
-    "p95": 53,
+    "mean": 46.422,
+    "p95": 52.333,
     "max": 62,
     "tapMax": 38,
-    "tapNotes": 1061,
-    "stolen": 1026,
+    "tapNotes": 1045.333,
+    "stolen": 1009.333,
+    "shortened": 939,
+    "refused": 0,
     "stolenMusic": 0,
-    "playedAtCut": 0.691,
-    "secAtCut": 0.832,
-    "peak": 0.909
+    "playedAtCut": 0.666,
+    "secAtCut": 0.877,
+    "peak": 0.923
    },
    "chain": {
-    "mean": 24.22,
-    "p95": 31,
-    "max": 35,
-    "tapMax": 16,
-    "tapNotes": 227,
+    "mean": 23.785,
+    "p95": 30.333,
+    "max": 37,
+    "tapMax": 17,
+    "tapNotes": 228.667,
     "stolen": 0,
+    "shortened": 0,
+    "refused": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null,
@@ -560,6 +576,120 @@
    },
    "perVoice9": 0.04838
   },
+  "capVsFree": {
+   "tap8": {
+    "capped": {
+     "voices": {
+      "mean": 29.255,
+      "p95": 33,
+      "max": 38
+     },
+     "stolen": 0,
+     "cpuPct": 3.226,
+     "wallPct": 3.545,
+     "peakDb": -1.999,
+     "rmsDb": -17.127,
+     "roundedShare": 0.00036
+    },
+    "free": {
+     "voices": {
+      "mean": 29.255,
+      "p95": 33,
+      "max": 38
+     },
+     "stolen": 0,
+     "cpuPct": 2.998,
+     "wallPct": 3.053,
+     "peakDb": -1.999,
+     "rmsDb": -17.127,
+     "roundedShare": 0.00036
+    }
+   },
+   "tap15": {
+    "capped": {
+     "voices": {
+      "mean": 38.458,
+      "p95": 45,
+      "max": 49
+     },
+     "stolen": 154,
+     "cpuPct": 3.545,
+     "wallPct": 3.671,
+     "peakDb": -1.333,
+     "rmsDb": -15.626,
+     "roundedShare": 0.00113
+    },
+    "free": {
+     "voices": {
+      "mean": 38.5,
+      "p95": 45,
+      "max": 49
+     },
+     "stolen": 0,
+     "cpuPct": 3.864,
+     "wallPct": 4.014,
+     "peakDb": -1.333,
+     "rmsDb": -15.626,
+     "roundedShare": 0.00113
+    }
+   },
+   "tap30": {
+    "capped": {
+     "voices": {
+      "mean": 46.566,
+      "p95": 52,
+      "max": 57
+     },
+     "stolen": 443,
+     "cpuPct": 4.495,
+     "wallPct": 4.603,
+     "peakDb": -1.036,
+     "rmsDb": -14.355,
+     "roundedShare": 0.00353
+    },
+    "free": {
+     "voices": {
+      "mean": 58.265,
+      "p95": 70,
+      "max": 75
+     },
+     "stolen": 0,
+     "cpuPct": 4.464,
+     "wallPct": 4.66,
+     "peakDb": -1.052,
+     "rmsDb": -14.136,
+     "roundedShare": 0.00419
+    }
+   },
+   "tap60": {
+    "capped": {
+     "voices": {
+      "mean": 50.806,
+      "p95": 56,
+      "max": 64
+     },
+     "stolen": 861,
+     "cpuPct": 4.825,
+     "wallPct": 5.215,
+     "peakDb": -0.536,
+     "rmsDb": -13.348,
+     "roundedShare": 0.01014
+    },
+    "free": {
+     "voices": {
+      "mean": 97.718,
+      "p95": 111,
+      "max": 123
+     },
+     "stolen": 0,
+     "cpuPct": 6.965,
+     "wallPct": 7.212,
+     "peakDb": -0.507,
+     "rmsDb": -12.019,
+     "roundedShare": 0.02028
+    }
+   }
+  },
   "osc": {
    "fixedPct": 2.352,
    "byN": {
@@ -625,7 +755,8 @@
     }
    },
    "bake": {
-    "ms": 1614.975,
+    "cpuMs": null,
+    "wallMs": 1614.975,
     "MB": 11.746,
     "waves": 63
    },
@@ -634,138 +765,138 @@
     "oscFixed": 0.448,
     "osc": 0.485
    },
-   "paybackSec": 27.72
+   "paybackSec": null
   },
   "loud": {
    "music": {
     "1": {
-     "lufs": -20.6,
-     "lra": 2.8,
+     "lufs": -21,
+     "lra": 3.467,
      "truePeakDb": -7.9,
      "samplePeakDb": -7.892,
      "beforeRoundingDb": -7.892,
      "roundedShare": 0
     },
     "2": {
-     "lufs": -19.5,
-     "lra": 2.4,
-     "truePeakDb": -4.4,
-     "samplePeakDb": -4.44,
-     "beforeRoundingDb": -4.44,
-     "roundedShare": 0
-    },
-    "3": {
-     "lufs": -18.7,
-     "lra": 1.9,
-     "truePeakDb": -3.3,
-     "samplePeakDb": -3.311,
-     "beforeRoundingDb": -3.292,
-     "roundedShare": 0.00005
-    },
-    "4": {
-     "lufs": -18.3,
-     "lra": 1.5,
-     "truePeakDb": -3.4,
-     "samplePeakDb": -3.401,
-     "beforeRoundingDb": -3.386,
-     "roundedShare": 0.00004
-    },
-    "5": {
-     "lufs": -18.2,
-     "lra": 1.4,
-     "truePeakDb": -3.7,
-     "samplePeakDb": -3.716,
-     "beforeRoundingDb": -3.711,
+     "lufs": -19.2,
+     "lra": 2.3,
+     "truePeakDb": -3.2,
+     "samplePeakDb": -3.236,
+     "beforeRoundingDb": -3.212,
      "roundedShare": 0.00001
     },
+    "3": {
+     "lufs": -18.733,
+     "lra": 1.867,
+     "truePeakDb": -2.6,
+     "samplePeakDb": -2.646,
+     "beforeRoundingDb": -2.56,
+     "roundedShare": 0.00007
+    },
+    "4": {
+     "lufs": -18.4,
+     "lra": 1.667,
+     "truePeakDb": -2.7,
+     "samplePeakDb": -2.704,
+     "beforeRoundingDb": -2.628,
+     "roundedShare": 0.00005
+    },
+    "5": {
+     "lufs": -18.233,
+     "lra": 1.633,
+     "truePeakDb": -2.4,
+     "samplePeakDb": -2.407,
+     "beforeRoundingDb": -2.276,
+     "roundedShare": 0.00004
+    },
     "6": {
-     "lufs": -18.3,
-     "lra": 1.3,
+     "lufs": -18.333,
+     "lra": 1.533,
      "truePeakDb": -2.7,
      "samplePeakDb": -2.679,
      "beforeRoundingDb": -2.598,
-     "roundedShare": 0.00001
+     "roundedShare": 0.00003
     },
     "7": {
-     "lufs": -18.4,
-     "lra": 1.5,
-     "truePeakDb": -2.9,
-     "samplePeakDb": -2.949,
-     "beforeRoundingDb": -2.903,
+     "lufs": -18.333,
+     "lra": 1.533,
+     "truePeakDb": -2.1,
+     "samplePeakDb": -2.098,
+     "beforeRoundingDb": -1.884,
      "roundedShare": 0.00004
     },
     "8": {
-     "lufs": -18.2,
-     "lra": 1.4,
-     "truePeakDb": -3.6,
-     "samplePeakDb": -3.619,
-     "beforeRoundingDb": -3.611,
+     "lufs": -18.267,
+     "lra": 1.433,
+     "truePeakDb": -3.4,
+     "samplePeakDb": -3.378,
+     "beforeRoundingDb": -3.362,
      "roundedShare": 0.00002
     },
     "9": {
-     "lufs": -18.3,
-     "lra": 1.5,
-     "truePeakDb": -3.7,
-     "samplePeakDb": -3.739,
-     "beforeRoundingDb": -3.734,
+     "lufs": -18.333,
+     "lra": 1.467,
+     "truePeakDb": -3.5,
+     "samplePeakDb": -3.496,
+     "beforeRoundingDb": -3.484,
      "roundedShare": 0.00001
     }
    },
    "taps": {
     "tap3": {
      "9": {
-      "lufs": -16.7,
-      "lra": 1.9,
-      "truePeakDb": -2,
-      "samplePeakDb": -2.002,
-      "beforeRoundingDb": -1.754,
-      "roundedShare": 0.00007
+      "lufs": -16.633,
+      "lra": 1.867,
+      "truePeakDb": -1.4,
+      "samplePeakDb": -1.377,
+      "beforeRoundingDb": -0.771,
+      "roundedShare": 0.00009
      }
     },
     "tap8": {
      "9": {
-      "lufs": -14.9,
-      "lra": 2,
+      "lufs": -14.833,
+      "lra": 2.033,
       "truePeakDb": -1.3,
       "samplePeakDb": -1.275,
       "beforeRoundingDb": -0.577,
-      "roundedShare": 0.00027
+      "roundedShare": 0.00042
      }
     },
     "tap15": {
      "1": {
-      "lufs": -12.4,
+      "lufs": -12.233,
       "lra": 2.2,
       "truePeakDb": -1.4,
       "samplePeakDb": -1.372,
       "beforeRoundingDb": -0.762,
-      "roundedShare": 0.00063
+      "roundedShare": 0.00033
      },
      "5": {
-      "lufs": -12,
+      "lufs": -11.8,
       "lra": 1.6,
       "truePeakDb": -0.7,
       "samplePeakDb": -0.703,
       "beforeRoundingDb": 0.994,
-      "roundedShare": 0.00347
+      "roundedShare": 0.004
      },
      "9": {
-      "lufs": -13.3,
-      "lra": 1.9,
-      "truePeakDb": -1,
-      "samplePeakDb": -1.006,
-      "beforeRoundingDb": 0.02499,
-      "roundedShare": 0.0007
+      "lufs": -13.267,
+      "lra": 1.467,
+      "truePeakDb": -0.6,
+      "samplePeakDb": -0.622,
+      "beforeRoundingDb": 1.366,
+      "roundedShare": 0.00088
      }
     },
     "chain": {
      "9": {
-      "lufs": -15.6,
-      "lra": 1.3,
+      "lufs": -15.667,
+      "lra": 1.433,
       "truePeakDb": -1.4,
       "samplePeakDb": -1.38,
       "beforeRoundingDb": -0.777,
-      "roundedShare": 0.0002
+      "roundedShare": 0.00018
      }
     }
    }
@@ -2198,11 +2329,11 @@
   }
  },
  "taps1": {
-  "at": "2026-12-30 16:23:18 JST",
-  "tookSec": 23.711,
+  "at": "2026-12-30 16:27:46 JST",
+  "tookSec": 13.832,
   "loadavg": [
-   "28.03 20.65 11.34 39/1215 1840",
-   "31.94 22.17 12.09 44/1283 2747"
+   "33.76 31.59 18.52 18/923 15441",
+   "30.05 30.87 18.49 21/766 16092"
   ],
   "sha256": {
    "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
@@ -2239,6 +2370,8 @@
     "perSec": 5.216,
     "tapNotes": 104,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -2273,6 +2406,8 @@
     "perSec": 7.997,
     "tapNotes": 116,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -2309,6 +2444,8 @@
     "perSec": 14.604,
     "tapNotes": 191,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -2347,6 +2484,8 @@
     "perSec": 18.134,
     "tapNotes": 183,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -2387,6 +2526,8 @@
     "perSec": 18.696,
     "tapNotes": 162,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -2421,6 +2562,8 @@
     "perSec": 9.977,
     "tapNotes": 282,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -2455,6 +2598,8 @@
     "perSec": 13.106,
     "tapNotes": 307,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -2491,9 +2636,11 @@
     "perSec": 23.992,
     "tapNotes": 542,
     "stolen": 97,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 1.024
+    "playedAtCut": null,
+    "secAtCut": null
    },
    "7": {
     "mark": {
@@ -2529,9 +2676,11 @@
     "perSec": 26.051,
     "tapNotes": 479,
     "stolen": 15,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 1.087
+    "playedAtCut": null,
+    "secAtCut": null
    },
    "9": {
     "mark": {
@@ -2569,6 +2718,8 @@
     "perSec": 25.73,
     "tapNotes": 425,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -2603,6 +2754,8 @@
     "perSec": 16.503,
     "tapNotes": 526,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -2636,9 +2789,11 @@
     "perSec": 17.359,
     "tapNotes": 526,
     "stolen": 59,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 1.186
+    "playedAtCut": null,
+    "secAtCut": null
    },
    "3": {
     "mark": {
@@ -2670,9 +2825,11 @@
     "perSec": 20.354,
     "tapNotes": 578,
     "stolen": 13,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 0.914
+    "playedAtCut": null,
+    "secAtCut": null
    },
    "4": {
     "mark": {
@@ -2705,9 +2862,11 @@
     "perSec": 30.919,
     "tapNotes": 849,
     "stolen": 797,
+    "refused": 0,
+    "shortened": 43,
     "stolenMusic": 0,
-    "playedAtCut": 0.995,
-    "secAtCut": 0.96
+    "playedAtCut": 0.908,
+    "secAtCut": 0.938
    },
    "5": {
     "mark": {
@@ -2741,9 +2900,11 @@
     "perSec": 36.188,
     "tapNotes": 998,
     "stolen": 972,
+    "refused": 0,
+    "shortened": 235,
     "stolenMusic": 0,
-    "playedAtCut": 0.977,
-    "secAtCut": 0.923
+    "playedAtCut": 0.907,
+    "secAtCut": 0.89
    },
    "6": {
     "mark": {
@@ -2778,9 +2939,11 @@
     "perSec": 39.318,
     "tapNotes": 987,
     "stolen": 908,
+    "refused": 0,
+    "shortened": 20,
     "stolenMusic": 0,
-    "playedAtCut": 0.997,
-    "secAtCut": 0.789
+    "playedAtCut": 0.869,
+    "secAtCut": 0.799
    },
    "7": {
     "mark": {
@@ -2816,9 +2979,11 @@
     "perSec": 37.312,
     "tapNotes": 900,
     "stolen": 752,
+    "refused": 0,
+    "shortened": 4,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 0.801
+    "playedAtCut": 0.929,
+    "secAtCut": 0.869
    },
    "8": {
     "mark": {
@@ -2855,9 +3020,11 @@
     "perSec": 36.349,
     "tapNotes": 846,
     "stolen": 624,
+    "refused": 0,
+    "shortened": 9,
     "stolenMusic": 0,
-    "playedAtCut": 0.998,
-    "secAtCut": 0.814
+    "playedAtCut": 0.901,
+    "secAtCut": 0.85
    },
    "9": {
     "mark": {
@@ -2895,9 +3062,11 @@
     "perSec": 36.295,
     "tapNotes": 820,
     "stolen": 678,
+    "refused": 0,
+    "shortened": 24,
     "stolenMusic": 0,
-    "playedAtCut": 0.996,
-    "secAtCut": 0.895
+    "playedAtCut": 0.9,
+    "secAtCut": 0.909
    }
   },
   "chain": {
@@ -2929,6 +3098,8 @@
     "perSec": 5.483,
     "tapNotes": 114,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -2962,6 +3133,8 @@
     "perSec": 6.58,
     "tapNotes": 123,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -2996,6 +3169,8 @@
     "perSec": 8.639,
     "tapNotes": 140,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3031,6 +3206,8 @@
     "perSec": 13.855,
     "tapNotes": 211,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3067,6 +3244,8 @@
     "perSec": 16.503,
     "tapNotes": 262,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3104,6 +3283,8 @@
     "perSec": 20.434,
     "tapNotes": 281,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3142,6 +3323,8 @@
     "perSec": 20.889,
     "tapNotes": 286,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3181,6 +3364,8 @@
     "perSec": 21.585,
     "tapNotes": 294,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3221,6 +3406,8 @@
     "perSec": 22.2,
     "tapNotes": 293,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3228,11 +3415,11 @@
   }
  },
  "taps2": {
-  "at": "2026-12-30 16:23:45 JST",
-  "tookSec": 25.715,
+  "at": "2026-12-30 16:29:00 JST",
+  "tookSec": 16.42,
   "loadavg": [
-   "31.94 22.17 12.09 45/1274 2832",
-   "36.18 23.97 12.95 32/1248 3607"
+   "31.25 31.29 19.36 31/933 19125",
+   "30.81 31.17 19.58 27/1070 20763"
   ],
   "sha256": {
    "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
@@ -3269,6 +3456,8 @@
     "perSec": 5.486,
     "tapNotes": 101,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3303,6 +3492,8 @@
     "perSec": 7.536,
     "tapNotes": 110,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3339,6 +3530,8 @@
     "perSec": 14.379,
     "tapNotes": 185,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3377,6 +3570,8 @@
     "perSec": 19.892,
     "tapNotes": 176,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3417,6 +3612,8 @@
     "perSec": 20.723,
     "tapNotes": 155,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3451,6 +3648,8 @@
     "perSec": 10.223,
     "tapNotes": 272,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3485,6 +3684,8 @@
     "perSec": 12.689,
     "tapNotes": 296,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3521,9 +3722,11 @@
     "perSec": 23.134,
     "tapNotes": 501,
     "stolen": 49,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 1.126
+    "playedAtCut": null,
+    "secAtCut": null
    },
    "7": {
     "mark": {
@@ -3559,9 +3762,11 @@
     "perSec": 28.398,
     "tapNotes": 483,
     "stolen": 24,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 0.921
+    "playedAtCut": null,
+    "secAtCut": null
    },
    "9": {
     "mark": {
@@ -3599,9 +3804,11 @@
     "perSec": 28.592,
     "tapNotes": 439,
     "stolen": 14,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 1.121
+    "playedAtCut": null,
+    "secAtCut": null
    }
   },
   "tap15": {
@@ -3633,9 +3840,11 @@
     "perSec": 16.734,
     "tapNotes": 507,
     "stolen": 1,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 1.1
+    "playedAtCut": null,
+    "secAtCut": null
    },
    "2": {
     "mark": {
@@ -3666,9 +3875,11 @@
     "perSec": 16.484,
     "tapNotes": 507,
     "stolen": 306,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 1.381
+    "playedAtCut": null,
+    "secAtCut": null
    },
    "3": {
     "mark": {
@@ -3700,9 +3911,11 @@
     "perSec": 19.754,
     "tapNotes": 551,
     "stolen": 55,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
-    "playedAtCut": 1,
-    "secAtCut": 1.113
+    "playedAtCut": null,
+    "secAtCut": null
    },
    "4": {
     "mark": {
@@ -3735,9 +3948,11 @@
     "perSec": 30.725,
     "tapNotes": 823,
     "stolen": 792,
+    "refused": 0,
+    "shortened": 251,
     "stolenMusic": 0,
-    "playedAtCut": 0.939,
-    "secAtCut": 1.063
+    "playedAtCut": 0.808,
+    "secAtCut": 0.979
    },
    "5": {
     "mark": {
@@ -3771,9 +3986,11 @@
     "perSec": 36.1,
     "tapNotes": 969,
     "stolen": 941,
+    "refused": 0,
+    "shortened": 506,
     "stolenMusic": 0,
-    "playedAtCut": 0.909,
-    "secAtCut": 0.959
+    "playedAtCut": 0.833,
+    "secAtCut": 0.909
    },
    "6": {
     "mark": {
@@ -3808,9 +4025,11 @@
     "perSec": 41.225,
     "tapNotes": 962,
     "stolen": 913,
+    "refused": 0,
+    "shortened": 80,
     "stolenMusic": 0,
-    "playedAtCut": 0.99,
-    "secAtCut": 0.85
+    "playedAtCut": 0.891,
+    "secAtCut": 0.881
    },
    "7": {
     "mark": {
@@ -3846,9 +4065,11 @@
     "perSec": 39.369,
     "tapNotes": 879,
     "stolen": 806,
+    "refused": 0,
+    "shortened": 13,
     "stolenMusic": 0,
-    "playedAtCut": 0.998,
-    "secAtCut": 0.853
+    "playedAtCut": 0.883,
+    "secAtCut": 0.836
    },
    "8": {
     "mark": {
@@ -3885,9 +4106,11 @@
     "perSec": 38.371,
     "tapNotes": 816,
     "stolen": 659,
+    "refused": 0,
+    "shortened": 18,
     "stolenMusic": 0,
-    "playedAtCut": 0.998,
-    "secAtCut": 0.867
+    "playedAtCut": 0.943,
+    "secAtCut": 0.951
    },
    "9": {
     "mark": {
@@ -3925,9 +4148,11 @@
     "perSec": 38.233,
     "tapNotes": 787,
     "stolen": 689,
+    "refused": 0,
+    "shortened": 9,
     "stolenMusic": 0,
-    "playedAtCut": 0.999,
-    "secAtCut": 0.935
+    "playedAtCut": 0.938,
+    "secAtCut": 1.036
    }
   },
   "chain": {
@@ -3959,6 +4184,8 @@
     "perSec": 5.79,
     "tapNotes": 112,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -3992,6 +4219,8 @@
     "perSec": 5.79,
     "tapNotes": 121,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -4026,6 +4255,8 @@
     "perSec": 8.256,
     "tapNotes": 136,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -4061,6 +4292,8 @@
     "perSec": 13.963,
     "tapNotes": 218,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -4097,6 +4330,8 @@
     "perSec": 16.845,
     "tapNotes": 274,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -4134,6 +4369,8 @@
     "perSec": 22.995,
     "tapNotes": 304,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -4172,6 +4409,8 @@
     "perSec": 23.078,
     "tapNotes": 291,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -4211,6 +4450,8 @@
     "perSec": 23.771,
     "tapNotes": 289,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -4251,6 +4492,8 @@
     "perSec": 24.27,
     "tapNotes": 283,
     "stolen": 0,
+    "refused": 0,
+    "shortened": 0,
     "stolenMusic": 0,
     "playedAtCut": null,
     "secAtCut": null
@@ -4258,11 +4501,11 @@
   }
  },
  "real0": {
-  "at": "2026-12-30 16:24:44 JST",
-  "tookSec": 57.647,
+  "at": "2026-12-30 16:27:32 JST",
+  "tookSec": 37.549,
   "loadavg": [
-   "36.18 23.97 12.95 37/1297 3778",
-   "32.80 25.37 14.14 42/1231 5612"
+   "43.84 32.93 18.43 25/1004 12169",
+   "33.76 31.59 18.52 26/936 15360"
   ],
   "sha256": {
    "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
@@ -4290,13 +4533,15 @@
    "notes": 453,
    "tapNotes": 0,
    "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
    "stolenMusic": 0,
    "liveMax": 32,
    "playedAtCut": null,
    "secAtCut": null,
    "late": 0,
    "chains": 0,
-   "jsPerFrame": 0.02533,
+   "jsPerFrame": 0.02691,
    "peak": 0.772,
    "softShare": 0.00004
   },
@@ -4319,13 +4564,15 @@
    "notes": 579,
    "tapNotes": 126,
    "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
    "stolenMusic": 0,
    "liveMax": 40,
    "playedAtCut": null,
    "secAtCut": null,
    "late": 0,
    "chains": 0,
-   "jsPerFrame": 0.03733,
+   "jsPerFrame": 0.03217,
    "peak": 0.797,
    "softShare": 0.0001
   },
@@ -4348,13 +4595,15 @@
    "notes": 816,
    "tapNotes": 363,
    "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
    "stolenMusic": 0,
    "liveMax": 50,
    "playedAtCut": null,
    "secAtCut": null,
    "late": 0,
    "chains": 9,
-   "jsPerFrame": 0.04989,
+   "jsPerFrame": 0.03653,
    "peak": 0.933,
    "softShare": 0.00056
   },
@@ -4377,13 +4626,15 @@
    "notes": 800,
    "tapNotes": 347,
    "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
    "stolenMusic": 0,
    "liveMax": 49,
    "playedAtCut": null,
    "secAtCut": null,
    "late": 0,
    "chains": 0,
-   "jsPerFrame": 0.04592,
+   "jsPerFrame": 0.03949,
    "peak": 0.822,
    "softShare": 0.00032
   },
@@ -4406,13 +4657,15 @@
    "notes": 1133,
    "tapNotes": 680,
    "stolen": 595,
+   "refused": 0,
+   "shortened": 318,
    "stolenMusic": 0,
    "liveMax": 66,
-   "playedAtCut": 0.919,
-   "secAtCut": 1.168,
+   "playedAtCut": 0.85,
+   "secAtCut": 1.17,
    "late": 0,
    "chains": 9,
-   "jsPerFrame": 0.07706,
+   "jsPerFrame": 0.04945,
    "peak": 0.84,
    "softShare": 0.00071
   },
@@ -4435,13 +4688,15 @@
    "notes": 1126,
    "tapNotes": 673,
    "stolen": 82,
+   "refused": 0,
+   "shortened": 24,
    "stolenMusic": 0,
    "liveMax": 59,
-   "playedAtCut": 0.98,
-   "secAtCut": 0.968,
+   "playedAtCut": 0.934,
+   "secAtCut": 1.078,
    "late": 0,
    "chains": 0,
-   "jsPerFrame": 0.07823,
+   "jsPerFrame": 0.05274,
    "peak": 0.888,
    "softShare": 0.00243
   },
@@ -4464,13 +4719,15 @@
    "notes": 1514,
    "tapNotes": 1061,
    "stolen": 1026,
+   "refused": 0,
+   "shortened": 956,
    "stolenMusic": 0,
    "liveMax": 69,
-   "playedAtCut": 0.691,
-   "secAtCut": 0.832,
+   "playedAtCut": 0.669,
+   "secAtCut": 0.875,
    "late": 0,
    "chains": 9,
-   "jsPerFrame": 0.07821,
+   "jsPerFrame": 0.09306,
    "peak": 0.909,
    "softShare": 0.0027
   },
@@ -4493,15 +4750,543 @@
    "notes": 680,
    "tapNotes": 227,
    "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
    "stolenMusic": 0,
    "liveMax": 42,
    "playedAtCut": null,
    "secAtCut": null,
    "late": 0,
    "chains": 7,
-   "jsPerFrame": 0.03613,
+   "jsPerFrame": 0.03236,
    "peak": 0.882,
    "softShare": 0.00037
+  }
+ },
+ "real1": {
+  "at": "2026-12-30 16:28:43 JST",
+  "tookSec": 55.713,
+  "loadavg": [
+   "30.05 30.87 18.49 24/725 16146",
+   "31.25 31.29 19.36 23/940 19041"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "seed": 2,
+  "note": "9匹。本番の start・tick・sing・steps を毎秒60回で進めた30秒。_game＝ゲームの決まり（つながった全員への連鎖、木の実の鈴）も入れた場合",
+  "none": {
+   "all": {
+    "mean": 15.462,
+    "p95": 20,
+    "max": 26
+   },
+   "music": {
+    "mean": 15.462,
+    "p95": 20,
+    "max": 26
+   },
+   "tap": {
+    "mean": 0,
+    "p95": 0,
+    "max": 0
+   },
+   "notes": 432,
+   "tapNotes": 0,
+   "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
+   "stolenMusic": 0,
+   "liveMax": 31,
+   "playedAtCut": null,
+   "secAtCut": null,
+   "late": 0,
+   "chains": 0,
+   "jsPerFrame": 0.03257,
+   "peak": 0.744,
+   "softShare": 0.00003
+  },
+  "tap3": {
+   "all": {
+    "mean": 19.683,
+    "p95": 25,
+    "max": 30
+   },
+   "music": {
+    "mean": 15.462,
+    "p95": 20,
+    "max": 26
+   },
+   "tap": {
+    "mean": 4.222,
+    "p95": 7,
+    "max": 11
+   },
+   "notes": 565,
+   "tapNotes": 133,
+   "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
+   "stolenMusic": 0,
+   "liveMax": 38,
+   "playedAtCut": null,
+   "secAtCut": null,
+   "late": 0,
+   "chains": 0,
+   "jsPerFrame": 0.03546,
+   "peak": 0.751,
+   "softShare": 0.00008
+  },
+  "tap3_game": {
+   "all": {
+    "mean": 30.988,
+    "p95": 38,
+    "max": 42
+   },
+   "music": {
+    "mean": 15.462,
+    "p95": 20,
+    "max": 26
+   },
+   "tap": {
+    "mean": 15.527,
+    "p95": 21,
+    "max": 25
+   },
+   "notes": 784,
+   "tapNotes": 352,
+   "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
+   "stolenMusic": 0,
+   "liveMax": 50,
+   "playedAtCut": null,
+   "secAtCut": null,
+   "late": 0,
+   "chains": 8,
+   "jsPerFrame": 0.07205,
+   "peak": 0.751,
+   "softShare": 0.0002
+  },
+  "tap8": {
+   "all": {
+    "mean": 26.098,
+    "p95": 32,
+    "max": 36
+   },
+   "music": {
+    "mean": 15.462,
+    "p95": 20,
+    "max": 26
+   },
+   "tap": {
+    "mean": 10.637,
+    "p95": 16,
+    "max": 19
+   },
+   "notes": 773,
+   "tapNotes": 341,
+   "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
+   "stolenMusic": 0,
+   "liveMax": 44,
+   "playedAtCut": null,
+   "secAtCut": null,
+   "late": 0,
+   "chains": 0,
+   "jsPerFrame": 0.05673,
+   "peak": 0.854,
+   "softShare": 0.00025
+  },
+  "tap8_game": {
+   "all": {
+    "mean": 41.989,
+    "p95": 48,
+    "max": 54
+   },
+   "music": {
+    "mean": 15.462,
+    "p95": 20,
+    "max": 26
+   },
+   "tap": {
+    "mean": 26.527,
+    "p95": 30,
+    "max": 33
+   },
+   "notes": 1088,
+   "tapNotes": 656,
+   "stolen": 488,
+   "refused": 0,
+   "shortened": 271,
+   "stolenMusic": 0,
+   "liveMax": 60,
+   "playedAtCut": 0.858,
+   "secAtCut": 1.14,
+   "late": 0,
+   "chains": 8,
+   "jsPerFrame": 0.0619,
+   "peak": 0.803,
+   "softShare": 0.00056
+  },
+  "tap15": {
+   "all": {
+    "mean": 36.341,
+    "p95": 45,
+    "max": 48
+   },
+   "music": {
+    "mean": 15.462,
+    "p95": 20,
+    "max": 26
+   },
+   "tap": {
+    "mean": 20.879,
+    "p95": 27,
+    "max": 32
+   },
+   "notes": 1098,
+   "tapNotes": 666,
+   "stolen": 98,
+   "refused": 0,
+   "shortened": 12,
+   "stolenMusic": 0,
+   "liveMax": 60,
+   "playedAtCut": 0.915,
+   "secAtCut": 0.839,
+   "late": 0,
+   "chains": 0,
+   "jsPerFrame": 0.05576,
+   "peak": 0.864,
+   "softShare": 0.00066
+  },
+  "tap15_game": {
+   "all": {
+    "mean": 46.249,
+    "p95": 52,
+    "max": 58
+   },
+   "music": {
+    "mean": 15.462,
+    "p95": 20,
+    "max": 26
+   },
+   "tap": {
+    "mean": 30.787,
+    "p95": 34,
+    "max": 37
+   },
+   "notes": 1480,
+   "tapNotes": 1048,
+   "stolen": 1008,
+   "refused": 0,
+   "shortened": 949,
+   "stolenMusic": 0,
+   "liveMax": 68,
+   "playedAtCut": 0.67,
+   "secAtCut": 0.87,
+   "late": 0,
+   "chains": 8,
+   "jsPerFrame": 0.07767,
+   "peak": 0.885,
+   "softShare": 0.00141
+  },
+  "chain": {
+   "all": {
+    "mean": 22.939,
+    "p95": 29,
+    "max": 35
+   },
+   "music": {
+    "mean": 15.462,
+    "p95": 20,
+    "max": 26
+   },
+   "tap": {
+    "mean": 7.478,
+    "p95": 12,
+    "max": 16
+   },
+   "notes": 662,
+   "tapNotes": 230,
+   "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
+   "stolenMusic": 0,
+   "liveMax": 40,
+   "playedAtCut": null,
+   "secAtCut": null,
+   "late": 0,
+   "chains": 7,
+   "jsPerFrame": 0.03957,
+   "peak": 0.768,
+   "softShare": 0.0002
+  }
+ },
+ "real2": {
+  "at": "2026-12-30 16:29:22 JST",
+  "tookSec": 20.986,
+  "loadavg": [
+   "30.81 31.17 19.58 37/905 20868",
+   "25.05 29.85 19.39 5/329 22596"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "seed": 3,
+  "note": "9匹。本番の start・tick・sing・steps を毎秒60回で進めた30秒。_game＝ゲームの決まり（つながった全員への連鎖、木の実の鈴）も入れた場合",
+  "none": {
+   "all": {
+    "mean": 16.161,
+    "p95": 21,
+    "max": 25
+   },
+   "music": {
+    "mean": 16.161,
+    "p95": 21,
+    "max": 25
+   },
+   "tap": {
+    "mean": 0,
+    "p95": 0,
+    "max": 0
+   },
+   "notes": 451,
+   "tapNotes": 0,
+   "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
+   "stolenMusic": 0,
+   "liveMax": 31,
+   "playedAtCut": null,
+   "secAtCut": null,
+   "late": 0,
+   "chains": 0,
+   "jsPerFrame": 0.01861,
+   "peak": 0.663,
+   "softShare": 0.00003
+  },
+  "tap3": {
+   "all": {
+    "mean": 20.43,
+    "p95": 26,
+    "max": 31
+   },
+   "music": {
+    "mean": 16.161,
+    "p95": 21,
+    "max": 25
+   },
+   "tap": {
+    "mean": 4.27,
+    "p95": 7,
+    "max": 10
+   },
+   "notes": 582,
+   "tapNotes": 131,
+   "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
+   "stolenMusic": 0,
+   "liveMax": 36,
+   "playedAtCut": null,
+   "secAtCut": null,
+   "late": 0,
+   "chains": 0,
+   "jsPerFrame": 0.03172,
+   "peak": 0.836,
+   "softShare": 0.00013
+  },
+  "tap3_game": {
+   "all": {
+    "mean": 31.508,
+    "p95": 38,
+    "max": 45
+   },
+   "music": {
+    "mean": 16.161,
+    "p95": 21,
+    "max": 25
+   },
+   "tap": {
+    "mean": 15.347,
+    "p95": 20,
+    "max": 22
+   },
+   "notes": 809,
+   "tapNotes": 358,
+   "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
+   "stolenMusic": 0,
+   "liveMax": 49,
+   "playedAtCut": null,
+   "secAtCut": null,
+   "late": 0,
+   "chains": 8,
+   "jsPerFrame": 0.04183,
+   "peak": 0.828,
+   "softShare": 0.00038
+  },
+  "tap8": {
+   "all": {
+    "mean": 28.854,
+    "p95": 36,
+    "max": 40
+   },
+   "music": {
+    "mean": 16.161,
+    "p95": 21,
+    "max": 25
+   },
+   "tap": {
+    "mean": 12.694,
+    "p95": 18,
+    "max": 23
+   },
+   "notes": 812,
+   "tapNotes": 361,
+   "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
+   "stolenMusic": 0,
+   "liveMax": 46,
+   "playedAtCut": null,
+   "secAtCut": null,
+   "late": 0,
+   "chains": 0,
+   "jsPerFrame": 0.03317,
+   "peak": 0.869,
+   "softShare": 0.00091
+  },
+  "tap8_game": {
+   "all": {
+    "mean": 43.213,
+    "p95": 49,
+    "max": 55
+   },
+   "music": {
+    "mean": 16.161,
+    "p95": 21,
+    "max": 25
+   },
+   "tap": {
+    "mean": 27.052,
+    "p95": 31,
+    "max": 35
+   },
+   "notes": 1102,
+   "tapNotes": 651,
+   "stolen": 510,
+   "refused": 0,
+   "shortened": 188,
+   "stolenMusic": 0,
+   "liveMax": 63,
+   "playedAtCut": 0.861,
+   "secAtCut": 1.145,
+   "late": 0,
+   "chains": 8,
+   "jsPerFrame": 0.04643,
+   "peak": 0.898,
+   "softShare": 0.00122
+  },
+  "tap15": {
+   "all": {
+    "mean": 38.27,
+    "p95": 46,
+    "max": 52
+   },
+   "music": {
+    "mean": 16.161,
+    "p95": 21,
+    "max": 25
+   },
+   "tap": {
+    "mean": 22.109,
+    "p95": 28,
+    "max": 34
+   },
+   "notes": 1109,
+   "tapNotes": 658,
+   "stolen": 149,
+   "refused": 0,
+   "shortened": 22,
+   "stolenMusic": 0,
+   "liveMax": 64,
+   "playedAtCut": 0.874,
+   "secAtCut": 0.83,
+   "late": 0,
+   "chains": 0,
+   "jsPerFrame": 0.03869,
+   "peak": 0.934,
+   "softShare": 0.0019
+  },
+  "tap15_game": {
+   "all": {
+    "mean": 45.836,
+    "p95": 52,
+    "max": 57
+   },
+   "music": {
+    "mean": 16.161,
+    "p95": 21,
+    "max": 25
+   },
+   "tap": {
+    "mean": 29.675,
+    "p95": 33,
+    "max": 35
+   },
+   "notes": 1478,
+   "tapNotes": 1027,
+   "stolen": 994,
+   "refused": 0,
+   "shortened": 912,
+   "stolenMusic": 0,
+   "liveMax": 67,
+   "playedAtCut": 0.66,
+   "secAtCut": 0.885,
+   "late": 0,
+   "chains": 8,
+   "jsPerFrame": 0.05806,
+   "peak": 0.923,
+   "softShare": 0.00261
+  },
+  "chain": {
+   "all": {
+    "mean": 24.196,
+    "p95": 31,
+    "max": 37
+   },
+   "music": {
+    "mean": 16.161,
+    "p95": 21,
+    "max": 25
+   },
+   "tap": {
+    "mean": 8.035,
+    "p95": 14,
+    "max": 17
+   },
+   "notes": 680,
+   "tapNotes": 229,
+   "stolen": 0,
+   "refused": 0,
+   "shortened": 0,
+   "stolenMusic": 0,
+   "liveMax": 42,
+   "playedAtCut": null,
+   "secAtCut": null,
+   "late": 0,
+   "chains": 7,
+   "jsPerFrame": 0.02893,
+   "peak": 0.808,
+   "softShare": 0.00032
   }
  },
  "cost0": {
@@ -4707,6 +5492,133 @@
    "fit": 919.48
   }
  },
+ "cap0": {
+  "at": "2026-12-30 16:30:22 JST",
+  "tookSec": 10.16,
+  "loadavg": [
+   "14.66 26.27 18.72 14/413 25488",
+   "13.24 25.58 18.57 4/422 25735"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "seed": 1,
+  "note": "9匹。capped＝本番の上限（全体64・さわった音26）、free＝上限なし（offline の cap: 1e9）。tap30・tap60 は、毎秒30回・60回という、手ではまず起きない連打。計算時間は2回の小さいほう",
+  "tap8": {
+   "capped": {
+    "voices": {
+     "mean": 29.255,
+     "p95": 33,
+     "max": 38
+    },
+    "stolen": 0,
+    "cpuPct": 3.226,
+    "wallPct": 3.545,
+    "peakDb": -1.999,
+    "rmsDb": -17.127,
+    "roundedShare": 0.00036
+   },
+   "free": {
+    "voices": {
+     "mean": 29.255,
+     "p95": 33,
+     "max": 38
+    },
+    "stolen": 0,
+    "cpuPct": 2.998,
+    "wallPct": 3.053,
+    "peakDb": -1.999,
+    "rmsDb": -17.127,
+    "roundedShare": 0.00036
+   }
+  },
+  "tap15": {
+   "capped": {
+    "voices": {
+     "mean": 38.458,
+     "p95": 45,
+     "max": 49
+    },
+    "stolen": 154,
+    "cpuPct": 3.545,
+    "wallPct": 3.671,
+    "peakDb": -1.333,
+    "rmsDb": -15.626,
+    "roundedShare": 0.00113
+   },
+   "free": {
+    "voices": {
+     "mean": 38.5,
+     "p95": 45,
+     "max": 49
+    },
+    "stolen": 0,
+    "cpuPct": 3.864,
+    "wallPct": 4.014,
+    "peakDb": -1.333,
+    "rmsDb": -15.626,
+    "roundedShare": 0.00113
+   }
+  },
+  "tap30": {
+   "capped": {
+    "voices": {
+     "mean": 46.566,
+     "p95": 52,
+     "max": 57
+    },
+    "stolen": 443,
+    "cpuPct": 4.495,
+    "wallPct": 4.603,
+    "peakDb": -1.036,
+    "rmsDb": -14.355,
+    "roundedShare": 0.00353
+   },
+   "free": {
+    "voices": {
+     "mean": 58.265,
+     "p95": 70,
+     "max": 75
+    },
+    "stolen": 0,
+    "cpuPct": 4.464,
+    "wallPct": 4.66,
+    "peakDb": -1.052,
+    "rmsDb": -14.136,
+    "roundedShare": 0.00419
+   }
+  },
+  "tap60": {
+   "capped": {
+    "voices": {
+     "mean": 50.806,
+     "p95": 56,
+     "max": 64
+    },
+    "stolen": 861,
+    "cpuPct": 4.825,
+    "wallPct": 5.215,
+    "peakDb": -0.536,
+    "rmsDb": -13.348,
+    "roundedShare": 0.01014
+   },
+   "free": {
+    "voices": {
+     "mean": 97.718,
+     "p95": 111,
+     "max": 123
+    },
+    "stolen": 0,
+    "cpuPct": 6.965,
+    "wallPct": 7.212,
+    "peakDb": -0.507,
+    "rmsDb": -12.019,
+    "roundedShare": 0.02028
+   }
+  }
+ },
  "osc0": {
   "at": "2026-12-30 16:26:24 JST",
   "tookSec": 61.659,
@@ -4798,6 +5710,259 @@
    "waves": 63,
    "seconds": 96.22,
    "MB": 11.746
+  }
+ },
+ "rt1": {
+  "at": "2026-12-30 16:27:52 JST",
+  "tookSec": 41.954,
+  "loadavg": [
+   "38.35 32.26 18.44 25/788 13863",
+   "31.49 31.15 18.65 43/1051 16546"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "slow": 1,
+  "isolated": true,
+  "bakeMs": 804.555,
+  "sampleRate": 44100,
+  "baseLatency": 0.01,
+  "step": 4.4,
+  "byN": {
+   "1": {
+    "joinMs": null,
+    "tickMean": 0.01714,
+    "tickMax": 0.815,
+    "ticks": 343,
+    "composed": 0,
+    "voicesMean": 2.973,
+    "voicesMax": 5,
+    "late": 0,
+    "audioThreadPct": {
+     "cpu": 3.61,
+     "capacityMean": 3.885,
+     "capacityMax": 8.831
+    }
+   },
+   "2": {
+    "joinMs": 0.82,
+    "tickMean": 0.0119,
+    "tickMax": 0.335,
+    "ticks": 345,
+    "composed": 0,
+    "voicesMean": 3.541,
+    "voicesMax": 5,
+    "late": 0,
+    "audioThreadPct": {
+     "cpu": 3.71,
+     "capacityMean": 3.359,
+     "capacityMax": 5.391
+    }
+   },
+   "3": {
+    "joinMs": 0.51,
+    "tickMean": 0.01039,
+    "tickMax": 0.33,
+    "ticks": 344,
+    "composed": 0,
+    "voicesMean": 4.124,
+    "voicesMax": 7,
+    "late": 0,
+    "audioThreadPct": {
+     "cpu": 3.891,
+     "capacityMean": 3.085,
+     "capacityMax": 6.155
+    }
+   },
+   "4": {
+    "joinMs": 0.59,
+    "tickMean": 0.01744,
+    "tickMax": 0.415,
+    "ticks": 344,
+    "composed": 0,
+    "voicesMean": 8.756,
+    "voicesMax": 14,
+    "late": 0,
+    "audioThreadPct": {
+     "cpu": 4.493,
+     "capacityMean": 3.682,
+     "capacityMax": 7.179
+    }
+   },
+   "5": {
+    "joinMs": 0.525,
+    "tickMean": 0.01778,
+    "tickMax": 0.515,
+    "ticks": 344,
+    "composed": 0,
+    "voicesMean": 11.516,
+    "voicesMax": 17,
+    "late": 0,
+    "audioThreadPct": {
+     "cpu": 4.572,
+     "capacityMean": 4.368,
+     "capacityMax": 8.929
+    }
+   },
+   "6": {
+    "joinMs": 0.6,
+    "tickMean": 0.01802,
+    "tickMax": 0.415,
+    "ticks": 344,
+    "composed": 0,
+    "voicesMean": 14.512,
+    "voicesMax": 22,
+    "late": 0,
+    "audioThreadPct": {
+     "cpu": 4.897,
+     "capacityMean": 3.856,
+     "capacityMax": 7.924
+    }
+   },
+   "7": {
+    "joinMs": 0.56,
+    "tickMean": 0.02647,
+    "tickMax": 2.865,
+    "ticks": 344,
+    "composed": 0,
+    "voicesMean": 14.376,
+    "voicesMax": 21,
+    "late": 0,
+    "audioThreadPct": {
+     "cpu": 4.947,
+     "capacityMean": 5.608,
+     "capacityMax": 9.442
+    }
+   },
+   "8": {
+    "joinMs": 0.565,
+    "tickMean": 0.04173,
+    "tickMax": 6.89,
+    "ticks": 344,
+    "composed": 1,
+    "voicesMean": 15.523,
+    "voicesMax": 21,
+    "late": 0,
+    "audioThreadPct": {
+     "cpu": 4.832,
+     "capacityMean": 4.733,
+     "capacityMax": 9.789
+    }
+   },
+   "9": {
+    "joinMs": 3.36,
+    "tickMean": 0.02201,
+    "tickMax": 0.285,
+    "ticks": 345,
+    "composed": 0,
+    "voicesMean": 14.66,
+    "voicesMax": 19,
+    "late": 0,
+    "audioThreadPct": {
+     "cpu": 5.056,
+     "capacityMean": 7.34,
+     "capacityMax": 14.618
+    }
+   }
+  },
+  "joinAgain": {
+   "bass": {
+    "med": 0.895,
+    "max": 21.005
+   },
+   "drum": {
+    "med": 0.285,
+    "max": 61.52
+   },
+   "harp": {
+    "med": 0.255,
+    "max": 29.16
+   },
+   "acc": {
+    "med": 0.205,
+    "max": 6.33
+   },
+   "shake": {
+    "med": 0.25,
+    "max": 20.19
+   },
+   "oca": {
+    "med": 0.23,
+    "max": 42.91
+   },
+   "vln": {
+    "med": 0.205,
+    "max": 16.675
+   },
+   "glock": {
+    "med": 0.185,
+    "max": 15.32
+   }
+  }
+ },
+ "rt9": {
+  "at": "2026-12-30 16:29:50 JST",
+  "tookSec": 19.054,
+  "loadavg": [
+   "21.51 28.93 19.20 7/307 23206",
+   "17.79 27.62 18.98 2/344 23836"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "slow": 1,
+  "sec": 9,
+  "music": {
+   "tickMean": 0.03704,
+   "tick99": 0.47,
+   "tickMax": 1.29,
+   "ticks": 542,
+   "composed": 1,
+   "composeMean": 1,
+   "nextMs": [
+    0.3,
+    0.02
+   ],
+   "sing": null,
+   "voicesMean": 15.958,
+   "voicesMax": 33,
+   "stolen": 0,
+   "late": 0,
+   "audioThreadPct": {
+    "cpu": 4.729,
+    "capacityMean": 5.255,
+    "capacityMax": 14.266
+   }
+  },
+  "tap15": {
+   "tickMean": 0.03496,
+   "tick99": 0.285,
+   "tickMax": 1.245,
+   "ticks": 543,
+   "composed": 1,
+   "composeMean": 0.94,
+   "nextMs": [
+    0.045,
+    0.01
+   ],
+   "sing": {
+    "n": 135,
+    "mean": 0.211,
+    "max": 5.815
+   },
+   "voicesMean": 36.295,
+   "voicesMax": 46,
+   "stolen": 28,
+   "late": 0,
+   "audioThreadPct": {
+    "cpu": 6.606,
+    "capacityMean": 6.43,
+    "capacityMax": 10.164
+   }
   }
  },
  "loud0": {
@@ -4942,6 +6107,298 @@
      "samplePeakDb": -1.38,
      "beforeRoundingDb": -0.777,
      "roundedShare": 0.0002
+    }
+   }
+  }
+ },
+ "loud1": {
+  "at": "2026-12-30 16:29:53 JST",
+  "tookSec": 30.705,
+  "loadavg": [
+   "25.05 29.85 19.39 6/328 22681",
+   "17.79 27.62 18.98 2/319 24051"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "seed": 2,
+  "music": {
+   "1": {
+    "lufs": -21.3,
+    "lra": 3.3,
+    "truePeakDb": -8.2,
+    "samplePeakDb": -8.166,
+    "beforeRoundingDb": -8.166,
+    "roundedShare": 0
+   },
+   "2": {
+    "lufs": -18.4,
+    "lra": 1.6,
+    "truePeakDb": -3.2,
+    "samplePeakDb": -3.236,
+    "beforeRoundingDb": -3.212,
+    "roundedShare": 0.00003
+   },
+   "3": {
+    "lufs": -18.2,
+    "lra": 1.5,
+    "truePeakDb": -2.9,
+    "samplePeakDb": -2.863,
+    "beforeRoundingDb": -2.807,
+    "roundedShare": 0.00009
+   },
+   "4": {
+    "lufs": -18,
+    "lra": 1.5,
+    "truePeakDb": -2.9,
+    "samplePeakDb": -2.918,
+    "beforeRoundingDb": -2.868,
+    "roundedShare": 0.00005
+   },
+   "5": {
+    "lufs": -17.8,
+    "lra": 1.3,
+    "truePeakDb": -2.6,
+    "samplePeakDb": -2.618,
+    "beforeRoundingDb": -2.528,
+    "roundedShare": 0.00005
+   },
+   "6": {
+    "lufs": -18,
+    "lra": 1.3,
+    "truePeakDb": -3.1,
+    "samplePeakDb": -3.073,
+    "beforeRoundingDb": -3.037,
+    "roundedShare": 0.00003
+   },
+   "7": {
+    "lufs": -17.9,
+    "lra": 1.4,
+    "truePeakDb": -2.1,
+    "samplePeakDb": -2.098,
+    "beforeRoundingDb": -1.884,
+    "roundedShare": 0.00004
+   },
+   "8": {
+    "lufs": -17.8,
+    "lra": 1.3,
+    "truePeakDb": -3.4,
+    "samplePeakDb": -3.378,
+    "beforeRoundingDb": -3.362,
+    "roundedShare": 0.00002
+   },
+   "9": {
+    "lufs": -17.9,
+    "lra": 1.2,
+    "truePeakDb": -3.5,
+    "samplePeakDb": -3.496,
+    "beforeRoundingDb": -3.484,
+    "roundedShare": 0.00001
+   }
+  },
+  "taps": {
+   "tap3": {
+    "9": {
+     "lufs": -16.3,
+     "lra": 2.1,
+     "truePeakDb": -1.4,
+     "samplePeakDb": -1.377,
+     "beforeRoundingDb": -0.771,
+     "roundedShare": 0.00017
+    }
+   },
+   "tap8": {
+    "9": {
+     "lufs": -14.9,
+     "lra": 2,
+     "truePeakDb": -1.4,
+     "samplePeakDb": -1.372,
+     "beforeRoundingDb": -0.762,
+     "roundedShare": 0.00051
+    }
+   },
+   "tap15": {
+    "1": {
+     "lufs": -12.7,
+     "lra": 2,
+     "truePeakDb": -2.4,
+     "samplePeakDb": -2.382,
+     "beforeRoundingDb": -2.246,
+     "roundedShare": 0.00004
+    },
+    "5": {
+     "lufs": -11.9,
+     "lra": 1.3,
+     "truePeakDb": -0.8,
+     "samplePeakDb": -0.832,
+     "beforeRoundingDb": 0.524,
+     "roundedShare": 0.0037
+    },
+    "9": {
+     "lufs": -13.5,
+     "lra": 1.4,
+     "truePeakDb": -0.6,
+     "samplePeakDb": -0.622,
+     "beforeRoundingDb": 1.366,
+     "roundedShare": 0.00078
+    }
+   },
+   "chain": {
+    "9": {
+     "lufs": -15.5,
+     "lra": 1.3,
+     "truePeakDb": -1.5,
+     "samplePeakDb": -1.492,
+     "beforeRoundingDb": -0.978,
+     "roundedShare": 0.00023
+    }
+   }
+  }
+ },
+ "loud2": {
+  "at": "2026-12-30 16:30:22 JST",
+  "tookSec": 29.458,
+  "loadavg": [
+   "17.79 27.62 18.98 12/307 24139",
+   "13.24 25.58 18.57 9/359 25766"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "seed": 3,
+  "music": {
+   "1": {
+    "lufs": -21.1,
+    "lra": 4.3,
+    "truePeakDb": -8.1,
+    "samplePeakDb": -8.148,
+    "beforeRoundingDb": -8.148,
+    "roundedShare": 0
+   },
+   "2": {
+    "lufs": -19.7,
+    "lra": 2.9,
+    "truePeakDb": -4.1,
+    "samplePeakDb": -4.053,
+    "beforeRoundingDb": -4.052,
+    "roundedShare": 0
+   },
+   "3": {
+    "lufs": -19.3,
+    "lra": 2.2,
+    "truePeakDb": -2.6,
+    "samplePeakDb": -2.646,
+    "beforeRoundingDb": -2.56,
+    "roundedShare": 0.00007
+   },
+   "4": {
+    "lufs": -18.9,
+    "lra": 2,
+    "truePeakDb": -2.7,
+    "samplePeakDb": -2.704,
+    "beforeRoundingDb": -2.628,
+    "roundedShare": 0.00007
+   },
+   "5": {
+    "lufs": -18.7,
+    "lra": 2.2,
+    "truePeakDb": -2.4,
+    "samplePeakDb": -2.407,
+    "beforeRoundingDb": -2.276,
+    "roundedShare": 0.00007
+   },
+   "6": {
+    "lufs": -18.7,
+    "lra": 2,
+    "truePeakDb": -2.7,
+    "samplePeakDb": -2.682,
+    "beforeRoundingDb": -2.602,
+    "roundedShare": 0.00004
+   },
+   "7": {
+    "lufs": -18.7,
+    "lra": 1.7,
+    "truePeakDb": -3.4,
+    "samplePeakDb": -3.373,
+    "beforeRoundingDb": -3.357,
+    "roundedShare": 0.00003
+   },
+   "8": {
+    "lufs": -18.8,
+    "lra": 1.6,
+    "truePeakDb": -3.7,
+    "samplePeakDb": -3.793,
+    "beforeRoundingDb": -3.79,
+    "roundedShare": 0.00001
+   },
+   "9": {
+    "lufs": -18.8,
+    "lra": 1.7,
+    "truePeakDb": -3.9,
+    "samplePeakDb": -3.939,
+    "beforeRoundingDb": -3.938,
+    "roundedShare": 0.00001
+   }
+  },
+  "taps": {
+   "tap3": {
+    "9": {
+     "lufs": -16.9,
+     "lra": 1.6,
+     "truePeakDb": -3.2,
+     "samplePeakDb": -3.163,
+     "beforeRoundingDb": -3.135,
+     "roundedShare": 0.00002
+    }
+   },
+   "tap8": {
+    "9": {
+     "lufs": -14.7,
+     "lra": 2.1,
+     "truePeakDb": -1.4,
+     "samplePeakDb": -1.402,
+     "beforeRoundingDb": -0.818,
+     "roundedShare": 0.00048
+    }
+   },
+   "tap15": {
+    "1": {
+     "lufs": -11.6,
+     "lra": 2.4,
+     "truePeakDb": -2.1,
+     "samplePeakDb": -2.12,
+     "beforeRoundingDb": -1.913,
+     "roundedShare": 0.00033
+    },
+    "5": {
+     "lufs": -11.5,
+     "lra": 1.9,
+     "truePeakDb": -0.7,
+     "samplePeakDb": -0.709,
+     "beforeRoundingDb": 0.968,
+     "roundedShare": 0.00483
+    },
+    "9": {
+     "lufs": -13,
+     "lra": 1.1,
+     "truePeakDb": -1.1,
+     "samplePeakDb": -1.1,
+     "beforeRoundingDb": -0.202,
+     "roundedShare": 0.00115
+    }
+   },
+   "chain": {
+    "9": {
+     "lufs": -15.9,
+     "lra": 1.7,
+     "truePeakDb": -2.1,
+     "samplePeakDb": -2.093,
+     "beforeRoundingDb": -1.877,
+     "roundedShare": 0.0001
     }
    }
   }

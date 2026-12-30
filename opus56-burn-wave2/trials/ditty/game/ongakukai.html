@@ -1795,7 +1795,8 @@ globalThis.Game = (() => {
   const SPEED = [1, .95, 1, 1.05, 1.08], FLIES = [0, 9, 6, 10, 0];
   const G = { t: 0, scene: 0, stage: 'intro', concert: 0, intro: 1, animals: {}, chain: null, idle: 0, fade: 1, bg: null, prev: null, half: 520, log: { taps: 0, lights: 0, chains: 0, longest: 0, drags: 0, join: [], scene: [] } };
   let R = rng(20261230), order = [], starts = [], nodes = [], edges = [], dirty = true, sinceBell = 0, flying = new Set(), waitAdvance = 0, nextAt = null, finale = null, hintN = 0, hintT = 0, tapSeed = 0, strum = 0, cueT = [];
-  const alive = () => Music.ctx && Music.ctx.state === 'running' && Music.started, now = () => alive() ? Music.clock() : G.t, beat = () => alive() ? Music.beat() : G.t * 1.8;
+  let gapT = 0, gapB = 0;
+  const alive = () => Music.ctx && Music.ctx.state === 'running' && Music.started, now = () => alive() ? (gapT = Music.clock() - G.t, Music.clock()) : G.t + gapT, beat = () => alive() ? (gapB = Music.beat() - G.t * 1.8, Music.beat()) : G.t * 1.8 + gapB; // 電話などで音が止まっても、時計と拍は続きから進む
   const depth = y => lerp(.6, .9, clamp((y - 600) / 330)), dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * FLAT);
   const later = (s, f) => cueT.push([G.t + s, f]);
 
@@ -1972,7 +1973,7 @@ globalThis.Game = (() => {
   const free = () => { if (G.stage === 'intro') Music.onUnlock = Game.begin; Music.unlock(); };
   cv.addEventListener('pointerdown', e => { e.preventDefault(); if (tall) return; free(); try { cv.setPointerCapture(e.pointerId); } catch { } Game.down(e.pointerId, ...toWorld(e)); });
   cv.addEventListener('pointermove', e => { if (tall) return; for (const q of e.getCoalescedEvents && Music.started ? [e] : [e]) Game.move(e.pointerId, ...toWorld(q)); });
-  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(k, e => { if (k === 'pointerup') free(); Game.up(e.pointerId); });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(k, e => { if (k === 'pointerup' && !tall) free(); Game.up(e.pointerId); });
   for (const k of ['touchend', 'click']) addEventListener(k, () => { if (!tall) free(); }, { passive: true });
   for (const k of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(k, e => e.preventDefault(), { passive: false });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { Game.releaseAll(); Music.sleep(); } else { last = 0; Music.wake(); } }); addEventListener('blur', () => Game.releaseAll()); addEventListener('pagehide', () => Music.sleep());
@@ -1982,7 +1983,7 @@ globalThis.Game = (() => {
   function shadow(a) { const k = Game.depth(a.y) * (Animals.all[a.id].size || 1), q = 1 - clamp(a.air / 200, 0, .6); g.fillStyle = `rgba(28,16,60,${.3 * q})`; U.ell(g, a.x, a.y + 3, 74 * k * q, 17 * k * q); g.fill(); }
   function drawAnimal(a) { const k = Game.depth(a.y), sq = a.air > 1 && !a.lift ? 1 + Math.min(.06, a.air / 900) : 1; if (G.t - a.lead < .6 || a.s.solo > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .34 * Math.max(a.s.solo, .75 * clamp(1.6 - (G.t - a.lead) * 1.8)); const r = 165 * k; img(U.glow(a.color), a.x - r, a.y - r * .42, r * 2, r * .84); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } shadow(a); if (Animals.ready(a.id)) Animals.draw(g, a.id, a.x, a.y - a.air, k * sq, a.s); }
   function drawBush(i) { const h = World.HIDE[i], b = G.bg.bush[i], p = Game.list.find(a => !a.on && a.spot === i), sh = G.shake && G.shake[0] === i ? Math.max(0, 1 - (G.t - G.shake[1]) * 2.2) : 0, r = Math.sin(G.t * 31) * .035 * (sh + (p && p.peek < 1 ? 1 : 0)) + Math.sin(G.t * .8 + i) * .006;
-    if (p && Animals.ready(p.id)) { const u = U.back(p.peek), bob = Math.abs(Math.sin(Game.beat * Math.PI)) * 7; g.save(); g.beginPath(); g.rect(h.x - 260, h.y - 480, 520, 440); g.clip(); Animals.peek(g, p.id, h.x, h.y - 78 * h.s + (1 - u) * 150 - bob, .74 * h.s ** .4, p.s); g.restore(); const q = 130 + 14 * Math.sin(G.t * 5); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .3 * p.peek; img(U.glow(p.color), h.x - q, h.y - 110 * h.s - q, q * 2, q * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+    if (p && Animals.ready(p.id)) { const u = U.back(p.peek), bob = Math.abs(Math.sin(Game.beat * Math.PI)) * 7; g.save(); g.beginPath(); g.rect(h.x - 260, h.y - 480, 520, 440); g.clip(); Animals.peek(g, p.id, h.x, h.y - 118 * h.s + (1 - u) * 150 - bob, .74 * h.s ** .4, p.s); g.restore(); const q = 130 + 14 * Math.sin(G.t * 5); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .3 * p.peek; img(U.glow(p.color), h.x - q, h.y - 110 * h.s - q, q * 2, q * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     g.save(); g.translate(h.x, h.y); g.rotate(r); g.scale(h.s, h.s); if (G.prev && G.fade < 1) { img(G.prev.bush[i], -150, -172, 300, 190); g.globalAlpha = G.fade; } img(b, -150, -172, 300, 190); g.restore(); }
   const bushItem = World.HIDE.map((h, i) => ({ y: h.y, draw: () => drawBush(i) })), animalItem = Game.list.map(a => ({ a, y: 0, draw: () => drawAnimal(a) }));
   function layer(k) { const f = G.fade; if (G.prev && f < 1) { g.globalAlpha = k === 'tree' ? 1 : 1; put(G.prev, k); g.globalAlpha = f; } put(G.bg, k); g.globalAlpha = 1; }

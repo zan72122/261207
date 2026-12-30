@@ -1,6 +1,6 @@
 {
  "question": "問い2（前半）：生成音楽の追加容量",
- "measuredAt": "2026-12-30 16:26:10 JST",
+ "measuredAt": "2026-12-30 16:28:45 JST",
  "sha256": {
   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
@@ -12,6 +12,48 @@
   "actualGzipKB": 22.6,
   "minGzipKB": 14.1,
   "pass": true
+ },
+ "summary": {
+  "note": "KB は 1024 バイト。「倍」は、いま配っている形（縮めずに gzip）と比べた大きさ",
+  "codeKB": {
+   "raw": 54.6,
+   "gzip": 22.6,
+   "brotli": 19.8,
+   "minRaw": 29.2,
+   "minGzip": 14.1,
+   "minBrotli": 13
+  },
+  "lap1": {
+   "seconds": 36.4,
+   "opus64kKB": 320.7,
+   "opus96kKB": 483.2,
+   "aac128kKB": 608,
+   "timesOpus64k": 14
+  },
+  "lap8": {
+   "seconds": 280.8,
+   "opus64kKB": 2562.4,
+   "opus96kKB": 3800.9,
+   "aac128kKB": 4662.6,
+   "timesOpus64k": 113
+  },
+  "nineStems1": {
+   "opus32kMonoKB": 1435.8,
+   "opus64kKB": 2777.2,
+   "opus96kKB": 4005,
+   "aac128kKB": 4670.3,
+   "timesOpus32kMono": 63,
+   "timesOpus64k": 123
+  },
+  "nineStems8": null,
+  "nineStems8Estimate": {
+   "how": "見積もり：9本×1周の実測に、まとめた録音の 8周÷1周 の比（Opus 64k）を掛けた",
+   "times": 7.99,
+   "opus32kMonoKB": 11471.4,
+   "opus64kKB": 22188,
+   "aac128kKB": 37313.2,
+   "timesOpus64k": 980
+  }
  },
  "code": {
   "files": {
@@ -98,7 +140,7 @@
    "tailSeconds": 1.5,
    "encoder": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
   },
-  "left": 16,
+  "left": 0,
   "files": {
    "stems1/mari": {
     "seconds": 36.4,
@@ -134,9 +176,77 @@
     "opus96k": 603487,
     "aac128k": 597140,
     "opus32kMono": 202124
+   },
+   "stems1/harp": {
+    "seconds": 36.4,
+    "notes": 124,
+    "wav16": 6422604,
+    "opus64k": 434085,
+    "opus96k": 628740,
+    "aac128k": 604608,
+    "opus32kMono": 228481
+   },
+   "stems1/acc": {
+    "seconds": 36.4,
+    "notes": 48,
+    "wav16": 6422604,
+    "opus64k": 309889,
+    "opus96k": 457388,
+    "aac128k": 595534,
+    "opus32kMono": 168451
+   },
+   "stems1/shake": {
+    "seconds": 36.4,
+    "notes": 128,
+    "wav16": 6422604,
+    "opus64k": 241028,
+    "opus96k": 362409,
+    "aac128k": 629522,
+    "opus32kMono": 123983
+   },
+   "stems1/oca": {
+    "seconds": 36.4,
+    "notes": 16,
+    "wav16": 6422604,
+    "opus64k": 228567,
+    "opus96k": 299141,
+    "aac128k": 335081,
+    "opus32kMono": 118749
+   },
+   "stems1/glock": {
+    "seconds": 36.4,
+    "notes": 12,
+    "wav16": 6422604,
+    "opus64k": 181757,
+    "opus96k": 219170,
+    "aac128k": 213436,
+    "opus32kMono": 83118
+   },
+   "stems1/vln": {
+    "seconds": 36.4,
+    "notes": 22,
+    "wav16": 6422604,
+    "opus64k": 407306,
+    "opus96k": 574170,
+    "aac128k": 588653,
+    "opus32kMono": 214947
+   },
+   "mix8": {
+    "seconds": 280.8,
+    "notes": 4733,
+    "wav16": 49528352,
+    "opus64k": 2623899,
+    "opus96k": 3892141,
+    "aac128k": 4774464
    }
   },
-  "stems1": null,
+  "stems1": {
+   "wav16": 57803436,
+   "opus64k": 2843841,
+   "opus96k": 4101106,
+   "aac128k": 4782434,
+   "opus32kMono": 1470292
+  },
   "stems8": null
  },
  "ditty": {
@@ -154,5 +264,5 @@
   "合わせて鳴らす・切り替えるためのプログラムは、音声ファイル側の大きさに含めていない",
   "gzip は level 9、brotli は 11。配信する側の設定で数%変わる"
  ],
- "tookSeconds": 60.8
+ "tookSeconds": 117
 }

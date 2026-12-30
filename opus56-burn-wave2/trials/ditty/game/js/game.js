@@ -10,7 +10,8 @@ globalThis.Game = (() => {
   const SPEED = [1, .95, 1, 1.05, 1.08], FLIES = [0, 9, 6, 10, 0];
   const G = { t: 0, scene: 0, stage: 'intro', concert: 0, intro: 1, animals: {}, chain: null, idle: 0, fade: 1, bg: null, prev: null, half: 520, log: { taps: 0, lights: 0, chains: 0, longest: 0, drags: 0, join: [], scene: [] } };
   let R = rng(20261230), order = [], starts = [], nodes = [], edges = [], dirty = true, sinceBell = 0, flying = new Set(), waitAdvance = 0, nextAt = null, finale = null, hintN = 0, hintT = 0, tapSeed = 0, strum = 0, cueT = [];
-  const alive = () => Music.ctx && Music.ctx.state === 'running' && Music.started, now = () => alive() ? Music.clock() : G.t, beat = () => alive() ? Music.beat() : G.t * 1.8;
+  let gapT = 0, gapB = 0;
+  const alive = () => Music.ctx && Music.ctx.state === 'running' && Music.started, now = () => alive() ? (gapT = Music.clock() - G.t, Music.clock()) : G.t + gapT, beat = () => alive() ? (gapB = Music.beat() - G.t * 1.8, Music.beat()) : G.t * 1.8 + gapB; // 電話などで音が止まっても、時計と拍は続きから進む
   const depth = y => lerp(.6, .9, clamp((y - 600) / 330)), dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * FLAT);
   const later = (s, f) => cueT.push([G.t + s, f]);
 

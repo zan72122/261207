@@ -61,8 +61,8 @@
 | `game/index.html`、`game/js/` | もとのゲーム。音楽は `compose.js`（作曲）・`tone.js`（音色）・`music.js`（演奏）、遊びの決まりは `game.js`、指と描く順番は `main.js`。ほかは絵 |
 | `measure/` | 測る道具。使い方は、それぞれの先頭に書いてある |
 | `results/` | 測った結果（JSON） |
-| `shots/` | 場面ごとの静止画 |
-| `critique/` | 監査のものさしと、監査の記録 |
+| `shots/` | 場面ごとの静止画（`node measure/shots.mjs` で撮る） |
+| `critique/` | 監査のものさし |
 | `CONTRACT.md`、`PROGRESS.md` | 部品どうしの約束事と、作業の記録 |
 
 ## 測り直す
@@ -74,7 +74,7 @@ node measure/all.mjs theory check    選んだものだけ
 node measure/check.mjs               TRIAL.md の数字が results/ と合うかを確かめる
 ```
 
-Node 22 と Playwright の Chromium が要る。一部は ffmpeg と WebKit も使う（無ければとばす）。`results/` は上書きされる。
+Node 22 と Playwright の Chromium が要る。一部は ffmpeg も使う（無ければとばす）。`results/` は上書きされる。
 
 変奏の強さは `game/index.html?level=0`（くりかえし）から `?level=4`（ながれる）まで変えられる。ふだんは2。
 

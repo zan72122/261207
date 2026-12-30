@@ -1,6 +1,6 @@
 // 問い2の後半：1周の作曲・音色作り・最初の音までにかかる時間。Node と Chromium（そのまま／CDP で4倍遅く）で測る。
 // 使い方：flock <cpu.lock> node measure/time.mjs を3回。1回（1分以内）ごとに DITTY_TMP（なければ OS の一時フォルダ）へ生の値をため、
-//         3回そろうと中央値をまとめて results/time.json に書く。途中で3つのファイルが変わったら、ためた分は捨てて数え直す。--restart でも数え直す
+//         そのつど、たまった回の中央値を results/time.json に書く（何回ぶんかは repeats）。--summary なら測らずにまとめだけ書き直す。途中で3つのファイルが変わったら、ためた分は捨てて数え直す。--restart でも数え直す
 import { readFileSync, writeFileSync, existsSync, rmSync } from 'fs'; import { tmpdir } from 'os'; import { join } from 'path'; import { createServer } from 'http'; import { createHash } from 'crypto'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url'; import vm from 'vm';
 import { ROOT, save, med, q } from './lib.mjs';
 const FILES = ['compose', 'tone', 'music'], LEVELS = [0, 1, 2, 3, 4], ANIMALS = [1, 5, 9], REPS = 3, SEED = 1, LINE = { composeMs: 5, firstSoundMs: 1000 };
@@ -30,7 +30,7 @@ if (process.argv[2] === '--child') {
 const child = j => JSON.parse(spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--child', JSON.stringify(j)], { encoding: 'utf8' }).stdout);
 
 const STORE = join(process.env.DITTY_TMP || tmpdir(), 'ditty-time-raw.json'), sha0 = sha(), started = Date.now();
-let store = existsSync(STORE) && !process.argv.includes('--restart') ? JSON.parse(readFileSync(STORE)) : null; if (!store || JSON.stringify(store.sha) !== JSON.stringify(sha0) || store.reps.length >= REPS) store = { sha: sha0, reps: [], raw: { node: {}, chrome1: {}, chrome4: {} }, notes: [] };
+let store = existsSync(STORE) && !process.argv.includes('--restart') ? JSON.parse(readFileSync(STORE)) : null; if (!store || JSON.stringify(store.sha) !== JSON.stringify(sha0) || store.reps.length >= REPS && !process.argv.includes('--summary')) store = { sha: sha0, reps: [], raw: { node: {}, chrome1: {}, chrome4: {} }, notes: [] };
 const { raw, notes } = store, rep = store.reps.length, { serve, chromium } = await import('./browser.mjs'), srv = await serve(), b = await chromium.launch(), version = b.version(), bcdp = await b.newBrowserCDPSession();
 // 5マイクロ秒の細かさで測れるように、「外と切り離した」ページとして配り直す（ふつうは0.1ミリ秒きざみ）
 const iso = await new Promise(ok => { const s = createServer(async (q, r) => { const x = await fetch(srv.url + q.url); r.writeHead(x.status, { 'content-type': x.headers.get('content-type') || 'text/plain', 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp', 'cross-origin-resource-policy': 'same-origin' }); r.end(Buffer.from(await x.arrayBuffer())); }).listen(0, () => ok({ url: 'http://localhost:' + s.address().port, close: () => s.close() })); });
@@ -61,8 +61,8 @@ async function flow(rate, slice, tapAt) {
   return { bakeAll: r.done - r.t0, slices: r.slices.length, longestSlice: Math.max(...r.slices), longestFrame: Math.max(...pre), tapToScheduled: r.starts[0][0] - r.tap, tapToAudible: Math.min(...r.starts.map(([t, d]) => t + Math.max(0, d) * 1000)) - r.tap, inputWait: r.wait, unlockJs: r.unlockJs, beginJs: r.beginJs, longestFrameAfterTap: Math.max(...around), todoAtTap: r.todoAtTap, memJs: after.js - before.js, memBuffers: after.buffers - before.buffers, memProcessKB: mem0 && mem1 ? mem1 - mem0 : null, isolated: r.iso };
 }
 
-const m = { at: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }), loadavg1: load() };
-{
+const m = { at: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }), loadavg1: load() }, measure = !process.argv.includes('--summary');
+if (measure) {
   m.spinNodeMs = r1(vm.runInThisContext(SPIN));
   const N = raw.node; for (const l of LEVELS) for (const a of ANIMALS) (N[`${l}/${a}`] ||= []).push(child({ pass: [l, a, SEED + rep] })); (N.tone ||= []).push(child({ tone: 1 }));
   for (const rate of [1, 4]) {
@@ -74,7 +74,7 @@ const m = { at: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }), 
 }
 await b.close(); srv.close(); iso.close();
 if (JSON.stringify(sha()) !== JSON.stringify(sha0)) { console.log('測っている間に compose / tone / music が書き換わったので、この回は捨てる'); process.exit(1); }
-store.reps.push(m); writeFileSync(STORE, JSON.stringify(store)); console.log(`${store.reps.length}/${REPS} 回目`, JSON.stringify(m)); if (store.reps.length < REPS) process.exit(0);
+if (measure) { store.reps.push(m); writeFileSync(STORE, JSON.stringify(store)); } console.log(`${store.reps.length}/${REPS} 回目`, JSON.stringify(m)); if (!store.reps.length) process.exit(1);
 
 // ---- まとめ ----
 const compose = R => { const rows = []; for (const l of LEVELS) for (const a of ANIMALS) { const x = R[`${l}/${a}`]; rows.push({ level: l, animals: a, firstMs: r2(med(x.map(y => y.first))), firstCpuMs: r2(med(x.map(y => y.cpu))), firstMaxMs: r2(Math.max(...x.map(y => y.first))), songMs: r2(med(x.map(y => y.song))), laps2to10: stat(x.flatMap(y => y.early)), warm: stat(x.flatMap(y => y.hot)) }); } return rows; };
@@ -84,8 +84,7 @@ const tone = T => { const ids = T[0].ids.map(x => x[0]), lastMari = ids.map(kind
 const flows = F => { const o = {}; for (const k of ['bakeAll', 'slices', 'longestSlice', 'longestFrame', 'longestFrameAfterTap', 'tapToScheduled', 'tapToAudible', 'inputWait', 'unlockJs', 'beginJs', 'todoAtTap']) { const v = F.map(x => x[k]); o[k] = { med: r1(med(v)), max: r1(Math.max(...v)) }; } return o; };
 const MB = x => r2(x / 1048576), F1 = raw.chrome1, F4 = raw.chrome4, bytes = F1.tone[0].bytes, side = R => ({ compose: { overall: over(R), rows: compose(R) }, tone: tone(R.tone) }), chrome = R => ({ ...side(R), flow: { note: '単位はミリ秒。bakeAll＝全部の波形ができるまで、tapToScheduled＝指がふれてから最初の音が予約されるまで、tapToAudible＝さらにその音の時刻まで（出力機器の遅れは含まない）', bakeSlice4_tapAfterReady: flows(R.slice4_ready), bakeSlice9_tapAtOnce: flows(R.slice9_at0) } });
 const out = {
-  question: '問い2（後半）：生成にかかる時間', measuredAt: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }) + ' JST', sha256: sha0, 
-  machine: { cores: 4, reps: store.reps, node: process.version, chromium: version, note: 'spin＝決まった計算にかかった時間。回ごとに大きく違えば、ほかの仕事に邪魔されている。名前に Cpu が付く値は、その計算だけに使った時間（順番待ちを除く。song と1回目の pass の合計）。付かない値は、待ちも含めて実際にかかった時間' },
+  question: '問い2（後半）：生成にかかる時間', measuredAt: new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }) + ' JST', sha256: sha0, repeats: store.reps.length, filesUnchangedDuringRun: true,  machine: { cores: 4, reps: store.reps, node: process.version, chromium: version, note: 'spin＝決まった計算にかかった時間。回ごとに大きく違えば、ほかの仕事に邪魔されている。名前に Cpu が付く値は、その計算だけに使った時間（順番待ちを除く。song と1回目の pass の合計）。付かない値は、待ちも含めて実際にかかった時間' },
   line: null, node: side(raw.node), chromium: chrome(F1), chromium4x: chrome(F4),
   memory: { wavesMB: MB(bytes), count: F1.tone[0].ids.length, longestWave: F1.tone[0].ids.slice().sort((x, y) => y[2] - x[2])[0].filter((_, i) => i !== 1), processGrowthMB: r1(med(F1.slice4_ready.map(x => x.memProcessKB ?? 0)) / 1024), jsBuffersGrowthMB: MB(med(F1.slice4_ready.map(x => x.memBuffers))), jsHeapGrowthMB: MB(med(F1.slice4_ready.map(x => x.memJs))), note: 'waves＝波形そのもの（32000Hz・32ビット・モノラル）。processGrowth＝空のページから、全部の波形を用意して音を鳴らし始めるまでに、Chromium の画面側の仕事が抱えたメモリの増え方（波形の写し・残響・音の仕組みを含む）' },
   notes

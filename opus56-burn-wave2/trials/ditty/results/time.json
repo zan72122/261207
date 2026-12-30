@@ -1,41 +1,50 @@
 {
  "question": "問い2（後半）：生成にかかる時間",
- "measuredAt": "2026-12-30 16:17:26 JST",
+ "measuredAt": "2026-12-30 16:30:12 JST",
  "sha256": {
   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
-  "music.js": "25b64bd816aae7037b2f88620991ee79b18b5c86c5f1209fbf910ce5356d2d9d"
+  "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
  },
- "filesUnchangedDuringRun": false,
+ "repeats": 3,
+ "filesUnchangedDuringRun": true,
  "machine": {
   "cores": 4,
   "reps": [
    {
-    "loadavg1": 13.01,
-    "spinNodeMs": 38.5,
-    "spinChrome1xMs": 40.9,
-    "spinChrome4xMs": 219.7,
-    "loadavgEnd": 14.29
+    "at": "2026-12-30 16:27:53",
+    "loadavg1": 33.29,
+    "spinNodeMs": 102.1,
+    "spinChrome1xMs": 76.2,
+    "preciseTimer": true,
+    "spinChrome4xMs": 155.8,
+    "loadavgEnd": 28,
+    "seconds": 76.7
    },
    {
-    "loadavg1": 14.29,
-    "spinNodeMs": 46,
-    "spinChrome1xMs": 54.4,
-    "spinChrome4xMs": 194.3,
-    "loadavgEnd": 16.32
+    "at": "2026-12-30 16:29:10",
+    "loadavg1": 28,
+    "spinNodeMs": 21.4,
+    "spinChrome1xMs": 25.3,
+    "preciseTimer": true,
+    "spinChrome4xMs": 104.8,
+    "loadavgEnd": 21.51,
+    "seconds": 21.1
    },
    {
-    "loadavg1": 16.32,
-    "spinNodeMs": 41.5,
-    "spinChrome1xMs": 64.9,
-    "spinChrome4xMs": 185.6,
-    "loadavgEnd": 18
+    "at": "2026-12-30 16:29:50",
+    "loadavg1": 17.79,
+    "spinNodeMs": 23.5,
+    "spinChrome1xMs": 25.4,
+    "preciseTimer": true,
+    "spinChrome4xMs": 96.2,
+    "loadavgEnd": 14.66,
+    "seconds": 21.6
    }
   ],
   "node": "v22.24.0",
   "chromium": "159.0.8154.112",
-  "preciseTimer": true,
-  "note": "spin＝決まった計算にかかった時間。回ごとに大きく違えば、ほかの仕事に邪魔されている"
+  "note": "spin＝決まった計算にかかった時間。回ごとに大きく違えば、ほかの仕事に邪魔されている。名前に Cpu が付く値は、その計算だけに使った時間（順番待ちを除く。song と1回目の pass の合計）。付かない値は、待ちも含めて実際にかかった時間"
  },
  "line": {
   "composeMs": 5,
@@ -43,69 +52,105 @@
   "compose": {
    "node": {
     "firstMs": {
-     "med": 8.3,
-     "p95": 15.93,
-     "max": 18.29,
+     "med": 3.74,
+     "p95": 12.03,
+     "max": 12.71,
      "n": 45
     },
-    "warmMs": {
-     "med": 0.24,
-     "p95": 6.33,
-     "max": 35.39,
-     "n": 3000
+    "firstCpuMs": {
+     "med": 5.39,
+     "p95": 5.97,
+     "max": 7.49,
+     "n": 45
     },
-    "over5msInWarmPercent": 6.37
+    "laps2to10Ms": {
+     "med": 1.23,
+     "p95": 13.44,
+     "max": 23.23,
+     "n": 405
+    },
+    "warmMs": {
+     "med": 0.23,
+     "p95": 4.16,
+     "max": 80.53,
+     "n": 4500
+    },
+    "over5msInWarmPercent": 4.51
    },
    "chromium": {
     "firstMs": {
-     "med": 8.91,
-     "p95": 22.48,
-     "max": 33.59,
+     "med": 3.87,
+     "p95": 21.29,
+     "max": 29.52,
      "n": 45
+    },
+    "firstCpuMs": {
+     "med": 5.56,
+     "p95": 6.21,
+     "max": 8.12,
+     "n": 45
+    },
+    "laps2to10Ms": {
+     "med": 0.75,
+     "p95": 10.98,
+     "max": 23.71,
+     "n": 405
     },
     "warmMs": {
      "med": 0.16,
-     "p95": 1.22,
-     "max": 10.29,
-     "n": 3000
+     "p95": 1.1,
+     "max": 34.31,
+     "n": 4500
     },
-    "over5msInWarmPercent": 0.43
+    "over5msInWarmPercent": 2.38
    },
    "chromium4x": {
     "firstMs": {
-     "med": 31.54,
-     "p95": 66.47,
-     "max": 87.49,
+     "med": 15.54,
+     "p95": 134,
+     "max": 210.59,
      "n": 45
     },
-    "warmMs": {
-     "med": 0.81,
-     "p95": 7.61,
-     "max": 23.8,
-     "n": 3000
+    "firstCpuMs": {
+     "med": 26.6,
+     "p95": 65.25,
+     "max": 77.46,
+     "n": 45
     },
-    "over5msInWarmPercent": 10.4
+    "laps2to10Ms": {
+     "med": 3.44,
+     "p95": 24.02,
+     "max": 122.27,
+     "n": 405
+    },
+    "warmMs": {
+     "med": 0.68,
+     "p95": 6.74,
+     "max": 52.29,
+     "n": 4500
+    },
+    "over5msInWarmPercent": 6.64
    }
   },
   "firstSound": {
    "chromium": {
     "tapAfterReady": {
-     "med": 32.8,
-     "max": 95.8
+     "med": 28,
+     "max": 175.5
     },
     "tapAtOnce": {
-     "med": 30,
-     "max": 50.2
+     "med": 7.5,
+     "max": 108.6
     }
    },
    "chromium4x": {
     "tapAfterReady": {
-     "med": 111.5,
-     "max": 140.3
+     "med": 45,
+     "max": 72.8
     },
     "tapAtOnce": {
-     "med": 91.1,
-     "max": 129.3
+     "med": 43.5,
+     "max": 58.7
     }
    }
   },
@@ -121,371 +166,393 @@
   "compose": {
    "overall": {
     "first": {
-     "med": 8.3,
-     "p95": 15.93,
-     "max": 18.29,
+     "med": 3.74,
+     "p95": 12.03,
+     "max": 12.71,
+     "n": 45
+    },
+    "firstCpu": {
+     "med": 5.39,
+     "p95": 5.97,
+     "max": 7.49,
      "n": 45
     },
     "laps2to10": {
-     "med": 1.82,
-     "p95": 9.26,
-     "max": 19.95,
+     "med": 1.23,
+     "p95": 13.44,
+     "max": 23.23,
      "n": 405
     },
     "warm": {
-     "med": 0.24,
-     "p95": 6.33,
-     "max": 35.39,
-     "n": 3000
+     "med": 0.23,
+     "p95": 4.16,
+     "max": 80.53,
+     "n": 4500
     },
-    "over5msInWarmPercent": 6.37
+    "over5msInWarmPercent": 4.51
    },
    "rows": [
     {
      "level": 0,
      "animals": 1,
-     "firstMs": 8.04,
-     "firstMaxMs": 8.3,
-     "songMs": 6.3,
+     "firstMs": 3.09,
+     "firstCpuMs": 5.81,
+     "firstMaxMs": 11.53,
+     "songMs": 1.7,
      "laps2to10": {
-      "med": 0.95,
-      "p95": 9.11,
-      "max": 9.91,
+      "med": 0.86,
+      "p95": 11.77,
+      "max": 16.06,
       "n": 27
      },
      "warm": {
       "med": 0.18,
-      "p95": 7.05,
-      "max": 17.86,
-      "n": 200
+      "p95": 1.61,
+      "max": 74.82,
+      "n": 300
      }
     },
     {
      "level": 0,
      "animals": 5,
-     "firstMs": 7.97,
-     "firstMaxMs": 9.54,
-     "songMs": 2.27,
+     "firstMs": 4.99,
+     "firstCpuMs": 5.68,
+     "firstMaxMs": 7.35,
+     "songMs": 1.52,
      "laps2to10": {
-      "med": 2.37,
-      "p95": 9.81,
-      "max": 12.93,
+      "med": 1.11,
+      "p95": 18.33,
+      "max": 21.39,
       "n": 27
      },
      "warm": {
-      "med": 0.2,
-      "p95": 5.94,
-      "max": 18.91,
-      "n": 200
+      "med": 0.18,
+      "p95": 1.29,
+      "max": 46.42,
+      "n": 300
      }
     },
     {
      "level": 0,
      "animals": 9,
-     "firstMs": 10.48,
-     "firstMaxMs": 10.65,
-     "songMs": 6.62,
+     "firstMs": 3.63,
+     "firstCpuMs": 5.53,
+     "firstMaxMs": 9.59,
+     "songMs": 1.57,
      "laps2to10": {
-      "med": 1.07,
-      "p95": 9.07,
-      "max": 9.49,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.23,
-      "p95": 6.82,
-      "max": 21.53,
-      "n": 200
-     }
-    },
-    {
-     "level": 1,
-     "animals": 1,
-     "firstMs": 7.6,
-     "firstMaxMs": 7.63,
-     "songMs": 3.99,
-     "laps2to10": {
-      "med": 0.7,
-      "p95": 5.78,
-      "max": 7.5,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.15,
-      "p95": 4.6,
-      "max": 15.76,
-      "n": 200
-     }
-    },
-    {
-     "level": 1,
-     "animals": 5,
-     "firstMs": 8.81,
-     "firstMaxMs": 11.79,
-     "songMs": 3.91,
-     "laps2to10": {
-      "med": 1.51,
-      "p95": 7.79,
-      "max": 17.68,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.2,
-      "p95": 5.76,
-      "max": 16,
-      "n": 200
-     }
-    },
-    {
-     "level": 1,
-     "animals": 9,
-     "firstMs": 11.08,
-     "firstMaxMs": 15.93,
-     "songMs": 6.78,
-     "laps2to10": {
-      "med": 1.28,
-      "p95": 11.96,
-      "max": 12,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.22,
-      "p95": 8.54,
-      "max": 22.63,
-      "n": 200
-     }
-    },
-    {
-     "level": 2,
-     "animals": 1,
-     "firstMs": 9.66,
-     "firstMaxMs": 12.16,
-     "songMs": 13.9,
-     "laps2to10": {
-      "med": 0.71,
-      "p95": 10.19,
-      "max": 10.23,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.17,
-      "p95": 7.82,
-      "max": 24.54,
-      "n": 200
-     }
-    },
-    {
-     "level": 2,
-     "animals": 5,
-     "firstMs": 8.1,
-     "firstMaxMs": 16.22,
-     "songMs": 9.03,
-     "laps2to10": {
-      "med": 2.64,
-      "p95": 9.97,
-      "max": 11.56,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.22,
-      "p95": 8.5,
-      "max": 35.39,
-      "n": 200
-     }
-    },
-    {
-     "level": 2,
-     "animals": 9,
-     "firstMs": 13.31,
-     "firstMaxMs": 18.29,
-     "songMs": 7.69,
-     "laps2to10": {
-      "med": 3.01,
-      "p95": 10.23,
-      "max": 11.08,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.28,
-      "p95": 10.09,
-      "max": 28.41,
-      "n": 200
-     }
-    },
-    {
-     "level": 3,
-     "animals": 1,
-     "firstMs": 9.73,
-     "firstMaxMs": 12.19,
-     "songMs": 11.96,
-     "laps2to10": {
-      "med": 2.28,
-      "p95": 8.27,
-      "max": 9.05,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.19,
-      "p95": 8.39,
-      "max": 17.55,
-      "n": 200
-     }
-    },
-    {
-     "level": 3,
-     "animals": 5,
-     "firstMs": 13.35,
-     "firstMaxMs": 15.76,
-     "songMs": 5.85,
-     "laps2to10": {
-      "med": 1.61,
-      "p95": 12.78,
-      "max": 14.11,
+      "med": 1.35,
+      "p95": 15.58,
+      "max": 19,
       "n": 27
      },
      "warm": {
       "med": 0.24,
-      "p95": 10.94,
-      "max": 23.05,
-      "n": 200
+      "p95": 2.7,
+      "max": 26.63,
+      "n": 300
+     }
+    },
+    {
+     "level": 1,
+     "animals": 1,
+     "firstMs": 2.45,
+     "firstCpuMs": 5.28,
+     "firstMaxMs": 11.78,
+     "songMs": 2.4,
+     "laps2to10": {
+      "med": 0.62,
+      "p95": 7.43,
+      "max": 10.63,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.17,
+      "p95": 2.81,
+      "max": 39.42,
+      "n": 300
+     }
+    },
+    {
+     "level": 1,
+     "animals": 5,
+     "firstMs": 3.85,
+     "firstCpuMs": 5.28,
+     "firstMaxMs": 12.71,
+     "songMs": 1.34,
+     "laps2to10": {
+      "med": 1.37,
+      "p95": 12.62,
+      "max": 18.44,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.19,
+      "p95": 3.04,
+      "max": 63.96,
+      "n": 300
+     }
+    },
+    {
+     "level": 1,
+     "animals": 9,
+     "firstMs": 3.74,
+     "firstCpuMs": 5.51,
+     "firstMaxMs": 11.84,
+     "songMs": 2.67,
+     "laps2to10": {
+      "med": 1.69,
+      "p95": 15.81,
+      "max": 23.23,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.22,
+      "p95": 3.16,
+      "max": 58.45,
+      "n": 300
+     }
+    },
+    {
+     "level": 2,
+     "animals": 1,
+     "firstMs": 2.75,
+     "firstCpuMs": 4.98,
+     "firstMaxMs": 7.26,
+     "songMs": 1.65,
+     "laps2to10": {
+      "med": 0.88,
+      "p95": 8.66,
+      "max": 13.77,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.2,
+      "p95": 4.27,
+      "max": 80.53,
+      "n": 300
+     }
+    },
+    {
+     "level": 2,
+     "animals": 5,
+     "firstMs": 3.83,
+     "firstCpuMs": 5.39,
+     "firstMaxMs": 9.56,
+     "songMs": 1.71,
+     "laps2to10": {
+      "med": 0.92,
+      "p95": 18.37,
+      "max": 20.23,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.22,
+      "p95": 4.81,
+      "max": 30.49,
+      "n": 300
+     }
+    },
+    {
+     "level": 2,
+     "animals": 9,
+     "firstMs": 3.1,
+     "firstCpuMs": 5.07,
+     "firstMaxMs": 3.87,
+     "songMs": 2.17,
+     "laps2to10": {
+      "med": 1.21,
+      "p95": 17.2,
+      "max": 17.6,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.26,
+      "p95": 3.68,
+      "max": 40.45,
+      "n": 300
+     }
+    },
+    {
+     "level": 3,
+     "animals": 1,
+     "firstMs": 4.53,
+     "firstCpuMs": 5.35,
+     "firstMaxMs": 11.4,
+     "songMs": 1.84,
+     "laps2to10": {
+      "med": 1.58,
+      "p95": 12.55,
+      "max": 13.44,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.2,
+      "p95": 6.34,
+      "max": 32.33,
+      "n": 300
+     }
+    },
+    {
+     "level": 3,
+     "animals": 5,
+     "firstMs": 3.78,
+     "firstCpuMs": 5.65,
+     "firstMaxMs": 12.03,
+     "songMs": 1.78,
+     "laps2to10": {
+      "med": 1.14,
+      "p95": 11.71,
+      "max": 21.45,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.23,
+      "p95": 7.89,
+      "max": 34.72,
+      "n": 300
      }
     },
     {
      "level": 3,
      "animals": 9,
-     "firstMs": 7.85,
-     "firstMaxMs": 10.26,
-     "songMs": 3.72,
+     "firstMs": 3.13,
+     "firstCpuMs": 5.9,
+     "firstMaxMs": 10.3,
+     "songMs": 1.89,
      "laps2to10": {
-      "med": 2.51,
-      "p95": 7.68,
-      "max": 8.25,
+      "med": 1.36,
+      "p95": 14.21,
+      "max": 14.43,
       "n": 27
      },
      "warm": {
-      "med": 0.28,
-      "p95": 7.58,
-      "max": 20.37,
-      "n": 200
+      "med": 0.29,
+      "p95": 4.8,
+      "max": 34.87,
+      "n": 300
      }
     },
     {
      "level": 4,
      "animals": 1,
-     "firstMs": 13.61,
-     "firstMaxMs": 15.74,
-     "songMs": 7.2,
+     "firstMs": 2.82,
+     "firstCpuMs": 5.27,
+     "firstMaxMs": 12.06,
+     "songMs": 1.69,
      "laps2to10": {
-      "med": 1.3,
-      "p95": 6.38,
-      "max": 7.52,
+      "med": 1.58,
+      "p95": 9.43,
+      "max": 15.52,
       "n": 27
      },
      "warm": {
-      "med": 0.25,
-      "p95": 8.68,
-      "max": 26.3,
-      "n": 200
+      "med": 0.23,
+      "p95": 4.83,
+      "max": 50.83,
+      "n": 300
      }
     },
     {
      "level": 4,
      "animals": 5,
-     "firstMs": 7.92,
-     "firstMaxMs": 11.18,
-     "songMs": 4.09,
+     "firstMs": 4.43,
+     "firstCpuMs": 5.5,
+     "firstMaxMs": 10.27,
+     "songMs": 2.19,
      "laps2to10": {
-      "med": 1.92,
-      "p95": 7.83,
-      "max": 12.54,
+      "med": 1.61,
+      "p95": 12.66,
+      "max": 17.42,
       "n": 27
      },
      "warm": {
-      "med": 0.28,
-      "p95": 3.09,
-      "max": 9.49,
-      "n": 200
+      "med": 0.24,
+      "p95": 7.3,
+      "max": 33.39,
+      "n": 300
      }
     },
     {
      "level": 4,
      "animals": 9,
-     "firstMs": 7.93,
-     "firstMaxMs": 10.59,
-     "songMs": 1.61,
+     "firstMs": 5.49,
+     "firstCpuMs": 5.12,
+     "firstMaxMs": 7.31,
+     "songMs": 1.79,
      "laps2to10": {
-      "med": 2.06,
-      "p95": 9.42,
-      "max": 19.95,
+      "med": 1.72,
+      "p95": 11.39,
+      "max": 12.41,
       "n": 27
      },
      "warm": {
-      "med": 0.34,
-      "p95": 2.77,
-      "max": 10.65,
-      "n": 200
+      "med": 0.32,
+      "p95": 10.82,
+      "max": 30.3,
+      "n": 300
      }
     }
    ]
   },
   "tone": {
-   "totalMs": 462.4,
-   "worstRunMs": 468.5,
-   "upToMariMs": 61.9,
+   "totalMs": 228.9,
+   "totalCpuMs": 262.9,
+   "worstRunMs": 901.4,
+   "upToMariMs": 46.4,
    "upToMariCount": 12,
-   "mariOnlyMs": 17,
+   "mariOnlyMs": 7.8,
    "count": 63,
    "longest": [
     [
      "air",
-     44
-    ],
-    [
-     "oca60",
-     24.5
-    ],
-    [
-     "oca66",
-     19.2
-    ],
-    [
-     "oca72",
-     14.7
+     25.2
     ],
     [
      "rustle",
-     13
+     17.1
+    ],
+    [
+     "oca60",
+     14.5
+    ],
+    [
+     "v_mari",
+     10.1
+    ],
+    [
+     "oca66",
+     8.1
     ]
    ],
    "byKindMs": {
-    "pop": 9,
-    "v_mari": 12.4,
-    "rustle": 13,
+    "pop": 7,
+    "v_mari": 10.1,
+    "rustle": 17.1,
     "lift": 2.6,
-    "drop": 5.7,
-    "mari": 17,
-    "bass": 19.8,
-    "drum": 20.3,
-    "glock": 11.3,
-    "harp": 6.9,
-    "shake": 3.3,
-    "oca": 95.5,
-    "vln": 35.4,
-    "acc": 47.8,
-    "whoosh": 11.6,
-    "boing": 2.1,
-    "wood": 0.2,
-    "moon": 6.8,
-    "star": 4,
-    "v_bass": 4.6,
-    "v_drum": 3.3,
-    "v_harp": 2.9,
-    "v_acc": 8,
-    "v_shake": 5.5,
-    "v_oca": 2.4,
-    "v_vln": 7.5,
-    "v_glock": 1.7,
-    "air": 44
+    "drop": 2,
+    "mari": 7.8,
+    "bass": 9.4,
+    "drum": 12.1,
+    "glock": 8.1,
+    "harp": 2.9,
+    "shake": 2.2,
+    "oca": 43.5,
+    "vln": 21.3,
+    "acc": 26.2,
+    "whoosh": 6.8,
+    "boing": 1.7,
+    "wood": 0.3,
+    "moon": 4.2,
+    "star": 7.2,
+    "v_bass": 4.2,
+    "v_drum": 5.2,
+    "v_harp": 1.4,
+    "v_acc": 4.9,
+    "v_shake": 3.6,
+    "v_oca": 2.1,
+    "v_vln": 1.7,
+    "v_glock": 0.8,
+    "air": 25.2
    }
   }
  },
@@ -493,461 +560,437 @@
   "compose": {
    "overall": {
     "first": {
-     "med": 8.91,
-     "p95": 22.48,
-     "max": 33.59,
+     "med": 3.87,
+     "p95": 21.29,
+     "max": 29.52,
+     "n": 45
+    },
+    "firstCpu": {
+     "med": 5.56,
+     "p95": 6.21,
+     "max": 8.12,
      "n": 45
     },
     "laps2to10": {
-     "med": 0.92,
-     "p95": 9.55,
-     "max": 22.66,
+     "med": 0.75,
+     "p95": 10.98,
+     "max": 23.71,
      "n": 405
     },
     "warm": {
      "med": 0.16,
-     "p95": 1.22,
-     "max": 10.29,
-     "n": 3000
+     "p95": 1.1,
+     "max": 34.31,
+     "n": 4500
     },
-    "over5msInWarmPercent": 0.43
+    "over5msInWarmPercent": 2.38
    },
    "rows": [
     {
      "level": 0,
      "animals": 1,
-     "firstMs": 3.45,
-     "firstMaxMs": 22.48,
-     "songMs": 0.53,
-     "laps2to10": {
-      "med": 1.36,
-      "p95": 15.38,
-      "max": 22.66,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.11,
-      "p95": 0.73,
-      "max": 2.59,
-      "n": 200
-     }
-    },
-    {
-     "level": 0,
-     "animals": 5,
-     "firstMs": 6.54,
+     "firstMs": 3.46,
+     "firstCpuMs": 5.32,
      "firstMaxMs": 21.29,
-     "songMs": 0.88,
+     "songMs": 0.73,
      "laps2to10": {
-      "med": 0.79,
-      "p95": 8.32,
-      "max": 8.76,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.12,
-      "p95": 0.98,
-      "max": 6.99,
-      "n": 200
-     }
-    },
-    {
-     "level": 0,
-     "animals": 9,
-     "firstMs": 3.1,
-     "firstMaxMs": 5.16,
-     "songMs": 0.66,
-     "laps2to10": {
-      "med": 1.4,
-      "p95": 7.04,
-      "max": 10.1,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.16,
-      "p95": 0.85,
-      "max": 5.4,
-      "n": 200
-     }
-    },
-    {
-     "level": 1,
-     "animals": 1,
-     "firstMs": 9.1,
-     "firstMaxMs": 10.72,
-     "songMs": 0.75,
-     "laps2to10": {
-      "med": 0.57,
-      "p95": 8.63,
-      "max": 11.81,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.08,
-      "p95": 0.21,
-      "max": 3.7,
-      "n": 200
-     }
-    },
-    {
-     "level": 1,
-     "animals": 5,
-     "firstMs": 10.63,
-     "firstMaxMs": 10.75,
-     "songMs": 0.71,
-     "laps2to10": {
-      "med": 0.59,
-      "p95": 8.28,
-      "max": 18.06,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.13,
-      "p95": 0.48,
-      "max": 4.29,
-      "n": 200
-     }
-    },
-    {
-     "level": 1,
-     "animals": 9,
-     "firstMs": 8.1,
-     "firstMaxMs": 10.79,
-     "songMs": 0.69,
-     "laps2to10": {
-      "med": 0.88,
-      "p95": 9.35,
-      "max": 10.88,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.17,
-      "p95": 1.33,
-      "max": 4.28,
-      "n": 200
-     }
-    },
-    {
-     "level": 2,
-     "animals": 1,
-     "firstMs": 4.49,
-     "firstMaxMs": 14.73,
-     "songMs": 4.27,
-     "laps2to10": {
-      "med": 0.77,
-      "p95": 8.96,
-      "max": 14.76,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.09,
-      "p95": 0.5,
-      "max": 3.26,
-      "n": 200
-     }
-    },
-    {
-     "level": 2,
-     "animals": 5,
-     "firstMs": 7.45,
-     "firstMaxMs": 8.36,
-     "songMs": 0.78,
-     "laps2to10": {
-      "med": 0.74,
-      "p95": 8.94,
-      "max": 9.26,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.11,
-      "p95": 1.85,
-      "max": 4.02,
-      "n": 200
-     }
-    },
-    {
-     "level": 2,
-     "animals": 9,
-     "firstMs": 9.57,
-     "firstMaxMs": 12.04,
-     "songMs": 1.88,
-     "laps2to10": {
-      "med": 2.39,
-      "p95": 8.77,
-      "max": 14.06,
-      "n": 27
-     },
-     "warm": {
-      "med": 0.19,
-      "p95": 0.81,
-      "max": 3.71,
-      "n": 200
-     }
-    },
-    {
-     "level": 3,
-     "animals": 1,
-     "firstMs": 7.48,
-     "firstMaxMs": 9.51,
-     "songMs": 3.03,
-     "laps2to10": {
-      "med": 0.63,
-      "p95": 7.44,
-      "max": 8.87,
+      "med": 0.64,
+      "p95": 12.53,
+      "max": 12.73,
       "n": 27
      },
      "warm": {
       "med": 0.1,
-      "p95": 0.86,
-      "max": 4.53,
-      "n": 200
+      "p95": 2.14,
+      "max": 18.83,
+      "n": 300
+     }
+    },
+    {
+     "level": 0,
+     "animals": 5,
+     "firstMs": 9.36,
+     "firstCpuMs": 5.76,
+     "firstMaxMs": 19.49,
+     "songMs": 0.77,
+     "laps2to10": {
+      "med": 0.71,
+      "p95": 10.41,
+      "max": 11.08,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.13,
+      "p95": 1.65,
+      "max": 9.42,
+      "n": 300
+     }
+    },
+    {
+     "level": 0,
+     "animals": 9,
+     "firstMs": 3.87,
+     "firstCpuMs": 5.47,
+     "firstMaxMs": 16.06,
+     "songMs": 0.73,
+     "laps2to10": {
+      "med": 0.57,
+      "p95": 11.47,
+      "max": 12.54,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.19,
+      "p95": 1.25,
+      "max": 25.36,
+      "n": 300
+     }
+    },
+    {
+     "level": 1,
+     "animals": 1,
+     "firstMs": 2.67,
+     "firstCpuMs": 5.42,
+     "firstMaxMs": 17.72,
+     "songMs": 1.83,
+     "laps2to10": {
+      "med": 0.49,
+      "p95": 5.94,
+      "max": 14.94,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.1,
+      "p95": 1.1,
+      "max": 17,
+      "n": 300
+     }
+    },
+    {
+     "level": 1,
+     "animals": 5,
+     "firstMs": 4.92,
+     "firstCpuMs": 5.84,
+     "firstMaxMs": 16.96,
+     "songMs": 0.81,
+     "laps2to10": {
+      "med": 0.54,
+      "p95": 10.52,
+      "max": 15.42,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.13,
+      "p95": 0.38,
+      "max": 23.29,
+      "n": 300
+     }
+    },
+    {
+     "level": 1,
+     "animals": 9,
+     "firstMs": 4.19,
+     "firstCpuMs": 6.08,
+     "firstMaxMs": 10.71,
+     "songMs": 0.74,
+     "laps2to10": {
+      "med": 0.69,
+      "p95": 11.96,
+      "max": 20.47,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.17,
+      "p95": 0.6,
+      "max": 16.7,
+      "n": 300
+     }
+    },
+    {
+     "level": 2,
+     "animals": 1,
+     "firstMs": 3.36,
+     "firstCpuMs": 5.48,
+     "firstMaxMs": 12.42,
+     "songMs": 0.79,
+     "laps2to10": {
+      "med": 0.92,
+      "p95": 7.63,
+      "max": 10.98,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.12,
+      "p95": 0.55,
+      "max": 15.24,
+      "n": 300
+     }
+    },
+    {
+     "level": 2,
+     "animals": 5,
+     "firstMs": 3.18,
+     "firstCpuMs": 4.53,
+     "firstMaxMs": 8,
+     "songMs": 0.75,
+     "laps2to10": {
+      "med": 1,
+      "p95": 10.4,
+      "max": 12.21,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.15,
+      "p95": 0.72,
+      "max": 13.92,
+      "n": 300
+     }
+    },
+    {
+     "level": 2,
+     "animals": 9,
+     "firstMs": 4.57,
+     "firstCpuMs": 5.91,
+     "firstMaxMs": 17.62,
+     "songMs": 1,
+     "laps2to10": {
+      "med": 0.88,
+      "p95": 11.45,
+      "max": 13.63,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.19,
+      "p95": 1.72,
+      "max": 18.98,
+      "n": 300
+     }
+    },
+    {
+     "level": 3,
+     "animals": 1,
+     "firstMs": 6.67,
+     "firstCpuMs": 5.38,
+     "firstMaxMs": 29.52,
+     "songMs": 0.81,
+     "laps2to10": {
+      "med": 0.71,
+      "p95": 6.54,
+      "max": 14,
+      "n": 27
+     },
+     "warm": {
+      "med": 0.13,
+      "p95": 0.83,
+      "max": 28.17,
+      "n": 300
      }
     },
     {
      "level": 3,
      "animals": 5,
-     "firstMs": 10.05,
-     "firstMaxMs": 23.61,
-     "songMs": 1.36,
+     "firstMs": 4.56,
+     "firstCpuMs": 4.64,
+     "firstMaxMs": 19.83,
+     "songMs": 0.6,
      "laps2to10": {
-      "med": 1.15,
-      "p95": 11.72,
-      "max": 13.79,
+      "med": 0.86,
+      "p95": 11.61,
+      "max": 13.75,
       "n": 27
      },
      "warm": {
       "med": 0.16,
-      "p95": 1.3,
-      "max": 4.19,
-      "n": 200
+      "p95": 0.43,
+      "max": 20.29,
+      "n": 300
      }
     },
     {
      "level": 3,
      "animals": 9,
-     "firstMs": 11.9,
-     "firstMaxMs": 33.59,
-     "songMs": 0.72,
+     "firstMs": 3.73,
+     "firstCpuMs": 6.07,
+     "firstMaxMs": 9.27,
+     "songMs": 0.91,
      "laps2to10": {
-      "med": 1.96,
-      "p95": 13.56,
-      "max": 13.88,
+      "med": 1.09,
+      "p95": 6.19,
+      "max": 10.45,
       "n": 27
      },
      "warm": {
       "med": 0.2,
-      "p95": 1.94,
-      "max": 7.04,
-      "n": 200
+      "p95": 2.35,
+      "max": 21.25,
+      "n": 300
      }
     },
     {
      "level": 4,
      "animals": 1,
-     "firstMs": 8.91,
-     "firstMaxMs": 10.32,
-     "songMs": 0.73,
+     "firstMs": 3.2,
+     "firstCpuMs": 5.66,
+     "firstMaxMs": 28.77,
+     "songMs": 0.81,
      "laps2to10": {
-      "med": 0.8,
-      "p95": 9.4,
-      "max": 16.49,
+      "med": 0.88,
+      "p95": 12.42,
+      "max": 23.71,
       "n": 27
      },
      "warm": {
-      "med": 0.18,
-      "p95": 2.67,
-      "max": 6,
-      "n": 200
+      "med": 0.15,
+      "p95": 0.98,
+      "max": 21.27,
+      "n": 300
      }
     },
     {
      "level": 4,
      "animals": 5,
-     "firstMs": 10.71,
-     "firstMaxMs": 14.25,
-     "songMs": 1.44,
+     "firstMs": 3.33,
+     "firstCpuMs": 4.87,
+     "firstMaxMs": 16.6,
+     "songMs": 0.83,
      "laps2to10": {
-      "med": 2.13,
-      "p95": 8.46,
-      "max": 11.13,
+      "med": 0.52,
+      "p95": 8.17,
+      "max": 17.71,
       "n": 27
      },
      "warm": {
-      "med": 0.21,
-      "p95": 1.73,
-      "max": 8.57,
-      "n": 200
+      "med": 0.16,
+      "p95": 2.25,
+      "max": 34.31,
+      "n": 300
      }
     },
     {
      "level": 4,
      "animals": 9,
-     "firstMs": 11.75,
-     "firstMaxMs": 13.22,
-     "songMs": 0.67,
+     "firstMs": 3.92,
+     "firstCpuMs": 5.84,
+     "firstMaxMs": 16.23,
+     "songMs": 0.86,
      "laps2to10": {
-      "med": 3.51,
-      "p95": 18.37,
-      "max": 18.54,
+      "med": 0.97,
+      "p95": 12.71,
+      "max": 13.01,
       "n": 27
      },
      "warm": {
-      "med": 0.25,
-      "p95": 2.92,
-      "max": 10.29,
-      "n": 200
+      "med": 0.22,
+      "p95": 3.03,
+      "max": 22.55,
+      "n": 300
      }
     }
    ]
   },
   "tone": {
-   "totalMs": 529.6,
-   "worstRunMs": 814.2,
-   "upToMariMs": 65.4,
+   "totalMs": 306.9,
+   "totalCpuMs": 233,
+   "worstRunMs": 832.5,
+   "upToMariMs": 26.6,
    "upToMariCount": 12,
-   "mariOnlyMs": 28.5,
+   "mariOnlyMs": 9.4,
    "count": 63,
    "longest": [
     [
      "air",
-     45.8
+     18.7
     ],
     [
      "oca60",
-     30.6
+     17.7
     ],
     [
      "oca66",
-     21
+     16.8
     ],
     [
-     "oca72",
-     18.8
+     "acc60",
+     15.7
     ],
     [
-     "oca90",
-     18.5
+     "vln59",
+     14.7
     ]
    ],
    "byKindMs": {
-    "pop": 8,
-    "v_mari": 10.5,
-    "rustle": 14.5,
-    "lift": 7,
-    "drop": 3.3,
-    "mari": 28.5,
-    "bass": 25,
-    "drum": 25.3,
-    "glock": 17.4,
-    "harp": 10.3,
-    "shake": 9.4,
-    "oca": 114.5,
-    "vln": 66.7,
-    "acc": 62.7,
-    "whoosh": 10.8,
-    "boing": 2.4,
-    "wood": 0.2,
-    "moon": 5.4,
-    "star": 6.7,
-    "v_bass": 6.3,
-    "v_drum": 4.9,
-    "v_harp": 2.1,
-    "v_acc": 13.7,
-    "v_shake": 5,
-    "v_oca": 4.5,
-    "v_vln": 6.4,
-    "v_glock": 2.8,
-    "air": 45.8
+    "pop": 3,
+    "v_mari": 6.3,
+    "rustle": 5.5,
+    "lift": 1.3,
+    "drop": 1.1,
+    "mari": 9.4,
+    "bass": 7.6,
+    "drum": 10.9,
+    "glock": 13.2,
+    "harp": 3.3,
+    "shake": 3.4,
+    "oca": 79.2,
+    "vln": 60.8,
+    "acc": 51.2,
+    "whoosh": 6.1,
+    "boing": 2,
+    "wood": 0.1,
+    "moon": 2.3,
+    "star": 4.2,
+    "v_bass": 3.6,
+    "v_drum": 2.2,
+    "v_harp": 2.2,
+    "v_acc": 3.3,
+    "v_shake": 2.3,
+    "v_oca": 2.5,
+    "v_vln": 2.9,
+    "v_glock": 1.5,
+    "air": 18.7
    }
   },
   "flow": {
    "note": "単位はミリ秒。bakeAll＝全部の波形ができるまで、tapToScheduled＝指がふれてから最初の音が予約されるまで、tapToAudible＝さらにその音の時刻まで（出力機器の遅れは含まない）",
    "bakeSlice4_tapAfterReady": {
     "bakeAll": {
-     "med": 739.6,
-     "max": 912.8
+     "med": 541.4,
+     "max": 1506.5
     },
     "slices": {
-     "med": 40,
-     "max": 44
+     "med": 32,
+     "max": 40
     },
     "longestSlice": {
-     "med": 50.4,
-     "max": 55.7
+     "med": 18.9,
+     "max": 120.3
     },
     "longestFrame": {
-     "med": 33.3,
-     "max": 50
+     "med": 16.7,
+     "max": 116.7
     },
     "longestFrameAfterTap": {
      "med": 16.7,
-     "max": 83.3
+     "max": 166.7
     },
     "tapToScheduled": {
-     "med": 32.8,
-     "max": 95.8
+     "med": 28,
+     "max": 175.5
     },
     "tapToAudible": {
-     "med": 157.3,
-     "max": 220.3
+     "med": 28.2,
+     "max": 175.7
     },
     "inputWait": {
-     "med": 0.9,
-     "max": 3.9
+     "med": 0.7,
+     "max": 0.7
     },
     "unlockJs": {
-     "med": 32.1,
-     "max": 92.2
+     "med": 27.5,
+     "max": 175.1
     },
     "beginJs": {
-     "med": 23.8,
-     "max": 24.7
-    },
-    "todoAtTap": {
-     "med": 0,
-     "max": 0
-    }
-   },
-   "bakeSlice9_tapAfterReady": {
-    "bakeAll": {
-     "med": 726.7,
-     "max": 839.4
-    },
-    "slices": {
-     "med": 31,
-     "max": 36
-    },
-    "longestSlice": {
-     "med": 52.2,
-     "max": 64.7
-    },
-    "longestFrame": {
-     "med": 66.7,
-     "max": 83.3
-    },
-    "longestFrameAfterTap": {
-     "med": 16.7,
-     "max": 16.7
-    },
-    "tapToScheduled": {
-     "med": 26.1,
-     "max": 27.5
-    },
-    "tapToAudible": {
-     "med": 150.6,
-     "max": 152
-    },
-    "inputWait": {
-     "med": 0.5,
-     "max": 2
-    },
-    "unlockJs": {
-     "med": 26.9,
-     "max": 28.3
-    },
-    "beginJs": {
-     "med": 19.2,
-     "max": 20.4
+     "med": 5.2,
+     "max": 45.4
     },
     "todoAtTap": {
      "med": 0,
@@ -956,48 +999,48 @@
    },
    "bakeSlice9_tapAtOnce": {
     "bakeAll": {
-     "med": 786,
-     "max": 824.1
+     "med": 311,
+     "max": 1995.5
     },
     "slices": {
-     "med": 31,
-     "max": 33
+     "med": 18,
+     "max": 42
     },
     "longestSlice": {
-     "med": 61.4,
-     "max": 67.5
+     "med": 25.8,
+     "max": 140.3
     },
     "longestFrame": {
-     "med": 66.7,
-     "max": 83.3
+     "med": 16.7,
+     "max": 266.7
     },
     "longestFrameAfterTap": {
-     "med": 66.7,
-     "max": 83.3
+     "med": 16.7,
+     "max": 266.7
     },
     "tapToScheduled": {
-     "med": 30,
-     "max": 50.2
+     "med": 7.5,
+     "max": 108.6
     },
     "tapToAudible": {
-     "med": 143.6,
-     "max": 174.7
+     "med": 7.8,
+     "max": 109
     },
     "inputWait": {
-     "med": 8.4,
-     "max": 23.2
+     "med": 0.6,
+     "max": 29.9
     },
     "unlockJs": {
-     "med": 23.4,
-     "max": 27.4
+     "med": 7.2,
+     "max": 79.2
     },
     "beginJs": {
-     "med": 15.9,
-     "max": 17.2
+     "med": 4.9,
+     "max": 44.4
     },
     "todoAtTap": {
-     "med": 38,
-     "max": 46
+     "med": 50,
+     "max": 50
     }
    }
   }
@@ -1006,461 +1049,437 @@
   "compose": {
    "overall": {
     "first": {
-     "med": 31.54,
-     "p95": 66.47,
-     "max": 87.49,
+     "med": 15.54,
+     "p95": 134,
+     "max": 210.59,
+     "n": 45
+    },
+    "firstCpu": {
+     "med": 26.6,
+     "p95": 65.25,
+     "max": 77.46,
      "n": 45
     },
     "laps2to10": {
-     "med": 5.33,
-     "p95": 22.09,
-     "max": 69.83,
+     "med": 3.44,
+     "p95": 24.02,
+     "max": 122.27,
      "n": 405
     },
     "warm": {
-     "med": 0.81,
-     "p95": 7.61,
-     "max": 23.8,
-     "n": 3000
+     "med": 0.68,
+     "p95": 6.74,
+     "max": 52.29,
+     "n": 4500
     },
-    "over5msInWarmPercent": 10.4
+    "over5msInWarmPercent": 6.64
    },
    "rows": [
     {
      "level": 0,
      "animals": 1,
-     "firstMs": 43.1,
-     "firstMaxMs": 66.47,
-     "songMs": 1.9,
+     "firstMs": 14.29,
+     "firstCpuMs": 24.68,
+     "firstMaxMs": 210.59,
+     "songMs": 3.83,
      "laps2to10": {
-      "med": 1.76,
-      "p95": 20.24,
-      "max": 69.83,
+      "med": 1.47,
+      "p95": 60.44,
+      "max": 74.17,
       "n": 27
      },
      "warm": {
-      "med": 0.71,
-      "p95": 4.9,
-      "max": 13.61,
-      "n": 200
+      "med": 0.11,
+      "p95": 3.45,
+      "max": 30.07,
+      "n": 300
      }
     },
     {
      "level": 0,
      "animals": 5,
-     "firstMs": 29.66,
-     "firstMaxMs": 36.81,
-     "songMs": 5.97,
+     "firstMs": 14.26,
+     "firstCpuMs": 26.52,
+     "firstMaxMs": 116.31,
+     "songMs": 3.74,
      "laps2to10": {
-      "med": 4.04,
-      "p95": 14.23,
-      "max": 21.17,
+      "med": 2.17,
+      "p95": 22.48,
+      "max": 22.81,
       "n": 27
      },
      "warm": {
-      "med": 0.98,
-      "p95": 6.56,
-      "max": 10.31,
-      "n": 200
+      "med": 0.61,
+      "p95": 7.58,
+      "max": 31.52,
+      "n": 300
      }
     },
     {
      "level": 0,
      "animals": 9,
-     "firstMs": 14.72,
-     "firstMaxMs": 17.84,
-     "songMs": 17.44,
+     "firstMs": 11.48,
+     "firstCpuMs": 23.1,
+     "firstMaxMs": 112.43,
+     "songMs": 2.69,
      "laps2to10": {
-      "med": 4.21,
-      "p95": 11.95,
-      "max": 13.27,
+      "med": 2.7,
+      "p95": 15.89,
+      "max": 38.3,
       "n": 27
      },
      "warm": {
-      "med": 0.78,
-      "p95": 8.02,
-      "max": 22.99,
-      "n": 200
+      "med": 0.81,
+      "p95": 11.37,
+      "max": 39.39,
+      "n": 300
      }
     },
     {
      "level": 1,
      "animals": 1,
-     "firstMs": 34.92,
-     "firstMaxMs": 60.39,
-     "songMs": 14.09,
+     "firstMs": 17.95,
+     "firstCpuMs": 22.94,
+     "firstMaxMs": 46.15,
+     "songMs": 3.77,
      "laps2to10": {
-      "med": 6.41,
-      "p95": 36.57,
-      "max": 37.19,
+      "med": 2.05,
+      "p95": 14.5,
+      "max": 18.27,
       "n": 27
      },
      "warm": {
       "med": 0.1,
-      "p95": 3.73,
-      "max": 16.73,
-      "n": 200
+      "p95": 2.23,
+      "max": 18.97,
+      "n": 300
      }
     },
     {
      "level": 1,
      "animals": 5,
-     "firstMs": 6.56,
-     "firstMaxMs": 87.49,
-     "songMs": 12.24,
+     "firstMs": 13.24,
+     "firstCpuMs": 26.58,
+     "firstMaxMs": 36.19,
+     "songMs": 4.71,
      "laps2to10": {
-      "med": 5.59,
-      "p95": 34.97,
-      "max": 40.01,
+      "med": 2.81,
+      "p95": 23.23,
+      "max": 25.03,
       "n": 27
      },
      "warm": {
-      "med": 0.49,
-      "p95": 7.55,
-      "max": 21.77,
-      "n": 200
+      "med": 0.78,
+      "p95": 4.58,
+      "max": 11.35,
+      "n": 300
      }
     },
     {
      "level": 1,
      "animals": 9,
-     "firstMs": 36.91,
-     "firstMaxMs": 42.97,
-     "songMs": 7.15,
+     "firstMs": 16.37,
+     "firstCpuMs": 29.47,
+     "firstMaxMs": 80.07,
+     "songMs": 4.07,
      "laps2to10": {
-      "med": 5.33,
-      "p95": 16.51,
-      "max": 20.51,
+      "med": 4.45,
+      "p95": 17.36,
+      "max": 20.06,
       "n": 27
      },
      "warm": {
-      "med": 0.99,
-      "p95": 7.58,
-      "max": 14.15,
-      "n": 200
+      "med": 0.84,
+      "p95": 6.52,
+      "max": 17.6,
+      "n": 300
      }
     },
     {
      "level": 2,
      "animals": 1,
-     "firstMs": 12.75,
-     "firstMaxMs": 37.94,
-     "songMs": 3.44,
+     "firstMs": 6.06,
+     "firstCpuMs": 17.13,
+     "firstMaxMs": 6.71,
+     "songMs": 3.6,
      "laps2to10": {
-      "med": 1.23,
-      "p95": 24.38,
-      "max": 28.75,
+      "med": 3.48,
+      "p95": 11.41,
+      "max": 19.83,
       "n": 27
      },
      "warm": {
-      "med": 0.13,
-      "p95": 9.03,
-      "max": 23.8,
-      "n": 200
+      "med": 0.58,
+      "p95": 8.67,
+      "max": 35.94,
+      "n": 300
      }
     },
     {
      "level": 2,
      "animals": 5,
-     "firstMs": 26.75,
-     "firstMaxMs": 47.14,
-     "songMs": 0.81,
+     "firstMs": 20.21,
+     "firstCpuMs": 41.49,
+     "firstMaxMs": 134,
+     "songMs": 11.64,
      "laps2to10": {
-      "med": 6.24,
-      "p95": 22.71,
-      "max": 38.33,
+      "med": 4.63,
+      "p95": 20.64,
+      "max": 30.15,
       "n": 27
      },
      "warm": {
-      "med": 1.03,
-      "p95": 5.74,
-      "max": 14.08,
-      "n": 200
+      "med": 0.56,
+      "p95": 5.56,
+      "max": 20.37,
+      "n": 300
      }
     },
     {
      "level": 2,
      "animals": 9,
-     "firstMs": 31.54,
-     "firstMaxMs": 64.2,
-     "songMs": 8.86,
+     "firstMs": 15.44,
+     "firstCpuMs": 29.98,
+     "firstMaxMs": 20.92,
+     "songMs": 4.17,
      "laps2to10": {
-      "med": 7.86,
-      "p95": 23.31,
-      "max": 32.01,
+      "med": 4.85,
+      "p95": 71.93,
+      "max": 122.27,
       "n": 27
      },
      "warm": {
-      "med": 0.97,
-      "p95": 9.9,
-      "max": 17.7,
-      "n": 200
+      "med": 0.87,
+      "p95": 6.87,
+      "max": 22.74,
+      "n": 300
      }
     },
     {
      "level": 3,
      "animals": 1,
-     "firstMs": 33.51,
-     "firstMaxMs": 57.19,
-     "songMs": 10.68,
+     "firstMs": 10.83,
+     "firstCpuMs": 24.09,
+     "firstMaxMs": 38.6,
+     "songMs": 3.73,
      "laps2to10": {
-      "med": 2.3,
-      "p95": 25.73,
-      "max": 31.24,
+      "med": 3.12,
+      "p95": 21.93,
+      "max": 22.87,
       "n": 27
      },
      "warm": {
-      "med": 0.55,
-      "p95": 8.4,
-      "max": 21.05,
-      "n": 200
+      "med": 0.2,
+      "p95": 4.04,
+      "max": 19.36,
+      "n": 300
      }
     },
     {
      "level": 3,
      "animals": 5,
-     "firstMs": 30.69,
-     "firstMaxMs": 60.67,
-     "songMs": 8.11,
+     "firstMs": 15.71,
+     "firstCpuMs": 21.61,
+     "firstMaxMs": 67.2,
+     "songMs": 3.71,
      "laps2to10": {
-      "med": 7.76,
-      "p95": 19.33,
-      "max": 27.01,
+      "med": 6.2,
+      "p95": 34.02,
+      "max": 44.25,
       "n": 27
      },
      "warm": {
-      "med": 0.83,
-      "p95": 5.82,
-      "max": 14.39,
-      "n": 200
+      "med": 0.54,
+      "p95": 11.29,
+      "max": 52.29,
+      "n": 300
      }
     },
     {
      "level": 3,
      "animals": 9,
-     "firstMs": 24.6,
-     "firstMaxMs": 40.3,
-     "songMs": 10.36,
+     "firstMs": 17.6,
+     "firstCpuMs": 28.64,
+     "firstMaxMs": 124.68,
+     "songMs": 4.56,
      "laps2to10": {
-      "med": 5.41,
-      "p95": 18.92,
-      "max": 18.98,
+      "med": 4.87,
+      "p95": 24.11,
+      "max": 41,
       "n": 27
      },
      "warm": {
-      "med": 0.74,
-      "p95": 4.27,
-      "max": 10.31,
-      "n": 200
+      "med": 0.81,
+      "p95": 5.97,
+      "max": 16.83,
+      "n": 300
      }
     },
     {
      "level": 4,
      "animals": 1,
-     "firstMs": 36.23,
-     "firstMaxMs": 77.91,
-     "songMs": 15.69,
+     "firstMs": 23.96,
+     "firstCpuMs": 29.62,
+     "firstMaxMs": 57.9,
+     "songMs": 8.71,
      "laps2to10": {
-      "med": 3.77,
-      "p95": 18.57,
-      "max": 26.15,
+      "med": 5.04,
+      "p95": 18.47,
+      "max": 32.75,
       "n": 27
      },
      "warm": {
-      "med": 1.03,
-      "p95": 7.96,
-      "max": 16.89,
-      "n": 200
+      "med": 0.81,
+      "p95": 6.42,
+      "max": 16.1,
+      "n": 300
      }
     },
     {
      "level": 4,
      "animals": 5,
-     "firstMs": 31.73,
-     "firstMaxMs": 41.8,
-     "songMs": 10.97,
+     "firstMs": 39.33,
+     "firstCpuMs": 48.14,
+     "firstMaxMs": 185.77,
+     "songMs": 3.9,
      "laps2to10": {
-      "med": 5.39,
-      "p95": 18.45,
-      "max": 18.98,
+      "med": 2.79,
+      "p95": 43.9,
+      "max": 44.6,
       "n": 27
      },
      "warm": {
-      "med": 0.91,
-      "p95": 8.45,
-      "max": 16.87,
-      "n": 200
+      "med": 0.86,
+      "p95": 8.54,
+      "max": 29.24,
+      "n": 300
      }
     },
     {
      "level": 4,
      "animals": 9,
-     "firstMs": 39.51,
-     "firstMaxMs": 42.82,
-     "songMs": 5.15,
+     "firstMs": 22.46,
+     "firstCpuMs": 33.27,
+     "firstMaxMs": 104.14,
+     "songMs": 4.18,
      "laps2to10": {
-      "med": 6.82,
-      "p95": 16.61,
-      "max": 22.09,
+      "med": 4.84,
+      "p95": 22.53,
+      "max": 52.94,
       "n": 27
      },
      "warm": {
-      "med": 1.81,
-      "p95": 9.93,
-      "max": 13.7,
-      "n": 200
+      "med": 1,
+      "p95": 15.07,
+      "max": 35.5,
+      "n": 300
      }
     }
    ]
   },
   "tone": {
-   "totalMs": 1922.9,
-   "worstRunMs": 2287,
-   "upToMariMs": 190.2,
+   "totalMs": 903.6,
+   "totalCpuMs": 912,
+   "worstRunMs": 1311.3,
+   "upToMariMs": 80.4,
    "upToMariCount": 12,
-   "mariOnlyMs": 78.6,
+   "mariOnlyMs": 34.5,
    "count": 63,
    "longest": [
     [
      "air",
-     168.3
+     85.6
     ],
     [
      "oca60",
-     106.2
+     50.8
+    ],
+    [
+     "oca78",
+     39.8
+    ],
+    [
+     "oca72",
+     37.6
     ],
     [
      "oca66",
-     88.8
-    ],
-    [
-     "acc65",
-     69
-    ],
-    [
-     "oca84",
-     65.9
+     36.5
     ]
    ],
    "byKindMs": {
-    "pop": 34.1,
-    "v_mari": 52.6,
-    "rustle": 26.9,
-    "lift": 10.7,
-    "drop": 9.6,
-    "mari": 78.6,
-    "bass": 49,
-    "drum": 53.5,
-    "glock": 29.6,
-    "harp": 26.6,
-    "shake": 13.3,
-    "oca": 498.7,
-    "vln": 222.1,
-    "acc": 296.8,
-    "whoosh": 26.9,
-    "boing": 14.1,
-    "wood": 1.2,
-    "moon": 18.7,
-    "star": 18.7,
-    "v_bass": 26.1,
-    "v_drum": 14.2,
-    "v_harp": 24.8,
-    "v_acc": 29,
-    "v_shake": 16.5,
-    "v_oca": 20.9,
-    "v_vln": 13.9,
-    "v_glock": 10,
-    "air": 168.3
+    "pop": 13.8,
+    "v_mari": 20.1,
+    "rustle": 9.8,
+    "lift": 2.9,
+    "drop": 4.8,
+    "mari": 34.5,
+    "bass": 26.9,
+    "drum": 43.7,
+    "glock": 38.5,
+    "harp": 20.1,
+    "shake": 6,
+    "oca": 224.9,
+    "vln": 121.5,
+    "acc": 151.5,
+    "whoosh": 21.1,
+    "boing": 7.3,
+    "wood": 1.5,
+    "moon": 16.4,
+    "star": 15.2,
+    "v_bass": 23,
+    "v_drum": 12.1,
+    "v_harp": 8.2,
+    "v_acc": 10.4,
+    "v_shake": 9.6,
+    "v_oca": 9.5,
+    "v_vln": 9.4,
+    "v_glock": 7.5,
+    "air": 85.6
    }
   },
   "flow": {
    "note": "単位はミリ秒。bakeAll＝全部の波形ができるまで、tapToScheduled＝指がふれてから最初の音が予約されるまで、tapToAudible＝さらにその音の時刻まで（出力機器の遅れは含まない）",
    "bakeSlice4_tapAfterReady": {
     "bakeAll": {
-     "med": 2369.7,
-     "max": 2949.5
+     "med": 1428.7,
+     "max": 1519.2
     },
     "slices": {
      "med": 54,
-     "max": 55
+     "max": 57
     },
     "longestSlice": {
-     "med": 162.1,
-     "max": 224.1
+     "med": 78.7,
+     "max": 99.6
     },
     "longestFrame": {
-     "med": 133.3,
-     "max": 233.3
+     "med": 66.7,
+     "max": 83.3
     },
     "longestFrameAfterTap": {
-     "med": 133.3,
-     "max": 150
+     "med": 50,
+     "max": 50
     },
     "tapToScheduled": {
-     "med": 111.5,
-     "max": 140.3
+     "med": 45,
+     "max": 72.8
     },
     "tapToAudible": {
-     "med": 236,
-     "max": 264.8
+     "med": 53.4,
+     "max": 73.9
     },
     "inputWait": {
-     "med": 2.1,
-     "max": 6.3
+     "med": 2.7,
+     "max": 8.3
     },
     "unlockJs": {
-     "med": 106.4,
-     "max": 138.5
+     "med": 52.8,
+     "max": 65.6
     },
     "beginJs": {
-     "med": 39.1,
-     "max": 95.7
-    },
-    "todoAtTap": {
-     "med": 0,
-     "max": 0
-    }
-   },
-   "bakeSlice9_tapAfterReady": {
-    "bakeAll": {
-     "med": 2150,
-     "max": 2460.1
-    },
-    "slices": {
-     "med": 54,
-     "max": 54
-    },
-    "longestSlice": {
-     "med": 169,
-     "max": 187.3
-    },
-    "longestFrame": {
-     "med": 133.3,
-     "max": 150
-    },
-    "longestFrameAfterTap": {
-     "med": 83.3,
-     "max": 116.7
-    },
-    "tapToScheduled": {
-     "med": 94.5,
-     "max": 101
-    },
-    "tapToAudible": {
-     "med": 219,
-     "max": 225.5
-    },
-    "inputWait": {
-     "med": 7.3,
-     "max": 11.1
-    },
-    "unlockJs": {
-     "med": 90.9,
-     "max": 98
-    },
-    "beginJs": {
-     "med": 59,
-     "max": 75.6
+     "med": 39.6,
+     "max": 45.4
     },
     "todoAtTap": {
      "med": 0,
@@ -1469,48 +1488,48 @@
    },
    "bakeSlice9_tapAtOnce": {
     "bakeAll": {
-     "med": 2553.9,
-     "max": 2718.1
+     "med": 1523.4,
+     "max": 2452.9
     },
     "slices": {
-     "med": 53,
-     "max": 53
+     "med": 43,
+     "max": 52
     },
     "longestSlice": {
-     "med": 145.9,
-     "max": 160.7
+     "med": 100.7,
+     "max": 148.6
     },
     "longestFrame": {
-     "med": 216.7,
-     "max": 233.3
+     "med": 116.7,
+     "max": 183.3
     },
     "longestFrameAfterTap": {
-     "med": 216.7,
-     "max": 233.3
+     "med": 116.7,
+     "max": 183.3
     },
     "tapToScheduled": {
-     "med": 91.1,
-     "max": 129.3
+     "med": 43.5,
+     "max": 58.7
     },
     "tapToAudible": {
-     "med": 214,
-     "max": 242.2
+     "med": 44.4,
+     "max": 58.9
     },
     "inputWait": {
-     "med": 27.1,
-     "max": 44.8
+     "med": 16.8,
+     "max": 30.2
     },
     "unlockJs": {
-     "med": 87.2,
-     "max": 90.4
+     "med": 28.8,
+     "max": 37
     },
     "beginJs": {
-     "med": 68.8,
-     "max": 69.2
+     "med": 23.1,
+     "max": 32.6
     },
     "todoAtTap": {
-     "med": 52,
-     "max": 54
+     "med": 50,
+     "max": 56
     }
    }
   }
@@ -1522,12 +1541,12 @@
    "air",
    768000
   ],
-  "measuredBuffersMB": 11.27,
-  "measuredJsHeapMB": 1.53,
-  "note": "waves＝波形そのもの（32000Hz・32ビット・モノラル）。measuredBuffers＝全部用意してさわった後に、Chromium の中で実際に増えた量（ごみ集めの後）"
+  "processGrowthMB": 19.6,
+  "jsBuffersGrowthMB": 11.27,
+  "jsHeapGrowthMB": 1.53,
+  "note": "waves＝波形そのもの（32000Hz・32ビット・モノラル）。processGrowth＝空のページから、全部の波形を用意して音を鳴らし始めるまでに、Chromium の画面側の仕事が抱えたメモリの増え方（波形の写し・残響・音の仕組みを含む）"
  },
  "notes": [],
- "tookSeconds": 119.8,
  "limits": [
   "iPad の実機ではない。4倍遅くする設定は、画面側の計算を間引いて止める仕組みで、細かい計算では止まった分がまるごと1回に乗るため、最悪の値は大きめに出る。音の計算（別の流れ）と描画の速さは変わらない",
   "描画のない空のページで測った。ゲームでは同じコマに絵の計算が加わる",

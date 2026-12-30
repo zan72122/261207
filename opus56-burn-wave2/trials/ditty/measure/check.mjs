@@ -1,4 +1,4 @@
-// 文書の数字が results/*.json と合っているか、測った時の音楽が今のものと同じかを確かめる
+// 文書の数字が results/*.json と合っているか、測った時の音楽が今のものと同じか、1枚版が古くないかを確かめる
 //   node measure/check.mjs [文書.md …] [-v]      … 文書を書かなければ TRIAL.md・README.md・DESIGN.md。-v で、合った印と、印のない表の数字も出す
 //   node measure/check.mjs --find play 3.1       … 印に書くパスを探す（数字なら丸めて同じになる値、言葉ならパスに含むもの）。そのまま貼れる印で出す
 //   node measure/check.mjs --root 別のフォルダ    … そのフォルダの TRIAL.md・results/・game/js/ を見る（試し用）
@@ -46,7 +46,7 @@ const blank = s => s.replace(/[^\n]/g, ' '), hide = s => s.replace(/^(```|~~~)[\
 function judge(m, before, after) {
   const o = parse(m), j = json(o.file); if (j.err) throw new Error(j.err); let v = walk(j.v, o.path); if (o.group) v = GROUP[o.group](Array.isArray(v) ? v : Object.values(v)); const src = `${o.file.replace(/\.json$/, '')}.json:${o.path}`;
   if (v === null || typeof v === 'object') throw new Error(v ? '値が1つに決まらない（続きのパスか、最大・個数などを付ける）' : 'JSON の値が空（null）');
-  if (typeof v === 'string') { const near = o.next ? after : before; return { ok: near.split(v).length > 1 && !(/^\d/.test(v) && new RegExp('\\d' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(near)), wrote: cut(near.trim() || '（なし）', 24), want: v, src }; }
+  if (typeof v === 'string') { const near = o.next ? after : before, i = near.lastIndexOf(v); return { ok: i >= 0 && !(/^\d/.test(v) && /\d$/.test(near.slice(0, i))), wrote: cut(near.trim() || '（なし）', 24), want: v, src }; }
   if (typeof v === 'boolean') { const near = o.next || !before.trim() ? after : before, no = /不合格|いいえ|満たさない|できない|[×✕✗]/.test(near), yes = /合格|はい|満たす|できる|できた|[○◯✓]/.test(near); if (!no && !yes) throw new Error('そばに合否の言葉（合格・○ ／ 不合格・×）がない'); return { ok: v === !no, wrote: no ? '不合格' : '合格', want: v ? '合格（true）' : '不合格（false）', src }; }
   const n = o.next ? numbers(after)[0] : numbers(before).at(-1) || numbers(after)[0]; if (!n) throw new Error('そばに数字がない'); const x = v * o.k, d = o.d ?? n.d, same = Math.abs(n.v - x) <= (o.tol ?? .5 * 10 ** -d) + Math.abs(x) * 1e-9 + 1e-12, digits = o.d === undefined || o.d < 0 || o.d === n.d;
   return { ok: same && digits, wrote: n.text, want: (d < 0 ? Math.round(x / 10 ** -d) * 10 ** -d : x.toFixed(Math.min(20, d))) + (o.tol !== undefined ? ` ±${o.tol}` : ''), raw: +x.toPrecision(8), note: same && !digits ? '桁の数がちがう' : '', src };
@@ -87,4 +87,7 @@ for (const f of docs) {
 const { now, rows } = versions(); console.log(`■ 測った時の音楽と、今の音楽（${SONG.map(n => `${n} ${now[n] ? now[n].slice(0, 12) : '無い'}`).join(' ／ ')}）`);
 for (const r of rows) { if (r.bad.length) { bad++; console.log(`  否 ← ${r.f}${used.has(r.f) ? '（文書で使っている）' : ''}  測り直す`); for (const b of r.bad) console.log('        ' + b); } else if (r.seen) console.log(`  合 ${r.f}`); }
 const none = rows.filter(r => !r.bad.length && !r.seen).map(r => r.f); if (none.length) console.log(`  － 版の記録がないので、確かめられない：${none.join('、')}`);
+const one = join(root, 'game/ongakukai.html'); if (existsSync(one) && existsSync(join(root, 'game/index.html'))) { // 1枚版は、もとのファイルから作り直したものと1文字もちがわないはず
+  let same = false, why = ''; try { const { bundle } = await import('./bundle.mjs'); same = bundle(f => readFileSync(join(root, 'game', f))).html === readFileSync(one, 'utf8'); } catch (e) { why = '（' + e.message + '）'; } if (!same) bad++; console.log(`■ 1枚版 game/ongakukai.html … ${same ? '今の game/js/ と同じ' : `古い${why}。node measure/bundle.mjs で作り直す`}`);
+}
 console.log(bad ? `\nずれ・問題 ${bad}件` : '\n全部合っている'); process.exitCode = bad ? 1 : 0;

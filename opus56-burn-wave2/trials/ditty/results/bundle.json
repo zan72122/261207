@@ -1,14 +1,14 @@
 {
  "about": "全部を1枚にまとめた game/ongakukai.html の大きさと、いろいろな開き方の合否",
- "at": "2026-12-30T07:25:46.856Z",
+ "at": "2026-12-30T07:30:29.924Z",
  "passed": "12/12",
  "file": {
   "path": "game/ongakukai.html",
-  "bytes": 502337,
-  "gzip": 255407,
+  "bytes": 502528,
+  "gzip": 255481,
   "iconBytes": 207004,
   "scripts": 16,
-  "source": "2145c07fdb35d52e",
+  "source": "a7abc89dcbb62536",
   "note": "最小化なし。アイコンは index.html に2か所あるので2回入る。source は元のファイルの指紋で、確かめた時の版がわかる"
  },
  "open": {
@@ -22,17 +22,19 @@
    "stage": "intro",
    "audioBefore": "なし",
    "colors": 123,
-   "origin": "file://",
-   "introMs": 1819,
+   "origin": "null",
+   "storage": "使える",
+   "introMs": 2804,
    "audioAfter": "running",
-   "peak": 0.044,
+   "peak": 0.041,
    "sound": true,
    "joined": "bass",
    "clockMoves": true,
    "musicHas": true,
    "csp": [],
-   "seconds": 12,
-   "source": "85e36c93b924d29a"
+   "online": true,
+   "seconds": 15.1,
+   "source": "2145c07fdb35d52e"
   },
   "2": {
    "name": "② 下の階層の URL（/a/b/c/ongakukai.html）",
@@ -132,17 +134,19 @@
    "stage": "intro",
    "audioBefore": "なし",
    "colors": 123,
-   "origin": "file://",
-   "introMs": 1097,
+   "origin": "null",
+   "storage": "使える",
+   "introMs": 1606,
    "audioAfter": "running",
-   "peak": 0.059,
+   "peak": 0.047,
    "sound": true,
    "joined": "bass",
    "clockMoves": true,
    "musicHas": true,
    "csp": [],
-   "seconds": 8.9,
-   "source": "b13d5a7acbaa2c9a"
+   "online": true,
+   "seconds": 11.4,
+   "source": "2145c07fdb35d52e"
   },
   "2b": {
    "name": "② 下の階層の URL（/a/b/c/ だけ）",
