@@ -27,7 +27,7 @@ def posed(verbose=True,over={}):
     for s,kn,an,ft in (('L',[.02,-.045,.40],[-.33,-.060,.24],X(40)),('R',[-.235,.015,.30],[-.545,-.055,.085],X(46))):
         H=r.pos(f'upperleg01.{s}'); kn=SEAT+np.array(kn); an=SEAT+np.array(an); lu=np.linalg.norm(r.J[f'lowerleg01.{s}'][0]-r.J[f'upperleg01.{s}'][0]); kn=H+nrm(kn-H)*lu; r.limb([f'upperleg01.{s}',f'upperleg02.{s}'],[f'lowerleg01.{s}',f'lowerleg02.{s}'],f'foot.{s}',an,kn-(H+an)/2); r.set(f'foot.{s}',ft)
     def arm(sd,wr,pole,**h): a=r.limb([f'upperarm01.{sd}',f'upperarm02.{sd}'],[f'lowerarm01.{sd}',f'lowerarm02.{sd}'],f'wrist.{sd}',wr,pole); t=r.hand(sd,**h); return a,t
-    # 左手：掌を上に、水を受ける。親指側をわずかに起こし、指は小指へ向かうほど深く曲げて浅い器にする
+    # 左手：掌を水平に近く保ち、そろえた指を起こして器にする。親指は掌の上をふさがないよう脇へ
     wr=PALM+np.array([-.06,-.01,.0])
     for _ in range(9):
         a=arm('L',wr,(-.10,-1,-.55),**LEFT)
@@ -36,8 +36,8 @@ def posed(verbose=True,over={}):
     if verbose:
         c,n,f=palm(r); e=r.pos('lowerarm01.L'); w=r.pos('wrist.L'); hd=nrm(np.mean([r.pos(f'finger{q}-1.L') for q in (2,3,4,5)],0)-w); print('左腕の伸び %.2f ねじれ %.0f 手首の曲げ %.0f 肘の角 %.0f'%(a[0][0],a[1],np.degrees(np.arccos(hd@nrm(w-e))),np.degrees(np.arccos(nrm(r.pos('upperarm01.L')-e)@nrm(w-e)))),'掌',np.round(c,3),'向き',np.round(n,2),'指の向き',np.round(f,2)); print('右腕 %.2f ねじれ %.0f'%(b[0][0],b[1]),'目',np.round(Hw,3),'視線の方位 %.0f 仰角 %.0f'%(np.degrees(np.arctan2(g[0],g[2])),np.degrees(np.arcsin(g[1]/np.linalg.norm(g)))),'胸の方位 %.0f'%np.degrees(np.arctan2(*(r.world('spine01')[:3,:3]@[0,0,1.])[[0,2]])))
     return V,r
-HEAD_YAW,HEAD_PITCH,HEAD_ROLL=62.,-15.,-8.
-LEFT=dict(point=(.955,-.09,.22),back=(-.02,-1,-.58),curl=[(6,14,10),(7,15,10),(10,19,12),(12,22,13),(14,25,14)],spread=[16,4,1,-3,-7],cup=(0,3,7,13),thumb=(16,0,0))
+HEAD_YAW,HEAD_PITCH,HEAD_ROLL=66.,-16.,-8.
+LEFT=dict(point=(.96,-.02,.22),back=(-.13,-1,-.03),curl=[(1.5,10,8),(25,30,19),(26,31,19.5),(24,29,18),(23,28,17.5)],spread=[-5.3,4.9,0,-1.9,-6.2],cup=(0,2.5,5.4,8.3),thumb=(.7,0,0))   # 掌にたまる水の量が増える形を探索で選び、指の曲げを 1 割ほど浅くした値
 RWRIST=np.array([-.4585,.5721,.8945])
 RIGHT=dict(point=(-.457,.042,.888),back=(-.207,1,.099),curl=[(-24,6,6),(.3,7.1,5.3),(-8.4,5.7,4.4),(-4.5,4.7,3.8),(3.8,8.8,6.3)],spread=[2.8,-3,0,2,5],thumb=(26.7,0,0))   # rhand.py で腿に沿わせた値
 
@@ -152,7 +152,7 @@ def cull(hid):
     n=np.bincount(Rt,minlength=7); T=[min(int(a),int(b)) for a,b in zip(T,n)]; P,N,C,A=(z[q].astype(float) for q in 'PNCA'); u,J=simplify(P,N,C,A,I,Rt,T); write_mesh('body.msh',P[u],J,N[u],C[u],A[u]); print('body.msh 頂点',len(u),'三角形',len(J),'隠れて捨てた面の割合 %.2f'%(1-len(I)/len(z['I'])))
 def relief(P,N,r,E,ec,x,y,z,head,front,lip,lipm,lid,nail):
     """彫り（mm）：唇の縦皺、瞼の横皺、鎖骨、首の筋、手の甲の腱・拳・関節の皺・掌の線・爪の溝"""
-    ds=.10*fb(P,1/.014,3,5)*front*(1-lipm); u_=x+1.4*fb(P,1/.006,2,11); lw=np.abs((u_/1.35)%1-.5)*2; lw2=np.abs((u_/.6+.3)%1-.5)*2; am=.5+.5*fb(P,1/.004,2,12); ds+=lipm*(-(1-ss(0,.55,lw))*.10*(.3+am)-(1-ss(0,.6,lw2))*.035*am); ds+=np.clip(lid,0,1)*front*(-.022*(1-ss(0,.5,np.abs((y/.9+.5*fb(P,1/.005,2,15))%1-.5)*2)))
+    ds=.10*fb(P,1/.014,3,5)*front*(1-lipm); u_=x+1.4*fb(P,1/.006,2,11); lw=np.abs((u_/1.35)%1-.5)*2; lw2=np.abs((u_/.6+.3)%1-.5)*2; am=.5+.5*fb(P,1/.004,2,12); lv_=ss(.25,.8,fb(P,1/.0035,2,17)*.5+.5); ds+=lipm*(-(1-ss(0,.55,lw))*.055*lv_*(.3+am)-(1-ss(0,.6,lw2))*.030*am*(1-.6*lv_)); ds+=np.clip(lid,0,1)*front*(-.022*(1-ss(0,.5,np.abs((y/.9+.5*fb(P,1/.005,2,15))%1-.5)*2)))
     for s in 'LR':
         c0,c1=r.J[f'clavicle.{s}']; sx=np.sign(c1[0]); a0=np.array([sx*.017,c0[1]-.004]); a1=np.array([c1[0]*.97,c1[1]+.012]); q=P[:,:2]; e=a1-a0; t=((q-a0)@e)/(e@e); yl=a0[1]+e[1]*t-.006*np.sin(np.clip(t,0,1)*np.pi*1.6); dy=(P[:,1]-yl)*1e3; w=ss(-.06,.10,t)*(1-ss(.72,1.02,t))*ss(.1,.55,N[:,2])*(1-head); ds+=w*(2.6*np.exp(-(dy/4.8)**2)-2.6*np.exp(-((dy-12)/8)**2)-1.1*np.exp(-((dy+11)/7)**2)); e0=np.array([sx*.058,E[1]-.055]); e1=np.array([sx*.013,a0[1]+.004]); e=e1-e0; t=((q-e0)@e)/(e@e); dl=np.abs((q[:,0]-e0[0])*e[1]-(q[:,1]-e0[1])*e[0])/np.linalg.norm(e)*1e3; ds+=1.6*np.exp(-(dl/5.5)**2)*ss(.15,.55,t)*(1-ss(.96,1.06,t))*ss(0,.4,N[:,2])
     red=np.zeros(len(P))
@@ -209,13 +209,13 @@ def hand_col(r,A,F,V):
     I=tris(f); ed=np.sort(np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]),1); _,n=np.unique(ed,axis=0,return_counts=True); a_,b_,c_=X_[I[:,0]],X_[I[:,1]],X_[I[:,2]]; vol=np.einsum('ij,ij->',a_,np.cross(b_,c_))/6; assert (n==2).all() and vol>0; write_mesh('hand_col.msh',X_,I,vnormals(X_,I)); print('hand_col.msh 三角形',len(I),'閉じている','体積 %.0f cm3'%(vol*1e6))
 # ---- 目
 def eyes(ec,R,H4,lids):
-    ri=.00605*R/.0147*1.10; tl=np.arcsin(ri*1.03/R); pup=.0021; parts={k:[] for k in ('sclera','iris','cornea')}; na=108
+    ri=.00605*R/.0147*1.10; tl=np.arcsin(ri*1.03/R); pup=.0023; parts={k:[] for k in ('sclera','iris','cornea')}; na=108
     def polar(nr,fz):
         a=np.arange(na)*2*np.pi/na; A,S=np.meshgrid(a,np.linspace(0,1,nr),indexing='ij'); p,c=fz(A,S); return p.reshape(-1,3),grid_faces(na,nr,True),c.reshape(-1,3)
     def scl(A,S):
         th=tl*.97+(np.pi*.75-tl)*S**1.3; p=np.stack([np.sin(th)*np.cos(A),np.sin(th)*np.sin(A),np.cos(th)],-1)*R*.998; d=(th-tl)*R*1e3; q=np.stack([np.cos(A)*d,np.sin(A)*d,0*d],-1); v=np.zeros_like(d)
         for f,w,sd in ((.9,.045,1),(1.7,.035,2)): t=np.abs(fb(np.stack([np.cos(A)*3,np.sin(A)*3,d*.22],-1),f*1.4,3,sd)); v=np.maximum(v,np.exp(-(t/w)**2)*ss(1.2,6,d)*.8)
-        lim=np.exp(-(np.maximum(d,0)/.55)**1.5); L=.915-.03*ss(2,9,d)-.10*v-.36*lim; C=.012+.02*ss(1.5,8,d)+.06*v+.012*lim; h=np.where(lim>.3,225,60*(1-v)+22*v); return p,oklch(L,C,h)
+        lim=np.exp(-(np.maximum(d,0)/.55)**1.5); L=.93-.03*ss(2,9,d)-.08*v-.34*lim; C=.010+.02*ss(1.5,8,d)+.05*v+.010*lim; h=np.where(lim>.45,235,62*(1-v)+25*v); return p,oklch(L,C,h)
     zl=R*np.cos(tl)
     def iri(A,S):
         rr=pup+(ri*1.03-pup)*S; q=S; f=0; tw=A+.05*np.sin(q*5)
@@ -234,9 +234,9 @@ def eyes(ec,R,H4,lids):
         for n,(nr,fz) in dict(sclera=(24,scl),iris=(30,iri),cornea=(34,cor)).items():
             p,i,cc=polar(nr,fz)
             if n!='cornea': # 上瞼と睫毛が落とす柔らかな影（青紫へ）
-                k=KD(U[:,:2]); d,j=k.query(p[:,:2]); d=np.where(p[:,1]>U[j,1],0,d)*1e3; w=.42*np.exp(-(d/2.0)**1.6)+.20*np.exp(-(KD(D_[:,:2]).query(p[:,:2])[0]*1e3/.9)**2); cc=cc*(1-w[:,None]*np.array([1.,.97,.80]))
+                k=KD(U[:,:2]); d,j=k.query(p[:,:2]); d=np.where(p[:,1]>U[j,1],0,d)*1e3; w=.34*np.exp(-(d/1.7)**1.6)+.20*np.exp(-(KD(D_[:,:2]).query(p[:,:2])[0]*1e3/.9)**2); cc=cc*(1-w[:,None]*np.array([1.,.97,.80]))
             parts[n].append((p@M.T+cw,i,cc))
-        q=lids[s][0]*.5+lids[s][-1]*.5; sx=1 if s=='l' else -1; a_,b_=np.meshgrid(np.linspace(0,np.pi,24),np.linspace(0,2*np.pi,33),indexing='ij'); B=np.stack([np.sin(a_)*np.cos(b_)*2.7,np.cos(a_)*1.7,np.sin(a_)*np.sin(b_)*2.0],-1)*1e-3+q+np.array([-sx*.0004,-.0006,-.0030]); B=B.reshape(-1,3)@H.T+H4[:3,3]; parts['sclera'].append((B,grid_faces(24,33,False),np.broadcast_to(oklch(.75,.080,24),B.shape)))   # 目頭の肉
+        q=lids[s][0]*.5+lids[s][-1]*.5; sx=1 if s=='l' else -1; a_,b_=np.meshgrid(np.linspace(0,np.pi,24),np.linspace(0,2*np.pi,33),indexing='ij'); B=np.stack([np.sin(a_)*np.cos(b_)*2.0,np.cos(a_)*1.35,np.sin(a_)*np.sin(b_)*1.6],-1)*1e-3+q+np.array([-sx*.0011,-.0004,-.0027]); B=B.reshape(-1,3)@H.T+H4[:3,3]; parts['sclera'].append((B,grid_faces(24,33,False),np.broadcast_to(oklch(.75,.080,24),B.shape)))   # 目頭の肉
         p,i,cc=polar(4,pp); parts['iris'].append((p@M.T+cw,i,cc))
     for n,l in parts.items(): P,I=merge([(a,b) for a,b,_ in l]); N=vnormals(P,I); ctr=np.repeat([(H@ec[s][0]+H4[:3,3]) for s in 'lr'],len(P)//2,0) if n!='iris' else None; 
     for n,l in parts.items():

@@ -6,7 +6,7 @@
 #include <string>
 #include <map>
 using namespace std;
-static int SFLAG=0;static float STR=2.2f,LAT=.30f,RMIN=.40f,YS=.35f,BUB=.045f;  // 流れの向きの引き伸ばし／横の細り
+static float s_iso=.92f;/* 離れた一粒の核の大きさ */static int SFLAG=0;static float STR=2.2f,LAT=.30f,RMIN=.40f,YS=.35f,BUB=.045f;  // 流れの向きの引き伸ばし／横の細り
 struct Hdr{char m[4];int n;float dx;double t,th,om;float dt;int pad;};
 struct Part{Hdr h;vector<float> b;};
 static bool loadF(const string&f,Part&p){FILE*o=fopen(f.c_str(),"rb");if(!o)return false;if(!fread(&p.h,sizeof(Hdr),1,o)){fclose(o);return false;}p.b.resize((size_t)p.h.n*7);bool ok=fread(p.b.data(),4,p.b.size(),o)==p.b.size();fclose(o);return ok;}
@@ -16,13 +16,18 @@ struct Set{int n=0;float dx,R,iR;V3 lo;int nx,ny,nz;vector<int> cs;VF x,y,z,vx,v
   void build(const Part&p,V3 l,V3 hi){n=p.h.n;dx=p.h.dx;R=3*dx;iR=1/R;lo=l;nx=(int)((hi.x-lo.x)*iR)+3;ny=(int)((hi.y-lo.y)*iR)+3;nz=(int)((hi.z-lo.z)*iR)+3;cs.assign((size_t)nx*ny*nz+2,0);vector<int>c(n),o(n);for(int i=0;i<n;i++){const float*b=&p.b[i*7ul];c[i]=ci(V3(b[0],b[1],b[2]));cs[c[i]+1]++;}for(size_t i=0;i+1<cs.size();i++)cs[i+1]+=cs[i];vector<int>s(cs.begin(),cs.end());for(int i=0;i<n;i++)o[s[c[i]]++]=i;for(VF*a:{&x,&y,&z,&vx,&vy,&vz,&air,&rho,&cx,&cy,&cz,&ext})a->resize(n);for(int i=0;i<n;i++){const float*b=&p.b[o[i]*7ul];x[i]=b[0];y[i]=b[1];z[i]=b[2];vx[i]=b[3];vy[i]=b[4];vz[i]=b[5];air[i]=b[6];}G.resize(n*6ul);}
   int ci(V3 p)const{auto k=[](float a,int m){return min(max((int)a+1,1),m-2);};return (k((p.z-lo.z)*iR,nz)*ny+k((p.y-lo.y)*iR,ny))*nx+k((p.x-lo.x)*iR,nx);}
   template<class F> void near(V3 p,F f)const{int c=ci(p);for(int l=-1;l<=1;l++)for(int j=-1;j<=1;j++){int q=c+(l*ny+j)*nx;for(int i=cs[q-1];i<cs[q+2];i++){float a=p.x-x[i],b=p.y-y[i],d=p.z-z[i],r2=a*a+b*b+d*d;if(r2<R*R)f(i,a,b,d,r2);}}}
+  // 空気の量と速度を、まわりの粒と平均する。一粒ごとのばらつきが、白い点やのこぎり状の帯になって見えるのを防ぐ
+  void calm(int it){VF a(n),b(n),d(n),e(n);for(int k=0;k<it;k++){
+    PAR(omp parallel for schedule(dynamic,512))
+    for(int i=0;i<n;i++){float W=0,s=0,u=0,v=0,w_=0;near({x[i],y[i],z[i]},[&](int j,float,float,float,float r2){float w=1-sqrt(r2)*iR;w*=w;W+=w;s+=w*air[j];u+=w*vx[j];v+=w*vy[j];w_+=w*vz[j];});a[i]=s/W;b[i]=mix(vx[i],u/W,.6f);d[i]=mix(vy[i],v/W,.6f);e[i]=mix(vz[i],w_/W,.6f);}
+    air.swap(a);vx.swap(b);vy.swap(d);vz.swap(e);}}
   void aniso(){const float h=2*dx,sig=21.f/(2*3.14159265f*h*h*h),V0=dx*dx*dx;
     PAR(omp parallel for schedule(dynamic,512))
     for(int i=0;i<n;i++){V3 p{x[i],y[i],z[i]};float W=0,r=0;V3 m;int nn=0;near(p,[&](int j,float a,float b,float c,float r2){float q=sqrt(r2);float u=q*iR,w=1-u*u*u;W+=w;m+=V3(x[j],y[j],z[j])*w;nn++;if(q<h){float o=1-q/h;r+=o*o*o*o*(5-4*o);}});m=m/W;rho[i]=r*sig*V0;float C[3][3]={},V[3][3],e[3];near(p,[&](int j,float,float,float,float r2){float u=sqrt(r2)*iR,w=(1-u*u*u)/W;V3 d=V3(x[j],y[j],z[j])-m;float D[3]={d.x,d.y,d.z};for(int a=0;a<3;a++)for(int b=0;b<3;b++)C[a][b]+=w*D[a]*D[b];});
       float s0=dx*1.18f;V3 u{vx[i],vy[i],vz[i]};float sp=len(u),ff=ss(1.4f,3.6f,sp)*(1-ss(.80f,1.05f,rho[i]));u=u/max(sp,1e-6f);
       // 落ちる水では、粒が横一列に並んで縦に間のびする。流れの向きの散らばりを外して核の形を決めないと、列ごとに横へつながって梯子に見える
       if(ff>.01f){float U[3]={u.x,u.y,u.z},Q[3][3],T[3][3];for(int a=0;a<3;a++)for(int b=0;b<3;b++)Q[a][b]=(a==b)-U[a]*U[b];for(int a=0;a<3;a++)for(int b=0;b<3;b++){T[a][b]=0;for(int c=0;c<3;c++)T[a][b]+=Q[a][c]*C[c][b];}for(int a=0;a<3;a++)for(int b=0;b<3;b++){float o=0;for(int c=0;c<3;c++)o+=T[a][c]*Q[c][b];C[a][b]=mix(C[a][b],o+s0*s0*U[a]*U[b],ff);}}
-      eig(C,V,e);/* 一様に詰まった時の広がり s0 */float k[3];float mx=max(e[0],max(e[1],e[2]));float full=ss(4,16,nn);for(int a=0;a<3;a++){float q=sqrt(max(e[a],mx/12.f))/s0;q=clampf(q,.50f,1.45f);k[a]=mix(.92f,q,full);}
+      eig(C,V,e);/* 一様に詰まった時の広がり s0 */float k[3];float mx=max(e[0],max(e[1],e[2]));float full=ss(4,16,nn);for(int a=0;a<3;a++){float q=sqrt(max(e[a],mx/12.f))/s0;q=clampf(q,.50f,1.45f);k[a]=mix(s_iso,q,full);}
       float vol=k[0]*k[1]*k[2];float f=vol>1.35f?cbrt(1.35f/vol):1;for(int a=0;a<3;a++)k[a]=1/(k[a]*f);auto E=[&](int a,int b){return V[a][0]*V[b][0]*k[0]+V[a][1]*V[b][1]*k[1]+V[a][2]*V[b][2]*k[2];};float M[3][3];for(int a=0;a<3;a++)for(int b=0;b<3;b++)M[a][b]=E(a,b);float ex=1/min(k[0],min(k[1],k[2]));
       // 落ちる薄い水は、一粒が受け持つ水を流れの向きへ引き伸ばす。粒間より薄い膜が、網目ではなく縦の筋に見えるようにする（体積は変えない）
       if(ff>.01f){float st=1+STR*ff*(1+.6f*ss(3.f,7.f,sp)),al=1/st,be=pow(st,LAT);float D[3][3];float U[3]={u.x,u.y,u.z};for(int a=0;a<3;a++)for(int b=0;b<3;b++)D[a][b]=(a==b?be:0)+(al-be)*U[a]*U[b];float T[3][3];for(int a=0;a<3;a++)for(int b=0;b<3;b++){T[a][b]=0;for(int c=0;c<3;c++)T[a][b]+=D[a][c]*M[c][b];}for(int a=0;a<3;a++)for(int b=0;b<3;b++){M[a][b]=0;for(int c=0;c<3;c++)M[a][b]+=T[a][c]*D[c][b];}for(int a=0;a<3;a++)for(int b=0;b<a;b++)M[a][b]=M[b][a]=.5f*(M[a][b]+M[b][a]);ex*=st;}
@@ -48,12 +53,12 @@ int main(int c,char**v){string W=v[1],O=v[2];int N=0,B=0;float cr=.8f,cy_=0,err=
   auto level=[&](const Part&p){static const float q[5][2]={{-1.2f,-1.3f},{-.9f,-.3f},{1.6f,-2.2f},{-1.95f,.4f},{-3.0f,-.6f}};double s=0;int k=0;for(auto&c:q){vector<float> h;for(int i=0;i<p.h.n;i++){const float*b=&p.b[i*7ul];if(fabs(b[0]-c[0])<.12f&&fabs(b[2]-c[1])<.12f&&b[1]<.5f)h.push_back(b[1]);}if(h.size()<20)continue;size_t m=h.size()*95/100;nth_element(h.begin(),h.begin()+m,h.end());s+=h[m];k++;}return k?s/k:0.;};
   double drift=0;if(SC_>3&&B>0){int m=0;for(int e=0;e<B;e+=4){Part a,b;if(loadF(fname(e),a)&&loadF(fname(N+e),b)){drift+=level(b)-level(a);m++;}}if(m)drift/=m;fprintf(stderr,"一巡での池の水位の上がり %.1f mm（差し引く）\n",drift*1e3);}
   auto detrend=[&](Part&p,double f){if(drift==0)return;for(int i=0;i<p.h.n;i++){float*b=&p.b[i*7ul];float m=ss(.55f,.25f,b[1])*ss(1.0f,.5f,b[2])*ss(-4.9f,-4.4f,b[0]);b[1]-=(float)(drift*(f/N-.5))*m;}};
-  VF tm(N+1);vector<Drop> drops;const int MX=72,MY=44,MZ=60;VF mist(MX*MY*MZ,0);V3 mlo{-5.4f,-.3f,-3.6f},mhi{3.4f,3.7f,3.8f};long tv=0,tt=0,tb=0,rawT=0;FILE*meta=fopen((O+"/frames.json").c_str(),"w");fprintf(meta,"{\"loop_s\":%.5f,\"th0\":%.5f,\"dx\":%.4f,\"cell\":%.5f,\"frames\":[",Ttot,thA,dx,g_cell);double tw=omp_get_wtime();
+  VF tm(N+1);vector<Drop> drops;const int MX=72,MY=44,MZ=60;VF mist(MX*MY*MZ,0);if(SC_<3)s_iso=.46f;V3 mlo{-5.4f,-.3f,-3.6f},mhi{3.4f,3.7f,3.8f};long tv=0,tt=0,tb=0,rawT=0;FILE*meta=fopen((O+"/frames.json").c_str(),"w");fprintf(meta,"{\"loop_s\":%.5f,\"th0\":%.5f,\"dx\":%.4f,\"cell\":%.5f,\"frames\":[",Ttot,thA,dx,g_cell);double tw=omp_get_wtime();
   for(int f=0;f<N;f++){Part Q;if(!loadF(fname(f),P))return 1;float w=1;bool mixb=f<B;if(mixb){float u=(f+.5f)/B;w=u*u*(3-2*u);if(!loadF(fname(f+N),Q))mixb=false;else detrend(Q,f+N);}detrend(P,f);double tf=P.h.t-T0;tm[f]=tf;
     Set a,b;a.build(P,g_lo-V3(.2f),hi+V3(.2f));a.aniso();if(mixb){b.build(Q,g_lo-V3(.2f),hi+V3(.2f));b.aniso();}
     // 岸へ跳ねて孤立した粒は、土に染みたとみなして水面にしない（描くと雪の塊に見える）
     auto soak=[&](Set&s){if(SC_<3)return;PAR(omp parallel for schedule(static))for(int i=0;i<s.n;i++)if(s.rho[i]<.72f){V3 p{s.x[i],s.y[i],s.z[i]};if(s.vx[i]*s.vx[i]+s.vy[i]*s.vy[i]+s.vz[i]*s.vz[i]>9.f)continue;float d=wall.d(p);if(d<1.7f*s.dx&&wall.get(p).n.y>.5f)s.cz[i]=-1e9f;}};soak(a);if(mixb)soak(b);
-    fill(phi.begin(),phi.end(),0.f);splat(a,w);if(mixb)splat(b,1-w);
+    fill(phi.begin(),phi.end(),0.f);splat(a,w);if(mixb)splat(b,1-w);VF rawA=a.air,rvx=a.vx,rvy=a.vy,rvz=a.vz;if(SC_>3){a.calm(3);if(mixb)b.calm(3);}
     // 壁ぎわ：壁に食い込む側の不足を補い、水面が石の縁まで届くようにする
     const float h=2*dx;
     PAR(omp parallel for schedule(dynamic,2))
@@ -72,7 +77,7 @@ int main(int c,char**v){string W=v[1],O=v[2];int N=0,B=0;float cr=.8f,cy_=0,err=
     PAR(omp parallel for schedule(dynamic,1024))
     for(int i=0;i<nv;i++){WallHit w_=wall.get(vp[i]);dw[i]=w_.d;nr[i]=w_.n;float e=g_cell*.75f;V3 g{phiAt(vp[i]+V3(e,0,0))-phiAt(vp[i]-V3(e,0,0)),phiAt(vp[i]+V3(0,e,0))-phiAt(vp[i]-V3(0,e,0)),phiAt(vp[i]+V3(0,0,e))-phiAt(vp[i]-V3(0,0,e))};nm[i]=norm(-g);}
     // 泡の厚み：水の柱に含まれる空気の量を、真下まで足した地図（m）。計算では泡が浮かび上がる動きを省いているので、水面の白さはこの量で決める
-    const float bc=.05f;const int BX=(hi.x-g_lo.x)/bc+2,BZ=(hi.z-g_lo.z)/bc+2;VF bub((size_t)BX*BZ,0);auto addB=[&](const Set&s,float wt){const float V=s.dx*s.dx*s.dx/(bc*bc);for(int i=0;i<s.n;i++){if(s.y[i]>.30f)continue;int I=(s.x[i]-g_lo.x)/bc,K=(s.z[i]-g_lo.z)/bc;if(I>=0&&K>=0&&I<BX&&K<BZ)bub[(size_t)K*BX+I]+=wt*s.air[i]*V;}};if(SC_>3){addB(a,w);if(mixb)addB(b,1-w);for(int it=0;it<2;it++){VF g=bub;for(int K=1;K+1<BZ;K++)for(int I=1;I+1<BX;I++){size_t q=(size_t)K*BX+I;bub[q]=.25f*g[q]+.125f*(g[q-1]+g[q+1]+g[q-BX]+g[q+BX])+.0625f*(g[q-BX-1]+g[q-BX+1]+g[q+BX-1]+g[q+BX+1]);}}}
+    const float bc=.05f;const int BX=(hi.x-g_lo.x)/bc+2,BZ=(hi.z-g_lo.z)/bc+2;VF bub((size_t)BX*BZ,0);auto addB=[&](const Set&s,float wt){const float V=s.dx*s.dx*s.dx/(bc*bc);for(int i=0;i<s.n;i++){if(s.y[i]>.30f)continue;int I=(s.x[i]-g_lo.x)/bc,K=(s.z[i]-g_lo.z)/bc;if(I>=0&&K>=0&&I<BX&&K<BZ)bub[(size_t)K*BX+I]+=wt*s.air[i]*V;}};if(SC_>3){addB(a,w);if(mixb)addB(b,1-w);for(int it=0;it<9;it++){VF g=bub;for(int K=1;K+1<BZ;K++)for(int I=1;I+1<BX;I++){size_t q=(size_t)K*BX+I;bub[q]=.25f*g[q]+.125f*(g[q-1]+g[q+1]+g[q-BX]+g[q+BX])+.0625f*(g[q-BX-1]+g[q-BX+1]+g[q+BX-1]+g[q+BX+1]);}}}
     auto bubAt=[&](V3 p){float x=clampf((p.x-g_lo.x)/bc-.5f,0,BX-1.01f),z=clampf((p.z-g_lo.z)/bc-.5f,0,BZ-1.01f);int I=x,K=z;float u=x-I,v_=z-K;const float*q=&bub[(size_t)K*BX+I];return mix(mix(q[0],q[1],u),mix(q[BX],q[BX+1],u),v_);};
     size_t o=0;for(size_t t=0;t<ix.size();t+=3){unsigned p=ix[t],q=ix[t+1],r=ix[t+2];bool hid=true;for(unsigned e:{p,q,r})hid=hid&&dw[e]<.45f*dx&&dot(nm[e],nr[e])<-.25f;if(dw[p]<-.6f*dx&&dw[q]<-.6f*dx&&dw[r]<-.6f*dx)hid=true;if(!hid){ix[o++]=p;ix[o++]=q;ix[o++]=r;}}ix.resize(o);
     // 網の法線（面積重み）と場の勾配を半分ずつ
@@ -86,8 +91,9 @@ int main(int c,char**v){string W=v[1],O=v[2];int N=0,B=0;float cr=.8f,cy_=0,err=
     PAR(omp parallel for schedule(dynamic,512))
     for(int i=0;i<nv;i++){if(rm[i]==~0u)continue;Vtx&o=out[rm[i]];V3 p=vp[i];float sw=1e-6f,sa=0;V3 su;auto ga=[&](const Set&s,float wt){s.near(p,[&](int j,float,float,float,float r2){float u=1-sqrt(r2)*s.iR;float q=wt*u*u*u;sw+=q;sa+=q*s.air[j];su+=V3(s.vx[j],s.vy[j],s.vz[j])*q;});};ga(a,w);if(mixb)ga(b,1-w);sa/=sw;su=su/sw;if(SC_>3&&p.y<.30f){
       // 浅くて速い流れ：粒より細かい乱れは計算に出ないので、速さと深さの比（フルード数）から、巻き込む泡を補う
-      float dp=max(.012f,dw[i]),fr=len(su)/sqrt(9.81f*dp);sa*=mix(1.f,ss(.008f,.055f,dw[i]),1-ss(.8f,2.f,len(su)));/* 岸に残った薄い水は泡立たない */float rough=ss(1.9f,4.6f,fr)*ss(.9f,2.2f,len(su))*.30f;
+      float dp=max(.012f,dw[i]),fr=len(su)/sqrt(9.81f*dp);sa*=mix(1.f,ss(.008f,.055f,dw[i]),1-ss(.8f,2.f,len(su)));/* 岸に残った薄い水は泡立たない */float rough=ss(1.5f,3.9f,fr)*ss(.75f,1.9f,len(su))*.42f;
       sa=max(sa+rough*(1-sa),(1-exp(-bubAt(p)/BUB))*.55f*ss(.0f,.5f,nm[i].y)*ss(.012f,.09f,dw[i]));}
+      if(SC_>3&&p.x>.95f&&p.y>.35f){float hit=ss(.95f,1.35f,p.x)*(1-ss(2.35f,2.75f,p.y));sa=max(sa,hit*(.34f+.30f*ss(.6f,2.6f,len(su))));}/* 水車の羽根に打たれた水は、羽根の縁で砕けて泡を含む。粒より細かい砕け方は計算に出ないので補う */
       if(SC_>3&&p.x>2.9f&&p.y<1.2f)sa*=mix(1.f,.10f+.90f*ss(.03f,.09f,dw[i]),ss(3.0f,3.4f,p.x));/* 水車の裏の岸を伝う薄い水 */V3 u=(p-g_lo)*(1/SC_);for(int e=0;e<3;e++)o.p[e]=(uint16_t)clampf((e==0?u.x:e==1?u.y:u.z)*65535.f+.5f,0,65535);o.air=(uint8_t)(clampf(sa,0,1)*255);o.wet=(uint8_t)clampf(dw[i]/.1f*255,0,255);oct(nm[i],o.n);float vv[3]={su.x,su.y,su.z};for(int e=0;e<3;e++)o.v[e]=(int8_t)clampf(vv[e]*12.f,-127,127);o.th=0;
       // 目に見えない細かさの桁を丸める（位置 約 1 mm、向き 約 0.2 度、速さ 0.17 m/s）。束の大きさが 4 割ほど減る
       {const int ps=SC_>3?8:2;for(int e=0;e<3;e++)o.p[e]=min(65535/ps*ps,(o.p[e]+ps/2)/ps*ps);for(int e=0;e<2;e++)o.n[e]=(int16_t)clampf(lrintf(o.n[e]/128.f)*128.f,-32640,32640);for(int e=0;e<3;e++)o.v[e]=(int8_t)(lrintf(o.v[e]/2.f)*2);o.air=(uint8_t)min(255,(o.air+2)/4*4);o.wet=(uint8_t)min(255,(o.wet+4)/8*8);}}
@@ -96,7 +102,7 @@ int main(int c,char**v){string W=v[1],O=v[2];int N=0,B=0;float cr=.8f,cy_=0,err=
     snprintf(fn,400,"%s/w%03d.bin",O.c_str(),f);FILE*oo=fopen(fn,"wb");fwrite(eb.data(),1,eb.size(),oo);fwrite(ei.data(),1,ei.size(),oo);fclose(oo);
     fprintf(meta,"%s{\"t\":%.5f,\"th\":%.5f,\"nv\":%zu,\"ni\":%zu,\"vb\":%zu,\"ib\":%zu,\"particles\":%d}",f?",":"",tf,P.h.th-thA,uv,m,eb.size(),ei.size(),P.h.n);tv+=uv;tt+=m/3;tb+=eb.size()+ei.size();
     // しぶき：空気を巻き込んだ速い水の表面から、細かい粒を放つ。以後は弾道（空気抵抗つき）で、水か石に当たるまで
-    {Rng r(f*131+7);float fdt=Ttot/N;const float kd=.9f;for(int i=0;i<a.n;i++){V3 u{a.vx[i],a.vy[i],a.vz[i]};float sp=len(u);V3 p0{a.x[i],a.y[i],a.z[i]};if(p0.z<-3.35f&&p0.y>2.6f)continue;float ex=1-ss(.5f,.95f,a.rho[i]);float e=ex*ss(1.6f,5.f,sp)*(.25f+a.air[i]);float lam=e*fdt*pow(dx/.02f,3)*3.f*(f<B?w:1);int k=(int)lam+(r.f()<lam-(int)lam);for(int q=0;q<k;q++){Drop d;float back=r.f()*fdt;V3 rd{r.g(),r.g(),r.g()};bool sp_=p0.y<.35f||r.f()<.3f;V3 vv=u*r.r(.8f,1.1f)+rd*(sp*(sp_?.12f:.045f));if(p0.y<.30f&&sp>2){vv.y=fabs(vv.y)*r.r(.12f,.50f);vv.x+=r.g()*.55f;vv.z+=r.g()*.55f+.22f;}V3 pp=p0+V3(r.r(-.7f,.7f),r.r(-.7f,.7f),r.r(-.7f,.7f))*dx-u*back;d.r=.0014f+.0044f*pow(r.f(),2.6f);
+    {Rng r(f*131+7);float fdt=Ttot/N;const float kd=.9f;for(int i=0;i<a.n;i++){V3 u{rvx[i],rvy[i],rvz[i]};float sp=len(u);V3 p0{a.x[i],a.y[i],a.z[i]};if(p0.z<-3.35f&&p0.y>2.6f)continue;float ex=1-ss(.5f,.95f,a.rho[i]);float e=ex*ss(1.6f,5.f,sp)*(.25f+rawA[i]);bool hit=p0.y<.30f&&sp>2&&SC_>3;float lam=e*fdt*pow(dx/.02f,3)*(hit?9.f:3.f)*(f<B?w:1);int k=(int)lam+(r.f()<lam-(int)lam);for(int q=0;q<k;q++){Drop d;float back=r.f()*fdt;V3 rd{r.g(),r.g(),r.g()};bool sp_=p0.y<.35f||r.f()<.06f;V3 vv=u*r.r(.8f,1.1f)+rd*(sp*(sp_?.10f:.03f));if(p0.y<.30f&&sp>2){/* 水面を打って王冠のように跳ねる：低い粒ほど多い */float q_=r.f();vv.y=sp*(.10f+.42f*q_*q_);float th_=r.r(0,6.2832f),ro_=sp*r.r(.05f,.22f);vv.x=u.x*.35f+cos(th_)*ro_;vv.z=u.z*.35f+sin(th_)*ro_+.15f;}V3 pp=p0+V3(r.r(-.7f,.7f),r.r(-.7f,.7f),r.r(-.7f,.7f))*dx-u*back;d.r=hit?.0010f+.0036f*pow(r.f(),3.f):.0012f+.0038f*pow(r.f(),2.6f);
           // 着水・着石まで進める（描画と同じ閉じた式）
           float vt=9.81f/kd;float L=0;for(float t=.02f;t<1.1f;t+=.02f){float E=(1-exp(-kd*t))/kd;V3 x{pp.x+vv.x*E,pp.y+(vv.y+vt)*E-vt*t,pp.z+vv.z*E};L=t;if(wall.d(x)<.0f||(t>.05f&&phiAt(x)>.45f&&x.y<.3f)||x.y<-1.4f)break;}
           if(L<.06f||wall.d(pp)<0)continue;d.x=pp.x;d.y=pp.y;d.z=pp.z;d.vx=vv.x;d.vy=vv.y;d.vz=vv.z;d.t0=tf-back;d.life=L;drops.push_back(d);for(float t=0;t<L;t+=.05f){float E=(1-exp(-kd*t))/kd;V3 x{pp.x+vv.x*E,pp.y+(vv.y+vt)*E-vt*t,pp.z+vv.z*E};V3 g=(x-mlo);int I=g.x/(mhi.x-mlo.x)*MX,J=g.y/(mhi.y-mlo.y)*MY,K=g.z/(mhi.z-mlo.z)*MZ;if(I>=0&&J>=0&&K>=0&&I<MX&&J<MY&&K<MZ)mist[(K*MY+J)*MX+I]+=1;}}}}
