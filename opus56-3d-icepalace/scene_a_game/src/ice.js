@@ -5,7 +5,7 @@ uniform float uGlow;
 vec3 iceShade(vec3 p,vec3 q,vec3 n,vec3 gn,vec3 v,vec3 E,float ao,float th,float fr,float cv,float glow){
  float nv=sat(abs(dot(n,v))),F=F_S(.045,nv);vec3 r=reflect(-v,n),t=refract(-v,n,.77);
  vec4 c1=n3((q+t*th*.55)*1.35),c2=n3((q+t*th*.22)*vec3(5.3,3.1,5.3));float veil=smoothstep(.42,.80,c1.x*.62+c2.y*.42),crk=smoothstep(.035,.0,abs(c1.y-.5))*smoothstep(.45,.75,c2.z);
- vec3 ab=exp(-th*vec3(1.75,.40,.25)),bk=envR(p,normalize(t+(c2.xyz-.5)*.42),.16)*mix(.62,1.,ao);
+ vec3 ab=exp(-th*vec3(1.25,.34,.22)),bk=envR(p,normalize(t+(c2.xyz-.5)*.42),.16)*mix(.62,1.,ao);
  vec3 sl=sunNoSh(p),in_=E*mix(${O(.70, .085, 212)},${O(.93, .028, 215)},veil*.75+fr*.25);
  vec3 c=mix(bk*ab*${O(.95, .03, 200, 1.12)},in_*1.05,sat(.16+.48*veil+.52*fr));
  c+=sl*(.10+.22*veil+.40*fr*sat(dot(n,uSun)*.7+.3))*mix(ab,vec3(1.),.5);                          /* 朝日が中で散る */

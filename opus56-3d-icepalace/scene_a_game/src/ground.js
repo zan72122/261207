@@ -36,14 +36,14 @@ export function buildGround(pk) {
   const UV = `uniform sampler2D uFH,uFLm,uGm;vec2 fuv(vec2 p){return ((p-vec2(${FL.x0.toFixed(1)},${FL.z0.toFixed(1)}))/vec2(${FL.w.toFixed(1)},${FL.d.toFixed(1)})*vec2(${W - 1}.,${H - 1}.)+.5)/vec2(${W}.,${H}.);}vec2 guv(vec2 p){return (p-vec2(${FL.x0.toFixed(1)},${FL.z0.toFixed(1)}))/vec2(${FL.w.toFixed(1)},${FL.d.toFixed(1)});}float gTh(float R,vec2 p){vec4 a=n3(vec3(p*.62,.3)),b=n3(vec3(p*2.7,.7));float n=a.x*.55+b.y*.45;return smoothstep(.40,.60,R+(n-.5)*.95*(1.-abs(2.*R-1.)));}`;
   G.UV = UV;
   const fg = new T.PlaneGeometry(FL.w, FL.d, 150, 188); fg.rotateX(-Math.PI / 2); fg.translate(FL.x0 + FL.w / 2, 0, FL.z0 + FL.d / 2);
-  const fm = mat({ vs: UV + `out vec3 vP;void main(){vP=position;float h=textureLod(uFH,fuv(position.xz),0.).r,R=textureLod(uGm,guv(position.xz),0.).r;vP.y=h-.022*smoothstep(.3,.7,R);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`, fs: UV + /* glsl */`uniform sampler2D uSn_;in vec3 vP;void main(){
+  const fm = mat({ vs: UV + `out vec3 vP;void main(){vP=position;vec4 h=textureLod(uFH,fuv(position.xz),0.);float R=smoothstep(.3,.7,textureLod(uGm,guv(position.xz),0.).r);vP.y=h.r-.022*R+(1.-R)*.050*smoothstep(.0,.9,h.a);/* 溝は、雪がとけて初めて現れる */gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`, fs: UV + /* glsl */`uniform sampler2D uSn_;in vec3 vP;void main(){
  vec2 p=vP.xz;vec4 H=texture(uFH,fuv(p)),L=texture(uFLm,fuv(p)),g=texture(uGm,guv(p));vec3 v=cameraPosition-vP;float d=length(v);v/=d;
  float f1=smoothstep(11.,2.,d),f2=smoothstep(5.,1.,d);vec4 s1=texture(uSn,p*.83),s2=texture(uSn,mat2(.8,.6,-.6,.8)*p*.21);vec4 ns=n3(vec3(p*.62,.3)),n2=n3(vec3(p*2.7,.7)),nf=n3(vec3(p*11.,.2));
  float R=g.r,th=smoothstep(.40,.60,R+(ns.x*.55+n2.y*.45-.5)*.95*(1.-abs(2.*R-1.))),slush=smoothstep(.10,.42,R)*(1.-th),wet=g.g*smoothstep(.15,.6,H.a);
  /* 歩いた跡: 裾がなでた、やわらかなくぼみ */
  float tr=g.a*(1.-th);vec2 e_=vec2(1.4/192.,1.4/240.);vec2 dt_=vec2(texture(uGm,guv(p)+vec2(e_.x,0.)).a-texture(uGm,guv(p)-vec2(e_.x,0.)).a,texture(uGm,guv(p)+vec2(0.,e_.y)).a-texture(uGm,guv(p)-vec2(0.,e_.y)).a);
  vec2 bump=(s1.xy-.5)*.50*f1*(1.-.55*tr)+(s2.xy-.5)*.34+(nf.xy-.5)*.22*f2;
- vec3 n=normalize(vec3(H.y,1.,H.z)+vec3(bump.x,0.,bump.y)*mix(1.,.55,slush)*(1.-.35*th)+vec3(dt_.x,0.,dt_.y)*.42*(1.-th));
+ float zk=(1.-th)*smoothstep(.0,.12,H.a);vec3 n=normalize(vec3(H.y*(1.-.88*zk),1.,H.z*(1.-.88*zk))+vec3(bump.x,0.,bump.y)*mix(1.,.55,slush)*(1.-.35*th)+vec3(dt_.x,0.,dt_.y)*.42*(1.-th));
  float ao=L.a*occl(vP+vec3(0.,.02,0.),vec3(0.,1.,0.));vec3 E=aoTint(warm(L.rgb),ao)*(1.+1.0*dot(n-vec3(0.,1.,0.),normalize(vec3(.75,.55,-.28))));vec3 sl=sunLight(vP+vec3(0.,.02,0.),2.6);
  vec3 snow=mix(${O(.915, .022, 238)},${O(.968, .012, 92)},.45+.45*s1.z);snow=mix(snow,snow*${O(.84, .045, 226)}*1.45,slush*.8+tr*.10);
  float mo=n2.x*.55+nf.z*.45;vec3 mos=mix(${O(.47, .080, 138)},${O(.71, .125, 122)},smoothstep(.22,.80,mo));mos=mix(mos,${O(.80, .135, 112)},smoothstep(.62,.85,ns.z)*.45);mos=mix(mos,${O(.44, .040, 66)},smoothstep(.62,.80,n2.w)*.55);mos*=.72+.62*nf.w;

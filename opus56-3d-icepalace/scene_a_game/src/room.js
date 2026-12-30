@@ -39,7 +39,8 @@ export function buildRoom(pk) {
   { const g = pk.geo('windows', { a: 'aW' }); const s = new T.Mesh(g, wn); s.name = 'windows'; s.frustumCulled = false; R.group.add(s); R.win = s; R.winU = wn.uniforms; }
   for (const s of [pil, arc]) { const m = new T.Mesh(s.geometry, shadowMat(`void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, {}, 1)); m.frustumCulled = false; R.shadow.push(m); }
   for (const n of ['caps', 'capsF']) { const m = new T.Mesh(R.group.children.find(c => c.name == n).geometry, shadowMat(`void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, {}, 0)); m.frustumCulled = false; R.shadow.push(m); }
-  R.pil = pil; R.arc = arc;
+  R.pil = pil; R.arc = arc; { const b = arc.geometry.boundingBox; R.arcB = { x: b.max.x - .12, z0: b.min.z, z1: b.max.z, y1: b.max.y, box: b }; }
+  /* 窓に当たったか: 壁の面の座標と、窓の格子の位置で調べる */ { const P = R.win.geometry.attributes.position.array, g = { x: new Set(), z: new Set() }; for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (x > 5.3) g.x.add(Math.round(z * 4) + '_' + Math.round(y * 4)); else g.z.add(Math.sign(z) + '_' + Math.round(x * 4) + '_' + Math.round(y * 4)); } R.winHit = (x, y, z, w) => w == 'x' ? g.x.has(Math.round(z * 4) + '_' + Math.round(y * 4)) : w == 'z' ? g.z.has(Math.sign(z) + '_' + Math.round(x * 4) + '_' + Math.round(y * 4)) : false; }
   /* 柱の位置: 歩く時の当たりと、タップの判定に使う */
   { const p = pil.geometry.attributes.position.array, id = pil.geometry.attributes.aId.array, B = {}; for (let i = 0; i < id.length; i++) { const b = B[id[i] | 0] ||= [9, -9, 9, -9, 0, 0]; const x = p[i * 3], z = p[i * 3 + 2]; if (p[i * 3 + 1] < 1.8) { b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], z); } } for (const k in B) { const b = B[k]; PIL.push({ id: +k, x: (b[0] + b[1]) / 2, z: (b[2] + b[3]) / 2, r: Math.max(b[1] - b[0], b[3] - b[2]) / 2 }); } R.pilB = PIL; }
   return R;
