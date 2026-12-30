@@ -5,7 +5,7 @@
   {"name": "02_first_crack", "note": "最初のひび。光がもれる", "stage": 0, "ops": [["near", "rock:L", 2.4], ["tapRock", "same"], ["until", "s.rocks.some(r=>r.state==='cracked')", 3]], "step": 0.15, "need": "s.rocks.some(r=>r.state==='cracked')", "size": "1366x1024", "dpr": 2},
   {"name": "03_rock_opens", "note": "岩がひらく瞬間。中の色が生まれる", "stage": 0, "ops": [["near", "rock:L", 2.4], ["open", "same"]], "step": 0.22, "need": "s.bodies>0", "size": "1366x1024", "dpr": 2},
   {"name": "04_shards_roll", "note": "転がるかけら", "stage": 0, "ops": [["near", "rock:M", 2.2], ["open", "same"]], "step": 0.8, "need": "s.bodies>0", "size": "1366x1024", "dpr": 2},
-  {"name": "05_chain", "note": "ころがり玉から次の岩へ、連鎖", "stage": 0, "ops": [["playUntil", "s.chain.now>=1", 200], ["until", "s.chain.best>=2", 10]], "step": 0.15, "need": "s.chain.best>=2", "size": "1366x1024", "dpr": 2},
+  {"name": "05_chain", "note": "ころがり玉から次の岩へ、連鎖", "stage": 0, "ops": [["playUntil", "s.chain.best>=2", 240]], "step": 0.25, "need": "s.chain.best>=2", "size": "1366x1024", "dpr": 2},
   {"name": "06_gems_fly", "note": "宝石が窓へ飛ぶ", "stage": 0, "ops": [["playUntil", "s.gems.set>=2", 90], ["face", "gate"], ["open", "near"], ["until", "s.gems.inFlight>0", 14]], "step": 0.35, "need": "s.gems.inFlight>0", "size": "1366x1024", "dpr": 2},
   {"name": "07_path_half", "note": "道が半分までのびた", "stage": 0, "ops": [["playUntil", "s.tiles.placed>=20", 240], ["face", "gate"], ["step", 1.2]], "need": "s.tiles.placed>=17", "size": "1366x1024", "dpr": 2},
   {"name": "08_window_full", "note": "窓が満ちて、色の光が道に落ちる", "stage": 0, "ops": [["playUntil", "s.gateOpen", 400], ["near", "gate", 5.5], ["step", 2]], "need": "s.gateOpen", "size": "1366x1024", "dpr": 2},

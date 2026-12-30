@@ -1,112 +1,306 @@
 {
  "source": "dist/index.html",
  "summary": {
-  "ok": false,
-  "seeds": 1,
-  "passed": 0,
+  "ok": true,
+  "seeds": 3,
+  "passed": 3,
   "stages": [
    {
     "stage": 1,
-    "clearSecMedian": 166.6,
-    "clearSecMin": 166.6,
-    "clearSecMax": 166.6,
-    "tapsMedian": 95
+    "clearSecMedian": 70.6,
+    "clearSecMin": 66.4,
+    "clearSecMax": 103.5,
+    "tapsMedian": 53
    },
    {
     "stage": 2,
-    "clearSecMedian": 173.1,
-    "clearSecMin": 173.1,
-    "clearSecMax": 173.1,
-    "tapsMedian": 104
+    "clearSecMedian": 67.2,
+    "clearSecMin": 45,
+    "clearSecMax": 75,
+    "tapsMedian": 49
    },
    {
     "stage": 3,
-    "clearSecMedian": null,
-    "clearSecMin": null,
-    "clearSecMax": null,
-    "tapsMedian": null
+    "clearSecMedian": 74.5,
+    "clearSecMin": 57.9,
+    "clearSecMax": 112.2,
+    "tapsMedian": 70
    }
   ],
-  "chainBest": 1,
+  "chainBest": 3,
   "stalls": 0,
-  "maxBodies": 190
+  "maxBodies": 265
  },
  "runs": [
   {
    "seed": 1,
-   "ok": false,
-   "reached": "段階3 の途中",
+   "ok": true,
+   "reached": "次の朝へもどった",
    "stages": [
     {
      "stage": 0,
-     "taps": 95,
+     "taps": 53,
      "acts": {
-      "aim": 19,
-      "random": 33,
-      "wait": 28,
-      "drag": 37,
-      "mash": 3,
+      "aim": 13,
+      "random": 15,
+      "wait": 15,
+      "drag": 24,
+      "mash": 1,
+      "two": 4,
+      "gate": 3
+     },
+     "chainBest": 2,
+     "maxBodies": 172,
+     "gateAt": 100,
+     "clearSec": 103.5
+    },
+    {
+     "stage": 1,
+     "taps": 51,
+     "acts": {
+      "aim": 13,
+      "random": 21,
+      "wait": 8,
+      "drag": 17,
+      "mash": 1,
       "two": 1,
       "gate": 1
      },
      "chainBest": 1,
-     "maxBodies": 182,
-     "gateAt": 134.9,
-     "clearSec": 166.6
+     "maxBodies": 184,
+     "gateAt": 60.5,
+     "clearSec": 67.2
     },
     {
-     "stage": 1,
-     "taps": 104,
+     "stage": 2,
+     "taps": 36,
      "acts": {
-      "aim": 17,
-      "random": 53,
-      "wait": 22,
-      "drag": 45,
-      "mash": 2,
-      "two": 3,
-      "gate": 4
+      "aim": 15,
+      "random": 9,
+      "wait": 8,
+      "drag": 10,
+      "mash": 1,
+      "two": 0,
+      "gate": 3
      },
-     "chainBest": 0,
-     "maxBodies": 186,
-     "gateAt": 155.9,
-     "clearSec": 173.1
+     "chainBest": 2,
+     "maxBodies": 256,
+     "gateAt": 51.7,
+     "clearSec": 57.9
     }
    ],
    "stalls": [],
    "reaction": {
     "framesMedian": 8,
-    "framesP95": 36,
-    "framesMax": 36,
+    "framesP95": 30,
+    "framesMax": 32,
     "secMedian": 0.133,
     "note": "岩のひび・開きが state に出るまでのコマ数（1コマ=1/60秒）",
-    "firstDrawMsHere": 286.3,
-    "wallMsMedian": 10.4,
-    "worstStepMsMedian": 2.1,
-    "worstStepMsMax": 39.5,
+    "firstDrawMsHere": 419.2,
+    "wallMsMedian": 25.3,
+    "worstStepMsMedian": 4,
+    "worstStepMsMax": 20.9,
     "fractureMsMedian": 0,
-    "fractureMsMax": 21.6
+    "fractureMsMax": 29.2
    },
-   "problems": [
-    "実時間 50 秒で打ち切り（最後まで見るなら --wall 900）"
+   "problems": [],
+   "totalSec": 228.6,
+   "taps": 140,
+   "chainBest": 2,
+   "maxBodies": 265,
+   "birds": 4,
+   "realTouches": 31,
+   "realTouchDeaf": 0,
+   "twoFinger": 3,
+   "twoFingerDeaf": 0,
+   "aimed": 41,
+   "aimedNoReaction": 1,
+   "aimedLate": 6,
+   "stepMs": {
+    "avg": 1.38,
+    "max": 420
+   },
+   "wallSec": 66.4
+  },
+  {
+   "seed": 2,
+   "ok": true,
+   "reached": "次の朝へもどった",
+   "stages": [
+    {
+     "stage": 0,
+     "taps": 42,
+     "acts": {
+      "aim": 11,
+      "random": 17,
+      "wait": 10,
+      "drag": 15,
+      "mash": 1,
+      "two": 2,
+      "gate": 1
+     },
+     "chainBest": 2,
+     "maxBodies": 158,
+     "gateAt": 63.7,
+     "clearSec": 70.6
+    },
+    {
+     "stage": 1,
+     "taps": 40,
+     "acts": {
+      "aim": 12,
+      "random": 11,
+      "wait": 11,
+      "drag": 19,
+      "mash": 1,
+      "two": 1,
+      "gate": 1
+     },
+     "chainBest": 1,
+     "maxBodies": 154,
+     "gateAt": 67.4,
+     "clearSec": 75
+    },
+    {
+     "stage": 2,
+     "taps": 73,
+     "acts": {
+      "aim": 11,
+      "random": 18,
+      "wait": 10,
+      "drag": 11,
+      "mash": 4,
+      "two": 1,
+      "gate": 4
+     },
+     "chainBest": 1,
+     "maxBodies": 251,
+     "gateAt": 57.6,
+     "clearSec": 74.5
+    }
    ],
-   "cut": true,
-   "totalSec": 416.7,
-   "taps": 199,
-   "chainBest": 1,
-   "maxBodies": 190,
-   "birds": 3,
-   "realTouches": 57,
+   "stalls": [],
+   "reaction": {
+    "framesMedian": 8,
+    "framesP95": 18,
+    "framesMax": 34,
+    "secMedian": 0.133,
+    "note": "岩のひび・開きが state に出るまでのコマ数（1コマ=1/60秒）",
+    "firstDrawMsHere": 250.5,
+    "wallMsMedian": 21.7,
+    "worstStepMsMedian": 2.3,
+    "worstStepMsMax": 30,
+    "fractureMsMedian": 0,
+    "fractureMsMax": 35
+   },
+   "problems": [],
+   "totalSec": 220.1,
+   "taps": 155,
+   "chainBest": 2,
+   "maxBodies": 260,
+   "birds": 4,
+   "realTouches": 23,
    "realTouchDeaf": 0,
    "twoFinger": 2,
    "twoFingerDeaf": 0,
-   "aimed": 49,
-   "aimedNoReaction": 4,
+   "aimed": 34,
+   "aimedNoReaction": 0,
    "aimedLate": 8,
    "stepMs": {
-    "avg": 0.462,
-    "max": 280.82
+    "avg": 1.149,
+    "max": 293.32
    },
-   "wallSec": 55.6
+   "wallSec": 59.5
+  },
+  {
+   "seed": 3,
+   "ok": true,
+   "reached": "次の朝へもどった",
+   "stages": [
+    {
+     "stage": 0,
+     "taps": 67,
+     "acts": {
+      "aim": 14,
+      "random": 16,
+      "wait": 9,
+      "drag": 9,
+      "mash": 3,
+      "two": 1,
+      "gate": 0
+     },
+     "chainBest": 3,
+     "maxBodies": 183,
+     "gateAt": 57.1,
+     "clearSec": 66.4
+    },
+    {
+     "stage": 1,
+     "taps": 49,
+     "acts": {
+      "aim": 12,
+      "random": 9,
+      "wait": 4,
+      "drag": 11,
+      "mash": 2,
+      "two": 2,
+      "gate": 1
+     },
+     "chainBest": 1,
+     "maxBodies": 165,
+     "gateAt": 40.6,
+     "clearSec": 45
+    },
+    {
+     "stage": 2,
+     "taps": 70,
+     "acts": {
+      "aim": 14,
+      "random": 38,
+      "wait": 17,
+      "drag": 33,
+      "mash": 1,
+      "two": 4,
+      "gate": 1
+     },
+     "chainBest": 1,
+     "maxBodies": 176,
+     "gateAt": 97.8,
+     "clearSec": 112.2
+    }
+   ],
+   "stalls": [],
+   "reaction": {
+    "framesMedian": 8,
+    "framesP95": 24,
+    "framesMax": 32,
+    "secMedian": 0.133,
+    "note": "岩のひび・開きが state に出るまでのコマ数（1コマ=1/60秒）",
+    "firstDrawMsHere": 430.8,
+    "wallMsMedian": 18.4,
+    "worstStepMsMedian": 4.3,
+    "worstStepMsMax": 31.3,
+    "fractureMsMedian": 0,
+    "fractureMsMax": 11.5
+   },
+   "problems": [],
+   "totalSec": 223.7,
+   "taps": 186,
+   "chainBest": 3,
+   "maxBodies": 183,
+   "birds": 4,
+   "realTouches": 38,
+   "realTouchDeaf": 0,
+   "twoFinger": 3,
+   "twoFingerDeaf": 0,
+   "aimed": 40,
+   "aimedNoReaction": 3,
+   "aimedLate": 2,
+   "stepMs": {
+    "avg": 1.336,
+    "max": 465.89
+   },
+   "wallSec": 67.8
   }
  ]
 }

@@ -66,7 +66,7 @@ class Game {
     const c = this.gate.cells2D; this.slots = c.map((_, k) => k).sort((a, b) => Math.hypot(...c[a].c) - Math.hypot(...c[b].c)); this.slotUsed = 0; this.gemsSet = 0; this.tileUsed = 0;
     this.live = []; this.gateK = 0; this.done = false; this.leaving = false; this.chain = { now: 0, best: 0, t: 9 }; this.finale = null; this.regrowT = 0; this.kindBag = [];
     this.hud.setWindow(c); this.hud.setTiles(0, this.path.count, [0.92, 1.08, 1].map((k) => mul(LOOK[i].c, k))); this.hud.reset?.(); this.hud.show(true);
-    this.walker.place(s.start, s); this.userT = this.t; this.hinted = false; this.target = null;
+    this.walker.place(s.start, s); this.userT = this.actT = this.t; this.hinted = false; this.target = null;
     this.birds.setCount(Math.min(5, 1 + this.cleared)); this.birds.setPerches(this.perches(), { snap: true });
     this.audio.setStage(KIND[i]); s.progress?.(0, 0);
     this.walker.update(0.001, [], null); for (const q of [this.stage, this.gate, this.path, this.birds]) q.update(0.001, this.t);
@@ -126,7 +126,7 @@ class Game {
   }
   pan(p) { const v = new THREE.Vector3(p.x, p.y, p.z).project(this.pipe.cam); return clamp(v.x, -1, 1) * 0.6; }
   hit(r, p, n, chain, tap) {
-    const res = r.strike(this.pipe.cam.position, { full: chain > 0 });
+    this.actT = this.t; const res = r.strike(this.pipe.cam.position, { full: chain > 0 });
     if (res === 'wait') { this.after(0.03, () => r.state !== 'open' && this.hit(r, p, n, chain, tap)); return; }
     if (!res) return; if (tap) tap.changed = true;
     const col = r.core, stone = this.field.look.c;
@@ -245,6 +245,10 @@ class Game {
     const f = this.field, busy = this.live.length || this.queue.length, left = f.rocks.filter((r) => r.state !== 'open');
     this.target = null; if (this.done) { const d = this.gate.doorPos; this.target = { x: d[0], y: this.stage.ground.h(d[0], d[2] + 1.6) + 0.1, z: d[2] + 1.6 }; }
     else { let bs = 1e9; const c = this.pipe.cam; for (const r of left) { if (r.born < 1 || r.body) continue; const v = new THREE.Vector3(r.x, r.y, r.z).project(c), d = Math.hypot(r.x - this.walker.x, r.z - this.walker.z), s = d + (Math.abs(v.x) > 0.85 || v.z > 1 ? 6 : 0) + (r.size === 'G' ? 9 : 0) - (r.egg ? 2.5 : 0) - (r.state === 'cracked' ? 3 : 0); if (s < bs) { bs = s; this.target = r; } } }
+    // しばらく岩に当たっていない時は、視線がそっと次の岩（ひらいた門）の方へ向く。もっと続く時は、近くまで歩く。なぞっている間はじゃまをしない
+    const lost = this.t - this.actT, T = this.target; if (T && !this.leaving && !this.veil && lost > 7 && this.t - this.userT > 0.8) {
+      const v = new THREE.Vector3(T.x, T.y, T.z).project(this.pipe.cam), seen = v.z < 1 && Math.abs(v.x) < 0.75 && Math.abs(v.y) < 0.8; if (!seen) this.walker.lookAt(T.x, T.y, T.z, 0.22, 1.5);
+      const dx = this.walker.x - T.x, dz = this.walker.z - T.z, d = Math.hypot(dx, dz); if (lost > 14 && d > 4.5 && !this.walker.goal) this.walker.walkTo(T.x + (dx / d) * 3.4, T.z + (dz / d) * 3.4); }
     const idle = this.t - this.userT; this.birds.hint(idle > 5 && this.target && !this.leaving ? this.hintPoint(this.target) : null);
     if (idle > 9 && this.target && !this.hinted) { const h = this.hintPoint(this.target), p = this.project(h.x, h.y, h.z); if (p[2]) this.hud.hint(p[0], p[1], 'tap'); this.hinted = true; this.hintT = this.t; } if (this.hinted && (this.t - this.hintT > 7 || idle < 1)) { this.hinted = false; this.hud.hint(0, 0, null); }
     // 岩が足りなくなったら、空いている所から新しい岩がそっと顔を出す
