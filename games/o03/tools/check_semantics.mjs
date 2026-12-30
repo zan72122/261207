@@ -2,7 +2,7 @@
 //   PWP=<playwright folder> node tools/check_semantics.mjs [--md]     --md also rewrites SEMANTIC_MAP.md
 //   GAME=<other game.js> runs the same checks against another build (tools/mutation_test.mjs uses this to prove that the checks can fail)
 // An answer counts only if, with the game clock stopped, the touch itself makes the named sound AND changes the state of the very object that was touched.
-import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { stories } from './stories.mjs';
 const require = createRequire(import.meta.url), { chromium } = require(process.env.PWP || 'playwright'), ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), JS = JSON.parse(fs.readFileSync(path.join(ROOT, 'semantics.json'))), MAP = JS.entries, LINKS = JS.links;
 const srv = http.createServer((q, r) => { let p = path.join(ROOT, decodeURI(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html'; if (process.env.GAME && p.endsWith('/game.js')) p = process.env.GAME; fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': p.endsWith('js') ? 'text/javascript' : 'text/html' }); r.end(d); }); }); await new Promise(r => srv.listen(0, r));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), url = `http://localhost:${srv.address().port}/`, errs = [];
@@ -19,6 +19,7 @@ const of = p => MAP.filter(e => e.check?.phase === p), todo = p => of(p).filter(
 const count = {}, unknown = new Set(), census = async () => { const c = await js(() => __game.census()); c.unknown.forEach(u => unknown.add(u)); c.count.kid = cap; for (const k in c.count) count[k] = Math.max(count[k] || 0, c.count[k]); };
 // did this happen within s seconds?
 const within = async (s, f, a) => { for (let t = 0; t < s; t += .1) { const v = await js(f, a); if (v) return v; await adv(.1); } return false; };
+const second = (async () => { const q = await open(), r = await stories(q).catch(e => { errs.push('stories: ' + e.message.slice(0, 200)); return {}; }); await q.close(); return r; })(); // another fresh game at the same time
 await adv(.3); await census(); for (const e of of('title')) await check(e);
 for (let i = 0; i < 420 && (todo('march').length || ['sweet-wagon', 'house-kids', 'kid-friend', 'river-float', 'balloon-owner', 'shop-trade', 'princess-flowers', 'wagon-back'].some(k => !link[k]?.ok)); i++) { const s = await st();
   if (!link['house-kids']?.ok && await at('house')) { const n = s.kids; await tap('house'); put('house-kids', await within(3, n => __game.live.crowd.n >= n + 5 && __game.live.crowd.n - n, n)); }
@@ -42,6 +43,7 @@ if (hops.plaza >= 3) put('plaza-kid', 'the little one next to it hops, 3 times o
 for (const e of todo('party')) await check(e); for (let i = 0; i < 12 && await at('candle'); i++) { await tap('candle'); await adv(.5); } put('candles-bloom', await within(4, () => __game.G.bloom && 'the big fireworks')); for (let i = 0; i < 60 && (await st()).phase !== 'free'; i++) await adv(.5); await adv(1.5); for (const e of of('free').filter(e => e.id !== 'moon')) await check(e); await adv(1);
 { const n = (await st()).kids; for (const e of of('free')) await check(e); put('moon-home', await within(6, () => { const g = __game, l = g.live; return !!g.G.lights && ![...Object.values(l.buds), l.pony, l.princess].some(b => b.rig.root.visible) && !l.wag.root.visible && 'friends, princess, pony and wagon are inside'; })); await census(); for (const e of of('leave')) await check(e); put('window-sleep', await js(() => __game.live.castle.wins.some(w => !w.on && w.kid && w.kid.asleep) && 'the face in the window sleeps')); }
 for (let i = 0; i < 20 && await at('window'); i++) { await tap('window'); await adv(.2); } put('windows-morning', await within(9, () => __game.state().phase === 'march' && 'a new morning'));
+for (const [k, v] of Object.entries(await second)) link[k] = v;
 await b.close(); srv.close(); let bad = 0; const quiet = process.argv.includes('--quiet');
 for (const e of MAP) { const n = count[e.id], t = e.check ? seen[e.id] : null, ok = n === e.count && (!e.check || t?.ok); if (!ok) bad++; if (!quiet || !ok) console.log(`${ok ? 'OK' : 'NG'}  ${e.id.padEnd(10)} map ${String(e.count).padStart(3)}  game ${String(n).padStart(3)}  ${e.check ? (t ? `${t.ok ? 'answers' : 'NO ANSWER'} (try ${t.tries}) ${t.before} -> ${t.after} [${t.heard}]` : 'NEVER REACHED') : 'answers like the meadow, or is not there to be touched'}`); }
 for (const l of LINKS) { const r = link[l.id]; if (!r?.ok) bad++; if (!quiet || !r?.ok) console.log(`${r?.ok ? 'OK' : 'NG'}  link ${l.id.padEnd(17)} ${r ? r.saw : 'NEVER TRIED'}`); } for (const k in count) if (!MAP.some(e => e.id === k)) { bad++; console.log('NG  in the game but not in the map:', k); }
@@ -54,7 +56,7 @@ if (process.argv.includes('--md')) { const cl = [...new Set(MAP.map(e => e.class
 | 確かめたこと | 結果 |
 |---|---|
 | 件数：表の数と、動いているゲームの物を数えた数 | ${total}件／${game}件（${MAP.every(e => count[e.id] === e.count) ? '全種類で一致' : '不一致あり'}） |
-| 返事：時計を止めたまま触り、**その物自身**の状態が変わり、決まった音が鳴る | ${okT}／${T.length}種 |
+| 返事：時計を止めたまま触ると、**その物自身**の状態が変わり、決まった音が鳴る（お城・空・広場は荷車からお菓子が飛び出すこと、川・野原はお菓子や星の粒が出ることを見る） | ${okT}／${T.length}種 |
 | つながり：表に書いた「触ると、ほかの物に起きること」 | ${okL}／${LINKS.length}件 |
 | 表に無い物（場面の直下と、お城の中） | ${unknown.size}件 |
 
