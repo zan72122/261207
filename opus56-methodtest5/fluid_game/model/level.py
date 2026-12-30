@@ -23,7 +23,7 @@ POOL=(3.0,7.55,1.80,1.45); BEDS=[(6.3,8.0,.95),(8.35,5.75,1.0),(5.3,4.3,.95)]
 BROOK=spline([(9.1,5.45),(9.9,5.05),(10.75,4.75),(11.3,4.65)]); RIVER=spline([(11.3,4.65),(12.6,4.5),(14.0,4.15),(15.4,3.55),(16.6,2.9),(17.6,2.0),(18.2,1.0),(18.4,-.4)])
 RACE=spline([(13.2,4.35),(13.75,5.1),(14.6,6.35),(16.0,7.35),(17.6,7.6),(19.2,7.6),(20.42,7.6)]); WHEEL=dict(c=[21.2,7.6,.66],R=.86,Ri=.60,hw=.36,n=12)
 TAIL=spline([(21.1,7.6),(22.2,7.5),(23.2,7.0),(24.2,6.5)]); LAKE=(26.3,5.9,3.1,2.25); ISLE=(27.9,6.75,.85); LEAK=spline([(26.0,4.3),(25.9,3.4),(25.7,2.2),(25.6,.8),(25.6,-.4)]); GATE=dict(p=[25.92,3.45],a=[1.,.06]); SPILL=spline([(29.0,5.7),(29.9,5.6),(31.2,5.5)])
-LEVEL=dict(pool=3.17,race=1.62,lake=.10)
+LEVEL=dict(pool=3.29,race=1.62,lake=.10)
 def terrace(x,y):
     a=3.24-.024*np.clip(x-4.3,0,6); b=1.96-.008*(x-10.5); c=.27+0*x
     e1=10.75+.35*np.sin(y*.9+.5)+.25*np.sin(y*2.1); e2=20.78+.28*np.sin(y*1.1+2.)*ss(1.2,2.2,np.abs(y-7.6)); z=a+(b-a)*ss(-.16,.16,x-e1); z=z+(c-z)*ss(-.16,.16,x-e2); return z
@@ -38,21 +38,23 @@ def ground(x,y,smooth=False):
     z=z+ss(9.7,11.3,y+noise(x,y,.8,5)*1.0+.35*np.sin(x*.7))*(2.6+noise(x,y,.6,6)*1.2)*(1-.62*ss(12,30,x))+ss(1.0,-.2,x)*.9*ss(6.3,7.6,np.abs(y-7.4)+6.3+.0*y)
     # the spring wall: steep, right behind the pool
     k=ss(8.72,9.02,y+.10*np.sin(x*3.1)+.06*np.sin(x*7.))*ss(6.0,4.8,x); z=z+(np.maximum(z,6.3+noise(x,y,.9,21)*.5)-z)*k
+    # level ground for the mill house, behind the race
+    k=ss(16.7,17.1,x)*ss(21.0,20.6,x)*ss(8.1,8.3,y)*ss(11.6,11.1,y); z=z*(1-k)+1.95*k
     # spring pool with a rim; sill to the left keeps its level
-    px,py,ra,rb=POOL; q=np.hypot((x-px)/ra,(y-py)/rb)+noise(x,y,1.1,8)*.16; z=np.where((q<1.45)&(y<8.7),np.maximum(z,3.32*ss(1.45,1.15,q)+z*(1-ss(1.45,1.15,q))),z); z=z*(1-ss(1.06,.86,q))+(2.80+.08*noise(x,y,2,9))*ss(1.06,.86,q)
+    px,py,ra,rb=POOL; q=np.hypot((x-px)/ra,(y-py)/rb)+noise(x,y,1.1,8)*.16; z=np.where((q<1.45)&(y<8.7),np.maximum(z,3.46*ss(1.45,1.15,q)+z*(1-ss(1.45,1.15,q))),z); z=z*(1-ss(1.06,.86,q))+(2.92+.06*noise(x,y,2,9))*ss(1.06,.86,q)
     d,t=seg(x,y,[(1.6,7.2),(.9,7.0),(-.3,6.9)]); k=ss(.30,.16,d); z=z*(1-k)+np.minimum(z,LEVEL['pool']-.02-.40*t)*k
     # beds: shallow basins
     for bx,by,br in BEDS:
-        q=np.hypot(x-bx,y-by)/br+noise(x,y,1.3,11)*.12; g=floorplane(np.float64(bx),np.float64(by))-.03; z=z*(1-ss(1.0,.72,q))+g*ss(1.0,.72,q)
+        q=np.hypot(x-bx,y-by)/br+noise(x,y,1.3,11)*.12; g=floorplane(np.float64(bx),np.float64(by))-.03; z=z*(1-ss(1.0,.80,q))+g*ss(1.0,.80,q); z=z+.36*ss(.60,.36,q)
     def cut(z,P,zf,w,s=.34,**k):
         d,t=seg(x,y,P); f=np.interp(t,np.linspace(0,1,len(zf)),zf); m=ss(w+s,w,d); return np.where(m>0,np.minimum(z,z*(1-m)+f*m),z)
     z=cut(z,BROOK,[2.80,2.76,2.70,1.40],.27); q=np.hypot(x-11.5,y-4.6)/.75; z=np.minimum(z,z*(1-ss(1.1,.75,q))+1.44*ss(1.1,.75,q))
     z=cut(z,RIVER,[1.52,1.50,1.48,1.44,1.40,1.36,1.30,1.24],.20,.34); z=cut(z,RACE,[1.63,1.62,1.61,1.60,1.58,1.57,1.56],.20,.28)
     # wheel pit, tail water, lake
-    wx,wy,_=WHEEL['c']; m=ss(1.06,.94,np.abs(x-wx-.02))*ss(.62,.50,np.abs(y-wy)); z=z*(1-m)+np.minimum(z,-.30)*m; z=cut(z,TAIL,[-.30,-.31,-.32,-.34],.36,.4)
-    lx,ly,la,lb=LAKE; q=np.hypot((x-lx)/la,(y-ly)/lb)+noise(x,y,.7,13)*.16; m=ss(1.06,.70,q); z=z*(1-m)+np.minimum(z,-.34+.03*noise(x,y,2,14))*m
+    wx,wy,_=WHEEL['c']; m=ss(1.06,.94,np.abs(x-wx-.02))*ss(.62,.50,np.abs(y-wy)); z=z*(1-m)+np.minimum(z,-.30)*m; z=cut(z,TAIL,[-.20,-.21,-.22,-.25],.36,.4)
+    lx,ly,la,lb=LAKE; q=np.hypot((x-lx)/la,(y-ly)/lb)+noise(x,y,.7,13)*.16; m=ss(1.06,.70,q); z=z*(1-m)+np.minimum(z,-.25+.03*noise(x,y,2,14))*m
     ix,iy,ir=ISLE; q=np.hypot(x-ix,y-iy)/ir+noise(x,y,1.5,15)*.2; z=np.maximum(z,-.45+.95*ss(1.15,.45,q))
-    z=cut(z,LEAK,[-.27,-.29,-.34,-.40,-.5],.24,.3); z=cut(z,SPILL,[LEVEL['lake']-.07,LEVEL['lake']-.14,-.3],.3,.4)
+    z=cut(z,LEAK,[-.20,-.24,-.34,-.40,-.5],.24,.3); z=cut(z,SPILL,[LEVEL['lake']-.07,LEVEL['lake']-.14,-.3],.3,.4)
     return z
 def soft(x,y,z):
     """how deep the sand may be dug (0 = turf or rock)"""

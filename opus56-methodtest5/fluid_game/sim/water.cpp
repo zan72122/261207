@@ -19,12 +19,12 @@ typedef float v4 __attribute__((vector_size(16)));
 static inline float fsqrt(float a){return __builtin_sqrtf(a);} static inline float fmin_(float a,float b){return a<b?a:b;} static inline float fmax_(float a,float b){return a>b?a:b;} static inline float fabs_(float a){return __builtin_fabsf(a);} static inline float clampf(float x,float a,float b){return x<a?a:x>b?b:x;} static inline float ffloor(float a){return __builtin_floorf(a);}
 static float fcos(float x){const float P=6.2831853f;x-=P*ffloor(x/P+.5f);float s=1;if(x<0)x=-x;if(x>1.5707963f){x=3.1415927f-x;s=-1;}float y=x*x;return s*(1-y*(.5f-y*(.0416666f-y*(.0013888f-y*.0000248f))));} static float fsin(float x){return fcos(x-1.5707963f);}
 // ---- state
-static v4 X[CAP],P[CAP],Vv[CAP],T1[CAP],T2[CAP],D[CAP]; static float lam[CAP],rho[CAP],gr2[CAP]; static uint16_t nb[CAP][MAXN]; static uint8_t nn[CAP]; static uint8_t kind[CAP],kind2[CAP]; static float air[CAP],air2[CAP]; static uint8_t deg[CAP];
+static v4 X[CAP],P[CAP],Vv[CAP],T1[CAP],T2[CAP],D[CAP]; static float lam[CAP],rho[CAP],gr2[CAP]; static uint16_t nb[CAP][MAXN]; static uint8_t nn[CAP]; static uint16_t kind[CAP],kind2[CAP]; /* a number that stays with the particle */ static int limit_=CAP-64; EX(limit) void limit(int n){limit_=n<CAP-64?n:CAP-64;} static float air[CAP],air2[CAP]; static uint8_t deg[CAP];
 static int N=0; static float d_=.09f,h_=.18f,ih_,rho0,irho0,scl; static int seed=1;
 static float H[GX*GY]; static int nx=0,ny=0; static float gc=.1f,igc=10.f; // ground: height at grid nodes
 static int32_t* cs; static int cx_,cy_,cz_; static float zlo=-1.2f; static int32_t cellStart[1<<20]; static int32_t cid[CAP];
 static float WB[65],WG[65]; // density and slope of the half space of ground, by distance
-struct Emit{float x,y,z,r,vx,vy,vz,rate,acc;}; static Emit em[4]; static float sinkBox[4][6]; static float push_[8]; static float stat[32];
+struct Emit{float x,y,z,r,vx,vy,vz,rate,acc;}; static Emit em[4]; static float sinkBox[8][6]; static float push_[8]; static float stat[32];
 static float wh[12]; // wheel: cx cy cz R Ri halfwidth nb omega angle inertia load on
 static float out_[CAP*8]; static float surf[GX*GY*4]; static float sw[GX*GY],sz[GX*GY],sm[GX*GY],su[GX*GY],sv_[GX*GY],sf[GX*GY],tmp1[GX*GY],tmp2[GX*GY],hist[GX*GY],histM[GX*GY];
 static uint32_t rs=12345; static float rnd(){rs^=rs<<13;rs^=rs>>17;rs^=rs<<5;return (rs&0xffffff)/16777216.f;}
@@ -35,11 +35,11 @@ EX(init) void init(int nx1,int ny1,float cell,float d){nx=nx1;ny=ny1;gc=cell;igc
   // half space of ground: sum over a fine lattice, normalised to one particle per d^3
   const int F=12;float a=h_/F;for(int t=0;t<=64;t++){float dist=h_*t/64.f;float q=0;for(int i=-F;i<=F;i++)for(int j=-F;j<=F;j++)for(int k=0;k<F;k++){float z=dist+(k+.5f)*a;float r=fsqrt((i*i+j*j)*a*a+z*z);if(r<h_)q+=W(r*ih_);}WB[t]=q*a*a*a/(d*d*d)*irho0;}
   for(int t=0;t<=64;t++){int a0=t>0?t-1:0,b0=t<64?t+1:64;WG[t]=(WB[b0]-WB[a0])/((b0-a0)*h_/64.f);}
-  cx_=(int)(nx*gc*ih_)+2;cy_=(int)(ny*gc*ih_)+2;cz_=(int)(7.5f*ih_)+2;cs=cellStart;if((long)cx_*cy_*cz_+2>(1<<20))cz_=((1<<20)-2)/(cx_*cy_);for(int i=0;i<4;i++){em[i].rate=0;em[i].acc=0;for(int k=0;k<6;k++)sinkBox[i][k]=0;}for(int i=0;i<GX*GY;i++){hist[i]=0;histM[i]=0;}wh[11]=0;push_[7]=0;}
+  cx_=(int)(nx*gc*ih_)+2;cy_=(int)(ny*gc*ih_)+2;cz_=(int)(7.5f*ih_)+2;cs=cellStart;if((long)cx_*cy_*cz_+2>(1<<20))cz_=((1<<20)-2)/(cx_*cy_);for(int i=0;i<4;i++){em[i].rate=0;em[i].acc=0;}for(int i=0;i<8;i++)for(int k=0;k<6;k++)sinkBox[i][k]=0;for(int i=0;i<GX*GY;i++){hist[i]=0;histM[i]=0;}wh[11]=0;push_[7]=0;}
 EX(emitter) void emitter(int i,float x,float y,float z,float r,float vx,float vy,float vz,float rate){em[i]={x,y,z,r,vx,vy,vz,rate,em[i].acc};}
 EX(sink) void sink(int i,float x0,float y0,float z0,float x1,float y1,float z1){float*s=sinkBox[i];s[0]=x0;s[1]=y0;s[2]=z0;s[3]=x1;s[4]=y1;s[5]=z1;}
 EX(push) void push(float x,float y,float z,float vx,float vy,float vz,float r,float on){float*p=push_;p[0]=x;p[1]=y;p[2]=z;p[3]=vx;p[4]=vy;p[5]=vz;p[6]=r;p[7]=on;}
-EX(add) int add(float x,float y,float z,float vx,float vy,float vz,int k){if(N>=CAP)return 0;X[N]=(v4){x,y,z,0};Vv[N]=(v4){vx,vy,vz,0};kind[N]=k;air[N]=0;N++;return 1;}
+EX(add) int add(float x,float y,float z,float vx,float vy,float vz,int k){if(N>=CAP)return 0;X[N]=(v4){x,y,z,0};Vv[N]=(v4){vx,vy,vz,0};kind[N]=(uint16_t)(rnd()*65535.f);(void)k;air[N]=0;N++;return 1;}
 EX(wheel) void wheel(float x,float y,float z,float R,float Ri,float hw,int n,float inertia,float load){wh[0]=x;wh[1]=y;wh[2]=z;wh[3]=R;wh[4]=Ri;wh[5]=hw;wh[6]=n;wh[9]=inertia;wh[10]=load;wh[11]=1;}
 // take up to n particles near a place out of the water; returns how many
 EX(scoop) int scoop(float x,float y,float z,float r,int n){int c=0;for(int i=0;i<N&&c<n;){float dx=X[i][0]-x,dy=X[i][1]-y,dz=X[i][2]-z;if(dx*dx+dy*dy+dz*dz<r*r){N--;X[i]=X[N];Vv[i]=Vv[N];kind[i]=kind[N];air[i]=air[N];c++;}else i++;}return c;}
@@ -69,23 +69,23 @@ static inline void wheelHit(v4&p,v4 old,float dt){ // paddles and the two rims, 
   if(r<Ri+d_*.45f&&r>Ri*.5f){float k=(Ri+d_*.45f)/r;p[0]=wh[0]+dx*k;p[2]=wh[2]+dz*k;dx*=k;dz*=k;r=Ri+d_*.45f;}
   // angle by a fast atan2; paddles lean forward (bucket shape): offset grows with r
   float ang;{float ax=fabs_(dx),az=fabs_(dz);float mn=fmin_(ax,az),mx=fmax_(ax,az)+1e-9f;float a=mn/mx,s=a*a;float t=((-.0464964749f*s+.15931422f)*s-.327622764f)*s*a+a;if(az>ax)t=1.57079637f-t;if(dx<0)t=3.14159274f-t;if(dz<0)t=-t;ang=t;}
-  int n=(int)wh[6];float st=6.2831853f/n;float lean=.55f*(r-Ri)/(R-Ri+1e-6f)*st;float a=(ang-wh[8]-lean)/st;float f=a-ffloor(a+.5f); /* nearest paddle, -0.5..0.5 */float arc=f*st*r;float th=d_*.55f;
+  int n=(int)wh[6];float st=6.2831853f/n;float lean=-.75f*(r-Ri)/(R-Ri+1e-6f)*st;float a=(ang-wh[8]-lean)/st;float f=a-ffloor(a+.5f); /* nearest paddle, -0.5..0.5 */float arc=f*st*r;float th=d_*.55f;
   if(fabs_(arc)<th){float s=arc>=0?1.f:-1.f;float mv=(th-fabs_(arc))*s; // move along the rim direction (counter-clockwise positive)
     float tx=-dz/r,tz=dx/r;p[0]+=tx*mv;p[2]+=tz*mv;wtorque-=mv*r/(dt*dt);}
 }
 EX(step) void step(float dt,int iters){
   // emitters
-  for(int e=0;e<4;e++)if(em[e].rate>0){em[e].acc+=em[e].rate*dt;while(em[e].acc>=1){em[e].acc-=1;if(N<CAP-64){float a=rnd()*6.2831853f,r=em[e].r*fsqrt(rnd());add(em[e].x+r*fcos(a),em[e].y+r*fsin(a)*.45f,em[e].z+rnd()*d_,em[e].vx,em[e].vy,em[e].vz,0);stat[4]+=1;}}}
+  for(int e=0;e<4;e++)if(em[e].rate>0){em[e].acc+=em[e].rate*dt;while(em[e].acc>=1){em[e].acc-=1;if(N<limit_){float a=rnd()*6.2831853f,r=em[e].r*fsqrt(rnd());add(em[e].x+r*fcos(a),em[e].y+r*fsin(a)*.45f,em[e].z+rnd()*d_,em[e].vx,em[e].vy,em[e].vz,0);stat[4]+=1;}}}
   // sinks
   float X1=(nx-1)*gc-.02f,Y1=(ny-1)*gc-.02f;
-  for(int i=0;i<N;){v4 x=X[i];int k=0;for(int s=0;s<4;s++){float*b=sinkBox[s];if(b[3]>b[0]&&x[0]>b[0]&&x[0]<b[3]&&x[1]>b[1]&&x[1]<b[4]&&x[2]>b[2]&&x[2]<b[5]){k=1;stat[8+s]+=1;}}if(!(x[0]>.02f&&x[0]<X1&&x[1]>.02f&&x[1]<Y1&&x[2]>zlo&&x[2]<zlo+7.3f))k=1;if(k){N--;X[i]=X[N];Vv[i]=Vv[N];kind[i]=kind[N];air[i]=air[N];stat[5]+=1;}else i++;}
+  for(int i=0;i<N;){v4 x=X[i];int k=0;for(int s=0;s<8;s++){float*b=sinkBox[s];if(b[3]>b[0]&&x[0]>b[0]&&x[0]<b[3]&&x[1]>b[1]&&x[1]<b[4]&&x[2]>b[2]&&x[2]<b[5]){k=1;stat[8+s]+=1;}}if(!(x[0]>.02f&&x[0]<X1&&x[1]>.02f&&x[1]<Y1&&x[2]>zlo&&x[2]<zlo+7.3f))k=1;if(k){N--;X[i]=X[N];Vv[i]=Vv[N];kind[i]=kind[N];air[i]=air[N];stat[5]+=1;}else i++;}
   v4 g=(v4){0,0,-9.81f*dt,0};
   for(int i=0;i<N;i++){v4 v=Vv[i]+g;if(push_[7]>0){v4 q=X[i]-(v4){push_[0],push_[1],push_[2],0};float r2=q[0]*q[0]+q[1]*q[1]+q[2]*q[2]*.5f,R=push_[6];if(r2<R*R){float w=(1-r2/(R*R))*push_[7];v+=(v4){(push_[3]-v[0])*w,(push_[4]-v[1])*w,(push_[5]-v[2])*w*(push_[5]!=0?1.f:0.f),0};}}
     float s2=v[0]*v[0]+v[1]*v[1]+v[2]*v[2];float lim=5.5f;if(s2>lim*lim)v*=lim/fsqrt(s2);Vv[i]=v;P[i]=X[i]+v*dt;}
   // sort by cell
   int nc=cx_*cy_*cz_;memset(cs,0,(nc+1)*4);for(int i=0;i<N;i++){int a=(int)clampf(P[i][0]*ih_,0,cx_-1),b=(int)clampf(P[i][1]*ih_,0,cy_-1),c=(int)clampf((P[i][2]-zlo)*ih_,0,cz_-1);int k=(b*cz_+c)*cx_+a;cid[i]=k;cs[k+1]++;}
   for(int k=0;k<nc;k++)cs[k+1]+=cs[k];
-  {static int32_t fill[1<<20];memcpy(fill,cs,nc*4);for(int i=0;i<N;i++){int j=fill[cid[i]]++;T1[j]=X[i];T2[j]=P[i];D[j]=Vv[i];kind2[j]=kind[i];air2[j]=air[i];}memcpy(X,T1,N*16);memcpy(P,T2,N*16);memcpy(Vv,D,N*16);memcpy(kind,kind2,N);memcpy(air,air2,N*4);}
+  {static int32_t fill[1<<20];memcpy(fill,cs,nc*4);for(int i=0;i<N;i++){int j=fill[cid[i]]++;T1[j]=X[i];T2[j]=P[i];D[j]=Vv[i];kind2[j]=kind[i];air2[j]=air[i];}memcpy(X,T1,N*16);memcpy(P,T2,N*16);memcpy(Vv,D,N*16);memcpy(kind,kind2,N*2);memcpy(air,air2,N*4);}
   // pairs (each once), a little wider than the kernel because the particles still move during the iterations
   float r2m=h_*h_*1.04f;int pairs=0;static float sx[CAP+4],sy[CAP+4],sz_[CAP+4];for(int i=0;i<N;i++){sx[i]=P[i][0];sy[i]=P[i][1];sz_[i]=P[i][2];}
   for(int i=0;i<N;i++){v4 p=P[i];int k0=cid[i];int a=(int)clampf(p[0]*ih_,0,cx_-1),b=(int)clampf(p[1]*ih_,0,cy_-1),c=(int)clampf((p[2]-zlo)*ih_,0,cz_-1);(void)k0;int a0=a>0?a-1:0,a1=a<cx_-1?a+1:cx_-1;int m=0;uint16_t*L=nb[i];v4 px={p[0],p[0],p[0],p[0]},py={p[1],p[1],p[1],p[1]},pz={p[2],p[2],p[2],p[2]};
@@ -120,7 +120,7 @@ EX(step) void step(float dt,int iters){
 EX(surface) int surface(float keep){int n=nx*ny;for(int i=0;i<n;i++){sw[i]=0;sz[i]=0;su[i]=0;sv_[i]=0;sf[i]=0;sm[i]=-99;}
   int no=0;float R=d_*1.55f,iR2=1/(R*R);int rc=(int)(R*igc)+1;
   for(int i=0;i<N;i++){v4 x=X[i],v=Vv[i];float s=air2[i];int loose=(deg[i]<7&&s>d_*1.3f)||(v[2]<-1.5f&&s>d_*2.2f);if(wh[11]>0){float dx=x[0]-wh[0],dz=x[2]-wh[2],dy=x[1]-wh[1];if(fabs_(dy)<wh[5]+.05f&&dx*dx+dz*dz<(wh[3]+.12f)*(wh[3]+.12f)&&s>.12f)loose=2;}
-    if(loose){float*o=out_+no*8;o[0]=x[0];o[1]=x[1];o[2]=x[2];o[3]=loose;o[4]=v[0];o[5]=v[1];o[6]=v[2];o[7]=air[i];no++;continue;}
+    if(loose){float*o=out_+no*8;o[0]=x[0];o[1]=x[1];o[2]=x[2];o[3]=kind[i]+(loose-1)*65536.f;o[4]=v[0];o[5]=v[1];o[6]=v[2];o[7]=air[i];no++;continue;}
     int ci=(int)(x[0]*igc+.5f),cj=(int)(x[1]*igc+.5f);for(int j=cj-rc;j<=cj+rc;j++)for(int k=ci-rc;k<=ci+rc;k++){if(j<0||k<0||j>=ny||k>=nx)continue;float dx=k*gc-x[0],dy=j*gc-x[1];float q=(dx*dx+dy*dy)*iR2;if(q>=1)continue;float w=1-q;w=w*w;int c=j*nx+k;float top=x[2]+w*.0f;if(top>sm[c])sm[c]=top;}}
   for(int i=0;i<N;i++){v4 x=X[i],v=Vv[i];float s=air2[i];int loose=(deg[i]<7&&s>d_*1.3f)||(v[2]<-1.5f&&s>d_*2.2f);if(loose)continue;if(wh[11]>0){float dx=x[0]-wh[0],dz=x[2]-wh[2],dy=x[1]-wh[1];if(fabs_(dy)<wh[5]+.05f&&dx*dx+dz*dz<(wh[3]+.12f)*(wh[3]+.12f)&&s>.12f)continue;}
     int ci=(int)(x[0]*igc+.5f),cj=(int)(x[1]*igc+.5f);for(int j=cj-rc;j<=cj+rc;j++)for(int k=ci-rc;k<=ci+rc;k++){if(j<0||k<0||j>=ny||k>=nx)continue;float dx=k*gc-x[0],dy=j*gc-x[1];float q=(dx*dx+dy*dy)*iR2;if(q>=1)continue;int c=j*nx+k;float dt=(sm[c]-x[2])/(d_*1.1f);if(dt>=1)continue;float w=1-q;w=w*w*(1-dt*dt);sw[c]+=w;sz[c]+=w*x[2];su[c]+=w*v[0];sv_[c]+=w*v[1];sf[c]+=w*air[i];}}
@@ -131,3 +131,11 @@ EX(surface) int surface(float keep){int n=nx*ny;for(int i=0;i<n;i++){sw[i]=0;sz[
   float wet=0;for(int c=0;c<n;c++){float m=sm[c];if(m>0){if(histM[c]>.0f&&fabs_(hist[c]-sz[c])<.22f)hist[c]=hist[c]*keep+sz[c]*(1-keep);else hist[c]=sz[c];histM[c]=histM[c]*keep+m*(1-keep);}else histM[c]*=keep*keep;if(histM[c]<.004f)histM[c]=0;float*o=surf+c*4;o[0]=hist[c];o[1]=su[c];o[2]=sv_[c];o[3]=(histM[c]>.0f?histM[c]*.5f:0)+(sf[c]>.49f?.49f:sf[c])*.0f;tmp1[c]=sf[c];if(m>.3f)wet+=1;}
   for(int c=0;c<n;c++){surf[c*4+3]=ffloor(clampf(histM[c],0,1)*63.f+.5f)+clampf(tmp1[c],0,.98f);} // integer part: presence 0..63, fraction: foam
   stat[7]=wet;return no;}
+// the same surface as 16 bit floats (height, speed x, speed y, presence+foam), ready for a texture; and the mean level of a round place
+static uint16_t half_[GX*GY*4]; EX(half_ptr) uint16_t* half_ptr(){return half_;}
+static inline uint16_t f16(float f){uint32_t u;__builtin_memcpy(&u,&f,4);uint32_t s=(u>>16)&0x8000;int e=(int)((u>>23)&255)-112;if(e<=0)return s;if(e>=31)return s|0x7bff;return s|(e<<10)|((u>>13)&1023);}
+EX(pack) void pack(){int n=nx*ny*4;for(int i=0;i<n;i+=4){half_[i]=f16(surf[i]);half_[i+1]=f16(surf[i+1]);half_[i+2]=f16(surf[i+2]);half_[i+3]=f16(clampf(histM[i>>2],0,1));}}
+static uint8_t foam_[GX*GY];EX(foam_ptr) uint8_t* foam_ptr(){for(int i=0;i<nx*ny;i++)foam_[i]=(uint8_t)(clampf(tmp1[i],0,1)*255.f);return foam_;}
+EX(level) float level(float x,float y,float r){float s=0,w=0;int i0=(int)clampf((x-r)*igc,0,nx-1),i1=(int)clampf((x+r)*igc+1,0,nx-1),j0=(int)clampf((y-r)*igc,0,ny-1),j1=(int)clampf((y+r)*igc+1,0,ny-1);for(int j=j0;j<=j1;j++)for(int i=i0;i<=i1;i++){float a=i*gc-x,b=j*gc-y;int c=j*nx+i;if(a*a+b*b<r*r&&histM[c]>.5f){s+=hist[c];w+=1;}}return w>0?s/w:-9.f;}
+EX(inside) int inside(float x,float y,float r){int c=0;for(int i=0;i<N;i++){float a=X[i][0]-x,b=X[i][1]-y;if(a*a+b*b<r*r)c++;}return c;}
+EX(falling) float falling(){float e=0;for(int i=0;i<N;i++){float v=Vv[i][2];if(v<-1.2f)e+=v*v;}return e;}

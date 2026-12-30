@@ -6,10 +6,8 @@
 #include <math.h>
 static double now(){timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+t.tv_nsec*1e-9;}
 static double tsim=0,wall=0;static int steps=0; static int ITER=3;
-static float level(float x,float y,float r){float s=0,w=0;for(int i=0;i<N;i++){float a=X[i][0]-x,b=X[i][1]-y;if(a*a+b*b<r*r&&X[i][2]>s){}if(a*a+b*b<r*r){w+=1;if(X[i][2]>s||w==1)s=X[i][2];}}return w>0?s+.04f:-9;}
-static int inside(float x,float y,float r){int c=0;for(int i=0;i<N;i++){float a=X[i][0]-x,b=X[i][1]-y;if(a*a+b*b<r*r)c++;}return c;}
 static void dump(const char*f){FILE*o=fopen(f,"wb");int hd[2]={N,nx*ny};fwrite(hd,4,2,o);fwrite(X,16,N,o);fwrite(Vv,16,N,o);fwrite(H,4,nx*ny,o);surface(0.f);fwrite(surf,16,nx*ny,o);fclose(o);}
-static void run(float s,const char*tag){int n=(int)(s*60);double a=now();for(int i=0;i<n;i++)step(1/60.f,ITER);double b=now();wall+=b-a;steps+=n;tsim+=s;printf("%-22s t=%5.1f N=%5d nb=%4.1f err=%5.2f%% ms/step=%5.2f v2=%.2f | pool %.2f bed %d %d %d | river13 %.2f race15 %.2f | wheel w=%5.2f tq=%6.1f | lake %d lvl %.2f | sink %g %g %g\n",tag,tsim,N,stat[1],stat[2]*100,(b-a)/n*1e3,stat[3],level(3,7,.5),inside(6.3,8,.95),inside(8.35,5.75,1.),inside(5.3,4.3,.95),level(13.4,4.35,.3),level(15.2,6.85,.25),wh[7],stat[6],inside(26.3,5.9,2.6),level(26,5.8,.5),stat[8],stat[9],stat[10]);fflush(stdout);}
+static void run(float s,const char*tag){int n=(int)(s*60);double a=now();for(int i=0;i<n;i++)step(1/60.f,ITER);double b=now();for(int i=0;i<12;i++)surface(.5f);wall+=b-a;steps+=n;tsim+=s;printf("%-22s t=%5.1f N=%5d nb=%4.1f err=%5.2f%% ms/step=%5.2f v2=%.2f | pool %.2f bed %d %d %d | river13 %.2f race15 %.2f | wheel w=%5.2f tq=%6.1f | lake %d lvl %.2f | sink %g %g %g\n",tag,tsim,N,stat[1],stat[2]*100,(b-a)/n*1e3,stat[3],level(3,7.2f,.6),inside(6.3,8,.95),inside(8.35,5.75,1.),inside(5.3,4.3,.95),level(13.4,4.35,.3),level(15.2,6.85,.25),wh[7],stat[6],inside(26.3,5.9,2.6),level(26,5.8,.5),stat[8],stat[9],stat[10]);fflush(stdout);}
 static void digline(float x0,float y0,float x1,float y1,float r=.34f,float dp=1.f){float L=hypotf(x1-x0,y1-y0);int n=(int)(L/.08f)+1;for(int i=0;i<=n;i++){dig(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n,r,dp);step(1/60.f,ITER);tsim+=1/60.;}}
 int main(int c,char**v){FILE*f=fopen(v[1],"rb");int NXx=311,NYy=125;float D=c>3?atof(v[3]):.10f;init(NXx,NYy,.1f,D);fread(B0,4,nx*ny,f);fread(Sd,4,nx*ny,f);fclose(f);ground_reset();char p[200];
   #define DUMP(n) {snprintf(p,200,"%s/%s.bin",v[2],n);dump(p);}
@@ -20,6 +18,6 @@ int main(int c,char**v){FILE*f=fopen(v[1],"rb");int NXx=311,NYy=125;float D=c>3?
   printf("start N=%d\n",N); run(6,"spring only");DUMP("a_start");
   digline(4.2,7.5,5.7,7.9);run(3,"dug to bed 1");DUMP("b_bed1");run(7,"");
   digline(6.6,7.4,7.9,6.3);run(6,"dug bed1-bed2");digline(5.9,7.3,5.4,5.0);run(10,"dug bed1-bed3");DUMP("c_beds");run(15,"");run(15,"brook to river");DUMP("d_river");
-  stone(0,14.55,3.93,.45,.62,1);run(4,"stone 1");stone(1,14.95,3.75,.45,.62,1);run(8,"stone 2");DUMP("e_dam");run(15,"");run(15,"");DUMP("f_wheel");
+  stone(0,14.75,3.86,.60,.72,1);run(4,"stone 1");run(8,"");DUMP("e_dam");run(15,"");run(15,"");DUMP("f_wheel");
   gate(0,25.92,3.45,1,.06,.62,.12,.22,1);run(20,"gate shut");run(20,"");DUMP("g_lake");run(20,"");run(30,"");DUMP("h_lake");
   printf("mean ms/step %.3f\n",wall/steps*1e3);}
