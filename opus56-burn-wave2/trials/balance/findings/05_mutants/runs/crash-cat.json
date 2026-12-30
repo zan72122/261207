@@ -1,0 +1,54 @@
+{
+ "id": "crash-cat",
+ "suites": {
+  "monkey": {
+   "found": [
+    {
+     "where": "2/4 回",
+     "id": "道具の問題",
+     "detail": "browser.newContext: Target page, context or browser has been closed\n    at async open (/tmp/claude-0/s/062898881081/scratchpad/agents/05/snap/core/run.mjs:35:36)\n    at async openGame (/tmp/claude-0/s/062898881081/scratchpad/agents/05/snap/core/run.mjs:32:50)\n",
+     "must": false
+    },
+    {
+     "where": "2/4 回",
+     "id": "例外（操作の段階）",
+     "detail": "TypeError: Cannot set properties of undefined (setting 't') |     at pokeAnimal (http://game.test/index.html:857:152) |     at down (http://game.test/index.html:1451:30)",
+     "must": true
+    }
+   ],
+   "max": {
+    "floating": 63,
+    "motes": 2279
+   },
+   "took": 523.1,
+   "at": "2026-12-30T07:29:23.893Z"
+  },
+  "script": {
+   "found": [
+    {
+     "where": "動物をタップ: cat",
+     "id": "例外（操作の段階）",
+     "detail": "TypeError: Cannot set properties of undefined (setting 't') |     at pokeAnimal (http://game.test/index.html?seed=1&n=1:857:152) |     at down (http://game.test/index.html?seed=1&n=1:1451:30)",
+     "must": true
+    }
+   ],
+   "ran": [
+    "動物をタップ: cat"
+   ],
+   "reached": 24,
+   "got": {
+    "動物をタップ: cat": {
+     "t": 0.5,
+     "born": 2,
+     "pearls": 3,
+     "floating": 2,
+     "motes": 31,
+     "guided": 1,
+     "idle": -4.633
+    }
+   },
+   "took": 68.2,
+   "at": "2026-12-30T07:30:47.809Z"
+  }
+ }
+}

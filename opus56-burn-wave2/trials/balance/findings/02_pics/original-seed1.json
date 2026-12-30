@@ -1,0 +1,1230 @@
+{
+ "game": "m09",
+ "seed": 1,
+ "mutant": null,
+ "took": 266,
+ "pass": false,
+ "scenes": [
+  {
+   "name": "庭：起動",
+   "bad": [],
+   "info": {}
+  },
+  {
+   "name": "庭：はじめ",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 16 個、最初は 60,20"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 157.7546,
+      "sd": 51.0424,
+      "black": 0,
+      "white": 0.0026,
+      "top": 0.0012,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 16,
+      "spikeAt": [
+       60,
+       20
+      ],
+      "cutY": 0.1172,
+      "yAt": 0.8623,
+      "cutX": 0.1228,
+      "xAt": 0.9916,
+      "flat": 0
+     },
+     {
+      "mean": 157.7051,
+      "sd": 51.04,
+      "black": 0,
+      "white": 0.0026,
+      "top": 0.0012,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 16,
+      "spikeAt": [
+       95,
+       18
+      ],
+      "cutY": 0.1004,
+      "yAt": 0.8623,
+      "cutX": 0.1198,
+      "xAt": 0.9916,
+      "flat": 0
+     },
+     {
+      "mean": 157.6575,
+      "sd": 51.0415,
+      "black": 0,
+      "white": 0.0027,
+      "top": 0.0012,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 17,
+      "spikeAt": [
+       95,
+       18
+      ],
+      "cutY": 0.1046,
+      "yAt": 0.994,
+      "cutX": 0.0749,
+      "xAt": 0.3347,
+      "flat": 0
+     }
+    ],
+    "odd": [
+     {
+      "px": 0.0006,
+      "max": 2.13,
+      "area": 0,
+      "at": [
+       152,
+       280
+      ]
+     }
+    ],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 1.1166666666666658,
+     "born": 9,
+     "grown": 0,
+     "merges": 0,
+     "climaxes": 0,
+     "pearls": 9,
+     "jars": 0,
+     "floating": 9,
+     "motes": 22,
+     "flowers": 46,
+     "lampsLit": 0,
+     "phase": 0,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 0,
+     "combo": 0,
+     "emitQ": 0,
+     "idle": 1.1166666666666658
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "庭：玉をつかんでいる最中",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 14 個、最初は 54,28"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 159.894,
+      "sd": 51.1013,
+      "black": 0,
+      "white": 0.0041,
+      "top": 0.0009,
+      "dark": 1,
+      "darkAt": [
+       142,
+       230
+      ],
+      "spike": 14,
+      "spikeAt": [
+       54,
+       28
+      ],
+      "cutY": 0.0774,
+      "yAt": 0.7305,
+      "cutX": 0.1228,
+      "xAt": 0.046,
+      "flat": 0
+     },
+     {
+      "mean": 159.8551,
+      "sd": 51.0729,
+      "black": 0,
+      "white": 0.0041,
+      "top": 0.001,
+      "dark": 1,
+      "darkAt": [
+       145,
+       230
+      ],
+      "spike": 16,
+      "spikeAt": [
+       54,
+       28
+      ],
+      "cutY": 0.0837,
+      "yAt": 0.7305,
+      "cutX": 0.1108,
+      "xAt": 0.046,
+      "flat": 0
+     },
+     {
+      "mean": 159.8981,
+      "sd": 51.0834,
+      "black": 0,
+      "white": 0.0041,
+      "top": 0.0008,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 17,
+      "spikeAt": [
+       54,
+       28
+      ],
+      "cutY": 0.0753,
+      "yAt": 0.7305,
+      "cutX": 0.1078,
+      "xAt": 0.046,
+      "flat": 0
+     }
+    ],
+    "odd": [
+     {
+      "px": 0.0013,
+      "max": 4.13,
+      "area": 0.0017,
+      "at": [
+       168,
+       56
+      ]
+     }
+    ],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 13.166666666666378,
+     "born": 58,
+     "grown": 0,
+     "merges": 10,
+     "climaxes": 0,
+     "pearls": 55,
+     "jars": 0,
+     "floating": 48,
+     "motes": 78,
+     "flowers": 46,
+     "lampsLit": 0,
+     "phase": 0,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 1,
+     "combo": 10,
+     "emitQ": 0,
+     "idle": 0.01666666666666606
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "庭：空をなぞっている最中",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 14 個、最初は 113,5"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 160.9198,
+      "sd": 51.28,
+      "black": 0,
+      "white": 0.0049,
+      "top": 0.001,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 14,
+      "spikeAt": [
+       113,
+       5
+      ],
+      "cutY": 0.1255,
+      "yAt": 0.3144,
+      "cutX": 0.0719,
+      "xAt": 0.9916,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 13.78333333333301,
+     "born": 58,
+     "grown": 0,
+     "merges": 14,
+     "climaxes": 0,
+     "pearls": 55,
+     "jars": 0,
+     "floating": 44,
+     "motes": 77,
+     "flowers": 46,
+     "lampsLit": 0,
+     "phase": 0,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 2,
+     "combo": 14,
+     "emitQ": 0,
+     "idle": 0.01666666666666606
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "庭：25秒",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 16 個、最初は 76,10"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 160.468,
+      "sd": 50.3789,
+      "black": 0,
+      "white": 0.0024,
+      "top": 0.001,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 16,
+      "spikeAt": [
+       76,
+       10
+      ],
+      "cutY": 0.1297,
+      "yAt": 0.7305,
+      "cutX": 0.1198,
+      "xAt": 0.9393,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 25.01666666666755,
+     "born": 88,
+     "grown": 0,
+     "merges": 39,
+     "climaxes": 0,
+     "pearls": 79,
+     "jars": 0,
+     "floating": 49,
+     "motes": 33,
+     "flowers": 46,
+     "lampsLit": 0,
+     "phase": 0,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 2,
+     "combo": 39,
+     "emitQ": 0,
+     "idle": 11.250000000000382
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "山場：起動",
+   "bad": [],
+   "info": {}
+  },
+  {
+   "name": "山場：集まる",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 27 個、最初は 439,6"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 141.1102,
+      "sd": 48.4798,
+      "black": 0,
+      "white": 0.001,
+      "top": 0.0014,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 27,
+      "spikeAt": [
+       439,
+       6
+      ],
+      "cutY": 0.0941,
+      "yAt": 0.8503,
+      "cutX": 0.1078,
+      "xAt": 0.0314,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 60.866666666667,
+     "born": 163,
+     "grown": 3,
+     "merges": 124,
+     "climaxes": 1,
+     "pearls": 162,
+     "jars": 0,
+     "floating": 39,
+     "motes": 77,
+     "flowers": 46,
+     "lampsLit": 2,
+     "phase": 0,
+     "inClimax": 1,
+     "climaxT": 1.2333333333331535,
+     "guided": 0,
+     "combo": 124,
+     "emitQ": 0,
+     "idle": 60.866666666667
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "山場：ながめる",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 43 個、最初は 25,6"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 142.8285,
+      "sd": 50.1226,
+      "black": 0,
+      "white": 0.0003,
+      "top": 0.0013,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 43,
+      "spikeAt": [
+       25,
+       6
+      ],
+      "cutY": 0.1046,
+      "yAt": 0.7814,
+      "cutX": 0.1377,
+      "xAt": 0.8536,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 64.16666666666681,
+     "born": 173,
+     "grown": 3,
+     "merges": 131,
+     "climaxes": 1,
+     "pearls": 172,
+     "jars": 0,
+     "floating": 42,
+     "motes": 27,
+     "flowers": 46,
+     "lampsLit": 3,
+     "phase": 0,
+     "inClimax": 1,
+     "climaxT": 4.533333333332678,
+     "guided": 0,
+     "combo": 131,
+     "emitQ": 0,
+     "idle": 64.16666666666681
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "山場：昇る",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 21 個、最初は 155,150"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 140.2602,
+      "sd": 40.6142,
+      "black": 0,
+      "white": 0.0006,
+      "top": 0.0011,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 21,
+      "spikeAt": [
+       155,
+       150
+      ],
+      "cutY": 0.1569,
+      "yAt": 0.8443,
+      "cutX": 0.1048,
+      "xAt": 0.7427,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 69.14999999999986,
+     "born": 184,
+     "grown": 3,
+     "merges": 142,
+     "climaxes": 1,
+     "pearls": 183,
+     "jars": 0,
+     "floating": 42,
+     "motes": 119,
+     "flowers": 46,
+     "lampsLit": 3,
+     "phase": 0,
+     "inClimax": 1,
+     "climaxT": 9.51666666666685,
+     "guided": 0,
+     "combo": 142,
+     "emitQ": 0,
+     "idle": 69.14999999999986
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "山場：ひらく",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 26 個、最初は 318,47"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 129.0848,
+      "sd": 38.8823,
+      "black": 0,
+      "white": 0.0007,
+      "top": 0.001,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 26,
+      "spikeAt": [
+       318,
+       47
+      ],
+      "cutY": 0.0983,
+      "yAt": 0.8623,
+      "cutX": 0.0988,
+      "xAt": 0.659,
+      "flat": 0
+     },
+     {
+      "mean": 129.0901,
+      "sd": 38.8865,
+      "black": 0,
+      "white": 0.0008,
+      "top": 0.0009,
+      "dark": 1,
+      "darkAt": [
+       309,
+       287
+      ],
+      "spike": 22,
+      "spikeAt": [
+       162,
+       122
+      ],
+      "cutY": 0.1004,
+      "yAt": 0.8623,
+      "cutX": 0.1228,
+      "xAt": 0.659,
+      "flat": 0
+     },
+     {
+      "mean": 129.0843,
+      "sd": 38.8899,
+      "black": 0,
+      "white": 0.0007,
+      "top": 0.001,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 19,
+      "spikeAt": [
+       187,
+       5
+      ],
+      "cutY": 0.1088,
+      "yAt": 0.8623,
+      "cutX": 0.0988,
+      "xAt": 0.659,
+      "flat": 0
+     }
+    ],
+    "odd": [
+     {
+      "px": 0.0005,
+      "max": 1.22,
+      "area": 0,
+      "at": [
+       312,
+       280
+      ]
+     }
+    ],
+    "errs": [],
+    "nans": [],
+    "scanned": 15,
+    "size": "478×334",
+    "state": {
+     "t": 71.38333333333307,
+     "born": 193,
+     "grown": 3,
+     "merges": 144,
+     "climaxes": 1,
+     "pearls": 184,
+     "jars": 0,
+     "floating": 49,
+     "motes": 106,
+     "flowers": 46,
+     "lampsLit": 3,
+     "phase": 0.022222222222228683,
+     "inClimax": 1,
+     "climaxT": 11.750000000000771,
+     "guided": 0,
+     "combo": 144,
+     "emitQ": 0,
+     "idle": 71.38333333333307
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "山場：ほどける",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 28 個、最初は 166,15"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 131.6916,
+      "sd": 38.4021,
+      "black": 0,
+      "white": 0.0018,
+      "top": 0.0008,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 28,
+      "spikeAt": [
+       166,
+       15
+      ],
+      "cutY": 0.1109,
+      "yAt": 0.9551,
+      "cutX": 0.0838,
+      "xAt": 0.2657,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 15,
+    "size": "478×334",
+    "state": {
+     "t": 72.84999999999965,
+     "born": 194,
+     "grown": 3,
+     "merges": 147,
+     "climaxes": 1,
+     "pearls": 193,
+     "jars": 0,
+     "floating": 43,
+     "motes": 1410,
+     "flowers": 46,
+     "lampsLit": 3,
+     "phase": 0.21777777777784155,
+     "inClimax": 1,
+     "climaxT": 13.216666666667823,
+     "guided": 0,
+     "combo": 147,
+     "emitQ": 0,
+     "idle": 72.84999999999965
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "山場：庭へもどる",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 22 個、最初は 190,9"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 146.7025,
+      "sd": 37.4001,
+      "black": 0,
+      "white": 0.0019,
+      "top": 0.0004,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 22,
+      "spikeAt": [
+       190,
+       9
+      ],
+      "cutY": 0.1276,
+      "yAt": 0.8473,
+      "cutX": 0.1168,
+      "xAt": 0.2406,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 15,
+    "size": "478×334",
+    "state": {
+     "t": 76.14999999999947,
+     "born": 206,
+     "grown": 3,
+     "merges": 152,
+     "climaxes": 1,
+     "pearls": 196,
+     "jars": 0,
+     "floating": 43,
+     "motes": 1842,
+     "flowers": 61,
+     "lampsLit": 3,
+     "phase": 0.6577777777779696,
+     "inClimax": 1,
+     "climaxT": 16.516666666668748,
+     "guided": 0,
+     "combo": 152,
+     "emitQ": 0,
+     "idle": 76.14999999999947
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "時刻：起動",
+   "bad": [],
+   "info": {}
+  },
+  {
+   "name": "時刻：夕やけ",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 10 個、最初は 60,7"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 152.9033,
+      "sd": 48.5375,
+      "black": 0,
+      "white": 0.0006,
+      "top": 0.001,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 10,
+      "spikeAt": [
+       60,
+       7
+      ],
+      "cutY": 0.1276,
+      "yAt": 0.7246,
+      "cutX": 0.0838,
+      "xAt": 0.9372,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 81.73333333333248,
+     "born": 217,
+     "grown": 3,
+     "merges": 163,
+     "climaxes": 1,
+     "pearls": 217,
+     "jars": 0,
+     "floating": 43,
+     "motes": 631,
+     "flowers": 120,
+     "lampsLit": 3,
+     "phase": 1,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 0,
+     "combo": 163,
+     "emitQ": 0,
+     "idle": 81.73333333333248
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "時刻：夜",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 37 個、最初は 110,13"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 105.0189,
+      "sd": 40.8274,
+      "black": 0,
+      "white": 0.0004,
+      "top": 0.0008,
+      "dark": 1,
+      "darkAt": [
+       445,
+       177
+      ],
+      "spike": 37,
+      "spikeAt": [
+       110,
+       13
+      ],
+      "cutY": 0.09,
+      "yAt": 0.8952,
+      "cutX": 0.1168,
+      "xAt": 0.9393,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 139.59999999999118,
+     "born": 358,
+     "grown": 6,
+     "merges": 291,
+     "climaxes": 2,
+     "pearls": 57,
+     "jars": 1,
+     "floating": 42,
+     "motes": 572,
+     "flowers": 194,
+     "lampsLit": 6,
+     "phase": 2,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 0,
+     "combo": 291,
+     "emitQ": 0,
+     "idle": 139.59999999999118
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "時刻：朝やけ",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 16 個、最初は 61,21"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 160.8897,
+      "sd": 50.7079,
+      "black": 0,
+      "white": 0.0018,
+      "top": 0.0013,
+      "dark": 1,
+      "darkAt": [
+       60,
+       169
+      ],
+      "spike": 16,
+      "spikeAt": [
+       61,
+       21
+      ],
+      "cutY": 0.1192,
+      "yAt": 0.7275,
+      "cutX": 0.1138,
+      "xAt": 0.9393,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 200.24999999993602,
+     "born": 525,
+     "grown": 9,
+     "merges": 437,
+     "climaxes": 3,
+     "pearls": 216,
+     "jars": 1,
+     "floating": 49,
+     "motes": 600,
+     "flowers": 268,
+     "lampsLit": 9,
+     "phase": 3,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 0,
+     "combo": 16,
+     "emitQ": 0,
+     "idle": 200.24999999993602
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "ビン：起動",
+   "bad": [],
+   "info": {}
+  },
+  {
+   "name": "ビン：1本めが閉まる",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 18 個、最初は 354,151"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 124.8402,
+      "sd": 39.0524,
+      "black": 0,
+      "white": 0.0002,
+      "top": 0.001,
+      "dark": 0,
+      "darkAt": null,
+      "spike": 18,
+      "spikeAt": [
+       354,
+       151
+      ],
+      "cutY": 0.0795,
+      "yAt": 0.8623,
+      "cutX": 0.0838,
+      "xAt": 0.5063,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 60.08333333333371,
+     "born": 556,
+     "grown": 7,
+     "merges": 459,
+     "climaxes": 2,
+     "pearls": 247,
+     "jars": 1,
+     "floating": 71,
+     "motes": 83,
+     "flowers": 120,
+     "lampsLit": 7,
+     "phase": 1,
+     "inClimax": 1,
+     "climaxT": 10.860833333331705,
+     "guided": 0,
+     "combo": 459,
+     "emitQ": 0.3999999999728168,
+     "idle": 0
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "ビン：3本ならぶ",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 19 個、最初は 355,7"
+    }
+   ],
+   "info": {
+    "frames": [
+     {
+      "mean": 162.6076,
+      "sd": 49.0993,
+      "black": 0,
+      "white": 0.0013,
+      "top": 0.0015,
+      "dark": 2,
+      "darkAt": [
+       124,
+       194
+      ],
+      "spike": 19,
+      "spikeAt": [
+       355,
+       7
+      ],
+      "cutY": 0.0962,
+      "yAt": 0.991,
+      "cutX": 0.0838,
+      "xAt": 0.9372,
+      "flat": 0
+     }
+    ],
+    "odd": [],
+    "errs": [],
+    "nans": [],
+    "scanned": 14,
+    "size": "478×334",
+    "state": {
+     "t": 100.59999999999808,
+     "born": 926,
+     "grown": 13,
+     "merges": 797,
+     "climaxes": 3,
+     "pearls": 17,
+     "jars": 3,
+     "floating": 55,
+     "motes": 191,
+     "flowers": 268,
+     "lampsLit": 13,
+     "phase": 3,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 0,
+     "combo": 797,
+     "emitQ": 0.3000000000580727,
+     "idle": 0
+    },
+    "refMean": null
+   }
+  },
+  {
+   "name": "大きさを 417×597 に変えた直後",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 19 個、最初は 18,55"
+    }
+   ],
+   "info": {
+    "fresh": {
+     "mean": 164.0595,
+     "sd": 45.336,
+     "black": 0,
+     "white": 0.024,
+     "top": 0.0053,
+     "dark": 0,
+     "darkAt": null,
+     "spike": 19,
+     "spikeAt": [
+      18,
+      55
+     ],
+     "cutY": 0.1138,
+     "yAt": 0.7008,
+     "cutX": 0.069,
+     "xAt": 0.994,
+     "flat": 0
+    },
+    "resized": {
+     "mean": 164.0595,
+     "sd": 45.336,
+     "black": 0,
+     "white": 0.024,
+     "top": 0.0053,
+     "dark": 0,
+     "darkAt": null,
+     "spike": 19,
+     "spikeAt": [
+      18,
+      55
+     ],
+     "cutY": 0.1138,
+     "yAt": 0.7008,
+     "cutX": 0.069,
+     "xAt": 0.994,
+     "flat": 0
+    },
+    "odd": [
+     {
+      "px": 0.0004,
+      "max": 1.29,
+      "area": 0,
+      "at": [
+       24,
+       88
+      ]
+     }
+    ],
+    "differ": 0.0222,
+    "mean": 1.422
+   }
+  },
+  {
+   "name": "大きさを 295×417 に変えた直後",
+   "bad": [
+    {
+     "id": "とびぬけた点",
+     "detail": "1コマめ：隣とかけ離れた点が 24 個、最初は 12,55"
+    }
+   ],
+   "info": {
+    "fresh": {
+     "mean": 164.2154,
+     "sd": 45.4518,
+     "black": 0,
+     "white": 0.0231,
+     "top": 0.0054,
+     "dark": 1,
+     "darkAt": [
+      116,
+      199
+     ],
+     "spike": 24,
+     "spikeAt": [
+      12,
+      55
+     ],
+     "cutY": 0.1469,
+     "yAt": 0.6108,
+     "cutX": 0.1018,
+     "xAt": 0.9938,
+     "flat": 0
+    },
+    "resized": {
+     "mean": 164.2154,
+     "sd": 45.4518,
+     "black": 0,
+     "white": 0.0231,
+     "top": 0.0054,
+     "dark": 1,
+     "darkAt": [
+      116,
+      199
+     ],
+     "spike": 24,
+     "spikeAt": [
+      12,
+      55
+     ],
+     "cutY": 0.1469,
+     "yAt": 0.6108,
+     "cutX": 0.1018,
+     "xAt": 0.9938,
+     "flat": 0
+    },
+    "odd": [
+     {
+      "px": 0.0004,
+      "max": 0.95,
+      "area": 0,
+      "at": [
+       184,
+       248
+      ]
+     }
+    ],
+    "differ": 0.0236,
+    "mean": 1.483
+   }
+  },
+  {
+   "name": "続けて撮る：遊んでいる庭",
+   "bad": [],
+   "info": {
+    "frames": 90,
+    "max": 6.24,
+    "px": 0.0007,
+    "hits": [],
+    "sdMin": 25.7707
+   }
+  },
+  {
+   "name": "続けて撮る：山場のほどける所",
+   "bad": [
+    {
+     "id": "1コマだけのちらつき",
+     "detail": "60 コマのうち 1 コマ。最大：升の差 22.23、画素 0.1%、最初は 3 コマめ"
+    }
+   ],
+   "info": {
+    "frames": 60,
+    "max": 22.23,
+    "px": 0.0007,
+    "hits": [
+     {
+      "px": 0.0005,
+      "max": 22.23,
+      "area": 0.0017,
+      "at": [
+       168,
+       280
+      ],
+      "frame": 3,
+      "t": 70.73
+     }
+    ],
+    "sdMin": 31.3392
+   }
+  }
+ ]
+}

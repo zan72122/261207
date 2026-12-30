@@ -1,15 +1,15 @@
 // 答えの分かっている版（games/m09/variants.mjs）を測り、予想の向き・判定・判定の安定さを調べる。
-//  測る：   node tools/known.mjs measure [--par 4] [--limit 40] [--only K,R] [--seeds 21-26]   … results/variants-m09.jsonl へ書き足す（ある条件は飛ばす）
+//  測る：   node tools/known.mjs measure [--par 4] [--limit 40] [--only K,R] [--who idle,childA] [--seeds 21-23]   … results/variants-m09.jsonl へ書き足す（ある条件は飛ばす）
 //  残り：   node tools/known.mjs left
 //  向き：   node tools/known.mjs direction        … findings/11_known/prediction.json とくらべる
 //  判定：   node tools/known.mjs judge            … games/m09/lines.json で9版を判定し、findings/11_known/verdicts.json へ
-//  安定さ： node tools/known.mjs stable           … 種の選び直し（3個ずつ20通り）と、線を±15%動かしたとき
+//  安定さ： node tools/known.mjs stable           … 線を±15%動かしたとき（種が4個以上あれば、3個ずつの選び直しも）
 import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, openGame, closeBrowser, pool, argv } from '../core/run.mjs';
 import { loadBalance, summarize, judge, median, seedList } from '../core/balance.mjs';
 import variants from '../games/m09/variants.mjs';
-const a = argv(), cmd = a._[0] || 'left', GAME = 'm09', SECS = 180, WHO = ['idle', 'one', 'childA', 'childB', 'childC'], KIDS = ['childA', 'childB', 'childC'], SEEDS = seedList(a.seeds || '21-26'), OUT = join(ROOT, 'results/variants-m09.jsonl'), DIR = join(ROOT, 'findings/11_known');
+const a = argv(), cmd = a._[0] || 'left', GAME = 'm09', SECS = 180, WHO = ['idle', 'one', 'childA', 'childB', 'childC'], KIDS = ['childA', 'childB', 'childC'], SEEDS = seedList(a.seeds || '21-23'), OUT = join(ROOT, 'results/variants-m09.jsonl'), DIR = join(ROOT, 'findings/11_known');
 const { game, B } = await loadBalance(GAME), keyOf = r => [JSON.stringify(r.values || {}), r.who, r.seed, r.secs].join('|');
 const load = () => existsSync(OUT) ? readFileSync(OUT, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
 const rowsOf = (code, seeds = SEEDS) => { const v = variants.find(q => q.code === code), k = JSON.stringify(v.values); return ALL.filter(r => JSON.stringify(r.values) === k && r.secs === SECS && seeds.includes(r.seed)); };
@@ -27,7 +27,7 @@ async function one(j) {
 }
 if (cmd === 'measure' || cmd === 'left') {
   const have = new Set(ALL.map(keyOf)), only = a.only ? String(a.only).split(',') : null, jobs = [];
-  for (const seed of SEEDS) for (const v of variants) if (!only || only.includes(v.code)) for (const who of WHO) { const j = { code: v.code, values: v.values, who, seed, secs: SECS }; if (!have.has(keyOf(j))) jobs.push(j); }
+  for (const seed of SEEDS) for (const v of variants) if (!only || only.includes(v.code)) for (const who of a.who ? String(a.who).split(',') : WHO) { const j = { code: v.code, values: v.values, who, seed, secs: SECS }; if (!have.has(keyOf(j))) jobs.push(j); }
   console.log(`記録 ${ALL.length} 回、残り ${jobs.length} 回`);
   if (cmd === 'measure') { const t0 = Date.now(), J = jobs.slice(0, +(a.limit || 1e9)); await pool(J, +(a.par || 4), async j => { try { const r = await one(j); if (r.dead) throw new Error('起動しなかった'); appendFileSync(OUT, JSON.stringify(r) + '\n'); } catch (e) { console.log('失敗', j.code, j.who, j.seed, String(e).slice(0, 200)); throw e; } }); console.log(`${J.length} 回を ${((Date.now() - t0) / 1000).toFixed(0)} 秒で測った`); }
 }
@@ -68,9 +68,9 @@ if (cmd === 'judge') {
 }
 if (cmd === 'stable') {
   const lines = linesOf(), full = Object.fromEntries(variants.map(v => [v.code, verdictOf(v.code, SEEDS, lines)])), C3 = []; for (let i = 0; i < SEEDS.length; i++) for (let j = i + 1; j < SEEDS.length; j++) for (let k = j + 1; k < SEEDS.length; k++) C3.push([SEEDS[i], SEEDS[j], SEEDS[k]]);
-  const side = v => v.replace('・触り損あり', ''); let ch = 0, cs = 0, n = 0; const flip = {}; console.log(`種3個の選び方 ${C3.length} 通り`);
-  for (const v of variants) { const c = {}; for (const S of C3) { const J = verdictOf(v.code, S, lines); c[J.verdict] = (c[J.verdict] || 0) + 1; n++; if (J.verdict !== full[v.code].verdict) ch++; if (side(J.verdict) !== side(full[v.code].verdict)) cs++; J.items.forEach((it, i) => { if (it.side !== full[v.code].items[i].side) flip[it.id] = (flip[it.id] || 0) + 1; }); } console.log([v.code, `6個のとき「${full[v.code].verdict}」`, Object.entries(c).map(([k, q]) => `${k} ${q}`).join(' / ')].join('\t')); }
-  console.log(`判定が変わった割合 ${ch}/${n} = ${(100 * ch / n).toFixed(1)}%（触り損の有無をのぞくと ${cs}/${n} = ${(100 * cs / n).toFixed(1)}%）`); console.log('線ごとの、側が変わった回数（全 ' + n + ' 回中）： ' + (Object.entries(flip).sort((x, y) => y[1] - x[1]).map(([k, q]) => `${k} ${q}`).join('、') || 'なし'));
+  const side = v => v.replace('・触り損あり', ''); let ch = 0, cs = 0, n = 0; const flip = {};
+  if (SEEDS.length > 3) { for (const v of variants) { const c = {}; for (const S of C3) { const J = verdictOf(v.code, S, lines); c[J.verdict] = (c[J.verdict] || 0) + 1; n++; if (J.verdict !== full[v.code].verdict) ch++; if (side(J.verdict) !== side(full[v.code].verdict)) cs++; J.items.forEach((it, i) => { if (it.side !== full[v.code].items[i].side) flip[it.id] = (flip[it.id] || 0) + 1; }); } console.log([v.code, `6個のとき「${full[v.code].verdict}」`, Object.entries(c).map(([k, q]) => `${k} ${q}`).join(' / ')].join('\t')); }
+  console.log(`判定が変わった割合 ${ch}/${n} = ${(100 * ch / n).toFixed(1)}%（触り損の有無をのぞくと ${cs}/${n} = ${(100 * cs / n).toFixed(1)}%）`); console.log('線ごとの、側が変わった回数（全 ' + n + ' 回中）： ' + (Object.entries(flip).sort((x, y) => y[1] - x[1]).map(([k, q]) => `${k} ${q}`).join('、') || 'なし')); }
   console.log('\n線を動かしたとき（9版のうち判定が変わった版）'); const mv = (l, k) => { const o = { ...l }; if (o.min != null) o.min *= k; if (o.max != null) o.max *= k; return o; }; let t = 0, tn = 0;
   for (const k of [.85, 1.15]) { const L = variants.filter(v => verdictOf(v.code, SEEDS, lines.map(l => mv(l, k))).verdict !== full[v.code].verdict); console.log(`全部の線を×${k}： ${L.length}/9  ${L.map(v => v.code + '→' + verdictOf(v.code, SEEDS, lines.map(l => mv(l, k))).verdict).join(' ')}`); }
   for (const l of lines) for (const e of ['min', 'max']) if (l[e] != null) for (const k of [.85, 1.15]) { const M = lines.map(q => q === l ? { ...q, [e]: q[e] * k } : q), L = variants.map(v => [v.code, verdictOf(v.code, SEEDS, M)]), F = L.filter(([c, J]) => J.verdict !== full[c].verdict), I = L.filter(([c, J]) => J.items.some((it, i) => it.side !== full[c].items[i].side)); t += F.length; tn += 9; if (I.length) console.log(`${l.id} の${e === 'min' ? '下' : '上'}の線 ${f2(l[e])}→${f2(l[e] * k)}： 判定が変わる ${F.length}/9 ${F.map(([c, J]) => c + '→' + J.verdict).join(' ')}（この線の内・外が変わる版 ${I.map(q => q[0]).join('')}）`); }

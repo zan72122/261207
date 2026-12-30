@@ -1,0 +1,342 @@
+{
+ "game": "m09",
+ "title": "しゃぼんだま",
+ "at": "2026-12-30T07:12:25.278Z",
+ "took": 43,
+ "pass": true,
+ "results": [
+  {
+   "name": "画面の大きさを 24 回変える",
+   "bad": [],
+   "info": {
+    "残っている数": [
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     }
+    ],
+    "作った数": {
+     "Buffer": 79,
+     "VertexArray": 34,
+     "Program": 28,
+     "Shader": 56,
+     "Texture": 232,
+     "Framebuffer": 253,
+     "Renderbuffer": 50
+    },
+    "MB": [
+     74.13,
+     74.13,
+     74.13,
+     74.13,
+     74.13,
+     74.13,
+     74.13
+    ],
+    "登録": [
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ]
+    ],
+    "記憶MB": [
+     2.493,
+     2.929,
+     2.91,
+     2.871,
+     2.987,
+     2.949,
+     2.981
+    ]
+   }
+  },
+  {
+   "name": "コマ落ちさせて、解像度の自動調整を働かせる",
+   "bad": [],
+   "info": {
+    "作り直した区間": 3,
+    "残っている数": [
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     }
+    ],
+    "MB": [
+     74.13,
+     74.13,
+     55.21,
+     49.31,
+     48.72,
+     48.72,
+     48.72,
+     48.72,
+     48.72,
+     48.72,
+     48.72
+    ],
+    "自動調整": "あり"
+   }
+  },
+  {
+   "name": "ほかのアプリとの行き来を20回",
+   "bad": [],
+   "info": {
+    "登録": [
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ]
+    ],
+    "記憶MB": [
+     2.491,
+     2.996,
+     3.063,
+     3.276,
+     3.35,
+     3.513,
+     3.379,
+     3.451,
+     3.439,
+     3.371,
+     3.564
+    ]
+   }
+  }
+ ]
+}

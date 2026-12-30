@@ -1,0 +1,93 @@
+{
+ "id": "offset-pick",
+ "suites": {
+  "script": {
+   "found": [
+    {
+     "where": "ビンをタップ",
+     "id": "無反応",
+     "detail": "「chime」の返事が、何もしない回より多くない（0 対 0）",
+     "must": true
+    },
+    {
+     "where": "動物をタップ: bird",
+     "id": "触るはずの物が見つからない",
+     "detail": "bird",
+     "must": true
+    },
+    {
+     "where": "動物をタップ: bird",
+     "id": "無反応",
+     "detail": "「animal」の返事が、何もしない回より多くない（0 対 0）",
+     "must": true
+    }
+   ],
+   "ran": [
+    "ストローをタップ → 玉が9個",
+    "玉をタップ → はずむ",
+    "ビンをタップ",
+    "動物をタップ: bird",
+    "ランタンをタップ",
+    "山場の玉をタップ"
+   ],
+   "reached": 24,
+   "got": {
+    "ストローをタップ → 玉が9個": {
+     "t": 1,
+     "born": 13,
+     "pearls": 9,
+     "floating": 13,
+     "motes": -22,
+     "idle": -1.133
+    },
+    "玉をタップ → はずむ": {
+     "t": 0.5,
+     "born": 1,
+     "floating": 1,
+     "motes": 65,
+     "guided": 1,
+     "idle": -9.633
+    },
+    "ビンをタップ": {
+     "t": 0.5,
+     "born": 2,
+     "pearls": 3,
+     "floating": 2,
+     "motes": 47,
+     "guided": 1,
+     "idle": -4.633
+    },
+    "動物をタップ: bird": {
+     "t": 0.5,
+     "born": 2,
+     "pearls": 3,
+     "floating": 2,
+     "motes": 22,
+     "idle": 0.5
+    },
+    "ランタンをタップ": {
+     "t": 0.5,
+     "grown": 1,
+     "merges": 1,
+     "pearls": 1,
+     "floating": -1,
+     "motes": 21,
+     "guided": 1,
+     "combo": 1,
+     "idle": -39.633
+    },
+    "山場の玉をタップ": {
+     "t": 0.5,
+     "born": 1,
+     "merges": 1,
+     "motes": 1,
+     "climaxT": 0.5,
+     "combo": 1,
+     "idle": -63.217
+    }
+   },
+   "took": 84.7,
+   "at": "2026-12-30T07:32:12.519Z"
+  }
+ }
+}

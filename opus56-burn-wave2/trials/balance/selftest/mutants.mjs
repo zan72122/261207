@@ -66,3 +66,5 @@ export const probes = [
 ];
 export const mutateProbe = mutateWith({ id: '目印', edits: probes });
 const flags = { 'offset-event': { always: true }, 'offset-pick': { always: true }, 'count-double': { always: true }, 'mute-blow': { only: ['live'] }, 'bubbles-invisible': { only: ['live'] }, 'colors-swapped': { only: ['live'] } }; for (const m of mutants) Object.assign(m, flags[m.id]);
+// 短い時間で確かめるときに、版ごとに回す操作列（--pick）。原本で目印を通る項目から、いちばん見つけやすいはずの物を手で選んだ。書いていない版は、決められた操作列では壊した場所まで届かない（山場の終わり・2回目の山場・300粒・読み直しの後）
+export const pick = { 'crash-cat': 'タップ: cat', 'crash-swallowed': '集める', 'dead-jar': 'ビンをタップ', 'dead-drag': '集める|右上へ|空をドラッグ', 'dead-wind': '空をドラッグ', 'offset-event': 'ランタンをタップ|タップ: bird|玉をタップ|ビンをタップ|ストローをタップ', 'offset-pick': 'ランタンをタップ|タップ: bird|玉をタップ|ビンをタップ|ストローをタップ', 'stop-after-hide': '別アプリ', 'count-double': 'ストローをタップ', 'nan-wind': '空をドラッグ', 'lamp-dark': '山場の玉|山場のあいだ', 'blow-forever': '3秒長押し', 'cancel-ignored': '取りあげ', 'second-ignored': '2本指', 'second-up-clears': '2本指', 'blow-seven': 'ストローをタップ|3秒長押し|連打|起動しおわる前' };

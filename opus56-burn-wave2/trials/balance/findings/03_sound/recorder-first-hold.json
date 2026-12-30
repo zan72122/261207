@@ -1,0 +1,144 @@
+{
+ "game": "m09",
+ "mutant": null,
+ "at": "2026-12-30T07:14:18.132Z",
+ "took": 126.6,
+ "pass": false,
+ "sound": [
+  {
+   "name": "はじめて触る",
+   "bad": [],
+   "info": {
+    "before": 0,
+    "made": true,
+    "media": 0,
+    "delay": -0.117,
+    "state": "running",
+    "facts": {
+     "devices": 1,
+     "faults": [],
+     "media": 0,
+     "state": "running",
+     "time": 3.11,
+     "sources": 47,
+     "loops": 1,
+     "pitch": [
+      130.8,
+      3535.8
+     ],
+     "silent": 1,
+     "same": {
+      "n": 4,
+      "at": 0
+     },
+     "cut": {
+      "n": 0,
+      "worst": 0
+     },
+     "active": 12,
+     "grow": {
+      "active": [
+       7,
+       10.7
+      ],
+      "endless": [
+       1,
+       1
+      ],
+      "sec": 3
+     }
+    },
+    "level": {
+     "from": 0,
+     "to": 3.11,
+     "peak": 0.079,
+     "peakAt": 2.7,
+     "loudest": -33,
+     "loudestAt": 2.4,
+     "mean": -35.7,
+     "sources": 44,
+     "bad": false
+    }
+   }
+  },
+  {
+   "name": "はじめての指を長く離さない",
+   "bad": [
+    {
+     "id": "もどった瞬間に、たまった音がまとめて鳴る",
+     "detail": "同時に始まる音源 89 個（大きさは -31.4 → -31.5 dB）"
+    },
+    {
+     "id": "同じ瞬間に大量に重なる",
+     "detail": "89 個の音源が同時に始まる（音の時計で 0 秒、上限 32）"
+    },
+    {
+     "id": "同時に鳴る音が多すぎる",
+     "detail": "最大 384 個（上限 256）"
+    }
+   ],
+   "info": {
+    "made": true,
+    "waited": 10,
+    "piled": 0,
+    "state": "running",
+    "facts": {
+     "devices": 1,
+     "faults": [],
+     "media": 0,
+     "state": "running",
+     "time": 4,
+     "sources": 725,
+     "loops": 1,
+     "pitch": [
+      120.5,
+      9233
+     ],
+     "silent": 297,
+     "same": {
+      "n": 89,
+      "at": 0
+     },
+     "cut": {
+      "n": 0,
+      "worst": 0
+     },
+     "active": 384,
+     "grow": {
+      "active": [
+       292.5,
+       26.5
+      ],
+      "endless": [
+       1,
+       1
+      ],
+      "sec": 4
+     }
+    },
+    "level": {
+     "from": 0,
+     "to": 2,
+     "peak": 0.079,
+     "peakAt": 1.93,
+     "loudest": -31.5,
+     "loudestAt": 0.2,
+     "mean": -34,
+     "sources": 670,
+     "bad": false
+    },
+    "usual": {
+     "from": 2,
+     "to": 4,
+     "peak": 0.101,
+     "peakAt": 2.08,
+     "loudest": -31.4,
+     "loudestAt": 3,
+     "mean": -32,
+     "sources": 725,
+     "bad": false
+    }
+   }
+  }
+ ]
+}

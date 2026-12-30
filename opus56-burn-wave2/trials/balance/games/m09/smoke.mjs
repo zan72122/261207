@@ -22,6 +22,7 @@ export const cases = [
   { name: 'ストロー長押しのまま別アプリへ → もどる', warm: 5, ops: [{ hold: 'straw', sec: .8, end: 'none' }, { hide: 5 }], after: 3 },
   { name: 'ストローを1秒に12回連打', warm: 3, ops: [{ tap: 'straw', times: 60, sec: .035, gap: .045 }], after: 2, more: { born: 40 } },
   { name: '画面の四すみをタップ', warm: 6, ops: [{ tap: [.001, .001] }, { tap: [.999, .001] }, { tap: [.001, .999] }, { tap: [.999, .999] }], after: .5, back: ['touch'] },
+  { name: '一度も触らずに70秒', ops: [{ wait: 70 }] },
   { name: '起動しおわる前にタップ', early: [[.5, .5], [.2, .4]], warm: 1, ops: [{ tap: 'straw' }], after: 1.5, more: { born: 6 } },
 ];
 // 返事の地図：この場面で、画面を格子に区切ってぜんぶ触る
@@ -36,6 +37,7 @@ export const lost = [
   { name: '玉をつかんでいる最中に', before: [{ wait: 12 }, { hold: 'bubble:2', sec: .5, end: 'none' }] },
   { name: 'ランタンへ光が飛んでいる最中に', before: [{ until: { grown: 1 }, max: 120 }] },
   { name: '山場の最中に', before: [{ until: { climaxT: 5 }, max: 120 }] },
+  { name: '山場ではじけた直後に', before: [{ until: { climaxT: 12 }, max: 120 }] },
   { name: 'ビンが300粒になった瞬間に', before: [{ hold: 'straw', sec: 40, end: 'none' }, { until: { pearls: 300 }, max: 120 }] },
 ];
-export const keep = ['born', 'grown', 'climaxes', 'jars', 'lampsLit']; // 続きから遊ぶとき、減ってはいけない物
+export const keep = ['born', 'grown', 'climaxes', 'jars', 'lampsLit', 'flowersDue']; // 続きから遊ぶとき、減ってはいけない物

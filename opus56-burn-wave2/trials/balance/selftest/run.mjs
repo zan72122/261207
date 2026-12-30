@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { ROOT, loadGame, closeBrowser, pool, argv } from '../core/run.mjs';
 import { openGame, loadSmoke } from './session.mjs';
-import { mutants, mutateWith, mutateProbe } from './mutants.mjs';
+import { mutants, mutateWith, mutateProbe, pick } from './mutants.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url)), a = argv(), GAME = 'm09', OUT = resolve(a.out || join(HERE, '../findings/05_mutants')), RUNS = join(OUT, 'runs'); mkdirSync(RUNS, { recursive: true });
 // 検査ごとの短い設定。smoke() にそのまま渡す。moments … 返事の地図でつかう場面（全6場面のうち）
 export const SHORT = { live: { idle: 3000, input: 12000, small: { width: 400, height: 280 } }, script: {}, monkey: { seeds: 4, sec: 40, noShrink: true }, map: { moments: ['庭（25秒）', '夕やけの庭'] }, screens: {}, lost: {}, soak: { minutes: 3 } };
@@ -44,7 +44,7 @@ let smoke = null; async function one(id, suite, tag) {
   else {
     const src = await import(pathToFileURL(join(game.dir, 'smoke.mjs'))), S = Object.assign({}, src), set = Object.assign({}, SHORT[suite]); let ran = null, total = 0;
     if (set.moments) { S.moments = src.moments.filter(q => (a.moments ? String(a.moments).split('|') : set.moments).some(w => q.name.includes(w))); delete set.moments; }
-    if (suite === 'script') { S.cases = hit ? src.cases.filter(c => hit.includes(c.name)) : src.cases; total = S.cases.length; if (m && a.cases) S.cases = S.cases.filter(c => String(a.cases).split('|').some(q => c.name.includes(q))); const done = m && a.add && load(id).suites.script; if (done && done.ran) S.cases = S.cases.filter(c => !done.ran.includes(c.name)); if (m && +a.max) S.cases = S.cases.slice(0, +a.max); if (!S.cases.length) return; ran = S.cases.map(c => c.name); }
+    if (suite === 'script') { S.cases = hit ? src.cases.filter(c => hit.includes(c.name)) : src.cases; total = S.cases.length; if (m && a.cases) S.cases = S.cases.filter(c => String(a.cases).split('|').some(q => c.name.includes(q))); if (m && a.pick) S.cases = S.cases.filter(c => (pick[id] || '｜無し').split('|').some(q => c.name.includes(q))); const done = m && a.add && load(id).suites.script; if (done && done.ran) S.cases = S.cases.filter(c => !done.ran.includes(c.name)); if (m && +a.max) S.cases = S.cases.slice(0, +a.max); if (!S.cases.length) return; ran = S.cases.map(c => c.name); }
     if (suite === 'lost' && a.lost) { S.lost = src.lost.filter(q => String(a.lost).split('|').some(w => q.name.includes(w))); ran = S.lost.map(q => q.name); }
     // 種を変える：原本で鳴らないことの確かめにだけ使う（--seed0）。monkey は種の数（--seeds）で変える
     const cfg = off ? { cfg: suite === 'live' ? { seed: off, clock: 'real', gl: 'real', audio: 'on' } : { seed: off } } : {}; if (suite === 'monkey' && a.seeds) set.seeds = +a.seeds;

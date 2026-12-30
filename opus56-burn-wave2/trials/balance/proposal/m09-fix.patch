@@ -1,0 +1,40 @@
+--- a/games/m09/index.html
++++ b/games/m09/index.html
+@@ -1117,9 +1117,9 @@
+   for (let i = 0; i < n; i++) {
+     const a = B[i]; if (a.dead || a.into || a.leave || a.escort) continue;
+     for (let j = i + 1; j < n; j++) {
+-      const c = B[j]; if (c.dead || c.into || a.dead || c.leave || c.escort) continue;
++      const c = B[j]; if (c.dead || c.into || a.dead || a.into || c.leave || c.escort) continue;
+       const dx = c.x - a.x, dy = c.y - a.y, dz = c.z - a.z, d2 = dx * dx + dy * dy; if (d2 > 16) continue;
+-      const d = Math.sqrt(d2) + 1e-4, R = a.r + c.r, A = a.m >= c.m ? a : c, C = A === a ? c : a, s = A === a ? -1 : 1; // s: C を A に寄せる向き
++      const d = Math.sqrt(d2) + 1e-4, R = a.r + c.r, A = a.hero ? a : c.hero ? c : a.m >= c.m ? a : c, C = A === a ? c : a, s = A === a ? -1 : 1; // s: C を A に寄せる向き
+       const fresh = a.age < 1.3 || c.age < 1.3;
+       if (fresh && !A.grab && !A.hero) { if (d < R * 1.5) { const f = (R * 1.5 - d) * 2.2 * dt; a.vx -= dx / d * f; a.vy -= dy / d * f; c.vx += dx / d * f; c.vy += dy / d * f; } if (A.lv < 3) continue; }
+       if (A.hero) { if (S.climax.t < CL.view + 1 && d < A.r + C.r + .25) { const f = (A.r + C.r + .3 - d) * 5 * dt; C.vx -= s * dx / d * f; C.vy -= s * dy / d * f; } continue; } // 山場の玉には道をゆずる
+@@ -1239,7 +1239,7 @@
+     }
+     if (!S.climax && Math.random() < .0022 && gate('chirp', 5)) { const f = 1300 + Math.random() * 500, x = (Math.random() - .5) * 8; if ((S.phase % 4) > 1.5 && (S.phase % 4) < 2.6) { tone(360, now, .5, .018, { at: .08, hold: .15, rv: .6, x }); tone(350, now + .55, .7, .018, { at: .08, hold: .25, rv: .6, x }); } else for (let i = 0; i < 2 + Math.random() * 3; i++) tone(f * (1 + .1 * Math.random()), now + i * .13, .09, .010, { to: f * 1.35, gt: .07, rv: .8, x }); }
+   }
+-  for (const e of S.ev) sfx(e, now); 
++  if (c.state === 'running') AU.ran = true; if (c.state === 'running' || !AU.ran) for (const e of S.ev) sfx(e, now); // 一度鳴ったあとに止められているあいだの音は捨てる
+ }
+ const SMALL = { blow: 1, born: .5, auto: .4, merge: 1, level: 1.5, pearl: .3, puff: 1, touch: 1, animal: 1, chime: .6, flower: .5 };
+ function sfx(e, t) { // 音がたくさん重なるときは、ひとつずつを小さく。山場のあいだは、小さな音が一歩さがる
+@@ -1466,14 +1466,14 @@
+   q.x = x; q.y = y; q.wx = w[0]; q.wy = w[1];
+ }
+ function up(id) { const q = PTR.get(id); if (!q) return; PTR.delete(id); if (q.k === 'straw') S.holdBlow = false; if (q.b) { let b = q.b; if (b.poke && S.t - q.t0 < .30 && !b.into && !b.hero) { const f = 1.5 / (1 + b.r); b.vx += b.poke[0] * f; b.vy += b.poke[1] * f; } b.poke = null; b.grab = 0; while (b.into) { b = b.into; b.grab = 0; } } if (q.trail) q.trail.done = true; }
+-cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) { } down(e.pointerId, e.clientX, e.clientY); });
++cv.addEventListener('pointerdown', e => { e.preventDefault(); if (!R.fr) return; try { cv.setPointerCapture(e.pointerId); } catch (_) { } down(e.pointerId, e.clientX, e.clientY); });
+ cv.addEventListener('pointermove', e => { if (!PTR.has(e.pointerId)) return; e.preventDefault(); const l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (l.length > 1) for (const k of l) move(e.pointerId, k.clientX, k.clientY); else move(e.pointerId, e.clientX, e.clientY); });
+ for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(k, e => { up(e.pointerId); if (k === 'pointerup') audioInit(); });
+ for (const k of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(k, e => { if (e.cancelable) e.preventDefault(); if (k === 'touchend') audioInit(); }, { passive: false });
+ document.addEventListener('visibilitychange', () => { if (AU.ctx) document.hidden ? AU.ctx.suspend() : AU.ctx.resume(); for (const k of [...PTR.keys()]) up(k); last = 0; });
+ // 描画が止められたとき（ほかのアプリへ長く切り替えた等）は読み直す。そのとき、ためたものは引きつぐ
+ const KEEP = 'm09-keep';
+-cv.addEventListener('webglcontextlost', e => { e.preventDefault(); try { sessionStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), born: S.born, grown: S.grown, merges: S.merges, climaxes: S.climaxes, pearls: Math.min(JAR.cap - 1, S.pearls + S.pearlQ.length), jars: S.jars, lamps: S.lamps, on: S.lampOn ? [...S.lampOn] : null, phase: Math.round(S.phaseT), fl: S.flowers.map(f => f.goal ? 1 : 0) })); } catch (_) { } setTimeout(() => location.reload(), 600); });
++cv.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (S.climax) { if (!S.climax.seeds) pickSeeds(S.climax); for (const f of S.climax.seeds) S.flowers[f].goal = 1; } sessionStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), born: S.born, grown: S.grown, merges: S.merges, climaxes: S.climaxes, pearls: (S.pearls + S.pearlQ.length) % JAR.cap, jars: S.jars + Math.floor((S.pearls + S.pearlQ.length) / JAR.cap), lamps: S.lamps, on: S.P.reduce((o, p) => { if (p.kind === 2) o[p.lamp]++; return o; }, S.lampOn ? [...S.lampOn] : Array(NL).fill(0)), phase: S.climaxes, fl: S.flowers.map(f => f.goal ? 1 : 0) })); } catch (_) { } setTimeout(() => location.reload(), 600); });
+ function restore() {
+   try { const k = JSON.parse(sessionStorage.getItem(KEEP)); sessionStorage.removeItem(KEEP); if (!k || Date.now() - k.at > 6e5) return false;
+     S.born = k.born; S.grown = k.grown; S.merges = k.merges; S.climaxes = k.climaxes; S.pearls = k.pearls; S.jars = k.jars; S.lamps = k.lamps; if (k.on && k.on.length === NL) S.lampOn = Uint8Array.from(k.on); S.phase = S.phaseT = k.phase; S.touched = true; S.flowers.forEach((f, i) => { if (k.fl[i] && !f.goal) { f.goal = 1; f.bloom = 1; } }); return true; } catch (_) { return false; }

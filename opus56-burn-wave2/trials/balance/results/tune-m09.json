@@ -1,0 +1,518 @@
+{
+ "game": "m09",
+ "startedAt": "2026-12-30T07:31:14.496Z",
+ "command": "node core/tune.mjs --game m09 --reuse results/sweep-m09.jsonl --seeds 1-3 --budget 90 --check 101-106 --par 8 --out results/tune-m09.json",
+ "linesFrom": "balance.mjs",
+ "lines": [
+  {
+   "id": "触らないうちに山場が来ない",
+   "who": "idle",
+   "key": "first",
+   "min": 75,
+   "below": "easy",
+   "weight": 1,
+   "why": "同じ作り手のほかの11作の放置での山場は48〜165秒（中央120秒、下から4分の1がおよそ79秒）。n11は133秒でも『子どもが触る前に見せ場が来てしまうことがある』と書いている。79秒を75秒へ丸めた",
+   "strength": "弱い"
+  },
+  {
+   "id": "はじめての子が飽きる前に山場へ着く",
+   "who": "childA",
+   "key": "first",
+   "max": 120,
+   "above": "hard",
+   "weight": 1,
+   "why": "w2_game_b5_oasisの狙い『でたらめに触るだけでも2分以内に山場へ』。n09は2.5秒に1回で75秒。5歳児が何秒で飽きるかの文献の数字は見つからなかった",
+   "strength": "弱い"
+  },
+  {
+   "id": "はじめての子が3分以内に必ず山場へ着く",
+   "who": "childA",
+   "key": "reached",
+   "min": 1,
+   "below": "hard",
+   "weight": 1,
+   "why": "n11が作る前に決めた合格の線『1秒に1回のでたらめタップで10回中10回、3分以内に山場へ』。はじめての子はそれより遅く触るので、少しきびしい当てはめ",
+   "strength": "弱い"
+  },
+  {
+   "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
+   "who": "childB",
+   "key": "first",
+   "min": 40,
+   "max": 90,
+   "below": "easy",
+   "above": "hard",
+   "weight": 1,
+   "why": "n06の5歳児ペース47秒、m06は約50秒、m03は約60秒、n09は2.5秒に1回で75秒。この4つが入る幅に、前後のゆとりを足した",
+   "strength": "弱い"
+  },
+  {
+   "id": "なれた子でも30秒は楽しめる",
+   "who": "childC",
+   "key": "first",
+   "min": 30,
+   "below": "easy",
+   "weight": 1,
+   "why": "n11が作る前に決めた合格の線『上手に押しても30秒以上は楽しめる』。n09も1秒に1回で30秒",
+   "strength": "弱い"
+  },
+  {
+   "id": "ふつうの子の山場と山場の間がほどよい",
+   "who": "childB",
+   "key": "gap",
+   "min": 20,
+   "max": 90,
+   "below": "easy",
+   "above": "hard",
+   "weight": 1,
+   "why": "下限：山場は決まりの上で約17〜19秒かかる（index.htmlのCL）。それより長く庭で遊べること。n09の『山場は最大35%』をそのまま当てると約32秒になる。上限：最初の山場の上限90秒にそろえた",
+   "strength": "仮置き"
+  },
+  {
+   "id": "なれた子でも山場が続けざまに来ない",
+   "who": "childC",
+   "key": "gap",
+   "min": 18,
+   "below": "easy",
+   "weight": 1,
+   "why": "山場（約17〜19秒）より間が短いと、時間の半分以上が山場になる。m09の作り手も10秒あまりの間を『短く感じるかもしれない』と書いている",
+   "strength": "仮置き"
+  },
+  {
+   "id": "ふつうの子が何度か触ってから山場が来る",
+   "who": "childB",
+   "key": "actsBeforeFirst",
+   "min": 10,
+   "below": "easy",
+   "weight": 0.5,
+   "why": "n06は5歳児ペースで39タップ、n11は8台に3匹ずつ。10回は、最初の山場の下限40秒を約2秒に1回で触った約20回の半分。最初の山場の線と重なるので重みは半分",
+   "strength": "仮置き"
+  },
+  {
+   "id": "はじめての子が触ると玉が減ることがない",
+   "who": "childA",
+   "key": "vsIdle_born",
+   "min": 1,
+   "below": "unfair",
+   "weight": 1,
+   "why": "触ったのに放置より結果が悪いなら触り損、という定義そのもの。n09には実例がある（放置59秒に対し、2.5秒に1回では75秒と遅くなる）",
+   "strength": "弱い"
+  },
+  {
+   "id": "ふつうの子が触ると合体が減ることがない",
+   "who": "childB",
+   "key": "vsIdle_merges",
+   "min": 1,
+   "below": "unfair",
+   "weight": 1,
+   "why": "同じく触り損の定義。玉の数が増えても、合体が進まなければ山場へ近づかない",
+   "strength": "弱い"
+  }
+ ],
+ "settings": {
+  "secs": 180,
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "quickSeeds": [
+   1,
+   2
+  ],
+  "checkSeeds": [
+   101,
+   102,
+   103,
+   104,
+   105,
+   106
+  ],
+  "budget": 90,
+  "countCost": 0.05,
+  "sizeCost": 0.1,
+  "minGain": 0.02,
+  "step": 0.5,
+  "who": [
+   "idle",
+   "childA",
+   "childB",
+   "childC"
+  ]
+ },
+ "params": [
+  {
+   "id": "birdIdle",
+   "label": "小鳥が手伝いを始めるまでの、触っていない秒数",
+   "base": 4,
+   "lo": 0,
+   "hi": 6
+  },
+  {
+   "id": "birdEvery",
+   "label": "小鳥が玉を吹く間隔（秒）",
+   "base": 6.5,
+   "lo": 3,
+   "hi": 13
+  },
+  {
+   "id": "handBlow",
+   "label": "ストロー1回で出る玉の数",
+   "base": 9,
+   "lo": 3,
+   "hi": 18
+  },
+  {
+   "id": "autoCap",
+   "label": "ひとりでに吹くのを止める、漂う玉の数",
+   "base": 46,
+   "lo": 30,
+   "hi": 62
+  },
+  {
+   "id": "lv4",
+   "label": "4段階目に育つのに要る玉の量",
+   "base": 22,
+   "lo": 12,
+   "hi": 40
+  },
+  {
+   "id": "lv5",
+   "label": "山場になる玉の量",
+   "base": 56,
+   "lo": 28,
+   "hi": 112
+  },
+  {
+   "id": "rest",
+   "label": "山場のあと、次の山場まで最低あける秒数",
+   "base": 10,
+   "lo": 0,
+   "hi": 30
+  }
+ ],
+ "rounds": [],
+ "path": [
+  {
+   "title": "調整前",
+   "values": {},
+   "name": "原本",
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "verdict": "簡単すぎ・触り損あり",
+   "penalty": 1.372,
+   "cost": 0,
+   "score": 1.372,
+   "items": [
+    {
+     "id": "触らないうちに山場が来ない",
+     "who": "idle",
+     "key": "first",
+     "value": 59.567,
+     "min": 75,
+     "side": "easy",
+     "off": 0.332
+    },
+    {
+     "id": "はじめての子が飽きる前に山場へ着く",
+     "who": "childA",
+     "key": "first",
+     "value": 52.117,
+     "max": 120,
+     "side": "よい",
+     "off": 0
+    },
+    {
+     "id": "はじめての子が3分以内に必ず山場へ着く",
+     "who": "childA",
+     "key": "reached",
+     "value": 1,
+     "min": 1,
+     "side": "よい",
+     "off": 0
+    },
+    {
+     "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
+     "who": "childB",
+     "key": "first",
+     "value": 36.067,
+     "min": 40,
+     "max": 90,
+     "side": "easy",
+     "off": 0.149
+    },
+    {
+     "id": "なれた子でも30秒は楽しめる",
+     "who": "childC",
+     "key": "first",
+     "value": 24.467,
+     "min": 30,
+     "side": "easy",
+     "off": 0.294
+    },
+    {
+     "id": "ふつうの子の山場と山場の間がほどよい",
+     "who": "childB",
+     "key": "gap",
+     "value": 27.23,
+     "min": 20,
+     "max": 90,
+     "side": "よい",
+     "off": 0
+    },
+    {
+     "id": "なれた子でも山場が続けざまに来ない",
+     "who": "childC",
+     "key": "gap",
+     "value": 12.98,
+     "min": 18,
+     "side": "easy",
+     "off": 0.472
+    },
+    {
+     "id": "ふつうの子が何度か触ってから山場が来る",
+     "who": "childB",
+     "key": "actsBeforeFirst",
+     "value": 12,
+     "min": 10,
+     "side": "よい",
+     "off": 0
+    },
+    {
+     "id": "はじめての子が触ると玉が減ることがない",
+     "who": "childA",
+     "key": "vsIdle_born",
+     "value": 0.917,
+     "min": 1,
+     "side": "unfair",
+     "off": 0.125
+    },
+    {
+     "id": "ふつうの子が触ると合体が減ることがない",
+     "who": "childB",
+     "key": "vsIdle_merges",
+     "value": 1.049,
+     "min": 1,
+     "side": "よい",
+     "off": 0
+    }
+   ],
+   "ok": false,
+   "who": [
+    "idle",
+    "one",
+    "childA",
+    "childB",
+    "childC"
+   ]
+  }
+ ],
+ "base": {
+  "values": {},
+  "name": "原本",
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "verdict": "簡単すぎ・触り損あり",
+  "penalty": 1.372,
+  "cost": 0,
+  "score": 1.372,
+  "items": [
+   {
+    "id": "触らないうちに山場が来ない",
+    "who": "idle",
+    "key": "first",
+    "value": 59.567,
+    "min": 75,
+    "side": "easy",
+    "off": 0.332
+   },
+   {
+    "id": "はじめての子が飽きる前に山場へ着く",
+    "who": "childA",
+    "key": "first",
+    "value": 52.117,
+    "max": 120,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "はじめての子が3分以内に必ず山場へ着く",
+    "who": "childA",
+    "key": "reached",
+    "value": 1,
+    "min": 1,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "ふつうの子の最初の山場が早すぎず遅すぎない",
+    "who": "childB",
+    "key": "first",
+    "value": 36.067,
+    "min": 40,
+    "max": 90,
+    "side": "easy",
+    "off": 0.149
+   },
+   {
+    "id": "なれた子でも30秒は楽しめる",
+    "who": "childC",
+    "key": "first",
+    "value": 24.467,
+    "min": 30,
+    "side": "easy",
+    "off": 0.294
+   },
+   {
+    "id": "ふつうの子の山場と山場の間がほどよい",
+    "who": "childB",
+    "key": "gap",
+    "value": 27.23,
+    "min": 20,
+    "max": 90,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "なれた子でも山場が続けざまに来ない",
+    "who": "childC",
+    "key": "gap",
+    "value": 12.98,
+    "min": 18,
+    "side": "easy",
+    "off": 0.472
+   },
+   {
+    "id": "ふつうの子が何度か触ってから山場が来る",
+    "who": "childB",
+    "key": "actsBeforeFirst",
+    "value": 12,
+    "min": 10,
+    "side": "よい",
+    "off": 0
+   },
+   {
+    "id": "はじめての子が触ると玉が減ることがない",
+    "who": "childA",
+    "key": "vsIdle_born",
+    "value": 0.917,
+    "min": 1,
+    "side": "unfair",
+    "off": 0.125
+   },
+   {
+    "id": "ふつうの子が触ると合体が減ることがない",
+    "who": "childB",
+    "key": "vsIdle_merges",
+    "value": 1.049,
+    "min": 1,
+    "side": "よい",
+    "off": 0
+   }
+  ],
+  "ok": false,
+  "who": [
+   "idle",
+   "one",
+   "childA",
+   "childB",
+   "childC"
+  ],
+  "table": {
+   "idle": {
+    "first": 59.56666666666667,
+    "firstWorst": 62.71666666666667,
+    "reached": 1,
+    "gap": 47.185,
+    "gapMin": 40.43,
+    "goals": 2,
+    "acts": 0,
+    "actsBeforeFirst": 0,
+    "born": 450,
+    "vsIdle_born": 1,
+    "loses_born": 0,
+    "merges": 386,
+    "vsIdle_merges": 1,
+    "loses_merges": 0
+   },
+   "one": {
+    "first": 30.033333333333335,
+    "firstWorst": 31.5,
+    "reached": 1,
+    "gap": 13.195,
+    "gapMin": 10.48,
+    "goals": 5,
+    "acts": 720,
+    "actsBeforeFirst": 120,
+    "born": 2701,
+    "vsIdle_born": 5.946666666666666,
+    "loses_born": 0,
+    "merges": 2051,
+    "vsIdle_merges": 5.189119170984456,
+    "loses_merges": 0
+   },
+   "childA": {
+    "first": 52.11666666666667,
+    "firstWorst": 61.15,
+    "reached": 1,
+    "gap": 31.265,
+    "gapMin": 23.75,
+    "goals": 3,
+    "acts": 45,
+    "actsBeforeFirst": 15,
+    "born": 398,
+    "vsIdle_born": 0.91725768321513,
+    "loses_born": 1,
+    "merges": 333,
+    "vsIdle_merges": 0.8994565217391305,
+    "loses_merges": 1
+   },
+   "childB": {
+    "first": 36.06666666666667,
+    "firstWorst": 37.983333333333334,
+    "reached": 1,
+    "gap": 27.23,
+    "gapMin": 10.35,
+    "goals": 4,
+    "acts": 57,
+    "actsBeforeFirst": 12,
+    "born": 447,
+    "vsIdle_born": 1.0567375886524824,
+    "loses_born": 0.3333333333333333,
+    "merges": 386,
+    "vsIdle_merges": 1.048913043478261,
+    "loses_merges": 0.3333333333333333
+   },
+   "childC": {
+    "first": 24.466666666666665,
+    "firstWorst": 36.56666666666667,
+    "reached": 1,
+    "gap": 12.98,
+    "gapMin": 10,
+    "goals": 5,
+    "acts": 61,
+    "actsBeforeFirst": 11,
+    "born": 547,
+    "vsIdle_born": 1.293144208037825,
+    "loses_born": 0,
+    "merges": 460,
+    "vsIdle_merges": 1.25,
+    "loses_merges": 0
+   }
+  }
+ },
+ "sessions": 0,
+ "borrowed": 15,
+ "repeatCheck": {
+  "same": 0,
+  "different": []
+ },
+ "trouble": [],
+ "measureSeconds": 0
+}

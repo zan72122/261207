@@ -12,7 +12,7 @@
     },
 
     // いまの状態（数だけ）
-    state: () => ({ t: S.t, born: S.born, grown: S.grown, merges: S.merges, climaxes: S.climaxes, pearls: S.pearls, jars: S.jars, floating: S.B.length, motes: S.P.length, flowers: S.flowers.filter(f => f.goal).length, lampsLit: S.lampOn ? [...S.lampOn].filter(Boolean).length : 0, phase: S.phase, inClimax: S.climax ? 1 : 0, climaxT: S.climax ? S.climax.t : -1, guided: S.guided, combo: S.combo, emitQ: S.emitQ, idle: S.idle }),
+    state: () => ({ t: S.t, born: S.born, grown: S.grown, merges: S.merges, climaxes: S.climaxes, pearls: S.pearls, jars: S.jars, floating: S.B.length, motes: S.P.length, flowers: S.flowers.filter(f => f.goal).length, lampsLit: S.lampOn ? [...S.lampOn].filter(Boolean).length : 0, flowersDue: S.flowers.filter(f => f.goal).length + (S.climax && S.climax.seeds ? S.climax.seeds.filter(f => !S.flowers[f].goal).length : 0), phase: S.phase, inClimax: S.climax ? 1 : 0, climaxT: S.climax ? S.climax.t : -1, guided: S.guided, combo: S.combo, emitQ: S.emitQ, idle: S.idle }),
     roots: () => ({ S, cam: R.cam, VP: R.VP }),        // NaN・無限大を探す範囲
     counters: ['born', 'grown', 'merges', 'climaxes', 'jars', 'lampsLit', 'flowers'], // 減ってはいけない数
     limits: { floating: 160, motes: 2800 },            // 描画の入れ物の大きさ（こえると絵が壊れる）
@@ -29,6 +29,8 @@
       { id: '玉が画面の外に取り残されない', src: '「漂う範囲」S.W・S.yHi', ok: () => { const o = S.B.filter(b => free(b) && !b.grab && b.age > 6 && (Math.abs(b.x) > S.W + 1.6 || b.y > S.yHi + 1.6 || b.y < 0)); return !o.length || `範囲の外に ${o.length} 個`; } },
       { id: '山場は時間どおり終わる', src: 'CL.end = 18.6秒', ok: () => !S.climax || S.climax.t < 19 || `山場が ${S.climax.t.toFixed(1)} 秒続いている` },
       { id: '空の時刻は、山場の回数だけ進む', src: 'PROGRESS「山場のたびに進む」', ok: () => !!S.climax || S.phaseT === S.climaxes || `山場 ${S.climaxes} 回に対して、時刻は ${S.phaseT}` },
+      { id: '溶けこんでいる玉には、本当にいる相手がいる', src: 'startMerge・finishMerge の処理（担当01の発見から追加）', ok: () => { for (const b of S.B) { if (b.eat && (b.eat.dead || b.eat.into !== b || !S.B.includes(b.eat))) return `量 ${b.m} の玉が、もういない玉（量 ${b.eat.m}）を溶かし続けている`; if (b.into && (b.into.dead || !(b.into.eat === b || b.into.q.includes(b)))) return `量 ${b.m} の玉が、相手のいない溶けこみ中のまま`; } return true; } },
+      { id: '山場の玉は、ほどけるまで描かれている', src: 'climaxStep の処理（担当01の発見から追加）', ok: () => { const c = S.climax; if (!c || c.b.dead) return true; const b = c.b; return !(b.into && b.mt >= 0 && b.into.eat === b) || `山場の ${c.t.toFixed(1)} 秒目に、山場の玉（量 ${b.m}）が、つかんだ玉（量 ${b.into.m}）の中身あつかいになっている`; } },
     ],
 
     // 触れる物の場所（画面の座標）。見つからなければ null

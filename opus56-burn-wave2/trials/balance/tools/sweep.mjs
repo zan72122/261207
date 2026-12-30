@@ -33,8 +33,8 @@ if (!a.analyze) {
   const todo = plan().filter(j => st.includes(j.stage) && (!only || only.includes(j.param)) && (a.recheck ? have.has(key(j)) : !have.has(key(j))) && (!a.who || String(a.who).split(',').includes(j.who)));
   const by = {}; for (const j of todo) by[j.stage] = (by[j.stage] || 0) + 1; console.log(`残り ${todo.length} 回`, JSON.stringify(by), `／記録ずみ ${have.size} 回`); if (a.plan) process.exit(0);
   const t0 = Date.now(), limit = +(a.minutes || 8) * 60e3; let n = 0, i = 0, bad = 0; mkdirSync(dirname(LOG), { recursive: true });
-  // core/balance.mjs の measure() と同じ開き方・同じ遊び方。違いは、順番待ちに1回並ぶごとに、同じ種の回を --batch 回まとめて測ること（1回ごとに読みこみ直す。values は読みこみのたびに当たる）
-  const take = () => { const j = todo[i++], L = [j]; while (L.length < +(a.batch || 4) && todo[i] && todo[i].seed === j.seed) L.push(todo[i++]); return L; };
+  // core/balance.mjs の measure() と同じ開き方・同じ遊び方。違いは、順番待ちに1回並ぶごとに、同じ種の回を --batch 回まとめて測れること（既定は1。2以上は、結果が1回ずつと一致するかをまだ確かめていない）
+  const take = () => { const j = todo[i++], L = [j]; while (L.length < +(a.batch || 1) && todo[i] && todo[i].seed === j.seed) L.push(todo[i++]); return L; };
   await Promise.all(Array.from({ length: +(a.par || 3) }, async () => {
     while (i < todo.length && Date.now() - t0 < limit) {
       const L = take(), opt = { cfg: { seed: L[0].seed }, values: valuesOf(L[0]), inject: INJECT }; let o;

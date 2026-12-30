@@ -1,0 +1,32 @@
+{
+ "id": "dead-jar",
+ "suites": {
+  "script": {
+   "found": [
+    {
+     "where": "ビンをタップ",
+     "id": "無反応",
+     "detail": "「chime」の返事が、何もしない回より多くない（0 対 0）",
+     "must": true
+    }
+   ],
+   "ran": [
+    "ビンをタップ"
+   ],
+   "reached": 24,
+   "got": {
+    "ビンをタップ": {
+     "t": 0.5,
+     "born": 2,
+     "pearls": 3,
+     "floating": 2,
+     "motes": 31,
+     "guided": 1,
+     "idle": -4.633
+    }
+   },
+   "took": 135.9,
+   "at": "2026-12-30T07:31:55.512Z"
+  }
+ }
+}

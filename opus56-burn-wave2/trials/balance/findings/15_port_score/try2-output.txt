@@ -1,0 +1,15 @@
+browser.newContext: Target page, context or browser has been closed
+    at async open (/home/user/261207/opus56-burn-wave2/trials/balance/core/run.mjs:35:36)
+    at async openGame (/home/user/261207/opus56-burn-wave2/trials/balance/core/run.mjs:32:50)
+    at async file:///home/user/261207/opus56-burn-wave2/trials/balance/core/balance.mjs:14:49
+    at async file:///home/user/261207/opus56-burn-wave2/trials/balance/core/run.mjs:50:241
+    at async pool (/home/user/261207/opus56-burn-wave2/trials/balance/core/run.mjs:50:102)
+    at async file:///tmp/claude-0/s/062898881081/scratchpad/agents/15/tr
+childB acts 25 {"唐揚げをひっぱる":5,"plan:逃げる":4,"plan:粒をとる":3,"plan:もういちど":2,"plan:はじめる":3,"影から逃げる":3,"皿をタップ":2,"粒をとりに行く":2,"もういちど":1} 
+  runs L1/0/7.13 L0/0/3.08 L6/2/19.95 broken [] [] 
+254.723
+3:  let X, G; const cnt = { tap: 0, land: 0, snap: 0, star: 0, burst: 0 }, sum = { plays: 0, wins: 0, caughts: 0, dodged: 0, starsGot: 0, broke: 0 }, runs = [],
+18:      watch(G, 'mode', (n, p) => { if (n === 'PLAY' && p === 'DEMO') { sum.plays++; from = Object.assign({}, sum); } if ((n === 'CAUGHT' || n === 'VICTORY') 
+21:    state: () => ({ t: G.time, stage: G.stage, turns: G.turns, stars: G.stars.length, crumbs: G.crumbs.length, playing: playing() ? 1 : 0, over: over() ? 1 :
+
+[exited with code 0]

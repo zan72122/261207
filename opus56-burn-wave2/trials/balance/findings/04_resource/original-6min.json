@@ -1,0 +1,831 @@
+{
+ "game": "m09",
+ "title": "しゃぼんだま",
+ "at": "2026-12-30T07:13:42.586Z",
+ "took": 72,
+ "pass": true,
+ "results": [
+  {
+   "name": "6分遊ぶ（目的に向かって休まず遊ぶ）",
+   "bad": [],
+   "info": {
+    "終わりの状態": {
+     "t": 360.06666666679143,
+     "born": 1347,
+     "grown": 25,
+     "merges": 1165,
+     "climaxes": 12,
+     "pearls": 143,
+     "jars": 4,
+     "floating": 30,
+     "motes": 102,
+     "flowers": 330,
+     "lampsLit": 25,
+     "phase": 12,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 0,
+     "combo": 1165,
+     "emitQ": 0.3000000000733182,
+     "idle": 0.016666666666686068
+    },
+    "さらに2分ほうっておいた後": {
+     "t": 495.18333333379604,
+     "born": 1653,
+     "grown": 32,
+     "merges": 1439,
+     "climaxes": 15,
+     "pearls": 151,
+     "jars": 5,
+     "floating": 38,
+     "motes": 54,
+     "flowers": 330,
+     "lampsLit": 32,
+     "phase": 14,
+     "inClimax": 1,
+     "climaxT": 8.018333333342648,
+     "guided": 0,
+     "combo": 148,
+     "emitQ": 0.30000000007331806,
+     "idle": 122.01666666678976
+    },
+    "最大": {
+     "floating": 66,
+     "motes": 2008
+    },
+    "入れ物の大きさ": {
+     "S.B": [
+      50,
+      33,
+      30,
+      50
+     ],
+     "S.P": [
+      122,
+      1604,
+      102,
+      1807
+     ],
+     "S.pearlQ": [
+      0,
+      2,
+      4,
+      4
+     ],
+     "S.B[].ax": [
+      150,
+      99,
+      90,
+      150
+     ],
+     "S.B[].q": [
+      1,
+      3,
+      0,
+      3
+     ],
+     "S.B[].md": [
+      9,
+      12,
+      3,
+      12
+     ],
+     "S.P[].c": [
+      366,
+      1800,
+      306,
+      1800
+     ],
+     "S.climax.b.ax": [
+      0,
+      0,
+      0,
+      3
+     ]
+    },
+    "調べた入れ物の数": 129,
+    "調べた名前の数": 159,
+    "一コマの計算ms": {
+     "はじめ": 0.55,
+     "中ごろ": 0.4283,
+     "終わり": 0.575,
+     "CPU": [
+      0.5074,
+      0.5074,
+      0.5536
+     ]
+    },
+    "記憶MB": [
+     3.661,
+     4.209,
+     3.826,
+     4.131,
+     3.787,
+     3.998
+    ],
+    "登録": [
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ]
+    ],
+    "WebGL": [
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     }
+    ],
+    "画面を変えた後": [
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     }
+    ],
+    "時刻の値": {
+     "まとめ[32]": {
+      "value": 0.035,
+      "step": 0.00037,
+      "rough32": 0,
+      "rough16": 0.082
+     },
+     "まとめ[33]": {
+      "value": 2.595,
+      "step": 0.00012,
+      "rough32": 0.002,
+      "rough16": 16.435
+     },
+     "まとめ[35]": {
+      "value": 360.583,
+      "step": 0.01667,
+      "rough32": 0.0018,
+      "rough16": 15
+     },
+     "まとめ[51]": {
+      "value": 360.583,
+      "step": 0.01667,
+      "rough32": 0.0018,
+      "rough16": 15
+     },
+     "まとめ[75]": {
+      "value": 360.583,
+      "step": 0.01667,
+      "rough32": 0.0018,
+      "rough16": 15
+     }
+    },
+    "触った返事": {
+     "straw": "ある",
+     "jar": "ある",
+     "bird": "ある",
+     "rabbit": "ある",
+     "bear": "ある",
+     "cat": "ある"
+    },
+    "毎分": [
+     {
+      "state": {
+       "t": 60.06666666666705,
+       "born": 237,
+       "grown": 4,
+       "merges": 173,
+       "climaxes": 2,
+       "pearls": 237,
+       "jars": 0,
+       "floating": 50,
+       "motes": 122,
+       "flowers": 120,
+       "lampsLit": 4,
+       "phase": 1,
+       "inClimax": 1,
+       "climaxT": 11.544166666664927,
+       "guided": 0,
+       "combo": 173,
+       "emitQ": 0.9499999999970566,
+       "idle": 0.01666666666666424
+      },
+      "ms": 0.6333,
+      "cpuMs": 0.4056
+     },
+     {
+      "state": {
+       "t": 120.06666666666364,
+       "born": 436,
+       "grown": 9,
+       "merges": 354,
+       "climaxes": 4,
+       "pearls": 132,
+       "jars": 1,
+       "floating": 30,
+       "motes": 1807,
+       "flowers": 287,
+       "lampsLit": 9,
+       "phase": 3.673333333333573,
+       "inClimax": 1,
+       "climaxT": 16.635000000004723,
+       "guided": 0,
+       "combo": 354,
+       "emitQ": 0.7000000000042579,
+       "idle": 0.016666666666671517
+      },
+      "ms": 0.55,
+      "cpuMs": 0.4905
+     },
+     {
+      "state": {
+       "t": 180.06666666662105,
+       "born": 657,
+       "grown": 13,
+       "merges": 544,
+       "climaxes": 6,
+       "pearls": 55,
+       "jars": 2,
+       "floating": 33,
+       "motes": 930,
+       "flowers": 330,
+       "lampsLit": 13,
+       "phase": 6,
+       "inClimax": 0,
+       "climaxT": -1,
+       "guided": 0,
+       "combo": 544,
+       "emitQ": 0.44999999998286355,
+       "idle": 0.016666666666656966
+      },
+      "ms": 0.3917,
+      "cpuMs": 0.5074
+     },
+     {
+      "state": {
+       "t": 240.06666666656648,
+       "born": 877,
+       "grown": 17,
+       "merges": 742,
+       "climaxes": 8,
+       "pearls": 275,
+       "jars": 2,
+       "floating": 33,
+       "motes": 1604,
+       "flowers": 330,
+       "lampsLit": 17,
+       "phase": 8,
+       "inClimax": 0,
+       "climaxT": -1,
+       "guided": 0,
+       "combo": 742,
+       "emitQ": 0.8999999999598955,
+       "idle": 0.016666666666656966
+      },
+      "ms": 0.4283,
+      "cpuMs": 0.4266
+     },
+     {
+      "state": {
+       "t": 300.06666666664137,
+       "born": 1124,
+       "grown": 21,
+       "merges": 959,
+       "climaxes": 10,
+       "pearls": 223,
+       "jars": 3,
+       "floating": 35,
+       "motes": 336,
+       "flowers": 330,
+       "lampsLit": 21,
+       "phase": 10,
+       "inClimax": 0,
+       "climaxT": -1,
+       "guided": 0,
+       "combo": 959,
+       "emitQ": 0.7500000000389146,
+       "idle": 0.016666666666686068
+      },
+      "ms": 0.575,
+      "cpuMs": 0.5536
+     },
+     {
+      "state": {
+       "t": 360.06666666679143,
+       "born": 1347,
+       "grown": 25,
+       "merges": 1165,
+       "climaxes": 12,
+       "pearls": 143,
+       "jars": 4,
+       "floating": 30,
+       "motes": 102,
+       "flowers": 330,
+       "lampsLit": 25,
+       "phase": 12,
+       "inClimax": 0,
+       "climaxT": -1,
+       "guided": 0,
+       "combo": 1165,
+       "emitQ": 0.3000000000733182,
+       "idle": 0.016666666666686068
+      },
+      "ms": 0.3317,
+      "cpuMs": 0.4021
+     }
+    ]
+   }
+  },
+  {
+   "name": "6分遊ぶ（画面じゅうをなぞる・連打する・さわる）",
+   "bad": [],
+   "info": {
+    "終わりの状態": {
+     "t": 360.06666666679143,
+     "born": 835,
+     "grown": 19,
+     "merges": 722,
+     "climaxes": 6,
+     "pearls": 233,
+     "jars": 2,
+     "floating": 39,
+     "motes": 574,
+     "flowers": 330,
+     "lampsLit": 19,
+     "phase": 6,
+     "inClimax": 0,
+     "climaxT": -1,
+     "guided": 6,
+     "combo": 13,
+     "emitQ": 0,
+     "idle": 0.050000000000058206
+    },
+    "さらに2分ほうっておいた後": {
+     "t": 495.18333333379604,
+     "born": 1126,
+     "grown": 26,
+     "merges": 993,
+     "climaxes": 8,
+     "pearls": 225,
+     "jars": 3,
+     "floating": 44,
+     "motes": 88,
+     "flowers": 330,
+     "lampsLit": 26,
+     "phase": 7,
+     "inClimax": 1,
+     "climaxT": 9.151666666677245,
+     "guided": 6,
+     "combo": 132,
+     "emitQ": 0,
+     "idle": 122.01666666678976
+    },
+    "最大": {
+     "floating": 55,
+     "motes": 2093
+    },
+    "入れ物の大きさ": {
+     "TRAILS": [
+      0,
+      1,
+      1,
+      2
+     ],
+     "PTR": [
+      1,
+      1,
+      0,
+      2
+     ],
+     "S.B": [
+      41,
+      36,
+      39,
+      41
+     ],
+     "S.P": [
+      145,
+      23,
+      574,
+      574
+     ],
+     "S.pearlQ": [
+      8,
+      4,
+      2,
+      8
+     ],
+     "S.B[].ax": [
+      123,
+      108,
+      117,
+      123
+     ],
+     "S.B[].md": [
+      9,
+      0,
+      0,
+      9
+     ],
+     "S.P[].c": [
+      435,
+      69,
+      1722,
+      1722
+     ],
+     "TRAILS[].p": [
+      0,
+      45,
+      14,
+      76
+     ],
+     "TRAILS[].p[]": [
+      0,
+      180,
+      56,
+      304
+     ]
+    },
+    "調べた入れ物の数": 127,
+    "調べた名前の数": 159,
+    "一コマの計算ms": {
+     "はじめ": 0.5183,
+     "中ごろ": 0.5183,
+     "終わり": 0.4233,
+     "CPU": [
+      0.5335,
+      0.5335,
+      0.4651
+     ]
+    },
+    "記憶MB": [
+     3.635,
+     3.984,
+     3.724,
+     3.746,
+     3.874,
+     3.817
+    ],
+    "登録": [
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ],
+     [
+      0,
+      1,
+      16
+     ]
+    ],
+    "WebGL": [
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     }
+    ],
+    "画面を変えた後": [
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     },
+     {
+      "Buffer": 79,
+      "VertexArray": 34,
+      "Program": 28,
+      "Shader": 56,
+      "Texture": 16,
+      "Framebuffer": 12,
+      "Renderbuffer": 2
+     }
+    ],
+    "時刻の値": {
+     "まとめ[32]": {
+      "value": 0.035,
+      "step": 0.00037,
+      "rough32": 0,
+      "rough16": 0.082
+     },
+     "まとめ[33]": {
+      "value": 2.595,
+      "step": 0.00012,
+      "rough32": 0.002,
+      "rough16": 16.435
+     },
+     "まとめ[35]": {
+      "value": 360.583,
+      "step": 0.01667,
+      "rough32": 0.0018,
+      "rough16": 15
+     },
+     "まとめ[51]": {
+      "value": 360.583,
+      "step": 0.01667,
+      "rough32": 0.0018,
+      "rough16": 15
+     },
+     "まとめ[75]": {
+      "value": 360.583,
+      "step": 0.01667,
+      "rough32": 0.0018,
+      "rough16": 15
+     }
+    },
+    "触った返事": {
+     "straw": "ある",
+     "jar": "ある",
+     "bird": "ある",
+     "rabbit": "ある",
+     "bear": "ある",
+     "cat": "ある"
+    },
+    "毎分": [
+     {
+      "state": {
+       "t": 60.06666666666705,
+       "born": 180,
+       "grown": 4,
+       "merges": 139,
+       "climaxes": 1,
+       "pearls": 172,
+       "jars": 0,
+       "floating": 41,
+       "motes": 145,
+       "flowers": 46,
+       "lampsLit": 4,
+       "phase": 0,
+       "inClimax": 1,
+       "climaxT": 6.583333333332343,
+       "guided": 6,
+       "combo": 139,
+       "emitQ": 2,
+       "idle": 0.01666666666666424
+      },
+      "ms": 0.5783,
+      "cpuMs": 0.3809
+     },
+     {
+      "state": {
+       "t": 120.06666666666364,
+       "born": 296,
+       "grown": 6,
+       "merges": 249,
+       "climaxes": 2,
+       "pearls": 294,
+       "jars": 0,
+       "floating": 35,
+       "motes": 140,
+       "flowers": 120,
+       "lampsLit": 6,
+       "phase": 1,
+       "inClimax": 1,
+       "climaxT": 2.6000000000007533,
+       "guided": 6,
+       "combo": 101,
+       "emitQ": 0,
+       "idle": 0.016666666666671517
+      },
+      "ms": 0.4467,
+      "cpuMs": 0.4667
+     },
+     {
+      "state": {
+       "t": 180.06666666662105,
+       "born": 446,
+       "grown": 9,
+       "merges": 382,
+       "climaxes": 3,
+       "pearls": 146,
+       "jars": 1,
+       "floating": 39,
+       "motes": 71,
+       "flowers": 194,
+       "lampsLit": 9,
+       "phase": 2,
+       "inClimax": 1,
+       "climaxT": 6.560833333329526,
+       "guided": 6,
+       "combo": 123,
+       "emitQ": 0,
+       "idle": 0.016666666666656966
+      },
+      "ms": 0.5183,
+      "cpuMs": 0.5335
+     },
+     {
+      "state": {
+       "t": 240.06666666656648,
+       "born": 570,
+       "grown": 13,
+       "merges": 496,
+       "climaxes": 4,
+       "pearls": 266,
+       "jars": 1,
+       "floating": 36,
+       "motes": 23,
+       "flowers": 268,
+       "lampsLit": 13,
+       "phase": 3,
+       "inClimax": 1,
+       "climaxT": 6.5441666666628695,
+       "guided": 6,
+       "combo": 112,
+       "emitQ": 0,
+       "idle": 0.016666666666656966
+      },
+      "ms": 0.3617,
+      "cpuMs": 0.4535
+     },
+     {
+      "state": {
+       "t": 300.06666666664137,
+       "born": 697,
+       "grown": 16,
+       "merges": 607,
+       "climaxes": 5,
+       "pearls": 97,
+       "jars": 2,
+       "floating": 39,
+       "motes": 158,
+       "flowers": 330,
+       "lampsLit": 16,
+       "phase": 4,
+       "inClimax": 1,
+       "climaxT": 10.585000000012178,
+       "guided": 6,
+       "combo": 0,
+       "emitQ": 0,
+       "idle": 0.016666666666686068
+      },
+      "ms": 0.4233,
+      "cpuMs": 0.4609
+     },
+     {
+      "state": {
+       "t": 360.06666666679143,
+       "born": 835,
+       "grown": 19,
+       "merges": 722,
+       "climaxes": 6,
+       "pearls": 233,
+       "jars": 2,
+       "floating": 39,
+       "motes": 574,
+       "flowers": 330,
+       "lampsLit": 19,
+       "phase": 6,
+       "inClimax": 0,
+       "climaxT": -1,
+       "guided": 6,
+       "combo": 13,
+       "emitQ": 0,
+       "idle": 0.050000000000058206
+      },
+      "ms": 0.4017,
+      "cpuMs": 0.4651
+     }
+    ]
+   }
+  }
+ ]
+}
