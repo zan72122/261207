@@ -1,0 +1,20 @@
+// 形づくりの小道具と、置き並べ（インスタンス）
+import * as THREE from 'three'; import { rng32 } from '../gen/ca.js';
+export class Geo { constructor() { this.p = []; this.n = []; this.u = []; this.x = []; this.i = []; }
+  v(p, n, u, x = [0, 1, 0, 0]) { this.p.push(...p); this.n.push(...n); this.u.push(...u); this.x.push(...x); return this.p.length / 3 - 1; }
+  tri(a, b, c) { this.i.push(a, b, c); } quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
+  /** 折れ線に沿った管。rad(t, θ) → 半径 */
+  tube(pts, rad, seg = 8, { uv = [2, 1], cap = false, aux = null } = {}) { const n = pts.length, base = this.p.length / 3; let ux = [1, 0, 0], len = 0; const V = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nrm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    for (let j = 0; j < n; j++) { const t = nrm(V(pts[Math.min(n - 1, j + 1)], pts[Math.max(0, j - 1)])); let b = nrm(cr(t, Math.abs(t[0]) > .9 ? [0, 0, 1] : ux)); const a = nrm(cr(b, t)); ux = a; if (j) len += Math.hypot(...V(pts[j], pts[j - 1])); for (let k = 0; k <= seg; k++) { const th = k / seg * 6.28318, c = Math.cos(th), s = Math.sin(th), r = rad(j / (n - 1), th); const d = [a[0] * c + b[0] * s, a[1] * c + b[1] * s, a[2] * c + b[2] * s]; this.v([pts[j][0] + d[0] * r, pts[j][1] + d[1] * r, pts[j][2] + d[2] * r], d, [k / seg * uv[0], len * uv[1]], aux ? aux(j / (n - 1)) : [0, 1, 0, 0]); } }
+    for (let j = 0; j < n - 1; j++) for (let k = 0; k < seg; k++) { const a = base + j * (seg + 1) + k, b = a + seg + 1; this.i.push(a, a + 1, b, a + 1, b + 1, b); } return base; }
+  smooth() { const P = this.p, N = new Float32Array(P.length), key = new Map(), I = this.i; const id = []; for (let k = 0; k < P.length; k += 3) { const s = Math.round(P[k] * 2000) + ',' + Math.round(P[k + 1] * 2000) + ',' + Math.round(P[k + 2] * 2000); if (!key.has(s)) key.set(s, k); id.push(key.get(s)); } for (let k = 0; k < I.length; k += 3) { const [a, b, c] = [id[I[k]], id[I[k + 1]], id[I[k + 2]]]; const ax = P[b] - P[a], ay = P[b + 1] - P[a + 1], az = P[b + 2] - P[a + 2], bx = P[c] - P[a], by = P[c + 1] - P[a + 1], bz = P[c + 2] - P[a + 2]; const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; for (const q of [a, b, c]) { N[q] += x; N[q + 1] += y; N[q + 2] += z; } } id.forEach((q, k) => { const l = Math.hypot(N[q], N[q + 1], N[q + 2]) || 1; this.n[k * 3] = N[q] / l; this.n[k * 3 + 1] = N[q + 1] / l; this.n[k * 3 + 2] = N[q + 2] / l; }); return this; }
+  build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('aux', new THREE.Float32BufferAttribute(this.x, 4)); g.setIndex(this.i); return g; } }
+
+export const INST = /* glsl */`attribute vec4 iA,iB,aux; varying vec2 vU; varying vec4 vX; varying vec2 vT;
+vec3 rotY(vec3 v,float a){ float c=cos(a),s=sin(a); return vec3(c*v.x+s*v.z,v.y,-s*v.x+c*v.z); }
+vec3 sway(vec3 P,float k){ float t=uTime*1.1; vec2 w=vec2(sin(t+P.x*.7+P.z*.3)+.5*sin(t*2.3+P.z*1.9),cos(t*.8+P.z*.6)+.4*sin(t*1.9+P.x*2.1)); P.xz+=w*k*.05*uWind; return P; }
+vec3 push(vec3 P,float k){ vec2 d=P.xz-uPlayer.xz; float l=length(d)+1e-3; float f=smoothstep(.75,.1,l)*k; P.xz+=d/l*f*.28; P.y-=f*.12; return P; }`;
+export const INSTF = 'varying vec2 vU; varying vec4 vX; varying vec2 vT;';
+/** 置き並べ。list: [x, y, z, 大きさ, 向き, かたむき, 色むら, 種] */
+export function instanced(geo, mat, list) { const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const A = new Float32Array(list.length * 4), B = new Float32Array(list.length * 4); list.forEach((q, i) => { A.set(q.slice(0, 4), i * 4); B.set(q.slice(4, 8), i * 4); }); g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = list.length; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m; }
+export const rnd32 = rng32;
