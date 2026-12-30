@@ -14,11 +14,14 @@ compile(){ mkdir -p build out; if [ ! -x build/spectral2 ] || [ -n "$(find ../sp
   g++ $F -o build/contact tools/contact.cpp $L; g++ $F -o build/dump_tab tools/dump_tab.cpp $L; g++ $F -o build/test_bsdf tools/test_bsdf.cpp $L; g++ $F -fno-math-errno -fno-trapping-math -o build/spectral2 build/src/render.cpp $L; fi; }
 scene(){ echo "== シーン生成"; "$PY" scene/build.py lo "$1" | tail -1; }
 RGB="main hand egg tray pearls shell"
+finish(){ rm -rf dist out/chk; "$PY" tools/viewer.py --src out/final --out dist; mkdir -p out/chk; cp out/final/*_spec.png out/chk/; rm -f out/chk/orb*
+  { echo; echo "== 納品画の影の範囲の色(tools/check_shadow.py)"; for c in main chest dress shell tray hand pearls; do echo -n "$c "; "$PY" tools/check_shadow.py out/chk/${c}_spec.png out/final/$c.ct; done
+    echo; echo "== 納品画の色の約束(../spectral/tools/check_color.py)"; "$PY" ../spectral/tools/check_color.py out/chk; } >> dist/verify.txt; }
 case $mode in
  quick) compile; ./build/dump_tab; scene 40000; "$PY" tools/final.py render --q 0.08 --scale 0.4 --dir out/quick; "$PY" tools/final.py render $RGB --mode rgb --q 0.12 --scale 0.4 --dir out/quick; "$PY" tools/final.py post --dir out/quick; "$PY" tools/viewer.py --src out/quick --out dist-quick;;
- full) compile; ./build/dump_tab; scene 90000; "$PY" tools/final.py render; "$PY" tools/final.py render $RGB --mode rgb; "$PY" tools/orbit.py render --spp 40; "$PY" tools/final.py post; P3=1 "$PY" tools/final.py post; "$PY" tools/orbit.py post; "$PY" tools/viewer.py --src out/final --out dist;;
+ full) compile; ./build/dump_tab; scene 90000; "$PY" tools/final.py render; "$PY" tools/final.py render $RGB --mode rgb; "$PY" tools/orbit.py render --spp 40; "$PY" tools/final.py post; P3=1 "$PY" tools/final.py post; "$PY" tools/orbit.py post; finish;;
  verify) compile; ./build/dump_tab; { "$PY" tools/check_struct.py out .055 140; ./build/test_bsdf; } | tee out/verify.txt;;
- viewer) [ -f out/t_opal.bin ] || { compile; ./build/dump_tab; }; "$PY" tools/viewer.py --src out/final --out dist;;
+ viewer) [ -f out/t_opal.bin ] || { compile; ./build/dump_tab; }; finish;;
  *) sed -n 2,7p "$0"; exit 1;;
 esac
 echo "== 完了 ($mode)"

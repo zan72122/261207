@@ -7,8 +7,12 @@ ok=lambda f:os.path.exists(f) and struct.unpack('<8i',open(f,'rb').read(32))[3]>
 for i in sorted(range(len(C)),key=lambda i:(i%4!=0,i%2!=0,i)):      # 飛び飛びに描いて間を埋める(途中で止めても回せる)
     c=C[i];r=f'{a.dir}/{c}.raw';t=time.time()
     if a.cmd=='render' and not ok(r): subprocess.run(['build/spectral2','--scene','scene/scene.txt','--cam',c,'--spp',str(a.spp),'--seed','1','--scale',str(a.scale),'--nsun','800000','--ncan','0','--out',r],**Q);print(c,f'{time.time()-t:.0f}s',flush=True)
-    if a.cmd=='post' and os.path.exists(r):
-        ct=f'{a.dir}/{c}.ct'
-        if not os.path.exists(ct): subprocess.run(['build/contact','scene/scene.txt',c,str(a.scale),'.012',ct],**Q)
-        for e in ({},{'P3':'1'}): subprocess.run([sys.executable,'tools/post.py',f'{a.dir}/{c}_spec.png',r,'--contact',ct],env={**os.environ,**e},**Q)
-        print(c,'現像',flush=True)
+def post(c):
+    r=f'{a.dir}/{c}.raw';ct=f'{a.dir}/{c}.ct'
+    if not os.path.exists(r): return
+    if not os.path.exists(ct): subprocess.run(['build/contact','scene/scene.txt',c,str(a.scale),'.012',ct],**Q)
+    for e in ({},{'P3':'1'}): subprocess.run([sys.executable,'tools/post.py',f'{a.dir}/{c}_spec.png',r,'--contact',ct],env={**os.environ,**e},**Q)
+    print(c,'現像',flush=True)
+if a.cmd=='post':
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(3) as ex: list(ex.map(post,C))
