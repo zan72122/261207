@@ -8,10 +8,11 @@ const VS=/*glsl*/`precision highp float;in vec4 position;in vec4 aA,aB;uniform v
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
 void main(){float k=position.w;vec3 p=uLo+aA.xyz/65535.*uEx;float t0=aA.w/65535.*uT;float life=fract(aB.w/256.)*256./255.*1.2;float rs=floor(aB.w/256.)/255.;vec3 v=(aB.xyz/65535.*2.-1.)*12.;float t=uLT-t0;t=t<0.?t+uT:t;if(t>life){gl_Position=vec4(2,2,2,1);return;}
  float q0=dot(aA.xyz,vec3(.013,.017,.019))+k*7.31;vec3 h=vec3(h1(q0),h1(q0+1.7),h1(q0+3.1))*2.-1.;float hs=h1(q0+5.3),h9=h1(q0+9.1);vec3 c=p+v*t+vec3(0,0,-4.905)*t*t+h*mix(uR*1.7+.16*t,.013+.02*t,uMode);vec3 w=v+vec3(0,0,-9.81)*t;float sp=length(w);
- vec3 d=w/max(sp,1e-4);vec3 a=normalize(cross(d,abs(d.z)<.9?vec3(0,0,1):vec3(1,0,0))),b=cross(d,a);float fd=smoothstep(0.,.03,t)*smoothstep(0.,.05,life-t),nr=smoothstep(.45,1.3,length(uCam-c));
+ vec3 d=w/max(sp,1e-4);vec3 a=normalize(cross(d,abs(d.z)<.9?vec3(0,0,1):vec3(1,0,0))),b=cross(d,a);float fd=smoothstep(0.,.03,t)*smoothstep(0.,.05,life-t),ds=length(uCam-c),nr=smoothstep(.9,2.3,ds);
  // radius: mostly fine, a few heavy ones. below one pixel the droplet keeps its width and loses opacity instead
  float r=mix(uR*(.055+.34*hs*hs*hs*hs+.10*rs*rs*rs),.0011+.0052*hs*hs*hs+.0016*rs*rs,uMode)*nr;float px=length(uCam-c)*uPix*.62,R=max(r,px);float L=mix(R+min(sp*.0125,.055)*(.35+.65*h9),sp*.021*(.45+.95*h9*h9),uMode);
- vC=fd*min(1.,r/max(px,1e-6))*mix(.62+.30*rs,(.24+.44*h9)*smoothstep(1.1,3.4,sp),uMode)*step(1e-6,r);vS=mix(.75+.5*hs,.46+.62*rs,uMode);
+ /* nothing near the lens may grow into a needle: at most about 3 % of the picture long and four pixels wide, and thinner when it had to be cut */float cL=mix(ds*.010,1e3,uMode),cR=max(ds*uPix*2.,1e-5),bg_=min(1.,cL/L)*min(1.,cR/R);L=min(L,cL);R=min(R,cR);
+ vC=fd*nr*mix(1.,bg_,.6)*min(1.,r/max(px,1e-6))*mix(.62+.30*rs,(.34+.50*h9)*smoothstep(1.1,3.4,sp),uMode)*step(1e-6,r);vS=mix(.75+.5*hs,.66+.56*rs,uMode);
  vec3 q=position.xyz;vN=normalize(a*q.x+b*q.y+d*q.z*R/max(L,1e-5));vP=c+(a*q.x+b*q.y)*R+d*q.z*L;vK=q.z;gl_Position=uVP*vec4(vP,1.);}`;
 const FS=COMMON+/*glsl*/`in vec3 vP,vN;in float vC,vK,vS;uniform sampler2D uCol;uniform vec2 uRes;uniform float uMode;out vec4 o;void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);float nv=abs(dot(n,v));float sh=shadowAt(vP,vec3(0));vec3 h=normalize(uSun+v);vec3 up=textureLod(uEnv,vec3(0,0,1),6.).rgb*uEnvK;up=mix(up,vec3(dot(up,vec3(.2126,.7152,.0722))),.55);float tr=pow(max(dot(-v,uSun),0.),4.);
  float al=clamp(1.-vK*vK,0.,1.);al*=al;/* the varying is extrapolated at the rim of a triangle */float a=vC*al*mix(.25+.75*nv,nv,uMode);a=min(a,1.);if(a<.004)discard;
