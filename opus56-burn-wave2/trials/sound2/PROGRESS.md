@@ -61,9 +61,9 @@ STATUS: IN PROGRESS
 | A09 | 遊びの決まり（段階・連鎖・蓄積）と、5歳児の模擬プレイ | `js/rules.js` `measure/playsim.mjs` `results/playsim.json` | 16:18 合格（8つの遊び方×24種で行き詰まり0。引き継ぎを main.js へ反映） |
 | A10 | 指の受け取り（複数の指・てのひら・すべり）と、手の合図 | `js/input.js` `js/hint.js` `measure/input.mjs` `results/input.json` | 16:17 合格（39/39） |
 | A11 | 問い1：本物の録音との照らし合わせ（作る側とは独立） | `measure/ref/` `results/likeness.json` | |
-| A12 | 問い1：素材の表の調整、音量そろえ、パラメータ表 | `js/snd/material.js` `measure/calibrate.mjs` `measure/inspect.mjs` `PARAMS.md` | |
+| A12 | 問い1：素材の表の調整、音量そろえ、パラメータ表 | `js/snd/material.js` `measure/calibrate.mjs` `measure/inspect.mjs` `PARAMS.md` | 16:33 合格（音量の線の内側、表とコードの数字が一致） |
 | A13 | 問い2：連打の比較（plinkfx 方式の写し・抑制なし・自作・部品抜き） | `measure/mash.mjs` `measure/policies.js` `results/mash.json` | |
-| A14 | 問い3：容量・生成時間・1回の手間・最初の音の出方 | `js/snd/start.js` `measure/size.mjs` `cost.mjs` `unlock.mjs` と結果 | |
+| A14 | 問い3：容量・生成時間・1回の手間・最初の音の出方 | `js/snd/start.js` `measure/size.mjs` `cost.mjs` `unlock.mjs` と結果 | 16:34 合格（最後の値は本体が測り直す） |
 | A16 | 人の耳で確かめるページ（素材当てクイズ、連打の目隠し比べ）。A05 の後を受けて 16:10 起動 | `listen.html` `measure/listen.mjs` `results/listen.json` | 16:30 合格（自動の確かめ31項目、画面を目視）。音の表が固まったら測り直す |
 | A15 | 合奏の曲と、出来事の音 | `js/snd/band.js` `js/snd/cues.js` `measure/band.mjs` `results/band.json` | |
 

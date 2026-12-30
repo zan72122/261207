@@ -3,7 +3,7 @@ split  … 出どころごとに 調整用 tune／検査用 test に分けて sp
 tune   … 調整用だけを使った要約 → results/ref_tune.json（音を直す人が見てよい）
 final  … (a)(b) を測る → results/likeness.json（音の調整が終わってから1回だけ）
 使い方: python3 -I -B measure/ref/judge.py <split|tune|final> <使い捨て置き場>"""
-import sys, os, json
+import sys, os, json, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np, features as F
 CMD, TMP = sys.argv[1], sys.argv[2]; RES = os.path.join(HERE, '../../results/'); SPLIT = HERE + '/split.json'
@@ -140,6 +140,15 @@ if CMD == 'final':
     out = dict(問い='物の種類ごとに「らしい音」を手続き生成だけで作り分けられるか（測定による代わりの答え）', 作った音=dict(書き出し=meta['at'], 本数=int((~busy).sum()), 連打中=int(busy.sum())), 判定=dict(方法=kind, 特徴=USE, 決めた時='調整用の録音だけで'),
                合格の線=dict(a=.9, b=.6, 主な数字='検査用の録音だけで引いた線（音の調整に使っていない録音）', でたらめ=round(1 / len(set(RM[h])), 3)),
                a=a, b=b, 録音どうし=cross, 録音の数=count, 照合できなかった素材=[m for m in ORDER if m not in cl], 本物とのちがい=why,
+               間違いの多い組={nm: sorted(([m, k, n, round(n / sum(r.values()), 2)] for m, r in b[nm]['confusion'].items() if m in cl for k, n in r.items() if k != m), key=lambda z: -z[2])[:5] for nm in b},
+               音の表の指紋={f: hashlib.md5(open(HERE + '/../../js/snd/' + f, 'rb').read()).hexdigest() for f in ('material.js', 'core.js')},
+               読み方=['主な数字は「検査用の録音だけ」。この選び方は、検査用の線に作った音を入れた結果を見る前に judge.py に書いた（調整用の線での行き先は、その前に見ていた）。ほかの2つの線の数字が高くても、合否には使わない',
+                    '「調整用の録音だけ」の高い数字は、音を直す時に見た録音との照合なので、よく出て当たり前。「全部の録音」にもそれが混ざる',
+                    '判定の方法と10個の特徴は、調整用の録音の交差検証で、特徴7組×方法6つを比べて選んだ。だから調整用の側の「線引きの力」は少し高めに出ている。検査用の側と、録音どうしの数字のほうが確か',
+                    '線引きの力が弱い（録音だけでも4〜6割しか当たらない）ので、(b) の合否はどちらに転んでも弱い証拠。出どころを1つ抜くだけで幅の分だけ動く',
+                    'ガラスの検査用は1か所・3本だけ。ガラスの数字は、1つの録音の癖とほぼ区別できない',
+                    '紙とゴムは録音が手に入らず、照合していない。confusion の paper・rubber の行は正解の無い参考',
+                    '(a) は作った音どうしの見分け。1つの素材の中のばらつきが小さいので高く出やすく、人の耳で聞き分けられる証拠にはならない'],
                合否=dict(a=a['同じ10特徴']['acc'] >= .9, b=main['acc'] >= .6))
     json.dump(out, open(sys.argv[3] if len(sys.argv) > 3 else RES + 'likeness.json', 'w'), ensure_ascii=False, indent=1)
     for k, v in a.items(): print('(a)', k, v['acc'], v['confusion'], '連打中', v['連打中']['acc'], v['連打中']['confusion'])
