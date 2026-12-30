@@ -21,7 +21,7 @@ export function renderedWall(b, slot, surface, map, { s0 = 0, s1, y0 = 0, top, o
   const grid = (lo, hi, marks, step) => { const m = [lo, ...marks.filter((v) => v > lo + 1e-4 && v < hi - 1e-4), hi].sort((a, c) => a - c), out = [lo]; for (let i = 1; i < m.length; i++) { if (m[i] - m[i - 1] < 1e-4) continue; const n = Math.max(1, Math.round((m[i] - m[i - 1]) / step)); for (let k = 1; k <= n; k++) out.push(mix(m[i - 1], m[i], k / n)); } return out; };
   const holes = openings.map((o) => ({ x0: o.x - round, x1: o.x + o.w + round, y0: o.y - round, y1: o.y + o.h + round }));
   const topMin = Math.min(...lines.map(top), top(s0), top(s1)); const xs = grid(s0, s1, [...lines, ...holes.flatMap((h) => [h.x0, h.x1])], cell), ys = grid(y0, topMin, holes.flatMap((h) => [h.y0, h.y1]), cell); const extra = Math.max(...xs.map(top)) > topMin + 0.05 ? Math.ceil((Math.max(...xs.map(top)) - topMin) / cell) : 0;
-  const h = (s, y) => uneven * (noise3(s * 1.1, y * 1.1, seed, 31) + 0.5 * noise3(s * 2.7, y * 2.7, seed + 5, 32)); const P = (s, y, d = 0) => map(s, y, h(s, y) + d);
+  const h = (s, y) => { const q = map(s, y, 0); return uneven * (noise3(q[0] * 1.1, q[1] * 1.1, q[2] * 1.1 + seed, 31) + 0.5 * noise3(q[0] * 2.7, q[1] * 2.7, q[2] * 2.7 + seed, 32)); }; const P = (s, y, d = 0) => map(s, y, h(s, y) + d);
   const rows = ys.length + extra, id = [], yAt = (i, j) => (j < ys.length ? ys[j] : mix(topMin, top(xs[i]), (j - ys.length + 1) / extra)); const e = 0.02;
   for (let j = 0; j < rows; j++) for (let i = 0; i < xs.length; i++) { const s = xs[i], y = yAt(i, j), n = unit(cross(sub(P(s + e, y), P(s - e, y)), sub(P(s, y + e), P(s, y - e)))); id.push(S.v(P(s, y), n, s / T + shift[0], y / T + shift[1], tint(P(s, y), s, y))); }
   const inside = (x, y) => holes.some((o) => x > o.x0 && x < o.x1 && y > o.y0 && y < o.y1), W = xs.length;
@@ -31,7 +31,7 @@ export function renderedWall(b, slot, surface, map, { s0 = 0, s1, y0 = 0, top, o
     const steps = near ? [[0, 0], [0.38, 0.076], [0.71, 0.29], [0.92, 0.62], [1, 1]] : [[0, 0], [1, 1]]; const rings = [...steps.map(([f, d]) => [f, -d * round]), [1, -reveal]]; const base = S.n; const n = loop.length;
     for (const [f, d] of rings) for (const [x, y] of loop) { const ix = clamp(x, o.x, o.x + o.w), iy = clamp(y, o.y, o.y + o.h), px = mix(x, ix, f), py = mix(y, iy, f); const inw = [ix - x, iy - y], l = Math.hypot(...inw) || 1; const f2 = d <= -round * 0.99 ? 1 : f; const s = px, wn = unit(cross(sub(P(s + e, py), P(s - e, py)), sub(P(s, py + e), P(s, py - e)))), t = unit(sub(P(s + e, py), P(s - e, py))); const k1 = Math.cos(f2 * Math.PI / 2), k2 = Math.sin(f2 * Math.PI / 2);
       const nn = unit(add(mul(wn, k1), add(mul(t, inw[0] / l * k2), [0, inw[1] / l * k2, 0]))); const dd = Math.min(0, d + round) ; const hold = h(x, y); S.v(map(px, py, hold + d), nn, (px + inw[0] / l * dd * -1) / T + shift[0], (py + inw[1] / l * dd * -1) / T + shift[1], tint(P(px, py), px, py)); }
-    for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < n; i++) { const a = base + r * n + i, c = base + r * n + (i + 1) % n; S.quad(a, a + n, c + n, c); } }
+    for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < n; i++) { const a = base + r * n + i, c = base + r * n + (i + 1) % n; S.quad(a, c, c + n, a + n); } }
 }
 
 /** One dressed or rough stone, rounded like a pillow. F: a face to sit on; x, y, w, h on it; `out` how far it stands proud. */

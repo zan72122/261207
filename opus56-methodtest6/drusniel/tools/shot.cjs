@@ -7,6 +7,6 @@ const server = http.createServer((q, s) => { const u = decodeURIComponent(q.url.
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +dpr }); let bad = 0;
   p.on('console', (m) => { if (m.type() !== 'log' && !m.text().includes('GPU stall')) { bad++; console.log(m.type(), m.text().slice(0, 1500)); } else console.log(m.text().slice(0, 600)); }); p.on('pageerror', (e) => { bad++; console.log('pageerror', String(e.stack || e).slice(0, 900)); });
-  await p.goto(`http://127.0.0.1:${port}/${page}`); await p.waitForFunction('window.done === true', null, { timeout: +(process.env.WAIT || 100000) }).catch(() => { bad++; console.log('TIMEOUT'); });
+  await p.goto(`http://127.0.0.1:${port}/${page}`, { waitUntil: "commit" }); await p.waitForFunction('window.done === true', null, { timeout: +(process.env.WAIT || 100000) }).catch(() => { bad++; console.log('TIMEOUT'); });
   if (out && out !== '-') await p.screenshot({ path: out, timeout: 90000 }); const info = await p.evaluate(() => JSON.stringify(window.info || window.times || {})); console.log(info.slice(0, 6000));
   if (process.env.EVAL) console.log(await p.evaluate(process.env.EVAL)); await b.close(); server.close(); process.exit(bad ? 1 : 0); })();

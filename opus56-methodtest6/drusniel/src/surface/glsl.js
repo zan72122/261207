@@ -105,22 +105,21 @@ void main(){
   float knot = 0., ringK = 0.;
   for(int n = 0; n < 4; n++){ vec3 e = h3(ivec2(id, n), 7); if(e.x < knots){
     vec2 k = vec2((e.y - .5)*w*.62, (float(n) + .2 + .6*e.z)/4. - q.y); k.y -= round(k.y); vec2 dk = vec2(px - k.x, k.y*tileMetres); float R = knotSize*(.55 + .9*fract(e.z*31.));
-    float dd = length(dk*vec2(1., .72)); knot = max(knot, 1. - smoothstep(R*.75, R*1.05, dd)); ringK += (R*2.1)*exp(-dot(dk*vec2(1., .34), dk*vec2(1., .34))/(R*R*5.)); } }
+    float dd = length(dk*vec2(1., .72)); knot = max(knot, (1. - smoothstep(R*.80, R*1.08, dd))*(.72 + .28*sin(dd/R*16. + e.y*6.))); ringK += (R*2.1)*exp(-dot(dk*vec2(1., .34), dk*vec2(1., .34))/(R*R*5.)); } }
   float r = length(vec2(across, heart)) + ringK + .0016*fbm(vec2(q.x, own.y), ivec2(int(columns)*4, 6), 3, 71);
   float rw = ringWidth*(.75 + .6*g.z); float ph = r/rw + 1.1*fbm(vec2(r*3.1 + h.x, .5), ivec2(1 << 16, 1), 3, 73); float f = fract(ph), fade = 1. - smoothstep(.3, .75, fwidth(r)/rw); float year = h3(ivec2(int(floor(ph)), id), 75).x;
   float late = smoothstep(.35, .88, f)*(1. - smoothstep(.93, 1., f)); late = mix(.36, late*(.45 + .8*year), fade);
-  float fibre = fbm(vec2(q.x, own.y), ivec2(int(columns)*26, 9), 3, 81);
+  float fibre = fbm(vec2(q.x, own.y), ivec2(int(columns)*30, 4), 3, 81);
   float crack = 0.; for(int n = 0; n < 7; n++){ vec3 e = h3(ivec2(id, n), 91), o = h3(ivec2(id, n), 92); if(e.x > cracks) continue;
     float len = (.03 + .16*o.x*o.x), cy = e.z - q.y; cy -= round(cy); float along = cy/len; if(abs(along) > 1.) continue;
     float lx = (e.y - .5)*w*.9 + .0035*gn(vec2(h.z*5. + float(n), own.y*9.), ivec2(64, 9), 94) + (across - px)*.35*(h.y - .3); float wd = (.0007 + .0016*o.y)*sqrt(1. - along*along);
     crack = max(crack, 1. - smoothstep(wd*.3, wd + tileMetres/size*.7, abs(px - lx))); }
-  crack = max(crack, knot*(1. - smoothstep(.0, .12, abs(fbm(q, ivec2(int(columns)*9, 40), 2, 95))))*.7);
   float edge = min(s, 1. - s)*w - joint*.5 - max(0., fbm(own, ivec2(30, 12), 3, 97))*chip*2.;
   float peelN = fbm(vec2(q.x, own.y), ivec2(int(columns)*3, 5), 5, 101)*.5 + .5 + crack*.35 + (1. - sat(edge/.010))*.22 + knot*.16 - late*.10;
   float worn = smoothstep(-.03, .035, peelN - (1.02 - peel*1.35)); float coat = paint*(1. - worn);
   float grain = (late - .4)*grainRelief*(1. - knot*.5) + fibre*fibreRelief;
   float z = grain*mix(1., 1. - paintBody*.75, coat) + coat*.00035 + coat*paintBody*.00018*fbm(q, ivec2(int(columns)*18, 5), 2, 103);
-  z -= crack*crackDepth*mix(1., .55, coat*paintBody); z += knot*.0006;
+  z -= crack*crackDepth*mix(1., .55, coat*paintBody); z += knot*.0005;
   z += tilt*((h.z - .5)*2.*(s*2. - 1.) + (g.y - .5)*2.) + cup*(4.*s*(1. - s) - .5) + lap*(.5 - s);
   float bev = sat(1. - edge/bevel); z -= bev*bev*min(bevel, .006); float gapM = 1. - smoothstep(-.0012, .0008, edge); z -= gapM*jointDepth;
   float nail = 0., rustN = 0.; if(nails > .5){ float row = q.y*nailSpacing; float ry = (fract(row) - .5)/nailSpacing*tileMetres; int rr = int(floor(row)); vec3 e = h3(ivec2(id, rr), 9);

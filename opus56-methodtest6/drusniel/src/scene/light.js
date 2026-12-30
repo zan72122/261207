@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { oklch } from '../core/oklch.js';
 
 export const TIMES = {
-  afternoon: { sun: [-0.62, 0.52, 0.60], sunColour: '0.93 0.075 78', sunPower: 5.2, zenith: '0.58 0.105 250', mid: '0.76 0.070 240', horizon: '0.91 0.040 85', ground: '0.52 0.045 95', cloud: '0.96 0.018 70', shade: '0.76 0.030 265', clouds: 0.52, fill: 1.0, exposure: 0.80 },
+  afternoon: { sun: [-0.62, 0.52, 0.60], sunColour: '0.93 0.075 78', sunPower: 5.2, zenith: '0.55 0.115 252', mid: '0.74 0.080 242', horizon: '0.90 0.030 95', ground: '0.52 0.045 95', cloud: '0.96 0.018 70', shade: '0.76 0.030 265', clouds: 0.40, fill: 1.0, exposure: 0.88 },
   overcast: { sun: [-0.45, 0.80, 0.45], sunColour: '0.95 0.020 90', sunPower: 1.5, zenith: '0.74 0.030 250', mid: '0.82 0.022 245', horizon: '0.90 0.014 90', ground: '0.52 0.030 95', cloud: '0.93 0.010 90', shade: '0.78 0.014 260', clouds: 0.95, fill: 1.25, exposure: 0.84 },
   dusk: { sun: [-0.80, 0.22, 0.52], sunColour: '0.80 0.135 52', sunPower: 4.6, zenith: '0.44 0.085 285', mid: '0.60 0.085 310', horizon: '0.82 0.110 55', ground: '0.42 0.040 60', cloud: '0.84 0.085 40', shade: '0.56 0.070 310', clouds: 0.5, fill: 0.95, exposure: 0.95 },
   winter: { sun: [-0.70, 0.30, 0.55], sunColour: '0.88 0.060 65', sunPower: 1.9, zenith: '0.46 0.070 265', mid: '0.60 0.060 268', horizon: '0.76 0.050 40', ground: '0.70 0.030 265', cloud: '0.72 0.035 330', shade: '0.52 0.050 275', clouds: 0.5, fill: 1.0, exposure: 0.95 }

@@ -39,7 +39,7 @@ export const FAMILIES = {
     sand: 0.0007, sandScale: 260, pits: 0.0009,
     cracks: 0.45, crackCells: 5, crackWidth: 0.0012, crackDepth: 0.002,
     spall: 0, spallScale: 3, coat: 0.005,
-    base: '0.90 0.028 85', shade: '0.81 0.038 78', pale: '0.95 0.014 90', under: '0.66 0.045 70',
+    base: '0.91 0.026 86', shade: '0.86 0.034 80', pale: '0.95 0.016 90', under: '0.66 0.045 70',
     mottle: 0.4, brush: 0.55, roughness: 0.9
   }
 };
@@ -71,7 +71,7 @@ export const PRESETS = {
   'board-trim': { label: '白塗りの建具材', family: 'board', seed: 83, tileMetres: 1.0,
     shape: { columns: 6, widthJitter: 0, joint: 0.0008, jointDepth: 0.0008, silvering: 0.3, paint: 1, paintColour: '0.93 0.012 90', paintBody: 0.8, peel: 0.09, nails: 0, tilt: 0, cup: 0, grainRelief: 0.0006, cracks: 0.25, crackDepth: 0.002, boardVariation: 0.15, roughness: 0.55 }, weather: { edgeWear: 0.18, edgeColour: '0.70 0.04 70', dirt: 0.25, streak: 0.1 } },
   // Lime
-  'plaster-lime': { label: '石灰漆喰（生成り）', family: 'plaster', seed: 97, tileMetres: 2.4 },
+  'plaster-lime': { label: '石灰漆喰（生成り）', family: 'plaster', seed: 97, tileMetres: 2.4, weather: { dirt: 0.30, dirtColour: '0.50 0.03 75', edgeColour: '0.95 0.015 90', streak: 0.15 } },
   'plaster-ochre': { label: '黄土の漆喰（港町）', family: 'plaster', seed: 101, tileMetres: 2.4,
     shape: { base: '0.80 0.090 80', shade: '0.70 0.095 70', pale: '0.87 0.070 86', under: '0.62 0.05 65', spall: 0.25, cracks: 0.5, brush: 0.55 }, weather: { streak: 0.35 } },
   'plaster-pearl': { label: '桜貝の漆喰（宮殿）', family: 'plaster', seed: 103, tileMetres: 2.4,
@@ -80,7 +80,7 @@ export const PRESETS = {
     shape: { reliefMetres: 0.02, swell: 0.006, swellScale: 7, trowel: 0.002, trowelCells: 11, trowelLip: 0.0009, sand: 0.0008, sandScale: 190, pits: 0.0018, cracks: 0.3, crackDepth: 0.003, base: '0.62 0.022 80', shade: '0.50 0.022 70', pale: '0.72 0.018 90', under: '0.5 0.03 65', mottle: 0.9 },
     weather: { lichen: 0.25, dirt: 0.5, edgeWear: 0.3, edgeColour: '0.78 0.015 90' } },
   'plaster-earth': { label: '踏み固めた土', family: 'plaster', seed: 109, tileMetres: 3.0,
-    shape: { reliefMetres: 0.03, swell: 0.010, swellScale: 6, trowel: 0.0015, trowelCells: 9, trowelLip: 0, sand: 0.0022, sandScale: 170, pits: 0.003, cracks: 0.1, base: '0.55 0.045 72', shade: '0.45 0.045 65', pale: '0.66 0.040 80', under: '0.4 0.04 60', mottle: 1, roughness: 0.97 },
+    shape: { reliefMetres: 0.03, swell: 0.010, swellScale: 6, trowel: 0.0015, trowelCells: 9, trowelLip: 0, sand: 0.0022, sandScale: 170, pits: 0.003, cracks: 0.1, base: '0.62 0.045 75', shade: '0.53 0.045 70', pale: '0.71 0.040 82', under: '0.4 0.04 60', mottle: 1, roughness: 0.97 },
     weather: { dirt: 0.5, streak: 0, edgeWear: 0.3, edgeColour: '0.68 0.035 80' } }
 };
 
