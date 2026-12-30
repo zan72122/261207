@@ -1,0 +1,16 @@
+// 別スレッドで：取り寄せ済みの圧縮を解き、並びを戻し、そのまま GPU に渡せる形にする
+import { inflateRaw } from './inflate.js';
+async function unz(u8, size) { if (typeof DecompressionStream !== 'undefined') { try { const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()); } catch { /* 古い Safari は deflate-raw を知らない → 自前で解く */ } } return inflateRaw(u8, size); }
+const zz16 = (b, o, n, out, st, of) => { let p = 0; for (let i = 0; i < n; i++) { const z = b[o + i] | (b[o + n + i] << 8); p = (p + ((z >>> 1) ^ -(z & 1))) & 0xffff; out[of + i * st] = p; } return o + 2 * n; };
+const zz8 = (b, o, n, out, st, of) => { let p = 0; for (let i = 0; i < n; i++) { const z = b[o + i]; p = (p + ((z >>> 1) ^ -(z & 1))) & 255; out[of + i * st] = p; } return o + n; };
+const index = (b, o, n) => { const I = new Uint16Array(n); let hw = 0; for (let i = 0; i < n; i++) { const d = b[o + i] | (b[o + n + i] << 8), v = hw - d; I[i] = v; if (d === 0) hw++; } return I; };
+const half = (() => { const f = new Float32Array(1), u = new Uint32Array(f.buffer); return (x) => { f[0] = x; const b = u[0], s = (b >>> 16) & 0x8000, e = ((b >>> 23) & 255) - 112; if (e <= 0) return e < -10 ? s : s | (((b & 0x7fffff) | 0x800000) >> (14 - e)); return s | (e << 10) | ((b >>> 13) & 1023); }; })();
+const jobs = {
+  // 世界の塊: 24 バイト（駅まわりは 32 バイト）の頂点へ組み直す
+  chunks({ data, raw, list }, b) { const out = [], tr = []; for (const c of list) { const n = c.nv, S = c.g === 0 ? 32 : 24, vb = new ArrayBuffer(n * S), u8 = new Uint8Array(vb), u16 = new Uint16Array(vb); let o = c.o; for (let k = 0; k < 4; k++) o = zz16(b, o, n, u16, S / 2, k); for (const k of [8, 9, 10, 11]) o = zz8(b, o, n, u8, S, k); o = zz16(b, o, n, u16, S / 2, 6); o = zz16(b, o, n, u16, S / 2, 7); for (let k = 16; k < 24; k++) o = zz8(b, o, n, u8, S, k); if (c.g === 0) for (let k = 24; k < 32; k++) o = zz8(b, o, n, u8, S, k); const ib = index(b, o, c.ni); out.push({ vb, ib }); tr.push(vb, ib.buffer); } return [out, tr]; },
+  terrain({ list }, b) { const out = [], tr = []; for (const c of list) { const n = c.nv, vb = new ArrayBuffer(n * 20), u8 = new Uint8Array(vb), u16 = new Uint16Array(vb); let o = c.o; for (let k = 0; k < 3; k++) o = zz16(b, o, n, u16, 10, k); const at = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17]; for (const k of at) o = zz8(b, o, n, u8, 20, k); const ib = index(b, o, c.ni); out.push({ vb, ib }); tr.push(vb, ib.buffer); } return [out, tr]; },
+  // 雲の場 [z][y][x]
+  field({ n, q, b16 }, b) { const N = n[0] * n[1] * n[2], X = n[0]; if (b16) { const o = new Uint16Array(N), v = new Int16Array(N); for (let i = 0; i < N; i++) { const z = b[i] | (b[N + i] << 8), e = (z >>> 1) ^ -(z & 1); const p = i % X ? v[i - 1] : i >= X ? v[i - X] : 0; v[i] = p + e; o[i] = half(v[i] * q); } return [o, [o.buffer]]; } const o = new Uint8Array(N); for (let i = 0; i < N; i++) { const z = b[i], p = i % X ? o[i - 1] : i >= X ? o[i - X] : 0; o[i] = p + ((z >>> 1) ^ -(z & 1)); } return [o, [o.buffer]]; },
+  raw(_, b) { return [b, [b.buffer]]; },
+};
+self.onmessage = async (e) => { const m = e.data; try { const b = await unz(new Uint8Array(m.data), m.raw), [r, t] = jobs[m.job](m, b); self.postMessage({ id: m.id, r }, t); } catch (x) { self.postMessage({ id: m.id, err: String((x && x.message) || x) }); } };

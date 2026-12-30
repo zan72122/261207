@@ -1,0 +1,22 @@
+// 星：ふっくらした立体の五角星。内側から灯り、面の向きで色が変わる。流れ星も、器の星も、木に宿った星も同じ形
+import { gl, Program, buffer } from '../base/gl.js'; import { COMMON, SKY, LIGHT, VEIL } from './glsl.js';
+const NA = 60, RG = [0, 0.30, 0.55, 0.75, 0.89, 0.97, 1.0], MAXS = 96;
+export class StarMesh {
+  init() {
+    const P = [], I = [], prof = (a) => { const u = Math.abs((((a / (Math.PI * 2)) * 5) % 1) - 0.5) * 2, s = u * u * (3 - 2 * u); return 0.52 + 0.48 * (0.35 * u + 0.65 * s) - 0.03 * Math.pow(u, 12); }; // 先を丸めた星形
+    for (const side of [1, -1]) { const b = P.length / 3; for (let r = 0; r < RG.length; r++) for (let i = 0; i < NA; i++) { const a = (i / NA) * Math.PI * 2 + Math.PI / 5, R = prof(a) * RG[r], ridge = 0.80 + 0.20 * Math.cos(a * 5 - Math.PI), h = 0.40 * Math.pow(1 - Math.pow(RG[r], 2.4), 0.62) * lerp(1, ridge, RG[r]); P.push(Math.sin(a) * R, Math.cos(a) * R, side * h); } for (let r = 0; r < RG.length - 1; r++) for (let i = 0; i < NA; i++) { const j = (i + 1) % NA, p = b + r * NA + i, q = b + r * NA + j, s = p + NA, t = q + NA; if (side > 0) I.push(p, s, q, q, s, t); else I.push(p, q, s, q, t, s); } }
+    function lerp(a, b, k) { return a + (b - a) * k; }
+    const N = new Float32Array(P.length); for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3], u = [0, 1, 2].map((k) => P[b + k] - P[a + k]), v = [0, 1, 2].map((k) => P[c + k] - P[a + k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const q of [a, b, c]) for (let k = 0; k < 3; k++) N[q + k] -= n[k]; }
+    // 中心の点は1つにまとめる
+    for (const b of [0, RG.length * NA]) { const n = [0, 0, 0]; for (let i = 0; i < NA; i++) for (let k = 0; k < 3; k++) n[k] += N[(b + i) * 3 + k]; for (let i = 0; i < NA; i++) for (let k = 0; k < 3; k++) N[(b + i) * 3 + k] = n[k]; }
+    const V = new Float32Array(P.length * 2); for (let i = 0; i < P.length / 3; i++) { const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; for (let k = 0; k < 3; k++) { V[i * 6 + k] = P[i * 3 + k]; V[i * 6 + 3 + k] = N[i * 3 + k] / l; } }
+    this.v = gl.createVertexArray(); gl.bindVertexArray(this.v); buffer(V); for (let k = 0; k < 2; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 3, gl.FLOAT, false, 24, k * 12); } buffer(new Uint16Array(I), gl.ELEMENT_ARRAY_BUFFER); this.data = new Float32Array(MAXS * 12); this.ib = buffer(this.data.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); for (let k = 0; k < 3; k++) { gl.enableVertexAttribArray(2 + k); gl.vertexAttribPointer(2 + k, 4, gl.FLOAT, false, 48, k * 16); gl.vertexAttribDivisor(2 + k, 1); } gl.bindVertexArray(null); this.ni = I.length;
+  }
+  // a=位置,大きさ b=色,灯り c=横回り,傾き,ひねり,夜の抑え
+  programs() { this.p = new Program('星', COMMON + `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 a;layout(location=3) in vec4 b;layout(location=4) in vec4 c;out vec3 vP,vN,vL;out vec4 vC;void main(){float s=sin(c.z),d=cos(c.z);mat3 R=mat3(d,s,0,-s,d,0,0,0,1);s=sin(c.y);d=cos(c.y);R=mat3(1,0,0,0,d,s,0,-s,d)*R;s=sin(c.x);d=cos(c.x);R=mat3(d,0,-s,0,1,0,s,0,d)*R;vL=aP;vN=R*aN;vP=a.xyz+R*aP*a.w;vC=b;gl_Position=uVP*vec4(vP,1);}`,
+    COMMON + SKY + LIGHT + VEIL + `in vec3 vP,vN,vL;in vec4 vC;out vec4 o;void main(){vec3 q=vP-uEye.xyz;float t=length(q);vec3 d=q/t,N=normalize(vN);if(dot(N,d)>0.)N=-N;float nv=max(-dot(N,d),0.),fr=pow(1.-nv,3.);vec3 al=vC.rgb*vC.rgb;float r=length(vL.xy);float ex=1./max(uHazeC.w,.05);
+     vec3 core=mix(al,vec3(1.,.86,.60),.45*smoothstep(.75,.0,r));vec3 e=core*(.42+.75*nv*nv)*(1.05-.35*smoothstep(.2,1.,r))*vC.a*ex*1.15;
+     vec3 L=al*(uKeyE.rgb*max(dot(N,uKey.xyz),0.)/PI+ambC(N)/PI)*.9;vec3 R=reflect(d,N),H=normalize(uKey.xyz-d);vec3 sp=uKeyE.rgb*.35*pow(max(dot(N,H),0.),60.)+vec3(1.,.95,.85)*ex*.55*pow(max(dot(N,normalize(uUp.xyz*.8-uRight.xyz*.45-d)),0.),40.);
+     vec3 c=e+L+sp+mix(al,vec3(1),.35)*fr*ex*.35*vC.a;void(R);if(uMisc.z>.5)c=veil(c,t,gl_FragCoord.xy);o=encC(c,gl_FragCoord.xy);}`.replace('void(R);', '')); }
+  draw(tex, list) { const n = Math.min(MAXS, list.length); if (!n) return; for (let i = 0; i < n; i++) { const s = list[i]; this.data.set([s.p[0], s.p[1], s.p[2], s.size, s.col[0], s.col[1], s.col[2], s.b ?? 1, s.yaw || 0, s.tilt || 0, s.roll || 0, 0], i * 12); } gl.bindBuffer(gl.ARRAY_BUFFER, this.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data.subarray(0, n * 12)); this.p.use(tex); gl.bindVertexArray(this.v); gl.drawElementsInstanced(gl.TRIANGLES, this.ni, gl.UNSIGNED_SHORT, 0, n); gl.bindVertexArray(null); }
+}
