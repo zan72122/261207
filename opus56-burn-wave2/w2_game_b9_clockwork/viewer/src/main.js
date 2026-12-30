@@ -42,7 +42,7 @@ let fc = 0;
 G.draw = () => {
   cam.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(cam.matrixWorld); G.world.flush(); G.veg.update(cam); const g = G.game, q = TIER[G.tier]; r.info.reset(); fc++;
   if (q.mv && g.power.sp > .01 && fc % q.mv === 0) G.shad.movers(drawFor);
-  const noon = g.phase === 'noon', me = new THREE.Vector3(g.pos.x, g.pos.y + .75, g.pos.z); U.uFoot.value.set(g.pos.x, g.pos.y, g.pos.z, .42); G.shad.people(me, noon ? new THREE.Vector3(0, .5, 0) : me, noon ? 10.5 : 7.5, drawFor);
+  const noon = g.phase === 'noon', me = new THREE.Vector3(g.pos.x, g.pos.y + .75, g.pos.z); U.uFoot.value.set(g.pos.x, g.pos.y, g.pos.z, .42); const ey = cam.position, fw = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), fl = Math.hypot(fw.x, fw.z) || 1, near = Math.min(8.5, Math.max(3, Math.hypot(ey.x - g.pos.x, ey.z - g.pos.z) + 2.5)); /* 仕掛けの影は、いま見ている所の前後 21 m に落とす */ G.shad.people(me, noon && g.pt < 14 ? new THREE.Vector3(0, .5, 0) : new THREE.Vector3(ey.x + fw.x / fl * near, g.pos.y + .5, ey.z + fw.z / fl * near), 10.5, drawFor);
   G.world.lodK = post.rt.height / (2 * Math.tan(cam.fov * Math.PI / 360)); G.veg.setPass('main'); G.tris = G.world.setPass('main', cam); G.sky.userData.update(cam); post.begin(); r.clear(); r.render(scene, cam); post.end();
 };
 G.view = (p, t, fov = 43) => { cam.position.set(...p); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...t); G.draw(); r.getContext().finish(); return { calls: r.info.render.calls, tris: G.tris }; };

@@ -14,14 +14,14 @@ Wear wear(inout vec3 a,inout float ro,inout float me,vec3 q,vec3 qn,float bev,fl
  vec4 A=tri(q,qn,.83),B=tri(q+7.3,qn,3.9);float n1=A.r*.62+B.r*.38,n2=A.a*.45+B.a*.55;
  if(me>.5){
   // (e) 曇り：雲のような濃淡。真鍮と金は茶とオリーブへ、赤銅は焦げ茶へ、鋼はごく弱く灰青へ
-  float t=smoothstep(.40,.72,n1)*fd;vec3 base=a;vec3 olive=a*vec3(.72,.64,.44),brown=a*vec3(.66,.50,.36);vec3 tar=mix(mix(olive,brown,smoothstep(.35,.65,B.r)),a*vec3(.42,.32,.29),cu);tar=mix(tar,a*vec3(.80,.86,.96),steel);
+  float t=smoothstep(.40,.72,n1)*fd;vec3 base=a;vec3 olive=a*vec3(.80,.68,.44),brown=a*vec3(.74,.54,.36);vec3 tar=mix(mix(olive,brown,smoothstep(.35,.65,B.r)),a*vec3(.42,.32,.29),cu);tar=mix(tar,a*vec3(.80,.86,.96),steel);
   a=mix(a,tar,t*mix(.72,.36,steel));ro=mix(ro,min(.72,ro+.20),t);
   // (d) 拭いた跡：帯状に戻った艶。擦り傷：向きのそろった細い線
   float wipe=smoothstep(.60,.70,tri(q.yzx*vec3(1.,.35,1.)+2.1,qn.yzx,.55).r)*fd;a=mix(a,base*1.05,wipe*.6);ro=mix(ro,max(.14,ro-.13),wipe);
   if(D<9.){float near=smoothstep(9.,3.,D);vec3 u=abs(qn.y)>.7?q.xzy:abs(qn.x)>.7?q.zyx:q;float s1=texture(uTexN,vec2(u.x*17.+u.y*5.1,u.y*.41-u.x*.13)).a,s2=texture(uTexN,vec2(u.y*23.-u.x*9.,u.x*.37+u.y*.12)+.37).a;float s=smoothstep(.80,.93,s1)+.7*smoothstep(.82,.94,s2);w.lines=s*near*k;a*=1.+.30*w.lines*(1.-t);ro=clamp(ro+.16*w.lines*(B.g-.35),.10,.9);}
  }else{a*=1.+(n1-.5)*.22*fd;ro=clamp(ro+(n2-.5)*.20*fd,.08,.9);}
  // (b) 凹みの油汚れ：開けた所から奥へ、茶 → 青紫
- float deep=smoothstep(.80,.22,ao+(n2-.5)*.34);if(me>.5){vec3 oil=mix(vec3(.105,.066,.038),vec3(.040,.034,.052),smoothstep(.55,1.,deep));a=mix(a,oil,deep*.74*fd);ro=mix(ro,.56,deep*.6*fd);me=mix(me,.55,deep*.7*fd);}
+ float deep=smoothstep(.62,.12,ao+(n2-.5)*.34);if(me>.5){vec3 oil=mix(vec3(.150,.086,.044),vec3(.046,.037,.054),smoothstep(.55,1.,deep));a=mix(a,oil,deep*.52*fd);ro=mix(ro,.56,deep*.55*fd);me=mix(me,.70,deep*.6*fd);}
  // (a) 角：低い周波数のむらで、磨かれた区間と残った区間に分ける
  float e=bev*smoothstep(.40,.60,A.r*.70+B.a*.34);w.edge=e*k;
  if(me>.5){vec3 lit=mix(a,vec3(1.)*max(a.r,max(a.g,a.b)),.0);lit=clamp(a*1.55+.03*vec3(1.,.86,.62),0.,.97);a=mix(a,lit,e*.80*fd);ro=mix(ro,.17,e*.72*fd);me=mix(me,1.,e*fd);}

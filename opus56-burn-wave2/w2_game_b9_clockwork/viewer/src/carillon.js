@@ -12,7 +12,7 @@ export class Carillon {
     const K = new Kit(), iron = { c: lch(.44, .060, 236), r: .27, m: 0 }, dark = { c: lch(.30, .040, 48), r: .75, m: 0 }, roofC = { c: lch(.60, .095, 46), r: .36, m: 1 };
     // 台座：石の段と帯金
     const slab = (w, d, h, y0, m, b = .02) => { const s = new THREE.Shape(), r = .05; s.moveTo(-w / 2 + r, -d / 2); s.lineTo(w / 2 - r, -d / 2); s.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + r); s.lineTo(w / 2, d / 2 - r); s.quadraticCurveTo(w / 2, d / 2, w / 2 - r, d / 2); s.lineTo(-w / 2 + r, d / 2); s.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - r); s.lineTo(-w / 2, -d / 2 + r); s.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + r, -d / 2); K.add(extr(s, h, b, 3, 6), m, mul(T(0, y0 + h / 2, 0), RX(PI / 2))); };
-    slab(2.74, .86, .10, -.02, M.stone); slab(2.56, .70, .09, .08, M.marble); slab(2.585, .725, .016, .108, M.brass, .005);
+    slab(2.74, .86, .10, -.02, { c: lch(.74, .028, 78), r: .75, m: 0 }); slab(2.56, .70, .09, .08, { c: lch(.80, .026, 80), r: .55, m: 0 }); slab(2.585, .725, .016, .108, M.brass, .005);
     // 柱：塗り鉄に真鍮の輪
     for (const s of [-1, 1]) { K.add(creased(lathe([[0, .165], [.105, .165], [.108, .19], [.092, .215], [.060, .235], [.052, .27], [.058, .40], [.050, .55], [.043, 1.05], [.041, 1.70], [.046, 1.86], [.060, 1.90], [.060, 1.94], [.046, 1.96], [.046, 2.12], [0, 2.12]], 32)), iron, T(s * 1.13, 0, 0)); for (const [yy, r] of [[.262, .062], [.63, .054], [1.36, .050], [1.90, .066]]) K.add(new THREE.TorusGeometry(r, .0105, 10, 36), M.brass, mul(T(s * 1.13, yy, 0), RX(PI / 2))); K.add(creased(lathe([[0, 2.10], [.062, 2.10], [.064, 2.125], [.040, 2.14], [.022, 2.16], [.052, 2.20], [.060, 2.235], [.046, 2.275], [.014, 2.30], [.010, 2.33], [0, 2.335]], 32)), M.brass, T(s * 1.13, 0, 0));
       // 脇の渦巻きの支え
