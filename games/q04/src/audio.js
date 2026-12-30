@@ -5,7 +5,7 @@ export class Audio {
   constructor() { this.ctx = null; this.layers = new Set(); this.stage = 1; this.step = 0; this.next = 0; this.beat = 0; this.bpm = 96; this.duck = 1; this.full = false; this.log = []; }
   start() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const c = this.ctx = new AC(); const mk = v => { const g = c.createGain(); g.gain.value = v; return g; };
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2; this.out = mk(.85); comp.connect(this.out); this.out.connect(c.destination); this.sfx = mk(.95); this.sfx.connect(comp); this.mus = mk(.0); this.mus.connect(comp); this.mus.gain.linearRampToValueAtTime(.42, c.currentTime + 3);
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2; this.out = mk(.85); comp.connect(this.out); this.out.connect(c.destination); this.sfx = mk(.95); this.sfx.connect(comp); this.mus = mk(.0); this.mus.connect(comp); this.mus.gain.linearRampToValueAtTime(.74, c.currentTime + 3);
     const L = c.sampleRate * 2.4 | 0, b = c.createBuffer(2, L, c.sampleRate), r = rng(4); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((r() * 2 - 1) - lp) * lerp(.7, .12, t); d[i] = lp * (1 - t) ** 3.2; } } const rv = c.createConvolver(); rv.buffer = b; this.rev = mk(.34); this.rev.connect(rv); rv.connect(comp);
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = r() * 2 - 1; this.nb = nb; this.next = c.currentTime + .1;
     // 森のそよぎ
@@ -51,9 +51,9 @@ export class Audio {
     if (this.full) { if (e === 0) this.drum(t, .22, 100, m); if (e % 2) this.shake(t, .04, m); if (MEL !== undefined) { this.bell(K + 24 + MEL, t, .04, m); this.flute(K + 12 + MEL, t, .4, .06, m); } }
   }
   // ---- 効果音 ----
-  heart(v = .5, slow) { const t = this.t; this.osc('sine', 78, t, .008, .13, v, { to: 46, rev: .15 }); this.osc('sine', 62, t + (slow ? .27 : .19), .008, .17, v * .72, { to: 40, rev: .15 }); }
+  heart(v = .5, slow) { const t = this.t; const u = t + (slow ? .27 : .19); this.osc('sine', 112, t, .008, .14, v * .62, { to: 62, rev: .15 }); this.osc('triangle', 210, t, .006, .09, v * .26, { to: 120, lp: 600 }); this.osc('sine', 92, u, .008, .18, v * .48, { to: 54, rev: .15 }); this.osc('triangle', 172, u, .006, .11, v * .20, { to: 100, lp: 500 }); }
   pop(p = 1) { const t = this.t; this.osc('sine', 300 * p, t, .002, .11, .34, { to: 900 * p, tt: .07 }); this.noise(t, .001, .03, .12, 2400); }
-  pluck(k) { const t = this.t; this.osc('triangle', 170 + 260 * k, t, .003, .06, .05, { rev: .1 }); }
+  pluck(k) { const t = this.t; this.osc('triangle', 170 + 260 * k, t, .003, .08, .14, { rev: .1 }); }
   grab() { const t = this.t; this.osc('sine', 520, t, .003, .08, .12, { to: 700 }); } drop() { const t = this.t; this.osc('sine', 420, t, .003, .1, .12, { to: 260 }); this.noise(t, .001, .04, .05, 700); }
   munch() { const t = this.t; for (let i = 0; i < 2; i++) this.noise(t + i * .06, .004, .05, .22, 1300 + Math.random() * 900, { q: 1.4 }); this.osc('sine', 190, t, .005, .07, .1, { to: 120 }); }
   gulp() { const t = this.t; this.osc('sine', 240, t, .01, .13, .26, { to: 480, tt: .09 }); this.osc('sine', 150, t + .02, .01, .1, .14); }
@@ -61,16 +61,16 @@ export class Audio {
   hic() { const t = this.t; this.osc('triangle', 380, t, .004, .08, .26, { to: 1000, tt: .06, lp: 2600 }); this.noise(t, .003, .03, .08, 1800); }
   sneeze() { const t = this.t; this.noise(t, .01, .28, .4, 2600, { to: 700, q: .7, rev: .3 }); this.osc('sawtooth', 620, t, .006, .16, .12, { to: 260, lp: 1800 }); } honk() { const t = this.t; for (const [d, f] of [[0, 233], [.16, 174]]) this.osc('sawtooth', f, t + d, .02, .17, .2, { vib: 24, vd: .06, lp: 1100, q: 3, ft: 'bandpass' }); }
   tick2(p = 1) { const t = this.t; this.osc('sine', 900 * p, t, .001, .04, .05); }
-  rub() { const t = this.t; this.noise(t, .05, .13, .045, 900 + Math.random() * 500, { q: .8 }); } grind() { const t = this.t; this.noise(t, .02, .1, .09, 500 + Math.random() * 500, { q: 1.5 }); this.osc('triangle', 260 + Math.random() * 60, t, .004, .05, .05); }
-  water() { const t = this.t; this.osc('sine', 700 + Math.random() * 900, t, .004, .07, .07, { to: 1500 + Math.random() * 900 }); } rustle() { const t = this.t; this.noise(t, .02, .16, .11, 3800, { q: .7 }); } whoosh(v = .2) { const t = this.t; this.noise(t, .12, .35, v, 400, { to: 1500, q: 1 }); }
+  rub() { const t = this.t; this.noise(t, .05, .13, .085, 900 + Math.random() * 500, { q: .8 }); } grind() { const t = this.t; this.noise(t, .02, .1, .16, 500 + Math.random() * 500, { q: 1.5 }); this.osc('triangle', 260 + Math.random() * 60, t, .004, .05, .05); }
+  water() { const t = this.t; this.osc('sine', 700 + Math.random() * 900, t, .004, .07, .12, { to: 1500 + Math.random() * 900 }); } rustle() { const t = this.t; this.noise(t, .02, .16, .11, 3800, { q: .7 }); } whoosh(v = .2) { const t = this.t; this.noise(t, .12, .35, v, 400, { to: 1500, q: 1 }); }
   hop() { const t = this.t; this.osc('sine', 210, t, .004, .12, .14, { to: 420, tt: .1 }); } land() { const t = this.t; this.osc('sine', 130, t, .003, .1, .22, { to: 70 }); this.noise(t, .002, .05, .05, 600); }
-  spark(i = 0) { this.bell(84 + [0, 2, 4, 7, 9, 12, 14, 16][i % 8], this.t, .06); } note(i, v = .22) { this.kal(72 + i, this.t, v, { rev: .7 }); }
+  spark(i = 0) { this.bell(84 + [0, 2, 4, 7, 9, 12, 14, 16][i % 8], this.t, .10); } note(i, v = .26) { this.kal(72 + i, this.t, v, { rev: .7 }); }
   tada() { const t = this.t; [0, 4, 7, 12, 16].forEach((n, i) => { this.kal(72 + n, t + i * .075, .2, { rev: .8 }); }); this.bell(96, t + .4, .07); }
   stageUp() { const t = this.t; [0, 7, 12, 16, 19, 24].forEach((n, i) => this.bell(60 + n, t + i * .16, .09)); }
-  hang() { const t = this.t; this.bell(88, t, .07); this.bell(95, t + .09, .05); }
+  hang() { const t = this.t; this.bell(88, t, .12); this.bell(95, t + .09, .09); }
   // 動物の声：母音のように響きを変えながら滑る
   voice(kind, mood = 'hi') {
     const c = this.ctx; if (!c) return; const t = this.t; const B = { usagi: 620, usako: 780, risu: 760, risuko: 900, kuma: 190, koguma: 320, shika: 470, hari: 660, hitsuji: 330, ahiru: 420, kitsune: 520, fukurou: 300, kaeru: 230, tanuki: 280, hoshi: 980, tsuki: 260, nushi: 120, ki: 85, hotaru: 1100 }[kind] || 500; const S = { hi: [[1, 1.3, .12], [1.25, 1.5, .16]], sad: [[1.05, .72, .42]], joy: [[1, 1.5, .1], [1.3, 1.7, .1], [1.5, 1.95, .22]], giggle: [[1.4, 1.5, .06], [1.5, 1.6, .06], [1.4, 1.55, .06], [1.55, 1.7, .08]], ask: [[.95, 1.35, .24]], yawn: [[.9, 1.15, .3], [1.1, .6, .5]], hum: [[1, 1.05, .3], [1.12, 1, .3]] }[mood]; let d = 0;
-    for (const [a, b, l] of S) { const type = kind === 'ahiru' || kind === 'kaeru' || kind === 'hitsuji' ? 'sawtooth' : kind === 'fukurou' ? 'sine' : 'triangle'; for (const [ff, q, v] of [[B * 2.2 + 300, 3, .30], [B * 1.1 + 1300, 5, .13]]) this.osc(type, B * a, t + d, .025, l, v, { to: B * b, tt: l, lp: ff, q, ft: 'bandpass', vib: kind === 'hitsuji' ? 13 : 7, vd: kind === 'hitsuji' ? .06 : .015, rev: .35 }); this.osc('sine', B * a, t + d, .02, l, .10, { to: B * b, tt: l, rev: .3 }); d += l + .035; }
+    for (const [a, b, l] of S) { const type = kind === 'ahiru' || kind === 'kaeru' || kind === 'hitsuji' ? 'sawtooth' : kind === 'fukurou' ? 'sine' : 'triangle'; for (const [ff, q, v] of [[B * 2.2 + 300, 3, .52], [B * 1.1 + 1300, 5, .24]]) this.osc(type, B * a, t + d, .025, l, v, { to: B * b, tt: l, lp: ff, q, ft: 'bandpass', vib: kind === 'hitsuji' ? 13 : 7, vd: kind === 'hitsuji' ? .06 : .015, rev: .35 }); this.osc('sine', B * a, t + d, .02, l, .17, { to: B * b, tt: l, rev: .3 }); d += l + .035; }
   }
 }
