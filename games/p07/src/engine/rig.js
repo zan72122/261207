@@ -1,0 +1,22 @@
+// 骨組み。手足は「どこへ置くか」を決めて曲げる（逆向きの計算）。姿勢はすべて手続きで作る
+const V = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len: a => Math.hypot(a[0], a[1], a[2]), cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] };
+export const M3 = { // 行ごとの 3x3
+  id: () => [1, 0, 0, 0, 1, 0, 0, 0, 1], mul: (a, b) => { const o = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]; return o; }, ap: (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]], tr: m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]],
+  euler: (x, y, z) => { const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z); return M3.mul([c, 0, d, 0, 1, 0, -d, 0, c], M3.mul([1, 0, 0, 0, a, -b, 0, b, a], [e, -f, 0, f, e, 0, 0, 0, 1])); },
+  basis: (d, p) => { const y = V.norm(d), z = V.norm(V.sub(p, V.mul(y, V.dot(p, y)))), x = V.cross(y, z); return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]; }, from: (d0, p0, d1, p1) => M3.mul(M3.basis(d1, p1), M3.tr(M3.basis(d0, p0))),
+  slerp: (a, b, t) => { const m = a.map((v, i) => v + (b[i] - v) * t), x = V.norm([m[0], m[3], m[6]]), y0 = [m[1], m[4], m[7]], y = V.norm(V.sub(y0, V.mul(x, V.dot(y0, x)))), z = V.cross(x, y); return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]; } };
+export { V as V3 };
+export class Rig {
+  constructor(bones, parent, J) { this.n = bones; this.i = Object.fromEntries(bones.map((b, k) => [b, k])); this.pa = parent; this.J = bones.map(b => J[b] || [0, 0, 0]); this.R = bones.map(() => M3.id()); this.P = this.J.map(p => p.slice()); this.out = new Float32Array(bones.length * 16); this.len = {}; for (const s of 'LR') { const g = (a, b) => V.len(V.sub(this.j(b), this.j(a))); this.len['arm' + s] = [g('arm' + s, 'fore' + s), g('fore' + s, 'hand' + s)]; this.len['leg' + s] = [g('thigh' + s, 'shin' + s), g('shin' + s, 'foot' + s)]; } }
+  j(n) { return this.J[this.i[n]]; } p(n) { return this.P[this.i[n]]; } r(n) { return this.R[this.i[n]]; }
+  // 親から順に。rot = {骨: 3x3（親に対する回転）}、abs = {骨: 3x3（絶対）}
+  begin(root, rot) { this.root = root; this.rot = rot; this.abs = {}; for (let k = 0; k < this.n.length; k++) this.solve(k); }
+  solve(k) { const pa = this.pa[k], n = this.n[k]; if (pa < 0) { this.P[k] = V.add(this.J[k], this.root); this.R[k] = this.rot[n] || M3.id(); } else { this.P[k] = V.add(this.P[pa], M3.ap(this.R[pa], V.sub(this.J[k], this.J[pa]))); this.R[k] = this.abs[n] || (this.rot[n] ? M3.mul(this.R[pa], this.rot[n]) : this.R[pa]); } }
+  redo(from) { for (let k = from; k < this.n.length; k++) this.solve(k); }
+  // 二本の骨で目標へ届かせる。pole = 曲がる向き
+  limb(kind, s, target, pole, endR) {
+    const [a, b, c] = kind === 'arm' ? ['arm' + s, 'fore' + s, 'hand' + s] : ['thigh' + s, 'shin' + s, 'foot' + s], A = this.p(a), [l1, l2] = this.len[kind + s]; let d = V.sub(target, A), L = V.len(d); const mx = (l1 + l2) * .998; if (L > mx) { d = V.mul(d, mx / L); L = mx; } if (L < Math.abs(l1 - l2) + .01) L = Math.abs(l1 - l2) + .01; const dn = V.norm(d); let p = V.sub(pole, V.mul(dn, V.dot(pole, dn))); p = V.norm(p); const x = (L * L + l1 * l1 - l2 * l2) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), K = V.add(V.add(A, V.mul(dn, x)), V.mul(p, h)), T = V.add(A, V.mul(dn, L));
+    const r0 = V.sub(this.j(b), this.j(a)), r1 = V.sub(this.j(c), this.j(b)), rp = kind === 'arm' ? [0, .25, -1] : [0, 0, 1]; this.abs[a] = M3.from(r0, rp, V.sub(K, A), p); this.abs[b] = M3.from(r1, rp, V.sub(T, K), p); if (endR) this.abs[c] = typeof endR === 'function' ? endR(this.abs[b]) : endR; return K;
+  }
+  write() { const o = this.out; for (let k = 0; k < this.n.length; k++) { const R = this.R[k], j = this.J[k], P = this.P[k], t = V.sub(P, M3.ap(R, j)), q = k * 16; o[q] = R[0]; o[q + 1] = R[3]; o[q + 2] = R[6]; o[q + 3] = 0; o[q + 4] = R[1]; o[q + 5] = R[4]; o[q + 6] = R[7]; o[q + 7] = 0; o[q + 8] = R[2]; o[q + 9] = R[5]; o[q + 10] = R[8]; o[q + 11] = 0; o[q + 12] = t[0]; o[q + 13] = t[1]; o[q + 14] = t[2]; o[q + 15] = 1; } return o; }
+}
