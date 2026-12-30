@@ -1,5 +1,6 @@
 // How often do two people get in each other's way?  Scripted parent + child, real down / move / up.
 //   node clash.cjs                 roles (fixed / swapped / undecided) x design (off / on) x how much the colours are followed
+//   node clash.cjs report | paired  the table / the same pairs with the design on against off, from clash.json
 //   node clash.cjs coop            do deliberate two-hand moves still work with the design switched on?
 // Needs playwright. Results are written next to this file as clash.json / coop.json.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
@@ -232,5 +233,28 @@ function report(mode, rows) {
     console.log(`${c.replace(/,/g, '    ').padEnd(18)} | ${f(q.length, 3, 0)} | ${f(m((r) => r.acts), 8, 1)} | ${f(m((r) => r.same), 8)} | ${f(m((r) => r.tangle), 6)} (${f(B[50], 4)}–${f(B[1949], 4)}) | ${f(m((r) => r.item))} ${f(m((r) => r.basket))} ${f(m((r) => r.blind))} | ${f(m((r) => r.slip), 9)} | ${f(m((r) => r.hands), 11)} | ${f(m((r) => r.lost), 4)} | ${f(m((r) => r.wrong))} | ${f(m((r) => r.both), 4)} | ${sw}/${tt}`);
   }
 }
-if (process.argv[2] === 'report') report(process.argv[3] === 'coop' ? 'coop' : 'table', JSON.parse(fs.readFileSync(path.join(__dirname, (process.argv[3] === 'coop' ? 'coop' : 'clash') + '.json'))));
+/* The same pair of people with the design on and off, difference per pair, bootstrap over pairs. */
+function paired(rows) {
+  const find = (roles, area, follow, seed) => rows.find((r) => r.roles === roles && r.area === area && r.follow === follow && r.seed === seed), seeds = [...new Set(rows.map((r) => r.seed))];
+  const ci = (v) => { let x = 777; const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647), B = [], m = v.reduce((a, b) => a + b, 0) / v.length; for (let i = 0; i < 4000; i++) { let q = 0; for (let j = 0; j < v.length; j++) q += v[(rnd() * v.length) | 0]; B.push(q / v.length); } B.sort((a, b) => a - b); return `${m >= 0 ? '+' : ''}${m.toFixed(2)} (${B[100].toFixed(2)}..${B[3899].toFixed(2)})`; };
+  const M = { touched: 'tangle', item: 'item', basket: 'basket', 'not meant': 'slip', 'hands close': 'hands', wrong: 'wrong' };
+  const line = (name, roles, [a1, f1], [a0, f0]) => console.log(`${name.padEnd(34)} ${roles.padEnd(6)}`, Object.entries(M).map(([k, m]) => { const v = seeds.map((s) => [find(roles, a1, f1, s), find(roles, a0, f0, s)]).filter((q) => q[0] && q[1]).map(([p, q]) => p[m] / p.min - q[m] / q.min); return `${k} ${ci(v)}`; }).join(' | '));
+  for (const roles of ['fixed', 'swap', 'free']) {
+    line('design on - off, nobody follows', roles, [1, 0], [0, 0]);
+    line('design on - off, everybody follows', roles, [1, 1], [0, 1]);
+    line('on+follow all - off+follow none', roles, [1, 1], [0, 0]);
+    line('on+follow half - off+follow none', roles, [1, 0.5], [0, 0]);
+  }
+  for (const area of [0, 1]) { // roles against each other
+    const v = (m, a, b) => ci(seeds.map((s) => { const p = find(a, area, 0, s), q = find(b, area, 0, s); return p[m] / p.min - q[m] / q.min; }));
+    console.log(`design ${area ? 'on ' : 'off'}  swap - fixed: touched ${v('tangle', 'swap', 'fixed')} item ${v('item', 'swap', 'fixed')}   free - fixed: touched ${v('tangle', 'free', 'fixed')}`);
+  }
+  for (const area of [0, 1]) { const q = rows.filter((r) => r.area === area), v = seeds.map((s) => { const p = q.filter((r) => r.seed === s); return p.reduce((n, r) => n + r.item / r.min, 0) / p.length; }); console.log(`design ${area ? 'on ' : 'off'}  item contacts, all 9 conditions: ${ci(v)}`); }
+  const d = seeds.map((s) => [1, 0].map((a) => { const p = rows.filter((r) => r.area === a && r.seed === s); return p.reduce((n, r) => n + r.item / r.min, 0) / p.length; })).map(([a, b]) => a - b);
+  console.log('item contacts, on - off, all 9 conditions:', ci(d));
+  const times = rows.filter((r) => r.roles === 'swap').flatMap((r) => r.times).filter((t) => t < 90), h = [0, 1, 2, 3, 4, 5, 6, 8, 10, 99];
+  console.log('seconds since the swap was called:', h.slice(0, -1).map((a, i) => `${a}-${h[i + 1] === 99 ? '' : h[i + 1]}s ${times.filter((t) => t >= a && t < h[i + 1]).length}`).join('  '));
+}
+if (process.argv[2] === 'paired') paired(JSON.parse(fs.readFileSync(path.join(__dirname, 'clash.json'))));
+else if (process.argv[2] === 'report') report(process.argv[3] === 'coop' ? 'coop' : 'table', JSON.parse(fs.readFileSync(path.join(__dirname, (process.argv[3] === 'coop' ? 'coop' : 'clash') + '.json'))));
 else main().catch((e) => { console.error(e); process.exit(1); });
