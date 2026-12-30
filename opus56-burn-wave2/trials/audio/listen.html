@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>耳で確かめる：手続き的な効果音とBGM</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#171b26);--ink:light-dark(#1d2433,#e8ebf2);--soft:light-dark(#5a6478,#a3acc0);--line:light-dark(#d5dae3,#343c50);--on:light-dark(#2c5aa0,#8fb4f0);--onink:light-dark(#fff,#10141d)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 80px}h1{font-size:1.35rem;margin:0 0 4px}h2{font-size:1.08rem;margin:36px 0 6px}p{margin:0 0 12px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}button,select{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:4px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--on);outline-offset:2px}button.on{background:var(--on);color:var(--onink);border-color:var(--on)}button:disabled{opacity:.45;cursor:default}
+output{display:block;min-height:1.7em;color:var(--ink)}label{color:var(--soft)}
+</style></head><body><main>
+<h1>耳で確かめる：手続き的な効果音とBGM</h1><p>音声ファイルは使っていません。押したボタンの音を、その場で計算して鳴らします。</p>
+<h2>1. 効果音</h2><p>同じボタンを続けて押すと、少しずつちがう録り直しが鳴ります。</p><div class="row" id="fx"></div>
+<h2>2. 連打</h2><p>灯ろうの音を1秒に24回、3秒間鳴らします。抑制なしは大きな音になります。</p><div class="row"><button id="m1">抑制あり</button><button id="m0">抑制なし（音量注意）</button></div><output id="mo"></output>
+<h2>3. BGM の周</h2><p>1周は約40秒です。1・5・9周目で、はじめの歌に戻ります。</p>
+<div class="row"><label>曲 <select id="seed"><option>11</option><option>101</option><option>138</option><option>175</option><option>212</option></select></label><label>作り方 <select id="mode"><option value="full">今回の設計</option><option value="melody">旋律の続きだけ変える（Ditty と同じ条件）</option></select></label><button id="stop">止める</button></div><div class="row" id="cy"></div><output id="co"></output>
+<h2>4. 聴き分けクイズ</h2><p>約10秒の音楽を2つ続けて鳴らします。同じ周なら「同じ」、ちがう周なら「ちがう」を選んでください。上で選んだ曲と作り方が使われます。</p>
+<div class="row"><button id="q">問題を鳴らす</button><button id="qs" disabled>同じ</button><button id="qd" disabled>ちがう</button></div><output id="qo" aria-live="polite"></output>
+</main>
+<script src="o06/js/util.js"></script><script src="o06/js/snd/core.js"></script><script src="o06/js/snd/sfx.js"></script><script src="o06/js/snd/compose.js"></script><script src="o06/js/snd/bgm.js"></script><script src="o06/js/sound.js"></script>
+<script>
+Core.arm(); const $ = id => document.getElementById(id), NAME = { snow: '雪', puff: 'もう置けない雪', lamp0: '雪の灯ろう', lamp1: '氷の花', lamp2: '紙ちょうちん', lift: '持ち上げる', tree: '枝の雪', crystal: '結晶', star: '星', moon: '月', pet: 'なでる', aurora: 'オーロラ', rabbit: 'うさぎ', kit: '子ぎつね', fox: 'きつね', deer: 'しか', owl: 'ふくろう', bear: 'くま', seal: 'あざらし', bird: 'ことり', chime: '見つけた', low: '影が見えた', step: '足あと' };
+const LEAD = { box: 'オルゴール', flute: '笛', harp: 'たて琴', glass: 'グラス' }, ACC = { waltz: 'ワルツ', rise: 'のぼる分散和音', fall: 'くだる分散和音', bells: '鈴', echo: 'こだま', none: '伴奏なし' };
+for (const n in Sound.DEFS) { const b = document.createElement('button'); b.textContent = NAME[n] || n; b.onclick = () => Sfx.play(n); $('fx').append(b); }
+const keep = { ...Sfx.opt }; let mt = 0; const mash = on => { clearInterval(mt); Object.assign(Sfx.opt, on ? keep : { cool: 0, voices: 1e9, total: 1e9, calm: 0, crowd: 0 }); const s0 = Sfx.stat.play; let i = 0; mt = setInterval(() => { if (i++ >= 24) { clearInterval(mt); Object.assign(Sfx.opt, keep); return; } for (let k = 0; k < 3; k++) Sound.lamp(587.33, 0, 0); $('mo').textContent = `${i * 3}回たたいて、${Sfx.stat.play - s0}回鳴りました`; }, 125); }; $('m1').onclick = () => mash(true); $('m0').onclick = () => mash(false);
+let bus = null, cur = null; const song = () => Compose.song(+$('seed').value, $('mode').value), hush = () => { if (bus) { const b = bus; b.gain.setTargetAtTime(0, Core.ctx.currentTime, .05); setTimeout(() => b.disconnect(), 400); } bus = null; clearTimeout(cur); document.querySelectorAll('#cy .on').forEach(b => b.classList.remove('on')); };
+const open = () => { hush(); const c = Core.ctx; bus = c.createGain(); bus.connect(Core.bus.out); const s = c.createGain(); s.gain.value = .9; bus.connect(s); s.connect(Core.bus.rev); return bus; };
+const put = (s, ev, at, to) => { const E = s.sec / s.len; for (const e of ev) { const B = Bgm.INST[e.i][0], b = B.reduce((p, q) => Math.abs(q - e.m) < Math.abs(p - e.m) ? q : p); Sfx.play(e.i + b, { free: true, when: at + e.b * E, rate: 2 ** ((e.m - b) / 12), vol: e.v, pan: e.part === 'acc' ? .3 : e.part === 'lead' ? -.12 : 0, wet: 0, to }); } };
+for (let n = 0; n < 12; n++) { const b = document.createElement('button'); b.textContent = `${n + 1}周目`; b.onclick = async () => { await ready(); const s = song(), c = s.cycle(n), to = open(); put(s, c.ev, Core.ctx.currentTime + .15, to); b.classList.add('on'); $('co').textContent = `主旋律：${LEAD[c.plan.lead]}　伴奏：${ACC[c.plan.acc]}`; cur = setTimeout(hush, s.sec * 1000 + 3000); }; $('cy').append(b); }
+const ready = async () => { Core.poke(); await Sound.baked; for (let i = 0; i < 40 && !Core.ready(); i++) await new Promise(r => setTimeout(r, 50)); }; $('stop').onclick = hush;
+let ask = null, hit = 0, all = 0; $('q').onclick = async () => { await ready(); const s = song(), a = Math.random() * 10 | 0, same = Math.random() < .5; let b = a; while (!same && b === a) b = Math.random() * 10 | 0; const f = Math.random() < .5 ? 0 : 48, cut = c => c.ev.filter(e => e.b >= f - .1 && e.b < f + 24 - .1).map(e => ({ ...e, b: e.b - f })), to = open(), t = Core.ctx.currentTime + .15, L = s.sec / 4; put(s, cut(s.cycle(a)), t, to); put(s, cut(s.cycle(b, 999)), t + L + 2, to); ask = { a, b }; $('qs').disabled = $('qd').disabled = false; $('qo').textContent = '1つめ → 少し間をおいて → 2つめ'; };
+const ans = v => { const ok = v === (ask.a === ask.b); all++; hit += ok; $('qo').textContent = `${ok ? '正解' : 'はずれ'}。${ask.a === ask.b ? `どちらも${ask.a + 1}周目` : `${ask.a + 1}周目と${ask.b + 1}周目`}でした。${all}問中${hit}問正解`; $('qs').disabled = $('qd').disabled = true; hush(); }; $('qs').onclick = () => ans(true); $('qd').onclick = () => ans(false);
+</script></body></html>

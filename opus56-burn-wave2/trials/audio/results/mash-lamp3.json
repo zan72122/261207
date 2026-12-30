@@ -6,6 +6,8 @@
   "sounds": 270,
   "close": 180,
   "maxVoices": 75,
+  "held": null,
+  "heldSame": null,
   "meanVoices": 64.3,
   "I": -22.9,
   "M": -22.5,
@@ -14,6 +16,7 @@
   "phase": "play",
   "stat": null,
   "bgm": false,
+  "roll": 0,
   "errs": []
  },
  {
@@ -23,10 +26,12 @@
   "sounds": 90,
   "close": 0,
   "maxVoices": 6,
+  "held": 5,
+  "heldSame": 4,
   "meanVoices": 4.7,
-  "I": -29.1,
-  "M": -24.4,
-  "peak": -16,
+  "I": -28.8,
+  "M": -24.9,
+  "peak": -14.7,
   "hush": null,
   "phase": "play",
   "stat": {
@@ -36,6 +41,7 @@
    "late": 0
   },
   "bgm": false,
+  "roll": 0,
   "errs": []
  },
  {
@@ -45,19 +51,22 @@
   "sounds": 90,
   "close": 0,
   "maxVoices": 6,
+  "held": 5,
+  "heldSame": 4,
   "meanVoices": 4.7,
-  "I": -28.2,
-  "M": -25.3,
-  "peak": -15.4,
+  "I": -28,
+  "M": -25.5,
+  "peak": -14.7,
   "hush": null,
   "phase": "play",
   "stat": {
-   "play": 132,
+   "play": 129,
    "skip": 180,
    "steal": 86,
    "late": 0
   },
   "bgm": true,
+  "roll": 0,
   "errs": []
  },
  {
@@ -66,11 +75,13 @@
   "taps": 271,
   "sounds": 270,
   "close": 180,
-  "maxVoices": 59,
+  "maxVoices": 58,
+  "held": 58,
+  "heldSame": 58,
   "meanVoices": 50,
-  "I": -15.2,
-  "M": -13.6,
-  "peak": -9,
+  "I": -15.3,
+  "M": -14.1,
+  "peak": -9.1,
   "hush": null,
   "phase": "play",
   "stat": {
@@ -80,6 +91,7 @@
    "late": 0
   },
   "bgm": false,
+  "roll": 0,
   "errs": []
  }
 ]

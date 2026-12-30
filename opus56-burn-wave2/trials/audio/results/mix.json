@@ -1,0 +1,140 @@
+[
+ {
+  "name": "snow",
+  "band": 5080,
+  "overLoud": 55.4,
+  "overMid": 61
+ },
+ {
+  "name": "puff",
+  "band": 6400,
+  "overLoud": 57.6,
+  "overMid": 59.6
+ },
+ {
+  "name": "lamp0",
+  "band": 635,
+  "overLoud": 15.2,
+  "overMid": 31.4
+ },
+ {
+  "name": "lamp1",
+  "band": 635,
+  "overLoud": 14.6,
+  "overMid": 30.8
+ },
+ {
+  "name": "lamp2",
+  "band": 635,
+  "overLoud": 16.4,
+  "overMid": 32.5
+ },
+ {
+  "name": "lift",
+  "band": 504,
+  "overLoud": 13.6,
+  "overMid": 29
+ },
+ {
+  "name": "tree",
+  "band": 5080,
+  "overLoud": 52.3,
+  "overMid": 57.9
+ },
+ {
+  "name": "crystal",
+  "band": 1008,
+  "overLoud": 25.9,
+  "overMid": 43.2
+ },
+ {
+  "name": "star",
+  "band": 635,
+  "overLoud": 11.9,
+  "overMid": 28.1
+ },
+ {
+  "name": "moon",
+  "band": 126,
+  "overLoud": 14.5,
+  "overMid": 42.6
+ },
+ {
+  "name": "pet",
+  "band": 100,
+  "overLoud": 35.8,
+  "overMid": 42.5
+ },
+ {
+  "name": "aurora",
+  "band": 635,
+  "overLoud": 11.4,
+  "overMid": 27.6
+ },
+ {
+  "name": "rabbit",
+  "band": 800,
+  "overLoud": 22.3,
+  "overMid": 35.8
+ },
+ {
+  "name": "kit",
+  "band": 1008,
+  "overLoud": 27.7,
+  "overMid": 45.1
+ },
+ {
+  "name": "fox",
+  "band": 504,
+  "overLoud": 15,
+  "overMid": 30.5
+ },
+ {
+  "name": "deer",
+  "band": 504,
+  "overLoud": 12.6,
+  "overMid": 28
+ },
+ {
+  "name": "owl",
+  "band": 317,
+  "overLoud": 10.9,
+  "overMid": 15.2
+ },
+ {
+  "name": "bear",
+  "band": 100,
+  "overLoud": 41.8,
+  "overMid": 48.5
+ },
+ {
+  "name": "seal",
+  "band": 1008,
+  "overLoud": 19.6,
+  "overMid": 37
+ },
+ {
+  "name": "bird",
+  "band": 1600,
+  "overLoud": 28.1,
+  "overMid": 49.6
+ },
+ {
+  "name": "chime",
+  "band": 635,
+  "overLoud": 14.3,
+  "overMid": 30.5
+ },
+ {
+  "name": "low",
+  "band": 200,
+  "overLoud": 10,
+  "overMid": 25.4
+ },
+ {
+  "name": "step",
+  "band": 5080,
+  "overLoud": 46,
+  "overMid": 51.6
+ }
+]

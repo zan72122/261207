@@ -41,7 +41,7 @@ if (typeof window === 'undefined' && typeof postMessage === 'function') onmessag
 
 const Sfx = (() => {
   const bank = {}, all = [], SRC = typeof document === 'undefined' ? '' : document.currentScript.src;
-  const opt = { cool: .03, voices: 4, total: 12, fade: .06, hold: .6, calm: .3 }; // 連打抑制 / 同じ音の上限 / 全体の上限 / 古い音を消す長さ / 鳴らせない間とっておく長さ（秒）/ 慣れ（続けて鳴らすほど小さく。0 で無効）
+  const opt = { cool: .03, voices: 4, total: 12, fade: .06, hold: .6, calm: .3, crowd: .3 }; // 連打抑制 / 同じ音の上限 / 全体の上限 / 古い音を消す長さ / 鳴らせない間とっておく長さ（秒）/ 慣れ（同じ音を続けるほど小さく）/ 混みぐあい（ほかの音が5つ以上鳴っているほど小さく）。後ろの2つは 0 で無効
   const stat = { play: 0, skip: 0, steal: 0, late: 0 }; let held = null;
   const put = (s, t, x) => { const b = new AudioBuffer({ length: x.length, numberOfChannels: 1, sampleRate: Kiln.RATE }); b.copyToChannel(x, 0); s.takes[t] = b; };
   function define(defs) { for (const n in defs) bank[n] = { name: n, def: defs[n], takes: [], v: -1, t: -9, heat: 0, on: [] }; }
@@ -67,6 +67,7 @@ const Sfx = (() => {
       for (const v of all.filter(v => v.end <= c.currentTime)) drop(v); // 鳴り終わりは時刻で数える（描画が重くても正しい）
       while (s.on.length >= (s.def.voices || opt.voices)) steal(s.on[0]);
       while (all.length >= opt.total) steal(all[0]);
+      if (all.length > 4) vol *= (all.length / 4) ** -opt.crowd;
     }
     if (!s.takes.length) { stat.late++; put(s, 0, Kiln.render(s.def, 0)); } // 焼き上がる前にさわられた：その場で1つだけ焼く
     const have = s.takes.map((b, i) => i).filter(i => s.takes[i] && i !== s.v); s.v = have.length ? have[Math.random() * have.length | 0] : s.v; // 直前と同じものは選ばない
