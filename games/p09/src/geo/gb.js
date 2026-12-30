@@ -78,6 +78,7 @@ export class GB {
   }
   // 曲面 f(u,v)->[x,y,z] 両面・厚みあり
   sheet(f, nu, nv, o = {}) {
+    if (o.bands) { const { bands, ...r } = o, n = bands.length; bands.forEach((c, k) => { const a = c[1] ?? k / n, b = c[2] ?? (k + 1) / n; const col = c[0], uf = u => a + (b - a) * u; this.sheet((u, v) => f(uf(u), v), Math.max(1, Math.round(nu * (b - a))), nv, { ...r, us: (o.us ?? 1) * (b - a), colf: r.shade ? (u, v) => r.shade(col, uf(u), v) : () => col, maskf: r.maskf && ((u, v) => r.maskf(uf(u), v)), ordf: r.ordf && ((u, v) => r.ordf(uf(u), v)), back: undefined }); }); return this; }
     this.begin(); const e = 1e-3, th = o.th ?? .012; const g = [], b = [];
     for (let i = 0; i <= nv; i++) for (let j = 0; j <= nu; j++) {
       const u = j / nu, v = i / nv, p = f(u, v), pu = f(Math.min(1, u + e), v), pu0 = f(Math.max(0, u - e), v), pv = f(u, Math.min(1, v + e)), pv0 = f(u, Math.max(0, v - e));

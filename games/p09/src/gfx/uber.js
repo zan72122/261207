@@ -3,11 +3,11 @@
 import * as THREE from 'three';
 export const U = {
   uTime: { value: 0 }, uNoise: { value: null }, uRip: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, -99)) }, uWind: { value: 1 }, uGlow: { value: 0 },
-  uSkyH: { value: new THREE.Color(1, .8, .7) }, uSkyZ: { value: new THREE.Color(.3, .5, .9) }, uSkyB: { value: new THREE.Color(.8, .8, .95) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uFogD: { value: .0042 }, uAmb: { value: new THREE.Color(.5, .5, .6) }, uStar: { value: 0 },
+  uSkyH: { value: new THREE.Color(1, .8, .7) }, uSkyZ: { value: new THREE.Color(.3, .5, .9) }, uSkyB: { value: new THREE.Color(.8, .8, .95) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uFogD: { value: .0042 }, uAmb: { value: new THREE.Color(.5, .5, .6) }, uStar: { value: 0 }, uMoss: { value: .6 },
 };
 export const SKY_GLSL = /*glsl*/`
 uniform vec3 uSkyH,uSkyZ,uSkyB,uSunDir,uSunCol; uniform float uFogD;
-vec3 skyCol(vec3 d){ float y=d.y; vec3 c=mix(uSkyH,uSkyZ,pow(smoothstep(-.04,.8,y),.55)); c=mix(c,uSkyB,smoothstep(.02,-.25,y)); float s=max(dot(d,uSunDir),0.); c+=uSunCol*(pow(s,5.)*.10+pow(s,40.)*.22); return c; }
+vec3 skyCol(vec3 d){ float y=d.y; vec3 c=mix(uSkyH,uSkyZ,pow(smoothstep(-.03,.75,y),.46)); c=mix(c,uSkyB,smoothstep(.02,-.25,y)); float s=max(dot(d,uSunDir),0.); c+=uSunCol*(pow(s,5.)*.10+pow(s,40.)*.22); return c; }
 vec3 applyFog(vec3 c,vec3 wp,vec3 cam){ vec3 d=wp-cam; float l=length(d); d/=l; float f=1.-exp(-pow(l*uFogD,1.6)); f=max(f, .55*smoothstep(-7.,-20.,wp.y)*smoothstep(12.,60.,l)); vec3 dd=normalize(vec3(d.x,max(d.y,-.03)*.6+.01,d.z)); return mix(c,skyCol(dd),clamp(f,0.,1.)); }`;
 const VDECL = /*glsl*/`
 attribute vec4 aCol; attribute vec4 aMat; varying vec4 vC; varying vec4 vM; varying vec2 vUvw; varying vec3 vWp; varying vec3 vOp;
@@ -34,6 +34,9 @@ vec3 hop=vec3(0.);
  vM=aMat; vC=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vUvw=uv; vOp=position;
 #ifdef P_GOODS
  vC.rgb*=mix(vec3(1.),iCol.rgb,aMat.w); 
+#ifdef P_GRASS
+ { vec3 q=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz; float a=position.y*position.y*1.6*uWind; transformed.xz+=vec2(sin(uTime*1.6+q.x*.7+q.z*.5)+.4*sin(uTime*3.7+q.x*2.),cos(uTime*1.3+q.z*.8))*a; }
+#endif
 #elif defined(P_SWAY)
  if(aMat.w>0.){ vec3 q=(modelMatrix*vec4(position,1.)).xyz; float a=aMat.w*uWind; transformed+=vec3(sin(uTime*1.7+q.x*.9+q.z*.6),sin(uTime*2.6+q.x*1.7+q.z*1.3)*.6,cos(uTime*1.4+q.z*.8+q.y*.5))*a*.16; }
 #endif
@@ -65,6 +68,7 @@ uniform float uLevel;
 #ifdef P_PULSE
 uniform vec2 uPulse;
 #endif
+uniform float uMoss; float gMd=0.;
 ${SKY_GLSL}
 float gH; int gT;
 #ifdef P_PRIN
@@ -88,7 +92,7 @@ gT=int(vM.y*15.9375+.5); vec3 alb=vC.rgb; gH=0.; float rgh=vM.x; vec2 q=vUvw;
 #ifndef P_LITE
 if(gT==1){ float s=texture2D(uNoise,vec2(q.x*.22,q.y*1.9)).r, f=texture2D(uNoise,vec2(q.x*.7,q.y*7.)).g; float g=smoothstep(.25,.75,s); alb*=mix(vec3(.70,.63,.60),vec3(1.12,1.09,1.02),g)*(.9+.2*f); gH=g*.6+f*.4; rgh+=(.5-g)*.12; }
 else if(gT==2){ float n=texture2D(uNoise,q*.6).r, th=texture2D(uNoise,q*vec2(5.,.9)).g; alb*=.90+.12*n+.08*th; gH=n; }
-else if(gT==3){ float n=texture2D(uNoise,vWp.xz*.045+vWp.y*.03).r; alb*=.95+.08*n; }
+else if(gT==3){ float n=texture2D(uNoise,vWp.xz*.045+vWp.y*.03).r; alb*=.95+.08*n; if(vM.w>.02){ float a=texture2D(uNoise,vWp.xz*.030).a*.75+texture2D(uNoise,vWp.xz*.11).r*.25, d=dot(vWp.xz,vWp.xz); gMd=smoothstep(-.012,.075,vM.w*(a+.34*exp(-d/110.))-uMoss); float t=texture2D(uNoise,vWp.xz*.37).r, u=texture2D(uNoise,vWp.xz*1.9).g, k=texture2D(uNoise,vWp.xz*.05+.4).r; vec3 gr=mix(vec3(.33,.62,.36),vec3(.62,.78,.34),smoothstep(.3,.75,k)); gr=mix(gr,vec3(.30,.60,.52),smoothstep(.55,.9,1.-k)*.6); gr*=.62+.42*t+.34*u; alb=mix(alb,gr,gMd*.92); gH=0.; } }
 else if(gT==4){ float n=texture2D(uNoise,vWp.xz*.23).r, m=texture2D(uNoise,vWp.xz*1.3).g; alb*=.90+.13*n+.07*m; }
 else if(gT==5){ float n=texture2D(uNoise,q*1.7+vWp.xz*.1).r; alb*=.72+.5*n; gH=n; }
 else if(gT==6){ vec2 g=q*vec2(13.,15.)+(texture2D(uNoise,q*.8).rg-.5)*.9; float r=floor(g.y); g.x+=.5*mod(r,2.); vec2 f=fract(g)-vec2(.5,.0); float d=length(vec2(f.x*1.1,f.y-.25)); float s=smoothstep(.78,.30,d); float ba=texture2D(uNoise,q*vec2(9.,1.6)).g; alb*=.90+.11*s+.10*(ba-.5); gH=s*.5+ba*.2; }
@@ -123,7 +127,7 @@ const FEND = /*glsl*/`
 { vec3 V=normalize(vViewPosition); float nv=clamp(dot(normal,V),0.,1.); vec3 sunV=normalize((viewMatrix*vec4(uSunDir,0.)).xyz); float ns=dot(normal,sunV); float ao=vC.a; vec3 aoc=mix(vec3(.34,.30,.52),vec3(1.),ao);
  reflectedLight.indirectDiffuse*=aoc; reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=mix(.72,1.,ao);
  vec3 ex=vec3(0.);
- if(gT==3){ float w=clamp(ns*.55+.45,0.,1.); ex+=diffuseColor.rgb*(uSunCol*w*w*.16+uSkyZ*.05)*aoc; ex+=skyCol(normalize(vec3(-V.x,.1,-V.z)))*pow(1.-nv,3.)*.10; }
+ if(gT==3&&gMd<.99){ float w=clamp(ns*.55+.45,0.,1.)*(1.-gMd*.75); ex+=diffuseColor.rgb*(uSunCol*w*w*.16+uSkyZ*.05)*aoc; ex+=skyCol(normalize(vec3(-V.x,.1,-V.z)))*pow(1.-nv,3.)*.10; }
  else if(gT==5){ float tr=clamp(-ns*.6+.4,0.,1.); ex+=diffuseColor.rgb*vec3(1.25,1.2,.5)*uSunCol*tr*.22*ao; }
  else if(gT==2||gT==6){ float tr=clamp(-ns*.5+.5,0.,1.); ex+=diffuseColor.rgb*uSunCol*tr*.09*ao; }
  else if(gT==7||gT==11){ float tr=clamp(-ns*.65+.45,0.,1.); vec3 c=diffuseColor.rgb; ex+=c*uSunCol*tr*tr*.75+c*c*(1.-nv)*.3; float fr=pow(1.-nv,3.); ex+=mix(uSkyH,vec3(1.),.3)*fr*.5; }
@@ -133,7 +137,7 @@ const FEND = /*glsl*/`
 #ifdef P_GLASS
  reflectedLight.directDiffuse*=.4; diffuseColor.a=mix(.10,.80,pow(1.-abs(dot(normal,V)),2.2)); reflectedLight.indirectSpecular*=2.2;
 #endif
- totalEmissiveRadiance+=diffuseColor.rgb*vM.z*(.35+uGlow*3.2);
+ totalEmissiveRadiance+=diffuseColor.rgb*vM.z*(.35+uGlow*2.5);
 #ifdef P_GOODS
  totalEmissiveRadiance+=diffuseColor.rgb*vHop*.35;
 #endif
@@ -162,11 +166,15 @@ const S = { m: null, d: null };
 export function staticMesh(g, o = {}) { S.m ||= uber({ P_SWAY: 1 }); S.d ||= depthMat({ P_SWAY: 1 }); const x = new THREE.Mesh(g, S.m); x.customDepthMaterial = S.d; x.castShadow = o.cast ?? true; x.receiveShadow = true; return x; }
 // 順番に組み上がる物。open 0→1
 export function popMesh(g, span = .35, o = {}) { const u = { uOpen: { value: o.open ?? 0 }, uSpan: { value: span } }; const d = { P_POP: 1, P_SWAY: 1 }; const x = new THREE.Mesh(g, uber(d, u)); x.customDepthMaterial = depthMat(d, u); x.castShadow = x.receiveShadow = true; x.frustumCulled = true; x.open = u.uOpen; return x; }
+export let noiseAt = null;
+// 草はらの広がりやすさ（シェーダの式と同じもの）。uMoss を下げると広がる
+export const mossAt = (x, z) => noiseAt(x * .030, z * .030, 3) * .75 + noiseAt(x * .11, z * .11, 0) * .25 + .34 * Math.exp(-(x * x + z * z) / 110);
 export function makeNoise() {
   const N = 256, r = Math.random; let seed = 1337; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const lat = {}; const L = f => lat[f] ||= Float32Array.from({ length: f * f }, rnd);
   const vn = (x, y, f) => { const a = L(f), X = x * f, Y = y * f, i = X | 0, j = Y | 0; let u = X - i, v = Y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const g = (p, q) => a[((q % f + f) % f) * f + ((p % f + f) % f)]; return (g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v; };
   const d = new Uint8Array(N * N * 4), st = (v, k) => Math.max(0, Math.min(255, 255 * ((v - .5) * k + .5)));
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N, i = (y * N + x) * 4; let a = 0, A = .5; for (let f = 4; f <= 64; f *= 2) { a += A * vn(u, v, f); A *= .5; } a /= .97; const b = vn(u, v, 64) * .5 + vn(u, v, 128) * .5; let c = 0; A = .5; for (let f = 6; f <= 96; f *= 2) { c += A * (1 - Math.abs(2 * vn(u, v, f) - 1)); A *= .5; } let e = 0; A = .5; for (let f = 2; f <= 32; f *= 2) { e += A * vn(v, u, f); A *= .5; } d[i] = st(a, 1.9); d[i + 1] = st(b, 1.5); d[i + 2] = st(c / .97, 1.4); d[i + 3] = st(e / .97, 1.9); }
+  noiseAt = (u, v, c) => { const x = ((u % 1) + 1) % 1 * N - .5, y = ((v % 1) + 1) % 1 * N - .5, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, g = (p, q) => d[(((q + N) % N) * N + ((p + N) % N)) * 4 + c] / 255; return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b; };
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; U.uNoise.value = t; return t;
 }

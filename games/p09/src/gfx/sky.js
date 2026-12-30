@@ -6,9 +6,9 @@ const K = (L, c, h, k = 1) => new THREE.Color(...oklch(L, c, h)).multiplyScalar(
 const dir = (az, el) => new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 // az: 0が手前(+z)側。横からの光で立体を出す
 export const TIMES = [
-  { h: K(.90, .075, 55), z: K(.68, .115, 245), b: K(.84, .055, 310), sun: dir(-2.05, .46), sc: K(.93, .085, 70), si: 3.3, amb: K(.86, .045, 285), ai: .62, env: .62, glow: .0, exp: 1.0, star: 0, fog: .0040 },
-  { h: K(.92, .040, 225), z: K(.60, .145, 248), b: K(.88, .040, 260), sun: dir(-.95, .92), sc: K(.96, .040, 85), si: 3.5, amb: K(.86, .050, 250), ai: .66, env: .62, glow: .0, exp: .98, star: 0, fog: .0032 },
-  { h: K(.80, .150, 48), z: K(.52, .130, 300), b: K(.70, .110, 350), sun: dir(1.95, .30), sc: K(.82, .150, 55), si: 3.5, amb: K(.74, .085, 320), ai: .64, env: .66, glow: .45, exp: 1.02, star: .15, fog: .0042 },
+  { h: K(.90, .080, 45), z: K(.70, .125, 236), b: K(.84, .070, 312), sun: dir(-2.05, .46), sc: K(.93, .090, 68), si: 3.2, amb: K(.84, .065, 275), ai: .62, env: .62, glow: .0, exp: 1.0, star: 0, fog: .0040 },
+  { h: K(.90, .060, 218), z: K(.57, .165, 250), b: K(.86, .060, 255), sun: dir(-.95, .92), sc: K(.96, .040, 85), si: 3.5, amb: K(.86, .050, 250), ai: .66, env: .62, glow: .0, exp: .98, star: 0, fog: .0032 },
+  { h: K(.80, .150, 48), z: K(.52, .130, 300), b: K(.70, .110, 350), sun: dir(1.95, .30), sc: K(.84, .125, 60), si: 3.3, amb: K(.74, .070, 310), ai: .64, env: .66, glow: .45, exp: 1.02, star: .15, fog: .0042 },
   { h: K(.46, .100, 290), z: K(.25, .085, 275), b: K(.34, .090, 290), sun: dir(-.75, .85), sc: K(.80, .060, 250), si: 1.15, amb: K(.60, .100, 280), ai: .60, env: .85, glow: 1, exp: 1.22, star: 1, fog: .0034 },
 ];
 export class Sky {
@@ -20,7 +20,7 @@ export class Sky {
       fragmentShader: `varying vec3 d; uniform sampler2D uNoise; uniform float uTime,uStar; ${SKY_GLSL}
       void main(){ vec3 n=normalize(d); vec3 c=skyCol(n); float s=max(dot(n,uSunDir),0.); 
        c+=uSunCol*(smoothstep(.99930,.99965,s)*mix(5.,1.6,uStar)+pow(s,700.)*1.2);
-       if(n.y>.0){ vec2 q=n.xz/(n.y+.22); float a=texture2D(uNoise,q*vec2(.09,.16)+uTime*.0009).b, b=texture2D(uNoise,q*vec2(.35,.22)-uTime*.0012).r, e=texture2D(uNoise,q*.035+.3).a; float w=smoothstep(.42,.95,a*.75+b*.35)*smoothstep(.35,.75,e)*smoothstep(.02,.3,n.y); vec3 wc=mix(uSkyH,vec3(1.),.35)*(.55+.45*pow(s,3.))+uSunCol*pow(s,8.)*.5; c=mix(c,wc*mix(1.,.55,uStar),w*.55);
+       if(n.y>.0){ vec2 q=n.xz/(n.y+.22); float a=texture2D(uNoise,q*vec2(.09,.16)+uTime*.0009).b, b=texture2D(uNoise,q*vec2(.35,.22)-uTime*.0012).r, e=texture2D(uNoise,q*.035+.3).a; float w=smoothstep(.40,.85,a*.75+b*.35)*smoothstep(.25,.62,e)*smoothstep(.02,.22,n.y); vec3 wc=mix(uSkyH,vec3(1.),.35)*(.72+.35*pow(s,3.))+uSunCol*pow(s,8.)*.5; c=mix(c,wc*mix(1.,.55,uStar),w*.72);
         if(uStar>0.){ vec3 k=n*95.; vec3 f=floor(k); float h=fract(sin(dot(f,vec3(12.9,78.2,37.7)))*43758.5); vec3 o=fract(k)-.5; float tw=.6+.4*sin(uTime*(1.+h*3.)+h*40.); c+=vec3(.9,.9,1.)*step(.985,h)*smoothstep(.32,.02,length(o))*tw*uStar*(1.-w)*2.2*(.4+fract(h*77.)); float mw=texture2D(uNoise,q*.12+.2).r; float band=exp(-pow(dot(n,normalize(vec3(.5,-.55,.65)))*3.4,2.)); c+=vec3(.42,.38,.62)*band*mw*uStar*.16; } }
        gl_FragColor=vec4(c,1.); }` });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(500, 48, 32), domeM); this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
