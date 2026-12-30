@@ -7,7 +7,7 @@ export const U = {
   uTime: { value: 0 }, uWind: { value: new THREE.Vector4(.8, .3, 1, 0) }, uSun: { value: new THREE.Vector3(-.5, .55, -.6).normalize() }, uSunCol: { value: okv(.93, .06, 82, 3.2) }, uSky: { value: okv(.82, .035, 220, 1) }, uGnd: { value: okv(.6, .06, 110, .6) },
   uFogA: { value: okv(.92, .06, 86, 1) }, uFogB: { value: okv(.62, .04, 175, .5) }, uFogP: { value: new THREE.Vector4(.012, .25, 0, 0) }, uRim: { value: .35 }, uGlow: { value: 0 },
   uStat: { value: null }, uStatM: { value: new THREE.Matrix4() }, uDyn: { value: null }, uDynM: { value: new THREE.Matrix4() }, uShT: { value: new THREE.Vector4(1 / 2048, 1 / 1024, 1, 1) },
-  uPL: { value: v4(NPL, [0, -99, 0, 1]) }, uPLc: { value: Array.from({ length: NPL }, () => new THREE.Vector3()) }, uPLn: { value: 0 }, uBlob: { value: v4(NBL, [0, -99, 0, .01]) }, uFoc: { value: new THREE.Vector3(0, -99, 0) }, uCamP: { value: new THREE.Vector3(0, -99, 0) },
+  uPL: { value: v4(NPL, [0, -99, 0, 1]) }, uPLc: { value: Array.from({ length: NPL }, () => new THREE.Vector3()) }, uPLn: { value: 0 }, uBlob: { value: v4(NBL, [0, -99, 0, .01]) }, uFoc: { value: new THREE.Vector3(0, -99, 0) }, uCamP: { value: new THREE.Vector3(0, -99, 0) }, uCut: { value: 2.1 },
 };
 export const LIGHT = /* glsl */`
 uniform vec3 uSun,uSunCol,uSky,uGnd,uFogA,uFogB;uniform vec4 uFogP,uShT;uniform float uTime,uRim,uGlow;uniform mat4 uStatM,uDynM;uniform vec3 uFoc;uniform highp sampler2DShadow uStat,uDyn;uniform vec4 uPL[${NPL}],uBlob[${NBL}];uniform vec3 uPLc[${NPL}];uniform int uPLn;
@@ -42,7 +42,7 @@ void main(){ vec3 p=position,n=normal; ${o.col === false ? 'vC=vec3(1.);' : 'vC=
 ${LIGHT}
 ${o.fp || ''}
 void main(){ ${o.cut ? '{vec3 a=uFoc-cameraPosition,b=vW-cameraPosition;float t=dot(b,a)/dot(a,a),pd=length(b-a*t),k=smoothstep(.98,.86,t)*smoothstep(.95,.50,pd);k=max(k,smoothstep(.75,.35,length(b)));if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<k*.94)discard;}' : ''} vec3 V=normalize(cameraPosition-vW),N=normalize(vN); ${o.side === THREE.DoubleSide ? 'if(!gl_FrontFacing)N=-N;' : ''} vec3 alb=vC,emis=vec3(0.),tcol=vec3(1.); float rough=.85,f0=.04,ao=1.,trans=0.,wrap=.30,rim=1.; vec3 sN=N; ${o.fs || ''}
- float sh=${o.noShadow ? '1.' : 'sunVis(vW,sN)'}; float nl=dot(N,uSun),nv=clamp(dot(N,V),0.,1.); ${o.blob ? 'ao*=blob(vW);' : ''}
+ float sh=${o.noShadow ? '1.' : `sunVis(vW${o.lift ? '+uSun*' + o.lift.toFixed(2) : ''},sN)`}; float nl=dot(N,uSun),nv=clamp(dot(N,V),0.,1.); ${o.blob ? 'ao*=blob(vW);' : ''}
  vec3 c=alb*(uSunCol*sh*clamp((nl+wrap)/(1.+wrap),0.,1.)+mix(uGnd,uSky,N.y*.5+.5)*mix(vec3(.62,.55,.72),vec3(1.),ao)*ao);
  if(trans>0.){ float t=max(-nl,0.)*.7+.45*pow(max(dot(-V,uSun),0.),2.); c+=uSunCol*sh*t*trans*(alb*tcol); }
  { vec3 H=normalize(uSun+V); float a=rough*rough,a2=a*a,nh=max(dot(N,H),0.),lh=max(dot(uSun,H),0.),d=nh*nh*(a2-1.)+1.; float fr=f0+(1.-f0)*pow(1.-lh,5.); c+=uSunCol*sh*max(nl,0.)*fr*a2/(3.1416*d*d*max(.1,lh*lh)*(rough*4.+2.)); float fe=f0+(max(1.-rough,f0)-f0)*pow(1.-nv,5.); vec3 R=reflect(-V,N); c+=mix(uGnd,mix(uSky,uFogA,pow(max(dot(R,uSun),0.),4.))*1.25,smoothstep(-.3,.5,R.y))*fe*(1.-rough*.75)*ao; }
