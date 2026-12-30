@@ -22,7 +22,7 @@ export function geom(name) {
   }
   g.computeBoundingSphere(); g.userData = e; return cache[name] = g;
 }
-const eyeG = new THREE.SphereGeometry(1, 28, 20), eyeM = new THREE.MeshStandardMaterial({ color: '#1c1420', roughness: .12, metalness: 0, envMapIntensity: 1.2 });
+const eyeG = new THREE.SphereGeometry(1, 20, 14), eyeM = new THREE.MeshStandardMaterial({ color: '#1c1420', roughness: .12, metalness: 0, envMapIntensity: 1.2 });
 const glM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.22, 1.15) });
 // うれしいときの目：上に弓なりの線
 const arcG = new THREE.TorusGeometry(.80, .20, 10, 24, Math.PI * .92); arcG.rotateZ(Math.PI * .04); arcG.translate(0, -.32, 0); const arcM = new THREE.MeshStandardMaterial({ color: '#1c1420', roughness: .4 });

@@ -265,7 +265,7 @@ def isle():
     m.ell((.9,.86,-.1),(1.05,.36,.80),'#7fb45a',k=.10,kc=.06); m.ell((-1.1,.40,.1),(.85,.26,.62),'#8cc063',k=.10,kc=.06)
     for x,z,r in ((-.6,.0,.24),(-.95,.25,.18),(-1.45,.0,.27),(.15,.2,.2),(1.75,.1,.2)): m.ell((x,.62+(.38 if x>0 else 0),z),(r,r*.95,r),'#5d9a4c',k=.05,kc=.02)
     m.disp=lambda p:(fbm(p*2.2,3,4)-.5)*.16*ss(1.1,.5,p[:,1])
-    return m.mesh((-3.,-.9,-1.9),(3.,3.3,1.9),170,14000,aoR=1.)
+    return m.mesh((-3.,-.9,-1.9),(3.,3.3,1.9),170,9000,aoR=1.)
 def post():
     m=Model('post'); W='#b79c83'
     m.tube([(0,-.5,0),(.05,.6,.02),(-.03,1.5,0),(.04,2.25,-.02)],lambda t:.155-.045*t,W,k=.04); m.tube([(.0,1.55,0),(.22,1.85,.03),(.27,2.05,.02)],lambda t:.065-.03*t,W,k=.05)
@@ -276,10 +276,21 @@ def post():
 def _cloud(name,B,lo,hi):
     m=Model(name)
     for x,y,z,r in B: m.ell((x,y,z),(r,r*.86,r*.9),'#fffaf2',k=.30)
-    m.ell((0,-.62,0),(4,.6,3),'#fffaf2',op='s',k=.22); m.disp=lambda p:(fbm(p*2.6,3,6)-.5)*.13; return m.mesh(lo,hi,130,7000,aoR=1.1)
+    m.ell((0,-.62,0),(4,.6,3),'#fffaf2',op='s',k=.22); m.disp=lambda p:(fbm(p*2.6,3,6)-.5)*.13; return m.mesh(lo,hi,130,5000,aoR=1.1)
 def cloud1(): return _cloud('cloud1',[(-1.2,.2,0,.55),(-.5,.5,.1,.75),(.3,.72,-.1,.88),(1.0,.42,.1,.66),(1.6,.12,0,.46),(-1.8,.05,.1,.34),(.1,.25,.45,.6)],(-2.4,-.4,-1.2),(2.4,1.8,1.3))
 def cloud2(): return _cloud('cloud2',[(-.8,.15,0,.45),(-.1,.36,.05,.62),(.6,.22,0,.50),(1.1,.02,.05,.34),(-1.3,.0,0,.3)],(-1.8,-.4,-.9),(1.7,1.2,.9))
-ALL=dict(cloud1=cloud1,cloud2=cloud2,crab=crab,octo=octo,turtle=turtle,dolphin=dolphin,whale=whale,gull=gull,fish=fish,star=star,scallop=scallop,spiral=spiral,cowrie=cowrie,hand=hand,rocks=rocks,isle=isle,post=post)
+# 小さく映る貝（バケツの中・干した手紙）用の粗い形
+def _lo(f,n,t):
+    import functools
+    def g():
+        src=Model.mesh
+        def mesh(s,lo,hi,res,target,**k): s.name=n; return src(s,lo,hi,res,t,**k)
+        Model.mesh=mesh
+        try: return f()
+        finally: Model.mesh=src
+    return g
+star_lo=_lo(star,'star_lo',640); scallop_lo=_lo(scallop,'scallop_lo',700); spiral_lo=_lo(spiral,'spiral_lo',560); cowrie_lo=_lo(cowrie,'cowrie_lo',420)
+ALL=dict(star_lo=star_lo,scallop_lo=scallop_lo,spiral_lo=spiral_lo,cowrie_lo=cowrie_lo,cloud1=cloud1,cloud2=cloud2,crab=crab,octo=octo,turtle=turtle,dolphin=dolphin,whale=whale,gull=gull,fish=fish,star=star,scallop=scallop,spiral=spiral,cowrie=cowrie,hand=hand,rocks=rocks,isle=isle,post=post)
 def run(n):
     import pickle; r=ALL[n](); pickle.dump(r,open(f'{CACHE}/{n}.pkl','wb')); return n
 CACHE=os.environ.get('CACHE','/tmp/q05cache'); os.makedirs(CACHE,exist_ok=True)
