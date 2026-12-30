@@ -9,6 +9,7 @@ def ok(l, c, h):
     return bst([4.0767416621*L-3.3077115913*M+.2309699292*S, -1.2684380046*L+2.6097574011*M-.3413193965*S, -.0041960863*L-.7034186147*M+1.707614701*S], -1).clip(.002, 1)
 def lerp(a, b, t): return A(a)*(1-t[..., None])+A(b)*t[..., None]
 
+EXTRA = {}  # 後から足す部品。関数のすぐ下で EXTRA['名前'] = lambda: 関数() と登録する
 class Mesh:
     def __init__(s): s.V, s.N, s.U, s.C, s.F, s.n, s.X = [], [], [], [], [], 0, []
     def grid(s, P, col, uv=None, a=1., closed=False, out=None, two=False, X=None):
@@ -326,6 +327,7 @@ def all_props(only=None):
         sill=lambda: sill(), coping=lambda: coping(), spout=lambda: spout(), valve=lambda: valve(), post=lambda: valve_post(), cradle=lambda: cradle(), pulley=lambda: pulley(), crown=lambda: crown(), tray=lambda: tray(), sluice=lambda: sluice(), wheel=lambda: waterwheel(),
         bucket=lambda: bucket(), blade=lambda: door_blade(), oystertop=lambda: oyster_half(1.9, True), oysterbot=lambda: oyster_half(1.9, False),
         cushion=lambda: pearl_cushion(), crab=lambda: crab(), nautilus=lambda: pot_nautilus(), coraltreasure=lambda: staghorn(12, 1., (.76, .14, 10), (.95, .05, 50), 6))
+    P.update(EXTRA)
     return {k: v().done() for k, v in P.items() if only is None or k in only}
 if __name__ == '__main__':
     for k, d in all_props().items(): print(k, len(d['V']), len(d['F'])*2, d['V'].min(0).round(2), d['V'].max(0).round(2))
