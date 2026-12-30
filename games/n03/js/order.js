@@ -57,7 +57,7 @@ function newStep() {
   vs.forEach((k, j) => O.opts.push({ kind, v: k, ok: k === v, j, st: 'on', s: new Spring(0, 130, 8), d: .12 + j * .09, x: 0, y: 0, hop: 0, hv: 0, t: 0, m: j })); O.busy = .3; O.set = 0;
 }
 function openOrder(q) {
-  const O = Ord, g = Game; if (O.on || O.a > .25 || g.phase !== 'make' || q.st !== 'sit' || !q.order) return; for (const p of pointers.values()) { if (p.ball.length) toBowl(p); p.mode = 'none'; }
+  const O = Ord, g = Game; if (O.on || O.a > .25 || g.phase !== 'make' || q.st !== 'sit' || !q.order) return; for (const p of pointers.values()) if (p.mode === 'star') return; for (const [id, p] of [...pointers]) if (p.mode !== 'none') pUp(id); // ほかの指が持っている物は、いつものように置いてから
   O.on = true; O.st = 'in'; O.t = 0; O.backT = 0; O.q = q; O.gift = q.order; O.i = 0; O.hint = 0; O.mine = false; O.hand = false; O.idle = 0; O.opts = []; O.bub.x = 0; O.plate.x = 0; const o = q.order, L = LV[o.lv]; O.made = { cloud: L.steps.includes('cloud') ? -1 : o.cloud, top: -1, top2: -1, sw: L.steps.includes('cloud') ? 0 : 1, ts: 0, t2: 0 }; Sup.open(clamp(L.n - Sup.ease, 2, 5) < L.n && !Sup.off); Snd.ask(); q.a.jump(2.4); q.a.setMood('joy', 1); q.bob.v += 2; Snd.voice(q.a.voice[0], q.a.voice[1], .8);
 }
 function closeOrder() { const O = Ord; O.on = false; O.st = 'out'; O.t = 0; for (const p of pointers.values()) if (p.mode === 'ord') p.o = null; }
@@ -109,13 +109,13 @@ function ordZone(x, y) { // 窓口で さわった物の名前
 function ordDown(p) {
   const O = Ord, h = ordZone(p.x, p.y), demo = p.id === 'demo'; p.mode = 'ord'; O.idle = demo ? O.idle : 0; O.tk = h.kind;
   if (h.kind === 'odish' && O.st === 'pick' && O.busy <= 0) { p.o = h.o; p.over = h.over; h.o.st = 'hold'; h.o.s.v += 3; Snd.pop(h.o.j); return; }
-  if (h.kind === 'onear' && O.st === 'pick' && O.busy <= 0 && !demo) { h.o.s.v += 5; h.o.hv = 3; Snd.boing(); Sup.stumble('offset'); return; } // おしい所に さわった
+  if (h.kind === 'onear' && O.st === 'pick' && O.busy <= 0 && !demo) { h.o.s.v += 5; h.o.hv = 3; Snd.boing(); if (pointers.size === 1) { p.near = 1; p.t0 = time; } return; } // おしい所に さわった（数えるのは 指をはなした時。のせたままの手のひらは 数えない）
   if (h.kind === 'obubble' || h.kind === 'oguest') { again(); return; } if (h.kind === 'oplate') { O.plate.v += 4; O.ringT = 1.2; Snd.glass(2); fx.burst(oW(p.x, p.y, .6), 6, { types: [1], v: .7, size: .5, g: 0 }); return; }
   if (h.kind === 'oback' && O.st === 'pick' && O.t > .8 && O.busy <= 0) { if (O.backT > 0) { p.back = 1; Snd.pop(0); return; } if (demo) return; O.backT = 5; Game.layers.forEach((l) => (l.sq.v += 5 * Math.exp(-(Game.layers.length - 1 - l.i) * .2))); fx.burst(oW(p.x, p.y, .4), 10, { types: [1, 2], v: 1.2, size: .7, g: 0 }); Snd.glass(4); return; } /* 1回目は ケーキが とばりの向こうで はずんで見える。もう1回で もどる */ fx.burst(oW(p.x, p.y, .4), 7, { types: [0, 1], v: .8, size: .55, g: 0 }); Snd.poof();
 }
 function ordMove(p) { if (p.back && p.far > 40) p.back = 0; const o = p.o; if (!o || o.st !== 'hold') return; if (p.far > 14) { o.drag = 1; o.tx = p.x; o.ty = p.y - oc() * .16; } Ord.idle = 0; }
 function ordUp(p) {
-  const O = Ord, o = p.o, demo = p.id === 'demo'; if (p.back) { if (O.on && O.st === 'pick' && O.busy <= 0) laterOrder(); return; } if (!o || o.st !== 'hold') return; p.o = null; const back = () => { o.st = 'on'; o.drag = 0; o.s.v += 3; }; if (!O.on || O.st !== 'pick') { back(); return; }
+  const O = Ord, o = p.o, demo = p.id === 'demo'; if (p.near) { if (!p.cancel && !pointers.size && (time - p.t0 < .7 || p.far > 60) && O.st === 'pick' && O.busy <= 0) Sup.stumble('offset'); return; } if (p.back) { if (O.on && O.st === 'pick' && O.busy <= 0) laterOrder(); return; } if (!o || o.st !== 'hold') return; p.o = null; const back = () => { o.st = 'on'; o.drag = 0; o.s.v += 3; }; if (!O.opts.includes(o)) return; if (!O.on || O.st !== 'pick' || O.busy > 0) { back(); return; } // べつの指が 先にわたしていたら、もどすだけ
   if (p.cancel) { back(); return; } if (!o.drag || Math.hypot(p.x - o.hx, p.y - o.hy) < oc() * .62) { offer(o, p.over, demo); return; } // タップ（指が すこし すべっても タップ）
   const d = giveDist(p.x, p.y); if (d < Sup.range()) { offer(o, p.over || d > 1, demo); return; } back(); Snd.boing(); if (demo) return; if (d < 2.6 && (o.hy - p.y) > (o.hy - O.px('plate').y) * .3) { O.ringT = 1.6; Sup.stumble('offset'); } else Sup.rec('cancel');
 }
@@ -141,6 +141,7 @@ function updateOrder(dt, time) {
   const w = askOf(); if (!w && !O.on && g.phase === 'make' && g.guests.some((q) => q.st === 'sit' && !q.cup && q.gift === null)) { O.wait -= dt; if (O.wait <= 0) { askNext(); O.wait = 4; } } if (g.phase !== 'make') { if (O.on) closeOrder(); for (const q of g.guests) if (q.order) q.order = null; }
   askB.visible = !!(w && w.st === 'sit' && A < .5); if (askB.visible) { w.askT += dt; const s = Math.max(.001, w.askS.step(1, dt)) * zf() * .92 * (1 - A * 2), p = askPos(w, V3()), hop = Math.abs(Math.sin(w.askT * 2.4)) * .05 * (Math.sin(w.askT * .8) > 0 ? 1 : .2); p.y += hop; askB.position.copy(p); askB.scale.set(.80 * s, .88 * s, .42 * s); _cm.compose(_c.set(p.x, p.y - .46 * s, p.z + .34 * s), _q.setFromEuler(_eu.set(.12, Math.sin(time * 1.1) * .3, 0)), _s.set(.66 * s, .66 * s, .66 * s)); drawCup(_cm, full(w.order)); for (let i = 0; i < 2; i++) { const u = .25 + i * .3; if (rnd() < dt * 5) fx.add(V3(lerp(w.p.x, p.x, u), lerp(w.p.y + 1.1, p.y - .2, u), p.z - .2), V3(0, .15, 0), { type: 0, size: .16 + i * .08, life: .6, g: 0, a: .9 }); } }
   ordG.visible = A > .004; if (!ordG.visible) { if (!O.on && O.q) { O.q = null; O.opts = []; } return; }
+  if (O.busy > 5 && O.st === 'pick' && !O.opts.some((p) => p.st === 'give' || p.st === 'hopoff')) O.busy = 0;
   O.t += dt; O.busy = O.busy > 5 ? O.busy : Math.max(0, O.busy - dt); O.ringT = Math.max(0, (O.ringT ?? 0) - dt); O.backT = Math.max(0, (O.backT ?? 0) - dt); O.tilt = damp(O.tilt, 0, 1.6, dt); const q = O.q, o = q.order || O.gift, sink = (1 - A) * H * .42, pos = V3();
   if (O.st === 'in' && O.t > .75) { O.st = 'pick'; O.t = 0; newStep(); }
   if (O.st === 'fill' && O.t > .62) { O.i++; if (O.i >= O.steps().length) { O.i--; doneOrder(); } else { O.st = 'pick'; O.t = 0; newStep(); } }

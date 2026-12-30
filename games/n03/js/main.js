@@ -65,8 +65,8 @@ const uDown = user((id, x, y) => { Snd.start(); demoStop(); pDown(id, x, y); }),
 const opt = { passive: false };
 canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.pointerType === 'mouse' && e.button !== 0) return; try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* 古い端末では不要 */ } if (started) uDown(e.pointerId, e.clientX, e.clientY); }, opt);
 canvas.addEventListener('pointermove', (e) => { e.preventDefault(); if (pointers.has(e.pointerId)) uMove(e.pointerId, e.clientX, e.clientY); }, opt);
-for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, (e) => { if (pointers.has(e.pointerId)) uUp(e.pointerId); }, opt);
-window.addEventListener('blur', () => { for (const id of [...pointers.keys()]) pUp(id); });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, (e) => { const p = pointers.get(e.pointerId); if (p) { if (n !== 'pointerup') p.cancel = 1; uUp(e.pointerId); } }, opt); // 画面の側で 切れた操作は、注文のつまずきに 数えない
+window.addEventListener('blur', () => { for (const [id, p] of [...pointers]) { p.cancel = 1; pUp(id); } });
 for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(n, (e) => { if (e.cancelable) e.preventDefault(); if (n === 'touchend') Snd.start(); }, opt);
 
 // ───────────────────────── 21. 見本の手：文字のかわりに、実際にやって見せる ─────────────────────────
