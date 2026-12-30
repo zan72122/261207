@@ -76,3 +76,23 @@ WORLDVIEW の約4「どこにも返事がある」に照らすと、第1弾に�
 - 割れる場面・かえる場面と同じく、「間 → 気づく → どんでん返し → 全員で笑う → 溜まる」の5拍を持つ
 - その間も操作は止めない。次のたまごは、いつでもつかめる
 - 2回目からは短くする。長さの設計値は [METHOD2.md](METHOD2.md) に置き、ゲーム本体も同じ表を読む
+
+## 実装の結果
+
+採用した9案は、すべてゲームに入れた。作らないと決めた3案は入れていない。修理（返事のない場所）も終えた。
+
+| 案 | 実装 | 意味マップの項目 |
+|---|---|---|
+| 1 ひつじが おかあさん | した | 3：`to.sheep` `touch.chick_wool` `grow.chick_wool` |
+| 2 あしの はえた たまご | した | 5：`to.stone` `to.feet` `touch.egg_run` `touch.chick_pants` `grow.chick_pants` |
+| 3 たまごの おふね | した | 3：`to.pond` `touch.chick_boat` `grow.chick_boat` |
+| 4 うんだ人に かえす | した | 2：`to.hen` `link.hen3` |
+| 5 かくれんぼ きみまる | した | 4：`touch.egg_joke` `to.joke` `to.joke_out` `link.joke_in` |
+| 6 ふたごの 大きな たまご | した | 3：`touch.egg_big` `grow.chick_twin` `grow.yolk_twin` |
+| 7 羽の ふとん | した | 1：`grow.feather` |
+| 8 まちがいずかんの 小さな旗 | した | 3：`touch.flag_small` `grow.flag_small` `link.small_all` |
+| 9 はねの下の おしくらまんじゅう | した | 1：`touch.hen_stroke` |
+| 修理：返事のない場所 | した | 7：`touch.tree` `touch.coop` `touch.fence` `touch.peak` `touch.slab` `touch.nest` `touch.sky` |
+| **計** | 9案＋修理 | **32**（第1弾42と合わせて74） |
+
+案5は、実装の途中で「出す頻度」を足した。きみまるが2人以上いる時だけ、1度に1個まで。次のにせものは、めんどりがあと5個産んでから。続けて何度もだまされることはない。

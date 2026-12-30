@@ -1,4 +1,4 @@
-// 意味マップの正本。ゲーム本体は起きたことに同じ名前をつけて数え、tools/semantics.mjs が過不足を照合する。SEMANTIC_MAP.md はこの表から作る（tools/semantic-md.mjs）
+// 意味マップの正本。ゲーム本体は起きたことに同じ名前をつけて数え、tools/semantics.mjs が過不足を照合する。SEMANTIC_MAP.md はこの表から作る（同じ道具に --md をつける）
 // [名前, 弾, 世界の中の意味, 起きること, つながる先]
 export const MAP = {
   touch: { t: 'さわれるもの', L: {

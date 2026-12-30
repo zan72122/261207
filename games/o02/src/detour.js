@@ -123,6 +123,8 @@ export function makeDetour(X) {
     if (!henFree()) return false; const first = begin('hen'), T = plan('hen', first), V = V3(), top = () => { hen.headTop(M); return V.setFromMatrixPosition(M); }; hen.busy = 1; hen.act = null; hen.do('sit'); hen.yt = 0.45; shot('hen', first, hen.x + 0.9, 1.2, hen.z + 0.5, first ? 0.9 : 0.65);
     hopTo(e, () => top().x, () => V.y + 0.42, () => V.z, 0.7, T('land', () => {}), (e) => { snd.play('pop', 0.7); hen.sq.kick(-4); hen.setEye(EYE.shock, 1); hen.open.x = 0.6; see(hen.x + 0.3, 3, hen.z + 0.6); stand(e, (e, d) => { top(); e.x = V.x; e.y = V.y + 0.42; e.z = V.z; e.tz.kick(rnd(-1, 1) * 22 * d); }); });
     T('ma', () => { hen.setEye(EYE.open, 1); snd.play('blink'); log('hen', 'ma'); });
+    // 見物のヒナは、たまごが並ぶ道をあけて横から見る
+    let ci = 0; for (const c of chicks.L) if (c.st === 'walk' && c.x < 0.9 && c.z < 2.2 && ci < 10) { c.fol = 0; c.run = 1; c.wait = 0; c.tx = -0.1 + (ci % 5) * 0.72; c.tz = -0.55 - Math.floor(ci / 5) * 0.7; ci++; after(1.5, () => { c.run = 0; c.wait = 4; c.face = Math.atan2(hen.x - c.x, hen.z + 0.8 - c.z); after(4, () => { c.face = undefined; }); }); }
     T('notice', () => { hen.setEye(EYE.happy, 1.4); snd.play('cluck', 2); hen.flapT = 0.5; hopTo(e, () => hen.x + 0.1, 0.42, () => hen.z + 0.05, 1.1, first ? 0.55 : 0.38, (e) => { e.s0 = e.s; e.hide = 1; e.f = () => {}; }, { spin: 1 }); after(first ? 0.2 : 0.05, () => hen.jump(5.6)); });
     T('sit', () => { hen.warmT = 1; hen.sq.kick(-5); snd.play('straw'); snd.play('strain', first ? 1.25 : 0.7); hen.setEye(EYE.tight, 9); hen.strain = 1; });
     T('stop', () => { hen.strain = 0; hen.setEye(EYE.open, 1); snd.play('blink'); });
