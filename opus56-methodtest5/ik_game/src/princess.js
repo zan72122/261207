@@ -16,6 +16,6 @@ export class Princess {
   }
   // 骨盤から下の当たり（脚・乗っているときは鹿の背）
   caps(ride) { const K = this.pose.legs, o = K.flatMap(L => [[L.S.x, L.S.y, L.S.z, .055, L.E.x, L.E.y, L.E.z, .058], [L.E.x, L.E.y, L.E.z, .058, L.W.x, L.W.y, L.W.z, .050]]); if (ride) o.push(ride); return o; }
-  sim(dt, ride) { const w = Math.sin(this.pose.t * 1.3) * .4 + .3; this.skirt.step(this.pose.M[PBI.pelvis], this.caps(ride), dt, [U.uWind.value.x * w, U.uWind.value.y * w], !ride); }
+  sim(dt, ride) { this.skirt.fl += ((ride ? 1 : 0) - this.skirt.fl) * Math.min(1, dt * 6); const w = Math.sin(this.pose.t * 1.3) * .4 + .3; this.skirt.step(this.pose.M[PBI.pelvis], this.caps(ride), dt, [U.uWind.value.x * w, U.uWind.value.y * w], !ride); }
   sync() { const P = this.pose; this.body.apply(P.M); this.eu.uLid.value.set(P.ku ?? 1, P.kl ?? -1, 0, 0); const g = this.eu.uGaze.value; g.x += ((P.gz || 0) - g.x) * .2; for (const [m, u, v, o] of [[this.sk, 129, 20, { pl: .0115 }], [this.ru, 193, 5, { v0: .90, v1: 1.085, pl: .0115, off: .009, ex: .0035 }]]) { const a = m.geometry.attributes; drape(this.skirt, a.position.array, a.normal.array, u, v, o); a.position.needsUpdate = a.normal.needsUpdate = true; } }
 }

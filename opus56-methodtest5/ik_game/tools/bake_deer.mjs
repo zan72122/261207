@@ -22,7 +22,7 @@ const K = { coat: lch(.655, .098, 62), deep: lch(.52, .085, 52), red: lch(.60, .
     c = mix(c, K.sock, ss(.34, .16, y) * .80); c = mix(c, K.cream, ss(.52, .92, t.tail || 0) * (ss(.25, -.35, n[1] + .4 * n[0]) * .95 + .05)); const rump = ss(-.60, -.68, x + .10 * (y - 1)) * ss(.78, .88, y) * ss(1.06, 1.0, y) * ss(.13, .09, z); c = mix(c, K.white, rump * (1 - ss(.4, .9, t.tail || 0)));
     if (n[1] > -.2 && x > -.7 && x < .2) for (const [sx, sy, r] of spots) { const d = Math.hypot(x - sx, (y - sy) * 1.0, 0); if (z > .05) c = mix(c, K.white, ss(r * 1.15, r * .72, d) * .95); } return [c[0] + nz * .035, c[1], c[2]]; };
   const fur = (p, n, t) => { const y = p[1]; let l = .026; l = l + (.062 - l) * ss(.3, .9, t.ruff || 0); l = l + (.040 - l) * ss(.3, .9, t.neck || 0) * (1 - (t.ruff || 0)); l = l + (.058 - l) * ss(.4, .9, t.tail || 0); l = l * (1 - .55 * ss(.62, .42, y)); if (y < .10) l = .026; return l; };
-  B.part('body', M, { h: .0135 * Q, bb: [-.84, .04, -.30, .60, 1.34, .30], sym: 1, sig: .03, smooth: 12, color, fur, cut: p => (p[0] - .52) * .40 + (p[1] - 1.310) * .92 });
+  B.part('body', M, { h: .0178 * Q, bb: [-.84, .04, -.30, .60, 1.34, .30], sym: 1, sig: .03, smooth: 12, color, fur, cut: p => (p[0] - .52) * .40 + (p[1] - 1.310) * .92 });
 }
 // ---- 頭：まるい頭骨、短い鼻づら、ほお
 const E = J.eye;
@@ -73,7 +73,8 @@ export const merge = gs => { let nv = 0, ni = 0; for (const g of gs) { nv += g.p
   // まぶた：目の前向きを軸に、上へ畳んだ半球の殻
   for (const s of [-1, 1]) { const c = [E[0], E[1], E[2] * s], o = norm([.70, .05, .71 * s]), rt = norm([o[2], 0, -o[0]]), up = [o[1] * rt[2] - o[2] * rt[1], o[2] * rt[0] - o[0] * rt[2], o[0] * rt[1] - o[1] * rt[0]], R = .0592, P = (a, e, r = R) => [0, 1, 2].map(i => c[i] + r * (rt[i] * Math.sin(a) + Math.cos(a) * (o[i] * Math.cos(e) + up[i] * Math.sin(e)))), sg = up[1] < 0 ? -1 : 1;
     const g = normals(grid(22, 12, (u, v) => P((u - .5) * 2.9, sg * (.80 + 1.35 * v)))); orient(g, c); g.t = [s, 0]; lids.push(g);
+    { const h = normals(grid(26, 5, (u, v) => { const a = (u - .5) * 2.7, w = .0062 * Math.pow(Math.max(0, 1 - (2 * u - 1) ** 4), .7) + .0006, b = v * Math.PI * 2, q = P(a, sg * (.80 + Math.sin(b) * w / R), R + .0012 + (Math.cos(b) * .5 + .3) * w); return q; })); orient(h, c); h.t = [s, 1]; lids.push(h); }
     for (let q = 0; q < 6; q++) { const a = (.10 + q * .15) * 1.25 * -Math.sign(rt[0]) * 1, a0 = a, l = .020 + .006 * q, pts = [0, .33, .66, 1].map(t => P(a0 * (1 + .10 * t), sg * (.80 + .10 * t + .30 * t * t), R + .001 + l * t * (1 - .25 * t))), r = [.0030, .0026, .0018, .0004]; const h = normals(grid(5, 3, (u, v) => { const k = Math.round(v * 3), p = pts[k], x = Math.cos(u * 6.2832) * r[k], y = Math.sin(u * 6.2832) * r[k]; return [0, 1, 2].map(i => p[i] + rt[i] * x + (up[i] * .5 + o[i] * .5) * y); })); h.t = [s, 1]; lids.push(h); } }
-  const L = merge(lids), m = L.pos.length / 3, W2 = new Float32Array(m * nb), C2 = new Float32Array(m * 3); for (let v = 0; v < m; v++) { W2[v * nb + BONES.indexOf(L.tag[v][0] < 0 ? 'lidL' : 'lidR')] = 1; C2.set(L.tag[v][1] ? lch(.24, .03, 40) : mix(K.coat, K.red, .55), v * 3); } B.put('lid', { ...L, W: W2, C: C2 });
+  const L = merge(lids), m = L.pos.length / 3, W2 = new Float32Array(m * nb), C2 = new Float32Array(m * 3); for (let v = 0; v < m; v++) { W2[v * nb + BONES.indexOf(L.tag[v][0] < 0 ? 'lidL' : 'lidR')] = 1; C2.set(L.tag[v][1] ? lch(.24, .03, 40) : mix(mix(K.coat, K.cream, .42), K.rose, .22), v * 3); } B.put('lid', { ...L, W: W2, C: C2 });
 }
 import fs from 'fs'; fs.mkdirSync('build', { recursive: true }); console.log('bytes', writeBin('build/deer.bin.gz', B.meta, B.out), 'sockets', B.meta.sockets.length);
