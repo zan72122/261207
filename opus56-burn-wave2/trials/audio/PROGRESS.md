@@ -1,6 +1,6 @@
 # 進み具合：手続き的サウンドと手続き的BGMを o06 へ組み込む
 
-STATUS: RUNNING
+STATUS: COMPLETED
 
 - 担当セッション：session_017tygc62tMfAdKbQVdqVWRG ／ 枝：claude/festive-knuth-knl7xn
 - 締切：2026-12-30 22:00 JST
@@ -37,3 +37,6 @@ STATUS: RUNNING
 - 13:07〜13:22 監査1回目：84点、S0 なし、S1 が1件、S2 が7件
   - S1：最初の操作より前に `Bgm.start()` を呼ぶと、BGM がずっと無音になる（o06 では起きないが、TRIAL.md の使い方どおりだと起きる）→ 修正し、`measure/usage.mjs` で指とマウスの両方で鳴ることを確認
   - S2 のうち、書き漏れと数字の誤りを TRIAL.md・DESIGN.md で直した。根拠の残っていなかった2つの数字は測り直して結果を残した（`results/variation-first.json`、`results/compressor.json`）
+- 13:27 監査2回目を依頼（1回目の修正を含む今の版全体）
+- 13:36 監査2回目の結果：94点、S0 なし、S1 なし、S2 が5件。S0・S1 がゼロになったので、ここで終了。S2 は直さず、TRIAL.md の「既知の制限」に記録
+- 13:36 最終コミットを push
