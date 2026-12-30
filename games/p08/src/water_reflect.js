@@ -17,7 +17,8 @@ export function createMirror(ctx) {
 // x = metres from the water point to the thing, y = picture height of the thing's foot on the water: water beyond the foot cannot mirror it
 vec2 geo(vec2 u){ vec2 t=1.3/vec2(textureSize(tD,0)); float z=min(texture(tD,u).r,min(min(texture(tD,u+t).r,texture(tD,u-t).r),min(texture(tD,u+vec2(t.x,-t.y)).r,texture(tD,u+vec2(-t.x,t.y)).r)));   // nearest of five: soft edges belong to the thing in front
   if(z>.99999) return vec2(160.,2.); vec4 X=uInv*vec4(vec3(u,z)*2.-1.,1.); vec3 P=X.xyz/X.w; vec4 f=uPV*vec4(P.x,0.,P.z,1.); return vec2(min(distance(P,uCam)*clamp(P.y/(P.y-uCam.y),0.,1.),160.),f.w>.1?clamp(f.y/f.w*.5+.5,-1.,2.):-1.); }
-void main(){ vec4 s=vec4(0); float w=0.,l2=0.,f2=0.; for(int i=-4;i<=4;i++){ float x=float(i), g=uFirst>.5?exp(-x*x*.14):exp(-abs(x)*.42); vec2 u=vec2(vU.x,vU.y+x*uStep); if(u.y<0.||u.y>1.) g*=.35; vec4 c=texture(tA,u); float ft;
+vec4 okv(vec4 c){ uvec4 b=floatBitsToUint(c)&0x7fffffffu; return vec4(b.x<0x447a0000u?c.x:0.,b.y<0x447a0000u?c.y:0.,b.z<0x447a0000u?c.z:0.,b.w<0x447a0000u?c.w:0.); }   // a broken or endless value (above 1000) in the mirror picture must not spread down the water
+void main(){ vec4 s=vec4(0); float w=0.,l2=0.,f2=0.; for(int i=-4;i<=4;i++){ float x=float(i), g=uFirst>.5?exp(-x*x*.14):exp(-abs(x)*.42); vec2 u=vec2(vU.x,vU.y+x*uStep); if(u.y<0.||u.y>1.) g*=.35; vec4 c0=texture(tA,u), c=okv(c0); if(c!=c0) g*=1e-4; float ft;
   if(uFirst>.5){ vec2 q=geo(u); float l=dot(c.rgb,vec3(.3,.5,.2)); c.rgb*=min(1.,9./max(l,1e-3)); c.a=q.x; ft=q.y; } else ft=texture(tF,u).r;
   float k=dot(c.rgb,vec3(.3,.5,.2)); k=(k*k+1e-4)*g; l2+=k; f2+=ft*k;
   g*=smoothstep(-.016,.006,ft-vU.y)+.0005; s+=c*g; w+=g; } o=s/w; if(uFirst<.5) o.a=f2/max(l2,1e-6);   o2=vec4(f2/max(l2,1e-6),0.,0.,1.); }` }));

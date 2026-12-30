@@ -74,7 +74,7 @@ export function createGame(ctx = {}, parts = {}) {
   const W = new Walker(P.princess, WALK, p => { const m = surface(p); bus.emit('step', m); if (!P.princess?.steps) sfx('step', { surface: m, vol: .5 }); });
   const R = {}; for (const id of Object.keys(RESIDENTS)) R[id] = { id, w: new Walker(P.residents?.[id], id === 'child' ? 1.9 : 1.7), mode: 'in', cool: 0, re: 0, hold: null };
   const show = (id, on) => { const c = P.residents?.[id]; if (c?.root) c.root.visible = on; };
-  const rHold = (id, p) => { R[id].hold = p; call(P.residents?.[id], 'hold', p ? parcelObj(p) : null); };
+  const rHold = (id, p) => { const old = R[id].hold; R[id].hold = p; call(P.residents?.[id], 'hold', p ? parcelObj(p) : null); if (old && old !== p && old !== s.carrying) parcelObj(old)?.removeFromParent?.(); };   // what nobody holds any more is put away, not left in the air
   const parcelObj = p => call(P.items, 'parcel', p) || null;
   const H = id => A.houses[id], at3 = a => ({ x: a[0], y: a[1], z: a[2] });
   const headOf = w => V(w.pos.x, w.pos.y + 1.2, w.pos.z);
@@ -191,7 +191,7 @@ export function createGame(ctx = {}, parts = {}) {
     if (signFn) { call(P.items, 'bubble', signFn, null, false); signFn = null; } if (!s.carrying) { bubT = 0; return call(P.items, 'bubble', headFn, null, false); }
     const to = PARCELS[s.carrying].to, k = HOUSES[to].crest, d = H(to); call(P.items, 'bubble', headFn, k, true); bubT = 7; signFn = v => v.set(d.stand[0] * .6 + d.door[0] * .4, d.door[1] + 2.35, d.stand[2] * .6 + d.door[2] * .4); call(P.items, 'bubble', signFn, k, true);
   }
-  function carry(p) { s.carrying = p; call(P.princess, 'hold', p ? parcelObj(p) : null); bubble(); }
+  function carry(p, handing) { const old = s.carrying; s.carrying = p; call(P.princess, 'hold', p ? parcelObj(p) : null); if (old && old !== p && !handing) parcelObj(old)?.removeFromParent?.(); bubble(); }
   function advance() {
     const g = step(); s.after = null;
     for (const [t, type, arg] of g.fx || []) t > 0 ? after(t, () => fx(type, arg)) : fx(type, arg);
@@ -248,13 +248,13 @@ export function createGame(ctx = {}, parts = {}) {
   const closeUp = (r, hold) => call(P.rig, 'talk', pos, r.w.pos, { hold });
   function deliver(g) {
     if (s.after === g.id) return; const r = R[g.to], gift = GIFTS[g.parcel]; lock(1.8); W.stop(); W.faceTo(r.w.pos); r.w.faceTo(pos); W.play('give', { rate: 1.45 }); r.w.play('receive', { rate: 1.45 }); s.after = g.id; closeUp(r, 2);
-    after(.9, () => { carry(null); rHold(g.to, g.parcel); sfx('deliver'); bus.emit('deliver', { id: g.parcel, to: g.to }); chains.deliver++; });
+    after(.9, () => { carry(null, true); rHold(g.to, g.parcel); sfx('deliver'); bus.emit('deliver', { id: g.parcel, to: g.to }); chains.deliver++; });
     after(1.0, () => call(P.items, 'gift', gift.n, headOf(r.w), headFn)); after(1.35, () => { r.w.play('joy'); r.cool = 10; s.gifts.add(gift.n); ornaments(gift.n); W.play('joy'); sfx('gift', { n: gift.n }); call(P.items, 'flyDrops', headOf(r.w), intoLantern, 3); });
     after(1.75, () => gain(3)); after(1.8, () => { if (step() === g) advance(); }); after(4.6, () => { if (R[g.to].hold === g.parcel) rHold(g.to, null); });
   }
   function receive(g) {
     if (s.after === g.id || R[g.from].mode === 'in') return; s.after = g.id; const r = R[g.from]; lock(1.7); W.stop(); r.w.stop(); W.faceTo(r.w.pos); r.w.faceTo(pos); r.w.play('give', { rate: 1.45 }); W.play('receive', { rate: 1.45 }); if (!P.rig?.busy) closeUp(r, 1.2);
-    after(.9, () => { rHold(g.from, null); carry(g.parcel); sfx('receive'); bus.emit('receive', { id: g.parcel, from: g.from }); });
+    after(.9, () => { carry(g.parcel); rHold(g.from, null); sfx('receive'); bus.emit('receive', { id: g.parcel, from: g.from }); });
     after(1.7, () => { if (step() !== g) return; if (g.from === 'sailor') r.mode = 'follow'; if (g.from === 'clock') { r.mode = 'out'; r.w.play('wave'); r.cool = 12; } advance(); });
   }
   const mask = () => { let m = 0; for (const n of s.gifts) m |= 1 << n; return m; };

@@ -12,6 +12,7 @@ const SWELL = /* glsl */`float swell(vec2 p,float t){ return .016*sin(dot(p,vec2
 const swellJS = (x, z, t) => .016 * Math.sin((x * .55 + z * .83) * 1.05 - t * 1.35) + .012 * Math.sin((x * -.71 + z * .70) * 1.7 + t * 1.7 + 1.3) + .010 * Math.sin((x * .95 - z * .3) * .62 - t * 1.05 + 4);
 
 const FRAG = SWELL + /* glsl */`
+vec4 okv(vec4 c){ uvec4 b=floatBitsToUint(c)&0x7fffffffu; return vec4(b.x<0x447a0000u?c.x:0.,b.y<0x447a0000u?c.y:0.,b.z<0x447a0000u?c.z:0.,b.w<0x447a0000u?c.w:0.); }   // a broken or endless value (above 1000) in the mirror picture must not spread down the water
 in vec3 vP; uniform sampler2D uWav,uSharp,uStrA,uStrB,uFoot,uMap,uRip,uLamp; uniform mat4 uReflM; uniform vec4 uMapR,uRipR; uniform vec2 uPx; uniform vec3 uDbg;
 // slopes of one wave layer: c,s = rotation, k = 1/tile, v = scroll, returns slope xz and lost variance
 vec3 wl(vec2 p,vec2 r,float k,vec2 v,float a){ vec2 q=vec2(r.x*p.x+r.y*p.y,-r.y*p.x+r.x*p.y)*k+v*uTime; vec3 t=texture(uWav,q).rgb; vec2 s=vec2(r.x*t.x-r.y*t.y,r.y*t.x+r.x*t.y); return vec3(s*a,max(t.z-dot(t.xy,t.xy),0.)*a*a); }
@@ -42,7 +43,7 @@ void main(){
   vec3 P0=vec3(P.x,0.,P.z);
   vec4 b0=uReflM*vec4(P0+reflect(-V,vec3(0,1,0))*40.,1.); float hd=max(textureLod(uStrA,b0.xy/b0.w,0.).a,.05); vec4 q=uReflM*vec4(P0+R*hd,1.); vec2 u=q.xy/q.w; float far=hd/(hd+D);
   float bl=degrees(2.*sd)*sqrt(far)*(1.-.25*smoothstep(.2,.7,sn)); vec3 c0=textureLod(uSharp,u,0.).rgb, c1=textureLod(uStrA,u,0.).rgb, cb=textureLod(uStrB,b0.xy/b0.w,0.).rgb; vec4 c24=textureLod(uStrB,u,0.); vec3 c2=c24.rgb;
-  c0*=min(1.,9./max(max(c0.r,max(c0.g,c0.b)),1e-3)); vec4 q0=uReflM*vec4(P0,1.); vec2 beh=1.-smoothstep(vec2(-.012),vec2(-.001),vec2(textureLod(uFoot,u,0.).r,c24.a)-q0.y/q0.w); c0=mix(c0,cb,beh.x); c1=mix(c1,cb,beh.x); c2=mix(c2,cb,beh.y);
+  if(okv(vec4(c0,0.)).rgb!=c0) c0=c1; c0*=min(1.,9./max(max(c0.r,max(c0.g,c0.b)),1e-3)); vec4 q0=uReflM*vec4(P0,1.); vec2 beh=1.-smoothstep(vec2(-.012),vec2(-.001),vec2(textureLod(uFoot,u,0.).r,c24.a)-q0.y/q0.w); c0=mix(c0,cb,beh.x); c1=mix(c1,cb,beh.x); c2=mix(c2,cb,beh.y);
   vec3 rf=mix(mix(c0,c1,smoothstep(.25,1.6,bl)),c2,.8*smoothstep(1.6,6.,bl));
   vec3 ex=max(c2-.10,0.); rf+=ex*(.55+.25*br)*smoothstep(.02,.2,far)*smoothstep(.0,.35,(ex.r-ex.b)/(ex.r+ex.b+.02));                 // under the broken dashes of every flame lies a soft column
   float wm=smoothstep(.10,.55,(rf.r-rf.b)/(rf.r+rf.b+.01)); rf*=mix(.86,1.+2.1*smoothstep(.04,.9,rf.r),wm);
