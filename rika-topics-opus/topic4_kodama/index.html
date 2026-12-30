@@ -62,9 +62,9 @@
 <main>
   <section class="plan" id="teiban" style="--sky:#A3E3F8;--tint:#E2F6FD">
     <div class="inner">
-      <iframe title="定番のアニメ。お姫様の拍手で空気の玉が順に震え、岩で折り返して耳に戻る" tabindex="-1" srcdoc="<!doctype html>
+      <iframe title="定番のアニメ。お姫様の声で空気の玉が順に震え、岩で跳ね返って耳に戻る" tabindex="-1" srcdoc="<!doctype html>
 <!--
-  定番：音は「空気の震え」。手をたたくと空気の玉が震え、となりの玉へ順に手わたしされ、固い岩で折り返して耳に戻る。
+  定番：音は「空気の震え」。声を出すと空気の玉が震え、となりの玉へ順に手わたしされ、固い岩で跳ね返って耳に戻る。
   担い手＝空いっぱいの空気の玉（玉はその場で震えるだけで、進むのは震え）。遅れ＝震えが岩まで行って帰ってくる時間。
 -->
 <html lang=&quot;ja&quot;>
@@ -120,7 +120,6 @@
       <path fill=&quot;#FFE8B1&quot; d=&quot;M-12 138 L-10 149 Q0 160 10 149 L12 138Z&quot;/>
       <path fill=&quot;#FFF8DF&quot; d=&quot;M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z&quot;/>
       <circle cx=&quot;0&quot; cy=&quot;155&quot; r=&quot;5.8&quot; fill=&quot;#FFCA39&quot;/>
-      <g data-p=&quot;hold&quot;></g>
       <g data-p=&quot;back&quot;>
         <g data-p=&quot;armL&quot;>
           <g data-p=&quot;handL&quot;>
@@ -140,8 +139,8 @@
     </g>
     <g data-p=&quot;head&quot;>
       <g fill=&quot;#FFBD80&quot;>
-        <ellipse cx=&quot;-51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
-        <ellipse cx=&quot;51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
+        <ellipse data-p=&quot;earL&quot; cx=&quot;-51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
+        <ellipse data-p=&quot;earR&quot; cx=&quot;51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
       </g>
       <path fill=&quot;#FFD798&quot; d=&quot;M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43&quot;/>
       <g data-p=&quot;cheeks&quot; fill=&quot;#FF9F78&quot;>
@@ -179,7 +178,7 @@
 <script>
 (() => {
   &quot;use strict&quot;;
-  const duration = 27.5;
+  const duration = 28.8;
   // ---- time helpers ----
   const get = id => document.getElementById(id);
   const put = (el,name,value) => el.setAttribute(name,value);
@@ -224,7 +223,7 @@
     root.querySelectorAll('[data-p]').forEach(el => { p[el.dataset.p]=el; });
     let raised = false;
     return function pose({x,y,s,lean=0,tilt=0,nod=0,flutter=0,look=0,down=0,eyes=1,brow=0,
-                          smile=1,open=0,left=0,right=0,shrug=0,stepL=0,stepR=0}) {
+                          smile=1,open=0,call=0,ears=0,left=0,right=0,shrug=0,stepL=0,stepR=0}) {
       put(root,'transform',`translate(${x} ${y}) scale(${s}) rotate(${lean} 0 268)`);
       const neck = `translate(0 ${nod}) rotate(${tilt} 0 141)`;
       put(p.hair,'transform',neck); put(p.head,'transform',neck);
@@ -233,19 +232,26 @@
       put(p.cheeks,'transform',`translate(${look*.6} ${down*.6})`);
       put(p.brows,'transform',`translate(0 ${-brow})`);
       put(p.eyes,'transform',`translate(0 100.5) scale(1 ${eyes}) translate(0 -100.5)`);
-      if (open<.02 &amp;&amp; smile>.98) {
+      for (const side of [-1,1])
+        put(p[side<0?'earL':'earR'],'transform',
+          `translate(${side*51.5} 103) scale(${1+ears}) translate(${-side*51.5} -103)`);
+      // One path serves every mouth: the reference smile, an open smile, a round calling mouth.
+      const ajar = Math.max(open,call);
+      if (ajar<.02 &amp;&amp; smile>.98) {
         put(p.mouth,'fill','none');
         put(p.mouth,'d','M-15.5 122 C-8 130 8 130 15.5 122');
       } else {
-        const w = mix(mix(8,15.5,smile),mix(8.5,14,smile),open);
-        const y0 = 122-2*open, a = mix(8*smile,3*smile,open), b = a+21*open, k = w*.52;
-        put(p.mouth,'fill',open<.02?'none':'#632D32');
+        const wide = mix(mix(8,15.5,smile),mix(8.5,14,smile),open), arc = mix(8*smile,3*smile,open);
+        const round = [9,127,-14.6,14.6,9,9];
+        const [w,y0,a,b,k,q] = [wide,122-2*open,arc,arc+21*open,wide*.52,wide*.7].map((v,i)=>mix(v,round[i],call));
+        put(p.mouth,'fill',ajar<.02?'none':'#632D32');
         put(p.mouth,'d',`M${-w} ${y0} C${-k} ${y0+a} ${k} ${y0+a} ${w} ${y0}`+
-          (open<.02?'':` C${k*1.35} ${y0+b} ${-k*1.35} ${y0+b} ${-w} ${y0}Z`));
+          (ajar<.02?'':` C${q} ${y0+b} ${-q} ${y0+b} ${-w} ${y0}Z`));
       }
-      // Arms: positive angles swing out and up, negative ones bring the hands together.
+      // Arms swing out and up from the shoulder: about 60 spreads them, 102 is a hand behind the ear,
+      // 164 brings the hands to the corners of the mouth.
       const arm = (side,a) => {
-        const puff = a<0 ? a*.35 : a, px = side*39;
+        const puff = a*mix(.45,1,step(a,55,125)), px = side*39;
         put(p[side<0?'handL':'handR'],'transform',`rotate(${-side*a} ${px} 159)`);
         put(p[side<0?'puffL':'puffR'],'transform',`rotate(${-side*puff} ${px} 159)`);
         put(p[side<0?'armL':'armR'],'transform',`translate(0 ${-shrug})`);
@@ -258,11 +264,40 @@
     };
   }
 
+  // ---- calling out: hands to the mouth, a breath in, then the round mouth stays open for `len` ----
+  function voice(t,calls) {
+    const v = {hands:0,breath:0,mouth:0};
+    for (const {at,len,first=at,last=at+len} of calls) {
+      v.hands = Math.max(v.hands,hold(t,first-1.15,first-.45,last+.15,last+.95));
+      v.breath = Math.max(v.breath,hold(t,first-.7,first-.25,first-.12,first+.06));
+      v.mouth = Math.max(v.mouth,hold(t,at-.1,at+.08,at+len-.1,at+len+.12));
+    }
+    return v;
+  }
+  // The rock itself never moves. The stones that are knocked on light up and the bush on top shivers.
+  function cliff(root,wall) {
+    const [bush,,...all] = root.children, box = bush.getBBox();
+    const stones = all.filter(e => { const b=e.getBBox(); return Math.min(Math.abs(b.x-wall),Math.abs(b.x+b.width-wall))<4; });
+    const paint = stones.map(e => tint([e.getAttribute('fill'),'#FFFFFF']));
+    const cx = box.x+box.width/2, cy = box.y+box.height;
+    return (t,hits) => {
+      let lit = 0, shiver = 0;
+      for (const {at,len} of hits) {
+        lit = Math.max(lit,hold(t,at-.05,at+.15,at+len,at+len+.7));
+        if (t>at) shiver += Math.sin((t-at)*17)*Math.exp(-(t-at)*2.3);
+      }
+      stones.forEach((e,i) => put(e,'fill',paint[i](.5*lit)));
+      put(bush,'transform',`rotate(${(3.4*shiver).toFixed(2)} ${cx} ${cy})`);
+    };
+  }
+
   // ---- the air: soft balls that shake in place and hand the shake on ----
-  const speed = 118, reach = 92, span = 1.05, push = 20;
-  const wall = 752, S = [168,352], M = [2*wall-S[0],S[1]], top = 140;
-  const claps = [1.7,13.9,15.5];
-  const back = claps.map(c => c+(M[0]-S[0]-2*reach)/speed);
+  const speed = 118, reach = 92, push = 18;
+  const wall = 752, S = [168,267], M = [2*wall-S[0],S[1]], top = 140;
+  // Three calls: one alone, then a short one and a long one that come back in the same order.
+  const calls = [{at:2.1,len:.8},{at:14.4,len:.4,last:17},{at:15.8,len:1.2,first:14.4}];
+  const home = calls.map(({at,len}) => ({at:at+(M[0]-S[0]-2*reach)/speed,len}));
+  const knock = calls.map(({at,len}) => ({at:at+(wall-S[0]-reach)/speed,len}));
   const colour = tint(['#CBF1FC','#FFFBEA','#FFD766','#FFAC3B']);
   const toward = (x,y,P) => {
     const dx = x-P[0], dy = y-P[1], d = Math.hypot(dx,dy)||1;
@@ -277,58 +312,55 @@
     balls.push({x,y,lit,out:toward(x,y,S),home:toward(x,y,M),p:(i*.37+j*.61)%1,
                 el:make(get('air'),'ellipse')});
   }
-  const hump = v => v>0&amp;&amp;v<1 ? .5-.5*Math.cos(2*Math.PI*v) : 0;
-  const glow = s => step(s,0,.2)*(1-step(s,.74,1.2));
-  const shake = s => s<=0 ? 0 : s<span ? hump(s/span)
-    : -.2*Math.sin((s-span)*12)*Math.exp(-(s-span)*3.4);
-  function drawAir(t) {
+  // A ball swings to and fro for as long as the call lasts, then settles where it was.
+  const shake = (s,len) => s<=0 ? 0 : Math.sin(s*8.2)*step(s,0,.1)*(1-step(s,len,len+.75));
+  const glow = (s,len) => step(s,0,.18)*(1-step(s,len+.05,len+.3));
+  function drawAir(t,breath) {
     for (const b of balls) {
-      let dx=0, dy=0, k=0;
-      for (const c of claps) {
-        const go = t-c-Math.max(0,b.out.d-reach)/speed, ret = t-c-(b.home.d-reach)/speed;
-        const a = shake(go), z = .92*b.lit*shake(ret);
-        dx += push*(a*b.out.ux+z*b.home.ux); dy += push*(a*b.out.uy+z*b.home.uy);
-        k = Math.max(k,glow(go),b.lit*glow(ret));
+      // Breathing in draws the nearest balls towards her mouth: they are the air.
+      const sip = -17*breath*Math.exp(-Math.max(0,b.out.d-reach)/70);
+      let dx=sip*b.out.ux, dy=sip*b.out.uy, k=0, a=0, dir=b.out;
+      for (const {at,len} of calls) {
+        const go = t-at-Math.max(0,b.out.d-reach)/speed, ret = t-at-(b.home.d-reach)/speed;
+        const u = shake(go,len), v = .92*b.lit*shake(ret,len);
+        dx += push*(u*b.out.ux+v*b.home.ux); dy += push*(u*b.out.uy+v*b.home.uy);
+        if (Math.abs(v)>Math.abs(a)) { a=v; dir=b.home; }
+        if (Math.abs(u)>Math.abs(a)) { a=u; dir=b.out; }
+        k = Math.max(k,glow(go,len),b.lit*glow(ret,len));
       }
       const w = 2*Math.PI*(3*t/duration+b.p), el = b.el;
-      put(el,'cx',(b.x+dx+2*Math.sin(w)).toFixed(2)); put(el,'cy',(b.y+dy+2*Math.cos(w)).toFixed(2));
-      put(el,'rx',(28.5+2*k).toFixed(2)); put(el,'ry',(28.5+5*k).toFixed(2));
+      const cx = (b.x+dx+3*Math.sin(w)).toFixed(2), cy = (b.y+dy+3*Math.cos(w)).toFixed(2);
+      put(el,'cx',cx); put(el,'cy',cy);
+      // Pushed balls flatten along the way the shake travels.
+      put(el,'rx',(28.5+2*k-6*Math.abs(a)).toFixed(2)); put(el,'ry',(28.5+2*k+4*Math.abs(a)).toFixed(2));
+      put(el,'transform',`rotate(${(Math.atan2(dir.uy,dir.ux)*180/Math.PI).toFixed(1)} ${cx} ${cy})`);
       put(el,'fill',colour(k));
     }
   }
-  // The ball of air between her palms is the first one to be pushed.
-  const held = make(get('princess').querySelector('[data-p=hold]'),'ellipse',{cx:0,cy:184});
 
-  const girl = doll(get('princess'));
+  const girl = doll(get('princess')), rock = cliff(get('rock'),wall);
   function draw(t) {
-    drawAir(t);
-    const k = p => keys(t,p);
-    const clap = Math.max(...claps.map(c=>hold(t,c-.34,c,c+.16,c+.62)));
-    const cup = hold(t,.15,.95,2.1,3)+hold(t,12.3,13.1,15.9,16.8);
-    const gather = hold(t,.35,1,1.72,1.86)+hold(t,12.6,13.2,13.92,14.06)+hold(t,14.55,15.1,15.52,15.66);
-    put(held,'rx',gather*mix(15,4,clap)); put(held,'ry',gather*mix(15,21,clap));
-    put(held,'fill',colour(clap));
-
-    // She waits with a hand at her ear, and the shake reaches it at last.
-    const listen = hold(t,7.6,8.6,11,11.8)+hold(t,20.4,21.3,24.3,25);
-    const heard = Math.max(...back.map(b=>hold(t,b-.05,b+.35,b+.75,b+1.35)));
-    const glad = hold(t,11.1,11.8,12.2,12.9)+hold(t,24.4,25.2,26.2,27.2);
-    const hop = bump(t,11.35,11.95)+bump(t,24.75,25.35)+.8*bump(t,25.4,25.95);
-    const ring = back.reduce((v,b)=>v+(t>b?Math.sin((t-b)*15)*Math.exp(-(t-b)*2.6):0),0);
+    const k = p => keys(t,p), say = voice(t,calls);
+    drawAir(t,say.breath); rock(t,knock);
+    // She waits with a hand behind her ear, and the shake reaches it at last.
+    const listen = hold(t,7.4,8.4,11.6,12.4)+hold(t,20.2,21.2,25.9,26.7);
+    const heard = Math.max(...home.map(({at,len})=>hold(t,at-.05,at+.2,at+len,at+len+.35)));
+    const glad = hold(t,11.7,12.4,12.7,13.4)+hold(t,26,26.7,27.6,28.5);
+    const hop = bump(t,11.95,12.55)+bump(t,26.2,26.8)+.8*bump(t,26.85,27.4);
+    const ring = home.reduce((v,{at})=>v+(t>at?Math.sin((t-at)*15)*Math.exp(-(t-at)*2.6):0),0);
     girl({x:168,y:92-12*hop,s:1.38,
-      left:-52*cup-38*clap+66*glad,
-      right:-52*cup-38*clap+112*listen+66*glad*(1-listen),
-      shrug:3*listen+3*glad,
-      lean:1.6*hold(t,3,4.4,6.6,8)+1.6*hold(t,16.9,18,19.6,20.8),
-      tilt:4*hold(t,7.6,8.7,10.1,11)-5*heard+4*hold(t,20.4,21.4,22,22.8),
-      nod:1.2*Math.sin(t*2*Math.PI*9/duration)+3*clap+3*heard,
-      flutter:2.6*ring,
-      look:k([[0,0],[.6,0],[1.8,1],[3,6],[7.4,7],[9.6,5],[11.1,2],[12.4,0],[13.2,0],[15.6,1],
-              [16.8,6],[20.6,7],[22.4,5],[24.6,1],[27.5,0]]),
-      down:k([[0,0],[.4,0],[1,4],[1.7,4],[2.6,0],[10,0],[12.2,0],[12.9,4],[15.5,4],[16.4,0],[27.5,0]]),
-      eyes:blink(t,3.5,6.9,9.2,12.4,17.6,20,26.4)*(1+.1*heard),
-      brow:4.5*heard+2*glad,
-      smile:k([[0,1],[2.4,1],[3.2,.55],[9.7,.5],[10.6,1],[16.4,1],[17.2,.7],[21.6,.7],[22.8,1],[27.5,1]]),
+      left:164*say.hands+64*glad,
+      right:164*say.hands+102*listen+64*glad*(1-listen),
+      shrug:3*say.breath+3*listen+3*glad, call:say.mouth, ears:.2*listen+.2*heard,
+      lean:1.6*hold(t,3.6,4.6,6.4,7.4)+1.6*hold(t,17.4,18.2,19.4,20.4),
+      tilt:4*listen*(1-heard)-3*heard,
+      nod:1.2*Math.sin(t*2*Math.PI*9/duration)-4*say.breath+2*say.mouth+2*heard,
+      flutter:2.4*ring,
+      look:k([[0,0],[2.9,0],[4,6],[7.4,7],[9.6,5],[11.2,2],[12.6,0],[17,0],
+              [18,6],[21,7],[22.6,5],[25.8,1],[28.8,0]]),
+      eyes:blink(t,.8,4.9,8.9,13,18.6,21.4,28.3)*(1+.1*heard+.08*say.breath),
+      brow:3*say.breath+2*say.mouth+4.5*heard+2*glad,
+      smile:k([[0,1],[3,1],[3.9,.55],[9.6,.5],[10.4,1],[17,1],[17.9,.7],[21.8,.7],[22.8,1],[28.8,1]]),
       open:.55*heard+.5*glad});
   }
 
@@ -370,11 +402,11 @@
           <dt>伝える原理</dt>
           <dd>音は空気の震え。空気が飛んでいくのではなく、震えだけがとなりへとなりへと伝わり、固い岩で跳ね返って戻る。</dd>
           <dt>目に見える担い手</dt>
-          <dd>空いっぱいの空気の玉。一つ一つはその場で揺れて色が変わるだけで、帯になって進むのは震えのほう。</dd>
+          <dd>空いっぱいの空気の玉。一つ一つはその場で震えて色が変わるだけで、帯になって進むのは震えのほう。</dd>
           <dt>見どころ</dt>
-          <dd>震えが岩に着いても、まだ耳には届かない。同じ道を戻ってきて、お姫様ははじめて気づく。後半は2回たたくので、震えの帯も2本返ってくる。</dd>
+          <dd>震えが岩に着いても、まだ耳には届かない。同じ道を戻ってきて、お姫様ははじめて気づく。後半は短い声と長い声を続けて出すので、細い帯と太い帯が同じ順で返ってくる。</dd>
         </dl>
-        <a class="one" href="an1_teiban.html">この1本だけを開く（約28秒）</a>
+        <a class="one" href="an1_teiban.html">この1本だけを開く（約29秒）</a>
       </div>
     </div>
   </section>
@@ -382,8 +414,8 @@
     <div class="inner">
       <iframe title="対抗のアニメ。雲の海に広がった波の輪が、近い岩からは早く、遠い岩からは後で戻る" tabindex="-1" srcdoc="<!doctype html>
 <!--
-  対抗：遅れは「行って帰る道の長さ」で決まる。1回の拍手が同じ速さで左右へ広がり、近い岩からは早く、遠い山からは遅く戻る。
-  担い手＝お姫様を囲む雲の海のうねり（輪）。雲はその場で持ち上がるだけで、輪が固い岩に当たって折り返す。
+  対抗：震えが進む速さはいつも同じ。だから遅れの大きさは、岩まで行って帰る道のりで決まる。近い岩は早く、遠い岩は後で返す。
+  担い手＝声で広がる雲の海の波の輪（雲はその場で上下し、進むのは波）。後半は反対側へ移り、早く返る岩も入れ替わる。
 -->
 <html lang=&quot;ja&quot;>
 <head>
@@ -404,7 +436,8 @@
   <circle cx=&quot;590&quot; cy=&quot;236&quot; r=&quot;74&quot; fill=&quot;#FFC861&quot;/>
   <path fill=&quot;#F6B9B4&quot; d=&quot;M0 330L96 236Q112 222 128 236L214 306L318 206Q336 190 354 206L470 318L560 262Q576 252 592 262L690 326L782 236Q798 222 814 236L960 356V400H0Z&quot;/>
   <g id=&quot;sea&quot;></g>
-  <g id=&quot;rocks&quot;>
+  <g id=&quot;near&quot;></g>
+  <g id=&quot;rockL&quot;>
     <path fill=&quot;#4FA98F&quot; d=&quot;M-10 126C-8 72 26 58 42 78C60 60 94 72 90 102C104 106 108 128 98 142H-10Z&quot;/>
     <path fill=&quot;#6E5291&quot; d=&quot;M-20 106Q-20 92 -6.1 90L22.1 86Q36 84 48.7 89.9L83.3 106.1Q96 112 100.6 125.2L107.4 144.8Q112 158 112 172L112 546Q112 560 98 560L-6 560Q-20 560 -20 546Z&quot;/>
     <path fill=&quot;#B795D0&quot; d=&quot;M42.9 103Q42 89 54.6 95.1L81.4 107.9Q94 114 99.3 127L106.7 145Q112 158 112 172L112 216Q112 230 98.6 225.9L73.4 218.1Q60 214 57 200.3L49 163.7Q46 150 45.1 136Z&quot;/>
@@ -414,6 +447,8 @@
     <path fill=&quot;#B795D0&quot; d=&quot;M49.2 356.1Q54 343 67.5 346.7L98.5 355.3Q112 359 112 373L112 456Q112 470 98 470L81 470Q67 470 61.8 457L41.2 405Q36 392 40.8 378.9Z&quot;/>
     <path fill=&quot;#8062A4&quot; d=&quot;M-20 403Q-20 389 -6.2 391.5L11.2 394.5Q25 397 29.9 410.1L50.1 463.9Q55 477 55 491L55 546Q55 560 41 560L-6 560Q-20 560 -20 546Z&quot;/>
     <path fill=&quot;#9474B6&quot; d=&quot;M68 497Q68 483 82 483L98 483Q112 483 112 497L112 546Q112 560 98 560L82 560Q68 560 68 546Z&quot;/>
+  </g>
+  <g id=&quot;rockR&quot;>
     <path fill=&quot;#4FA98F&quot; d=&quot;M864 124C850 88 878 62 902 74C906 42 948 36 962 60L984 58V140H864Z&quot;/>
     <path fill=&quot;#6E5291&quot; d=&quot;M846 184Q846 170 849.7 156.5L858.3 125.5Q862 112 873.7 104.3L906.3 82.7Q918 75 931.9 76.9L976.1 83.1Q990 85 990 99L990 546Q990 560 976 560L860 560Q846 560 846 546Z&quot;/>
     <path fill=&quot;#B795D0&quot; d=&quot;M846 184Q846 170 849.6 156.5L857.4 126.5Q861 113 872.8 105.4L900.2 87.6Q912 80 914 93.9L920 136.1Q922 150 917.8 163.4L906.2 200.6Q902 214 888.3 216.9L859.7 223.1Q846 226 846 212Z&quot;/>
@@ -424,7 +459,6 @@
     <path fill=&quot;#9474B6&quot; d=&quot;M944.5 398.3Q949 385 961.8 390.6L977.2 397.4Q990 403 990 417L990 546Q990 560 976 560L939 560Q925 560 925 546L925 470Q925 456 929.5 442.7Z&quot;/>
     <path fill=&quot;#8062A4&quot; d=&quot;M846 473Q846 459 859.9 460.3L898.1 463.7Q912 465 912 479L912 546Q912 560 898 560L860 560Q846 560 846 546Z&quot;/>
   </g>
-  <g id=&quot;near&quot;></g>
   <g id=&quot;stand&quot;><g id=&quot;princess&quot;>
     <g data-p=&quot;hair&quot;><g data-p=&quot;bob&quot;>
       <path fill=&quot;#743337&quot; d=&quot;M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z&quot;/>
@@ -446,7 +480,6 @@
       <path fill=&quot;#FFE8B1&quot; d=&quot;M-12 138 L-10 149 Q0 160 10 149 L12 138Z&quot;/>
       <path fill=&quot;#FFF8DF&quot; d=&quot;M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z&quot;/>
       <circle cx=&quot;0&quot; cy=&quot;155&quot; r=&quot;5.8&quot; fill=&quot;#FFCA39&quot;/>
-      <g data-p=&quot;hold&quot;></g>
       <g data-p=&quot;back&quot;>
         <g data-p=&quot;armL&quot;>
           <g data-p=&quot;handL&quot;>
@@ -466,8 +499,8 @@
     </g>
     <g data-p=&quot;head&quot;>
       <g fill=&quot;#FFBD80&quot;>
-        <ellipse cx=&quot;-51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
-        <ellipse cx=&quot;51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
+        <ellipse data-p=&quot;earL&quot; cx=&quot;-51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
+        <ellipse data-p=&quot;earR&quot; cx=&quot;51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
       </g>
       <path fill=&quot;#FFD798&quot; d=&quot;M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43&quot;/>
       <g data-p=&quot;cheeks&quot; fill=&quot;#FF9F78&quot;>
@@ -505,7 +538,7 @@
 <script>
 (() => {
   &quot;use strict&quot;;
-  const duration = 28;
+  const duration = 31.6;
   // ---- time helpers ----
   const get = id => document.getElementById(id);
   const put = (el,name,value) => el.setAttribute(name,value);
@@ -550,7 +583,7 @@
     root.querySelectorAll('[data-p]').forEach(el => { p[el.dataset.p]=el; });
     let raised = false;
     return function pose({x,y,s,lean=0,tilt=0,nod=0,flutter=0,look=0,down=0,eyes=1,brow=0,
-                          smile=1,open=0,left=0,right=0,shrug=0,stepL=0,stepR=0}) {
+                          smile=1,open=0,call=0,ears=0,left=0,right=0,shrug=0,stepL=0,stepR=0}) {
       put(root,'transform',`translate(${x} ${y}) scale(${s}) rotate(${lean} 0 268)`);
       const neck = `translate(0 ${nod}) rotate(${tilt} 0 141)`;
       put(p.hair,'transform',neck); put(p.head,'transform',neck);
@@ -559,19 +592,26 @@
       put(p.cheeks,'transform',`translate(${look*.6} ${down*.6})`);
       put(p.brows,'transform',`translate(0 ${-brow})`);
       put(p.eyes,'transform',`translate(0 100.5) scale(1 ${eyes}) translate(0 -100.5)`);
-      if (open<.02 &amp;&amp; smile>.98) {
+      for (const side of [-1,1])
+        put(p[side<0?'earL':'earR'],'transform',
+          `translate(${side*51.5} 103) scale(${1+ears}) translate(${-side*51.5} -103)`);
+      // One path serves every mouth: the reference smile, an open smile, a round calling mouth.
+      const ajar = Math.max(open,call);
+      if (ajar<.02 &amp;&amp; smile>.98) {
         put(p.mouth,'fill','none');
         put(p.mouth,'d','M-15.5 122 C-8 130 8 130 15.5 122');
       } else {
-        const w = mix(mix(8,15.5,smile),mix(8.5,14,smile),open);
-        const y0 = 122-2*open, a = mix(8*smile,3*smile,open), b = a+21*open, k = w*.52;
-        put(p.mouth,'fill',open<.02?'none':'#632D32');
+        const wide = mix(mix(8,15.5,smile),mix(8.5,14,smile),open), arc = mix(8*smile,3*smile,open);
+        const round = [9,127,-14.6,14.6,9,9];
+        const [w,y0,a,b,k,q] = [wide,122-2*open,arc,arc+21*open,wide*.52,wide*.7].map((v,i)=>mix(v,round[i],call));
+        put(p.mouth,'fill',ajar<.02?'none':'#632D32');
         put(p.mouth,'d',`M${-w} ${y0} C${-k} ${y0+a} ${k} ${y0+a} ${w} ${y0}`+
-          (open<.02?'':` C${k*1.35} ${y0+b} ${-k*1.35} ${y0+b} ${-w} ${y0}Z`));
+          (ajar<.02?'':` C${q} ${y0+b} ${-q} ${y0+b} ${-w} ${y0}Z`));
       }
-      // Arms: positive angles swing out and up, negative ones bring the hands together.
+      // Arms swing out and up from the shoulder: about 60 spreads them, 102 is a hand behind the ear,
+      // 164 brings the hands to the corners of the mouth.
       const arm = (side,a) => {
-        const puff = a<0 ? a*.35 : a, px = side*39;
+        const puff = a*mix(.45,1,step(a,55,125)), px = side*39;
         put(p[side<0?'handL':'handR'],'transform',`rotate(${-side*a} ${px} 159)`);
         put(p[side<0?'puffL':'puffR'],'transform',`rotate(${-side*puff} ${px} 159)`);
         put(p[side<0?'armL':'armR'],'transform',`translate(0 ${-shrug})`);
@@ -584,36 +624,63 @@
     };
   }
 
+  // ---- calling out: hands to the mouth, a breath in, then the round mouth stays open for `len` ----
+  function voice(t,calls) {
+    const v = {hands:0,breath:0,mouth:0};
+    for (const {at,len,first=at,last=at+len} of calls) {
+      v.hands = Math.max(v.hands,hold(t,first-1.15,first-.45,last+.15,last+.95));
+      v.breath = Math.max(v.breath,hold(t,first-.7,first-.25,first-.12,first+.06));
+      v.mouth = Math.max(v.mouth,hold(t,at-.1,at+.08,at+len-.1,at+len+.12));
+    }
+    return v;
+  }
+  // The rock itself never moves. The stones that are knocked on light up and the bush on top shivers.
+  function cliff(root,wall) {
+    const [bush,,...all] = root.children, box = bush.getBBox();
+    const stones = all.filter(e => { const b=e.getBBox(); return Math.min(Math.abs(b.x-wall),Math.abs(b.x+b.width-wall))<4; });
+    const paint = stones.map(e => tint([e.getAttribute('fill'),'#FFFFFF']));
+    const cx = box.x+box.width/2, cy = box.y+box.height;
+    return (t,hits) => {
+      let lit = 0, shiver = 0;
+      for (const {at,len} of hits) {
+        lit = Math.max(lit,hold(t,at-.05,at+.15,at+len,at+len+.7));
+        if (t>at) shiver += Math.sin((t-at)*17)*Math.exp(-(t-at)*2.3);
+      }
+      stones.forEach((e,i) => put(e,'fill',paint[i](.5*lit)));
+      put(bush,'transform',`rotate(${(3.4*shiver).toFixed(2)} ${cx} ${cy})`);
+    };
+  }
+
   // ---- the cloud sea: puffs that rise in place while the ring runs outward ----
-  const speed = 105, reach = 44, span = 1.15, lift = 34;
-  const here = [318,430], walls = [112,846], flat = .42;
-  const claps = [1.6,14.6];
+  const speed = 112, reach = 44, lift = 34, floor = 430, flat = .42, walls = [112,846];
+  // She calls once near the left rock and once near the right one, so near and far change places.
+  const calls = [{at:1.9,len:.8,x:318},{at:17.1,len:.8,x:640}];
+  for (const c of calls) {
+    c.hit = walls.map(w => c.at+(Math.abs(w-c.x)-reach)/speed);
+    c.back = walls.map(w => c.at+(2*Math.abs(w-c.x)-reach)/speed);
+  }
   const rowTint = ['#F3D3E4','#F9E0EA','#EFD6EC','#FAE6F0','#EFDDF3','#FBEDF6','#EDE2F7','#FDF4FB','#EBE6FA','#FFFFFF'];
+  const paths = (x,z,c) => [c.x,2*walls[0]-c.x,2*walls[1]-c.x].map(X => Math.hypot(x-X,z));
   const puffs = [];
   rowTint.forEach((c,j) => {
-    const y = 316+j*25, r = 33+j*2.1, front = y>here[1]+8;
-    const g = make(get(front?'near':'sea'),'g');
+    const y = 316+j*25, r = 33+j*2.1;
+    const g = make(get(y>floor+8?'near':'sea'),'g');
     make(g,'rect',{x:-10,y:y+6,width:980,height:70,fill:c});
     const paint = tint([c,'#BFE6E6','#5FCDC4']);
     for (let i=0; i<19; i++) {
-      const x = -30+i*56+(j%2)*28, z = (y-here[1])/flat;
-      const far = X => Math.hypot(x-X,z);
-      puffs.push({x,y,r,paint,d:[far(here[0]),far(2*walls[0]-here[0]),far(2*walls[1]-here[0])],
-                  el:make(g,'circle',{cx:x,cy:y,r,fill:c})});
+      const x = -30+i*56+(j%2)*28;
+      puffs.push({x,y,paint,d:calls.map(c => paths(x,(y-floor)/flat,c)),el:make(g,'circle',{cx:x,cy:y,r,fill:c})});
     }
   });
-  const hump = v => v>0&amp;&amp;v<1 ? .5-.5*Math.cos(2*Math.PI*v) : 0;
-  const rise = s => hump(s/span);
-  const glow = s => step(s,0,.24)*(1-step(s,.8,1.25));
+  const rise = (s,len) => step(s,0,.5)*(1-step(s,len-.1,len+.55));
+  const glow = (s,len) => step(s,0,.24)*(1-step(s,len,len+.4));
   function swell(t,x,d,shape) {
     let k = 0;
-    if (x<walls[0]-30 || x>walls[1]+30) return k;
-    for (const c of claps) {
-      const at = i => shape(t-c-Math.max(0,d[i]-reach)/speed);
-      k = Math.max(k, at(0),
-        at(1)*(1-step(x,here[0]+30,here[0]+220)),
-        at(2)*step(x,here[0]-170,here[0]-20));
-    }
+    calls.forEach((c,n) => {
+      const at = i => shape(t-c.at-Math.max(0,d[n][i]-reach)/speed,c.len);
+      // Once it has passed her, a ring that was sent back dies away.
+      k = Math.max(k, at(0), at(1)*(1-step(x,c.x+30,c.x+220)), at(2)*step(x,c.x-220,c.x-30));
+    });
     return k;
   }
   function drawSea(t) {
@@ -625,39 +692,43 @@
   }
 
   const girl = doll(get('princess'));
-  const trip = claps.flatMap(c => walls.map(w => c+(2*Math.abs(w-here[0])-reach)/speed));
-  const [nearA,farA,nearB,farB] = trip;
+  const rocks = walls.map((w,i) => cliff(get(i?'rockR':'rockL'),w));
+  const [one,two] = calls, len = one.len;
+  const [nearA,farA] = one.back, [farB,nearB] = two.back;
+  const trip = [nearA,farA,nearB,farB];
   function draw(t) {
     drawSea(t);
-    const k = p => keys(t,p);
-    const clap = Math.max(...claps.map(c=>hold(t,c-.36,c,c+.16,c+.7)));
-    const cup = hold(t,.3,1.1,1.9,2.7)+hold(t,13.3,14.1,14.9,15.7);
-    const up = swell(t,here[0],[0,2*(here[0]-walls[0]),2*(walls[1]-here[0])],rise);
+    rocks.forEach((rock,i) => rock(t,calls.map(c => ({at:c.hit[i],len:c.len}))));
+    const k = p => keys(t,p), say = voice(t,calls);
+    const x = k([[0,one.x],[13.4,one.x],[15.9,two.x],[28.6,two.x],[31.1,one.x],[duration,one.x]]);
+    const walk = Math.max(hold(t,13.4,13.7,15.6,15.9),hold(t,28.6,28.9,30.8,31.1)), foot = Math.sin((t-13.4)*Math.PI/.5);
+    const here = Math.max(...calls.map(c => t>c.at&amp;&amp;t<Math.max(...c.back)+3
+      ? swell(t,c.x,calls.map(o => o===c ? paths(c.x,0,c) : [1e6,1e6,1e6]),rise) : 0));
 
-    // First the near side answers, much later the far side.
-    const earL = hold(t,nearA-.1,nearA+.6,nearA+1.3,nearA+2)+hold(t,nearB-1.5,nearB-.7,nearB+1.1,nearB+1.8);
-    const earR = hold(t,farA-2.4,farA-1.5,farA+.9,farA+1.6)+hold(t,farB-3.9,farB-3,farB+.9,farB+1.6);
-    const heard = Math.max(...trip.map(b=>hold(t,b,b+.45,b+.95,b+1.6)));
-    const glad = hold(t,farA+1.1,farA+1.8,farA+2.1,farA+2.7)+hold(t,farB+1.1,farB+1.8,farB+2.5,farB+3.3);
-    const hop = bump(t,farB+1.5,farB+2.1)+.8*bump(t,farB+2.15,farB+2.7);
-    const ring = trip.reduce((v,b)=>v+(t>b?Math.sin((t-b)*14)*Math.exp(-(t-b)*2.4):0),0);
-    const waitR = hold(t,nearA+2,nearA+2.8,farA-.4,farA+.2)+hold(t,nearB+2,nearB+2.8,farB-.4,farB+.2);
-    const sway = Math.sin(2*Math.PI*(t-nearA)/1.75)*waitR;
-    girl({x:here[0],y:82-25*up-13*hop,s:1.28,
-      left:-52*cup-38*clap+112*earL+64*glad*(1-earL),
-      right:-52*cup-38*clap+112*earR+64*glad*(1-earR),
-      shrug:3*Math.max(earL,earR,glad),
-      lean:1.5*sway-1.4*hold(t,2.6,3.2,4.6,5.2)-1.4*hold(t,15.7,16.3,17.4,18),
-      tilt:-5*earL+4.5*earR+2.2*sway,
-      nod:1.1*Math.sin(t*2*Math.PI*9/duration)+3*clap+2.5*heard,
+    // The near side answers first, the far side much later.
+    const earL = hold(t,nearA-.1,nearA+.6,nearA+1.4,nearA+2.1)+hold(t,farB-3.4,farB-2.5,farB+1,farB+1.7);
+    const earR = hold(t,farA-2.6,farA-1.7,farA+1,farA+1.7)+hold(t,nearB-1.4,nearB-.6,nearB+1.2,nearB+1.9);
+    const heard = Math.max(...trip.map(b => hold(t,b,b+.3,b+len,b+len+.6)));
+    const glad = hold(t,farA+1.1,farA+1.7,farA+1.9,farA+2.4)+hold(t,farB+1.1,farB+1.7,farB+1.9,farB+2.4);
+    const ring = trip.reduce((v,b) => v+(t>b?Math.sin((t-b)*14)*Math.exp(-(t-b)*2.4):0),0);
+    const wait = hold(t,nearA+2.2,nearA+3,farA-.4,farA+.2)+hold(t,nearB+2,nearB+2.8,farB-.4,farB+.2);
+    const sway = Math.sin(2*Math.PI*(t-nearA)/1.75)*wait;
+    girl({x,y:82-26*here-9*Math.abs(foot)*walk,s:1.28,
+      left:164*say.hands+102*earL+64*glad*(1-earL),
+      right:164*say.hands+102*earR+64*glad*(1-earR),
+      shrug:3*Math.max(earL,earR,glad,say.breath), call:say.mouth, ears:.2*Math.max(earL,earR)+.2*heard,
+      stepL:7*walk*Math.max(0,foot), stepR:7*walk*Math.max(0,-foot),
+      lean:1.5*sway+2*hold(t,13.4,13.8,15.4,15.9)-2*hold(t,28.6,29,30.6,31.1),
+      tilt:-4.5*earL+4.5*earR+2.2*sway,
+      nod:1.1*Math.sin(t*2*Math.PI*9/duration)-4*say.breath+2*say.mouth+2*heard,
       flutter:2.4*ring,
-      look:k([[0,0],[1.5,0],[2.5,-6],[4.6,-7],[6.2,-5],[7,6],[9.4,7],[11.2,6],[12.8,1],[14.6,0],
-              [15.6,-6],[18.2,-7],[19.2,-5],[20,6],[22.6,7],[24.4,6],[26,1],[28,0]]),
-      down:k([[0,0],[.4,0],[1.1,4],[1.7,4],[2.7,2],[4.6,1],[6.2,-1],[11.2,1],[12.8,0],[13.4,0],[14,4],
-              [14.8,4],[15.8,1],[24.4,1],[26,0],[28,0]]),
-      eyes:blink(t,2.3,4.1,7.5,9.8,13.2,16.2,19.6,22.3,27)*(1+.1*heard),
-      brow:4.5*heard+2*glad,
-      smile:k([[0,1],[2.2,1],[3,.6],[4.9,.6],[5.8,1],[7,.8],[7.8,.5],[10.9,.5],[12,1],[28,1]]),
+      look:k([[0,0],[2.8,0],[3.6,-6],[5.6,-6],[6.6,-4],[7.4,6],[9.6,7],[11.2,6],[12.6,1],[13.3,2],[14,7],
+              [15.6,7],[16.2,0],[18,0],[18.8,6],[20.8,6],[21.8,4],[22.6,-6],[24.8,-7],[26.4,-6],[27.8,-1],
+              [28.5,-2],[29.2,-7],[30.8,-7],[31.3,0],[duration,0]]),
+      eyes:blink(t,.7,4.3,7.1,9.6,13.3,16.3,19.7,22.3,24.6,28.5,31)*(1+.1*heard+.08*say.breath),
+      brow:3*say.breath+2*say.mouth+4.5*heard+2*glad,
+      smile:k([[0,1],[2.8,1],[3.6,.6],[5,.6],[5.8,1],[7.4,.8],[8.2,.5],[10.6,.5],[11.6,1],[18,1],[18.8,.8],
+               [20.2,.8],[21,1],[22.8,.7],[25.6,.5],[26.6,1],[duration,1]]),
       open:.5*heard+.5*glad});
   }
 
@@ -697,13 +768,13 @@
         <h2>近い岩は早く、<wbr>遠い岩はあとで</h2>
         <dl>
           <dt>伝える原理</dt>
-          <dd>震えが進む速さはいつも同じ。だから遅れの大きさは、壁まで行って帰る道のりの長さで決まる。</dd>
+          <dd>震えが進む速さはいつも同じ。だから遅れの大きさは、岩まで行って帰る道のりの長さで決まる。</dd>
           <dt>目に見える担い手</dt>
-          <dd>雲の海に広がる波の輪。左の岩は近く、右の岩は遠い。</dd>
+          <dd>声を出すと雲の海に広がる波の輪。雲はその場で上下するだけで、進むのは波のほう。</dd>
           <dt>見どころ</dt>
-          <dd>1回の拍手で生まれた一つの輪が、左からはすぐに、右からはずっと後に戻ってくる。お姫様の待ち時間の差が、そのまま道のりの差になっている。</dd>
+          <dd>同じ一つの輪が、近い岩からはすぐに、遠い岩からはずっと後に戻ってくる。後半はお姫様が反対側へ移るので、早く返る岩も入れ替わる。</dd>
         </dl>
-        <a class="one" href="an2_taikou.html">この1本だけを開く（28秒）</a>
+        <a class="one" href="an2_taikou.html">この1本だけを開く（約32秒）</a>
       </div>
     </div>
   </section>
@@ -711,8 +782,8 @@
     <div class="inner">
       <iframe title="穴のアニメ。羊の毛では震えが消え、羊がどいた後は岩で跳ね返って花が逆の順に揺れる" tabindex="-1" srcdoc="<!doctype html>
 <!--
-  穴：音を返しているのは「固い壁」。ふわふわの羊の毛は震えを飲みこんで返さず、羊がどいて固い岩が出ると、同じ拍手が行って帰ってくる。
-  担い手＝音が通ると順番にゆれる釣鐘の花。震えが毛の中で消えるか、岩で折り返して花を逆順にゆらすかの違いで見せる。
+  穴：こだまは、震えを跳ね返す固い壁があってはじめて返る。やわらかい毛は震えを吸いこむので、待っても何も返らない。
+  担い手＝震えが通ると順に揺れる釣鐘の花と、羊の毛。同じ声を2回出し、1回目は毛にしみて消え、2回目は岩で跳ね返って戻る。
 -->
 <html lang=&quot;ja&quot;>
 <head>
@@ -786,7 +857,6 @@
       <path fill=&quot;#FFE8B1&quot; d=&quot;M-12 138 L-10 149 Q0 160 10 149 L12 138Z&quot;/>
       <path fill=&quot;#FFF8DF&quot; d=&quot;M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z&quot;/>
       <circle cx=&quot;0&quot; cy=&quot;155&quot; r=&quot;5.8&quot; fill=&quot;#FFCA39&quot;/>
-      <g data-p=&quot;hold&quot;></g>
       <g data-p=&quot;back&quot;>
         <g data-p=&quot;armL&quot;>
           <g data-p=&quot;handL&quot;>
@@ -806,8 +876,8 @@
     </g>
     <g data-p=&quot;head&quot;>
       <g fill=&quot;#FFBD80&quot;>
-        <ellipse cx=&quot;-51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
-        <ellipse cx=&quot;51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
+        <ellipse data-p=&quot;earL&quot; cx=&quot;-51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
+        <ellipse data-p=&quot;earR&quot; cx=&quot;51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
       </g>
       <path fill=&quot;#FFD798&quot; d=&quot;M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43&quot;/>
       <g data-p=&quot;cheeks&quot; fill=&quot;#FF9F78&quot;>
@@ -845,7 +915,7 @@
 <script>
 (() => {
   &quot;use strict&quot;;
-  const duration = 29;
+  const duration = 31.6;
   // ---- time helpers ----
   const get = id => document.getElementById(id);
   const put = (el,name,value) => el.setAttribute(name,value);
@@ -890,7 +960,7 @@
     root.querySelectorAll('[data-p]').forEach(el => { p[el.dataset.p]=el; });
     let raised = false;
     return function pose({x,y,s,lean=0,tilt=0,nod=0,flutter=0,look=0,down=0,eyes=1,brow=0,
-                          smile=1,open=0,left=0,right=0,shrug=0,stepL=0,stepR=0}) {
+                          smile=1,open=0,call=0,ears=0,left=0,right=0,shrug=0,stepL=0,stepR=0}) {
       put(root,'transform',`translate(${x} ${y}) scale(${s}) rotate(${lean} 0 268)`);
       const neck = `translate(0 ${nod}) rotate(${tilt} 0 141)`;
       put(p.hair,'transform',neck); put(p.head,'transform',neck);
@@ -899,19 +969,26 @@
       put(p.cheeks,'transform',`translate(${look*.6} ${down*.6})`);
       put(p.brows,'transform',`translate(0 ${-brow})`);
       put(p.eyes,'transform',`translate(0 100.5) scale(1 ${eyes}) translate(0 -100.5)`);
-      if (open<.02 &amp;&amp; smile>.98) {
+      for (const side of [-1,1])
+        put(p[side<0?'earL':'earR'],'transform',
+          `translate(${side*51.5} 103) scale(${1+ears}) translate(${-side*51.5} -103)`);
+      // One path serves every mouth: the reference smile, an open smile, a round calling mouth.
+      const ajar = Math.max(open,call);
+      if (ajar<.02 &amp;&amp; smile>.98) {
         put(p.mouth,'fill','none');
         put(p.mouth,'d','M-15.5 122 C-8 130 8 130 15.5 122');
       } else {
-        const w = mix(mix(8,15.5,smile),mix(8.5,14,smile),open);
-        const y0 = 122-2*open, a = mix(8*smile,3*smile,open), b = a+21*open, k = w*.52;
-        put(p.mouth,'fill',open<.02?'none':'#632D32');
+        const wide = mix(mix(8,15.5,smile),mix(8.5,14,smile),open), arc = mix(8*smile,3*smile,open);
+        const round = [9,127,-14.6,14.6,9,9];
+        const [w,y0,a,b,k,q] = [wide,122-2*open,arc,arc+21*open,wide*.52,wide*.7].map((v,i)=>mix(v,round[i],call));
+        put(p.mouth,'fill',ajar<.02?'none':'#632D32');
         put(p.mouth,'d',`M${-w} ${y0} C${-k} ${y0+a} ${k} ${y0+a} ${w} ${y0}`+
-          (open<.02?'':` C${k*1.35} ${y0+b} ${-k*1.35} ${y0+b} ${-w} ${y0}Z`));
+          (ajar<.02?'':` C${q} ${y0+b} ${-q} ${y0+b} ${-w} ${y0}Z`));
       }
-      // Arms: positive angles swing out and up, negative ones bring the hands together.
+      // Arms swing out and up from the shoulder: about 60 spreads them, 102 is a hand behind the ear,
+      // 164 brings the hands to the corners of the mouth.
       const arm = (side,a) => {
-        const puff = a<0 ? a*.35 : a, px = side*39;
+        const puff = a*mix(.45,1,step(a,55,125)), px = side*39;
         put(p[side<0?'handL':'handR'],'transform',`rotate(${-side*a} ${px} 159)`);
         put(p[side<0?'puffL':'puffR'],'transform',`rotate(${-side*puff} ${px} 159)`);
         put(p[side<0?'armL':'armR'],'transform',`translate(0 ${-shrug})`);
@@ -924,10 +1001,37 @@
     };
   }
 
+  // ---- calling out: hands to the mouth, a breath in, then the round mouth stays open for `len` ----
+  function voice(t,calls) {
+    const v = {hands:0,breath:0,mouth:0};
+    for (const {at,len,first=at,last=at+len} of calls) {
+      v.hands = Math.max(v.hands,hold(t,first-1.15,first-.45,last+.15,last+.95));
+      v.breath = Math.max(v.breath,hold(t,first-.7,first-.25,first-.12,first+.06));
+      v.mouth = Math.max(v.mouth,hold(t,at-.1,at+.08,at+len-.1,at+len+.12));
+    }
+    return v;
+  }
+  // The rock itself never moves. The stones that are knocked on light up and the bush on top shivers.
+  function cliff(root,wall) {
+    const [bush,,...all] = root.children, box = bush.getBBox();
+    const stones = all.filter(e => { const b=e.getBBox(); return Math.min(Math.abs(b.x-wall),Math.abs(b.x+b.width-wall))<4; });
+    const paint = stones.map(e => tint([e.getAttribute('fill'),'#FFFFFF']));
+    const cx = box.x+box.width/2, cy = box.y+box.height;
+    return (t,hits) => {
+      let lit = 0, shiver = 0;
+      for (const {at,len} of hits) {
+        lit = Math.max(lit,hold(t,at-.05,at+.15,at+len,at+len+.7));
+        if (t>at) shiver += Math.sin((t-at)*17)*Math.exp(-(t-at)*2.3);
+      }
+      stones.forEach((e,i) => put(e,'fill',paint[i](.5*lit)));
+      put(bush,'transform',`rotate(${(3.4*shiver).toFixed(2)} ${cx} ${cy})`);
+    };
+  }
+
   // ---- bell flowers: each swings where it stands when the shake passes ----
   const speed = 128, start = 236, woolX = 548, rockX = 772;
-  const [first,second] = [1.6,13.4];                       // two claps, exactly alike
-  const reachWool = first+(woolX-start)/speed, home = second+2*(rockX-start)/speed;
+  const [first,second] = [1.9,14.2], len = .7;             // she calls twice, exactly alike
+  const reachWool = first+(woolX-start)/speed, knock = second+(rockX-start)/speed, home = 2*knock-second;
   const petal = tint(['#A595EC','#FF9CC0','#FF5C8C']);
   const flowers = [];
   for (const back of [1,0]) for (let i=0; i<8; i++) {
@@ -968,10 +1072,11 @@
   const puffs = wool.map(([x,y,rx,ry=rx]) => ({x,y,rx,ry,el:make(get('wool'),'ellipse')}));
   const legs = [-80,-36,34,80].map(x => ({x,el:make(get('legs'),'rect',{x:x-14,y:-46,width:28,height:48,rx:13})}));
   function drawSheep(t) {
-    const away = keys(t,[[0,0],[8.9,0],[12.3,1],[25,1],[28.4,0],[29,0]]);
-    const busy = hold(t,9,9.4,11.9,12.3)+hold(t,25,25.4,28,28.4), pace = Math.sin(t*8.4)*busy;
+    const u = ramp(t,25.2,30.8), x = t<20 ? keys(t,[[0,706],[9.2,706],[12.9,1160]])
+      : mix(-250,706,u<.75 ? u/.875 : 1-(1-u)*(1-u)/.4375);
+    const busy = hold(t,9.2,9.7,12.5,12.9)+hold(t,25.2,25.5,30.2,30.8), pace = Math.sin(t*8.4)*busy;
     const nap = hold(t,reachWool+.2,reachWool+.7,reachWool+2,reachWool+2.5);
-    put(get('sheep'),'transform',`translate(${(706+440*away).toFixed(2)} ${(478-6*Math.abs(pace)).toFixed(2)}) rotate(${(1.4*pace).toFixed(2)})`);
+    put(get('sheep'),'transform',`translate(${x.toFixed(2)} ${(478-6*Math.abs(pace)).toFixed(2)}) rotate(${(1.4*pace).toFixed(2)})`);
     legs.forEach((l,i) => put(l.el,'transform',`rotate(${((i%2?1:-1)*17*pace).toFixed(2)} ${l.x} -46)`));
     let sunk = 0;
     for (const p of puffs) {
@@ -983,44 +1088,43 @@
       put(p.el,'rx',(p.rx*(1-.16*wave)).toFixed(2)); put(p.el,'ry',(p.ry*(1+.1*wave)).toFixed(2));
       put(p.el,'fill',fleece(p.ry>90?0:k));
     }
-    const glance = hold(t,7.6,8.1,8.8,9.2);                 // it sees her waiting and makes way
+    const glance = hold(t,7.9,8.4,9.1,9.5);                 // it sees her waiting and makes way
     put(get('face'),'transform',`translate(${94+3*Math.sin(t*1.3)} ${-204+5*nap}) rotate(${(-5*glance+4*nap).toFixed(2)})`);
-    put(get('sheepLook'),'transform',`translate(${(-9*glance+7*hold(t,9.2,9.6,12,12.4)-9*hold(t,24.6,25,28.3,28.8)).toFixed(2)} 0)`);
-    put(get('sheepEyes'),'transform',`translate(0 3) scale(1 ${(blink(t,3.1,8,27.2)*(1-.9*nap)).toFixed(3)}) translate(0 -3)`);
+    put(get('sheepLook'),'transform',`translate(${(-9*glance+7*busy).toFixed(2)} 0)`);
+    put(get('sheepEyes'),'transform',`translate(0 3) scale(1 ${(blink(t,3.1,8.2,28.6)*(1-.9*nap)).toFixed(3)}) translate(0 -3)`);
     const flap = 10*Math.sin(t*9)*(nap+.5*busy);
     put(get('earL'),'transform',`rotate(${(-20-flap).toFixed(2)} -34 -8)`);
     put(get('earR'),'transform',`rotate(${(20+flap).toFixed(2)} 34 -8)`);
   }
 
-  const girl = doll(get('princess'));
+  const girl = doll(get('princess')), rock = cliff(get('rock'),rockX);
+  const calls = [first,second].map(at => ({at,len})), hits = [{at:knock,len}];
   function draw(t) {
-    drawField(t); drawSheep(t);
-    const k = p => keys(t,p);
-    const clap = Math.max(...[first,second].map(c=>hold(t,c-.36,c,c+.16,c+.7)));
-    const cup = hold(t,.3,1.1,1.9,2.8)+hold(t,12.2,13,13.7,14.6);
+    drawField(t); drawSheep(t); rock(t,hits);
+    const k = p => keys(t,p), say = voice(t,calls);
     // Nothing comes back from the wool; the rock answers after the long way there and back.
-    const listen = hold(t,4.6,5.5,7.9,8.7)+hold(t,18.8,19.8,home+1.2,home+2);
-    const puzzled = hold(t,6.3,7,8.4,9);
-    const wave = hold(t,9.4,10.1,11.3,12);
-    const heard = hold(t,home,home+.45,home+1,home+1.7);
-    const glad = hold(t,home+1.3,home+2,home+2.9,home+3.8);
-    const hop = bump(t,home+1.7,home+2.3)+.8*bump(t,home+2.35,home+2.9);
+    const listen = hold(t,4.8,5.7,8,8.8)+hold(t,19.4,20.4,home+1.2,home+2);
+    const puzzled = hold(t,6.5,7.2,8.6,9.2);
+    const heard = hold(t,home,home+.3,home+len+.3,home+1.7);
+    const glad = hold(t,home+1.3,home+2,home+2.6,home+3.4);
+    const hop = bump(t,home+1.6,home+2.2)+.8*bump(t,home+2.25,home+2.8);
     const ring = t>home ? Math.sin((t-home)*14)*Math.exp(-(t-home)*2.4) : 0;
     girl({x:158,y:108-12*hop,s:1.34,
-      left:-52*cup-38*clap+wave*(96+13*Math.sin(t*8))+64*glad,
-      right:-52*cup-38*clap+112*listen+64*glad*(1-listen),
-      shrug:3*Math.max(listen,glad,wave),
-      lean:1.8*hold(t,2.8,4,5.4,6.4)+1.8*hold(t,14.8,16,18,19.4),
-      tilt:4*hold(t,4.6,5.6,6.2,6.9)-8*puzzled+4*hold(t,18.8,19.9,home-.3,home+.4)-5*heard,
-      nod:1.1*Math.sin(t*2*Math.PI*9/duration)+3*clap+2.5*heard,
+      left:164*say.hands+64*glad,
+      right:164*say.hands+102*listen+64*glad*(1-listen),
+      shrug:3*Math.max(listen,glad,say.breath), call:say.mouth, ears:.2*listen+.2*heard,
+      lean:1.8*hold(t,3.4,4.4,5.6,6.6)+1.8*hold(t,15.8,16.8,18.4,19.8),
+      tilt:4*hold(t,4.8,5.8,6.4,7.1)-8*puzzled+4*hold(t,19.4,20.5,home-.3,home+.3)-3*heard
+        -3*hold(t,25.6,26.2,26.8,27.6)+3*hold(t,28.2,29,30,30.8),
+      nod:1.1*Math.sin(t*2*Math.PI*9/duration)-4*say.breath+2*say.mouth+2*heard,
       flutter:2.4*ring,
-      look:k([[0,0],[1.6,0],[2.8,6],[6.2,7],[7,5],[8.6,6],[11.8,7],[12.6,0],[13.5,0],[14.8,6],
-              [18.6,7],[21.2,5],[24,1],[25.4,5],[28,5],[29,0]]),
-      down:k([[0,0],[.4,0],[1.1,4],[1.8,4],[2.8,1],[12.2,1],[13,4],[13.6,4],[14.8,1],[23.4,0],[29,0]]),
-      eyes:blink(t,3.4,6.9,8.3,12.1,15.6,18.7,24.4,27.4)*(1+.1*heard),
-      brow:4.5*heard+2*glad+3*puzzled,
-      smile:k([[0,1],[2.6,1],[3.4,.6],[5.8,.55],[6.8,.02],[8.6,.02],[9.6,1],[14.2,1],[15.2,.6],[21.4,.5],[22.4,1],[29,1]]),
-      open:.55*heard+.5*glad+.22*wave});
+      look:k([[0,0],[2.7,0],[3.7,6],[6.4,7],[7.2,5],[8.8,6],[12.2,7],[13,0],[15,0],[16,6],
+              [19.2,7],[21.9,5],[24.4,1],[25.2,0],[25.9,-6],[26.9,-5],[28.4,5],[30.4,6],[31.4,0],[duration,0]]),
+      down:k([[0,0],[2.7,0],[3.7,1],[12.4,1],[13,0],[15,0],[16,1],[23.4,0],[duration,0]]),
+      eyes:blink(t,.8,3.6,7,8.7,12.8,16.4,19.2,25.4,28,31.2)*(1+.1*heard+.08*say.breath),
+      brow:3*say.breath+2*say.mouth+4.5*heard+2*glad+3*puzzled,
+      smile:k([[0,1],[2.7,1],[3.6,.6],[6,.55],[7,.02],[8.8,.02],[9.8,1],[15,1],[16,.6],[22,.5],[23,1],[duration,1]]),
+      open:.55*heard+.5*glad});
   }
 
   // ---- the story clock runs only while the picture can be seen ----
@@ -1063,18 +1167,18 @@
           <dt>目に見える担い手</dt>
           <dd>震えが通ると順番に揺れる釣鐘の花と、震えがしみこむ羊の毛。</dd>
           <dt>見どころ</dt>
-          <dd>1回目は毛の中で震えが薄れて消え、待っても何も返らない。羊がどいた2回目は、まったく同じ拍手が岩で跳ね返り、花が逆の順に揺れて戻ってくる。</dd>
+          <dd>1回目は毛の中で震えが薄れて消え、待っても何も返らない。羊がどいた2回目は、まったく同じ声が岩で跳ね返り、花が逆の順に揺れて戻ってくる。</dd>
         </dl>
-        <a class="one" href="an3_ana.html">この1本だけを開く（29秒）</a>
+        <a class="one" href="an3_ana.html">この1本だけを開く（約32秒）</a>
       </div>
     </div>
   </section>
   <section class="plan" id="ooana" style="--sky:#FFE39A;--tint:#FFF5D8">
     <div class="inner">
-      <iframe title="大穴のアニメ。お姫様たちが一列に並び、軽いひと押しを順に渡して、岩で折り返して戻す" tabindex="-1" srcdoc="<!doctype html>
+      <iframe title="大穴のアニメ。一列に並んだお姫様たちが声のひと押しを順に渡し、岩で跳ね返って戻ってくる" tabindex="-1" srcdoc="<!doctype html>
 <!--
-  大穴：もし空気がお姫様だったら。拍手の「とん」を空気役の青いお姫様が順にとなりへ渡し、岩に押し返されて自分まで戻ってくる。
-  担い手＝おゆうぎ会の列。みんなその場でゆれるだけで、進むのは「とん」だけ。間の人数（道の長さ）が増えるほど、戻りは遅くなる。
+  大穴：空気はとなりを押すことしかできない。だから声は順に手わたされ、固い岩で押し返されて戻る。間の空気が多いほど遅い。
+  担い手＝空気の役をする、雲に乗った青いお姫様たち。声のひと押しを、体を傾けてとなりへ渡し、自分は元の場所に戻る。
 -->
 <html lang=&quot;ja&quot;>
 <head>
@@ -1100,7 +1204,7 @@
   <path fill=&quot;#FFF8E2&quot; d=&quot;M-20 540V392C0 340 78 338 98 380C120 322 212 322 232 376C256 344 318 350 330 386C356 322 448 320 470 378C494 342 556 348 570 386C596 326 690 326 710 382C736 352 800 358 812 394L980 400V540Z&quot;/>
   <path fill=&quot;#E9A66C&quot; d=&quot;M0 456H960V540H0Z&quot;/>
   <path fill=&quot;#D98F55&quot; d=&quot;M0 500H960V540H0Z&quot;/>
-  <g id=&quot;rock&quot;>
+  <g id=&quot;rock&quot; transform=&quot;translate(-22 0)&quot;>
     <path fill=&quot;#4BA583&quot; d=&quot;M860 134C850 92 886 66 912 82C922 50 964 50 984 72V138H860Z&quot;/>
     <path fill=&quot;#4E878C&quot; d=&quot;M848 144Q848 130 859.7 122.3L894.3 99.7Q906 92 920 92.3L976 93.7Q990 94 990 108L990 486Q990 500 976 500L862 500Q848 500 848 486Z&quot;/>
     <path fill=&quot;#A9CFCB&quot; d=&quot;M848 146Q848 132 859.9 124.7L888.1 107.3Q900 100 903 113.7L911 150.3Q914 164 910 177.4L902 204.6Q898 218 884.2 215.8L861.8 212.2Q848 210 848 196Z&quot;/>
@@ -1132,7 +1236,6 @@
       <path fill=&quot;#FFE8B1&quot; d=&quot;M-12 138 L-10 149 Q0 160 10 149 L12 138Z&quot;/>
       <path fill=&quot;#FFF8DF&quot; d=&quot;M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z&quot;/>
       <circle cx=&quot;0&quot; cy=&quot;155&quot; r=&quot;5.8&quot; fill=&quot;#FFCA39&quot;/>
-      <g data-p=&quot;hold&quot;></g>
       <g data-p=&quot;back&quot;>
         <g data-p=&quot;armL&quot;>
           <g data-p=&quot;handL&quot;>
@@ -1152,8 +1255,8 @@
     </g>
     <g data-p=&quot;head&quot;>
       <g fill=&quot;#FFBD80&quot;>
-        <ellipse cx=&quot;-51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
-        <ellipse cx=&quot;51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
+        <ellipse data-p=&quot;earL&quot; cx=&quot;-51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
+        <ellipse data-p=&quot;earR&quot; cx=&quot;51.5&quot; cy=&quot;103&quot; rx=&quot;11&quot; ry=&quot;12&quot;/>
       </g>
       <path fill=&quot;#FFD798&quot; d=&quot;M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43&quot;/>
       <g data-p=&quot;cheeks&quot; fill=&quot;#FF9F78&quot;>
@@ -1244,7 +1347,7 @@
     root.querySelectorAll('[data-p]').forEach(el => { p[el.dataset.p]=el; });
     let raised = false;
     return function pose({x,y,s,lean=0,tilt=0,nod=0,flutter=0,look=0,down=0,eyes=1,brow=0,
-                          smile=1,open=0,left=0,right=0,shrug=0,stepL=0,stepR=0}) {
+                          smile=1,open=0,call=0,ears=0,left=0,right=0,shrug=0,stepL=0,stepR=0}) {
       put(root,'transform',`translate(${x} ${y}) scale(${s}) rotate(${lean} 0 268)`);
       const neck = `translate(0 ${nod}) rotate(${tilt} 0 141)`;
       put(p.hair,'transform',neck); put(p.head,'transform',neck);
@@ -1253,19 +1356,26 @@
       put(p.cheeks,'transform',`translate(${look*.6} ${down*.6})`);
       put(p.brows,'transform',`translate(0 ${-brow})`);
       put(p.eyes,'transform',`translate(0 100.5) scale(1 ${eyes}) translate(0 -100.5)`);
-      if (open<.02 &amp;&amp; smile>.98) {
+      for (const side of [-1,1])
+        put(p[side<0?'earL':'earR'],'transform',
+          `translate(${side*51.5} 103) scale(${1+ears}) translate(${-side*51.5} -103)`);
+      // One path serves every mouth: the reference smile, an open smile, a round calling mouth.
+      const ajar = Math.max(open,call);
+      if (ajar<.02 &amp;&amp; smile>.98) {
         put(p.mouth,'fill','none');
         put(p.mouth,'d','M-15.5 122 C-8 130 8 130 15.5 122');
       } else {
-        const w = mix(mix(8,15.5,smile),mix(8.5,14,smile),open);
-        const y0 = 122-2*open, a = mix(8*smile,3*smile,open), b = a+21*open, k = w*.52;
-        put(p.mouth,'fill',open<.02?'none':'#632D32');
+        const wide = mix(mix(8,15.5,smile),mix(8.5,14,smile),open), arc = mix(8*smile,3*smile,open);
+        const round = [9,127,-14.6,14.6,9,9];
+        const [w,y0,a,b,k,q] = [wide,122-2*open,arc,arc+21*open,wide*.52,wide*.7].map((v,i)=>mix(v,round[i],call));
+        put(p.mouth,'fill',ajar<.02?'none':'#632D32');
         put(p.mouth,'d',`M${-w} ${y0} C${-k} ${y0+a} ${k} ${y0+a} ${w} ${y0}`+
-          (open<.02?'':` C${k*1.35} ${y0+b} ${-k*1.35} ${y0+b} ${-w} ${y0}Z`));
+          (ajar<.02?'':` C${q} ${y0+b} ${-q} ${y0+b} ${-w} ${y0}Z`));
       }
-      // Arms: positive angles swing out and up, negative ones bring the hands together.
+      // Arms swing out and up from the shoulder: about 60 spreads them, 102 is a hand behind the ear,
+      // 164 brings the hands to the corners of the mouth.
       const arm = (side,a) => {
-        const puff = a<0 ? a*.35 : a, px = side*39;
+        const puff = a*mix(.45,1,step(a,55,125)), px = side*39;
         put(p[side<0?'handL':'handR'],'transform',`rotate(${-side*a} ${px} 159)`);
         put(p[side<0?'puffL':'puffR'],'transform',`rotate(${-side*puff} ${px} 159)`);
         put(p[side<0?'armL':'armR'],'transform',`translate(0 ${-shrug})`);
@@ -1275,6 +1385,33 @@
       if (up!==raised) { raised=up; (up?p.front:p.back).append(p.armL,p.armR); }
       put(p.shoeL,'transform',`translate(0 ${-stepL})`);
       put(p.shoeR,'transform',`translate(0 ${-stepR})`);
+    };
+  }
+
+  // ---- calling out: hands to the mouth, a breath in, then the round mouth stays open for `len` ----
+  function voice(t,calls) {
+    const v = {hands:0,breath:0,mouth:0};
+    for (const {at,len,first=at,last=at+len} of calls) {
+      v.hands = Math.max(v.hands,hold(t,first-1.15,first-.45,last+.15,last+.95));
+      v.breath = Math.max(v.breath,hold(t,first-.7,first-.25,first-.12,first+.06));
+      v.mouth = Math.max(v.mouth,hold(t,at-.1,at+.08,at+len-.1,at+len+.12));
+    }
+    return v;
+  }
+  // The rock itself never moves. The stones that are knocked on light up and the bush on top shivers.
+  function cliff(root,wall) {
+    const [bush,,...all] = root.children, box = bush.getBBox();
+    const stones = all.filter(e => { const b=e.getBBox(); return Math.min(Math.abs(b.x-wall),Math.abs(b.x+b.width-wall))<4; });
+    const paint = stones.map(e => tint([e.getAttribute('fill'),'#FFFFFF']));
+    const cx = box.x+box.width/2, cy = box.y+box.height;
+    return (t,hits) => {
+      let lit = 0, shiver = 0;
+      for (const {at,len} of hits) {
+        lit = Math.max(lit,hold(t,at-.05,at+.15,at+len,at+len+.7));
+        if (t>at) shiver += Math.sin((t-at)*17)*Math.exp(-(t-at)*2.3);
+      }
+      stones.forEach((e,i) => put(e,'fill',paint[i](.5*lit)));
+      put(bush,'transform',`rotate(${(3.4*shiver).toFixed(2)} ${cx} ${cy})`);
     };
   }
 
@@ -1290,12 +1427,13 @@
     return {pose:doll(g),cloud};
   };
   const air = [1,2,3,4].map(friend);
+  get('line').appendChild(get('princess'));                  // the caller stands in front of the air
   const girl = doll(get('princess'));
-  const size = 1.08, floor = 474, slot = i => 97+166*i;
+  const size = 1.08, floor = 474, slot = i => 100+160*i;
 
-  // ---- one gentle push, handed from shoulder to shoulder ----
+  // ---- her voice gives one gentle push, and it is handed from shoulder to shoulder ----
   const beat = .74;
-  const rounds = [{at:2.4,line:[2,3,4]},{at:13.2,line:[0,1,2,3,4]}];     // the first in each line claps
+  const rounds = [{at:2.4,line:[2,3,4]},{at:13.2,line:[0,1,2,3,4]}];     // the first in each line calls
   rounds.forEach(r => { r.n = r.line.length-1; r.wall = r.at+r.n*beat; r.home = r.at+2*r.n*beat; });
   const lean = s => step(s,-.08,.6)*(1-step(s,.7,1.45))-.13*bump(s,1.35,2.2);
   const hand = s => hold(s,beat-.5,beat-.06,beat+.14,beat+.66);
@@ -1317,11 +1455,13 @@
     for (const r of rounds) {
       if (t<r.at-beat || t>r.home+.7) continue;
       const u = clamp((t-r.at)/beat,-1,2*r.n), step1 = u<r.n ? u : 2*r.n-u;
-      return {x:slot(r.line[0])+166*(step1+1)*1, on:hold(t,r.at-beat,r.at-.2,r.home+.1,r.home+.7)};
+      return {x:slot(r.line[0]+step1+1), on:hold(t,r.at-beat,r.at-.2,r.home+.1,r.home+.7)};
     }
     return {x:0,on:0};
   }
 
+  const calls = rounds.map(r => ({at:r.at-.4,len:.8}));
+  const rock = cliff(get('rock'),848), hits = rounds.map(r => ({at:r.wall+.25,len:.3}));
   function draw(t) {
     const again = t>26.2;                                    // behind the closed curtain everything is set back
     const s = again ? t-duration : t;
@@ -1331,9 +1471,9 @@
       const i = n+1, p = push(s,i), x = slot(i);
       const down = n<2 ? step(s,9.7-.9*n,12.1-.9*n) : 1;
       const float = 3*Math.sin(2*Math.PI*(5*t/duration+.23*i));
-      const y = floor-268*size-6+float-470*(1-down)-9*bump(s,21.2+.16*i,21.8+.16*i);
+      const y = floor-268*size-6+float+430*(1-down)-9*bump(s,21.2+.16*i,21.8+.16*i);
       a.pose({x:x+10*p.turn,y,s:size,lean:5.8*p.turn,tilt:2*p.turn,
-        left:60*p.left+74*cheer,right:60*p.right+74*cheer,
+        left:60*p.left+86*cheer,right:60*p.right+86*cheer,
         look:gaze(x)-6*hold(s,.6,1,1.6,2)-6*hold(s,11.4,11.8,12.4,12.8),
         eyes:blink(t,.5+i*.35,6.2+i*.5,11.2+i*.3,19.5+i*.4),brow:3.5*p.felt+2*cheer,
         open:.42*p.felt+.45*cheer,smile:1});
@@ -1341,20 +1481,22 @@
     });
 
     const place = keys(s,[[0,2],[7.5,2],[10.3,0],[30,0]]), walking = hold(s,7.5,7.8,10,10.3);
-    const p = push(s,s<9?2:0), x = slot(place)+(p.turn<0?5:10)*p.turn;
-    const clap = Math.max(...rounds.map(r=>hold(s,r.at-1.3,r.at-.95,r.at-.8,r.at-.42)));
-    const cup = Math.max(...rounds.map(r=>hold(s,r.at-2,r.at-1.4,r.at-.8,r.at-.42)));
-    const wait = Math.max(...rounds.map(r=>hold(s,r.at+.9,r.at+1.6,r.home-.5,r.home+.1)));
-    const got = Math.max(...rounds.map(r=>hold(s,r.home,r.home+.4,r.home+1.3,r.home+2)));
-    const pace = Math.abs(Math.sin((s-7.5)*Math.PI/.7))*walking;
-    girl({x,y:floor-268*size-13*pace-9*(bump(s,21.2,21.8)),s:size,
-      lean:5.6*p.turn-2*walking,tilt:2*p.turn-4*got+2.5*wait,
-      left:-50*cup-40*clap+66*got*(1-cheer)+74*cheer,
-      right:-50*cup-40*clap+60*p.right+66*got*(1-cheer)+74*cheer,
-      look:gaze(x)-6*walking+3*got,down:2*cup,nod:2.5*clap,
-      stepL:7*walking*Math.max(0,Math.sin((s-7.5)*Math.PI/.7)),stepR:7*walking*Math.max(0,-Math.sin((s-7.5)*Math.PI/.7)),
-      eyes:blink(t,.9,4,7.2,11.3,15.2,17.6,23.4),
-      brow:4.5*p.felt+2.5*got,open:.5*Math.max(p.felt,got)*(1-cheer)+.5*cheer,smile:1-.45*wait});
+    const p = push(s,s<9?2:0), x = slot(place)+(p.turn<0?4:7)*p.turn, say = voice(s,calls);
+    const listen = Math.max(...rounds.map(r=>hold(s,r.at+1.3,r.at+2.1,r.home+.7,r.home+1.4)));
+    const heard = Math.max(...rounds.map(r=>hold(s,r.home,r.home+.25,r.home+.7,r.home+1.3)));
+    const got = Math.max(...rounds.map(r=>hold(s,r.home+.7,r.home+1.4,r.home+1.7,r.home+2.4)));
+    const step2 = Math.sin((s-7.5)*Math.PI/.7), pace = Math.abs(step2)*walking;
+    girl({x,y:floor-268*size-13*pace-9*bump(s,21.2,21.8),s:size,
+      lean:(p.turn<0?4.2:4)*p.turn-2*walking,tilt:Math.min(0,2*p.turn)+3*listen*(1-heard),
+      left:164*say.hands+34*got*(1-cheer)+86*cheer,
+      right:164*say.hands+102*listen+60*got*(1-listen)*(1-cheer)+86*cheer,
+      shrug:3*Math.max(say.breath,listen), call:say.mouth, ears:.2*listen+.22*heard,
+      look:gaze(x)*(1-.85*say.hands)-6*walking, nod:-4*say.breath+2*say.mouth,
+      stepL:7*walking*Math.max(0,step2),stepR:7*walking*Math.max(0,-step2),
+      eyes:blink(t,.8,4,7.2,11.2,15.2,17.6,23.4)*(1+.08*say.breath+.1*heard),
+      brow:3*say.breath+2*say.mouth+4.5*heard+2*got,
+      open:Math.max(.5*Math.max(heard,got)*(1-cheer),.5*cheer),smile:1-.45*listen*(1-heard)});
+    rock(s,hits);
 
     const shut = hold(t,23.9,26,26.4,28.5);
     put(get('drapeL'),'transform',`translate(${(486*shut-6).toFixed(1)} 0)`);
@@ -1401,7 +1543,7 @@
           <dt>目に見える担い手</dt>
           <dd>雲に乗った青いドレスのお姫様たち。押されたらとなりを軽く押し、自分は元の場所に戻る。</dd>
           <dt>見どころ</dt>
-          <dd>前半は友だちが2人、後半は4人。同じひと押しが、後半は2倍の時間をかけて返ってくる。見たあとに、親子で並んでまねができる。</dd>
+          <dd>前半は友だちが2人、後半は4人。同じ声のひと押しが、後半は2倍の時間をかけて返ってくる。見たあとに、親子で並んでまねができる。</dd>
         </dl>
         <a class="one" href="an4_ooana.html">この1本だけを開く（約29秒）</a>
       </div>

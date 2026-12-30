@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  定番：音は「空気の震え」。手をたたくと空気の玉が震え、となりの玉へ順に手わたしされ、固い岩で折り返して耳に戻る。
+  定番：音は「空気の震え」。声を出すと空気の玉が震え、となりの玉へ順に手わたしされ、固い岩で跳ね返って耳に戻る。
   担い手＝空いっぱいの空気の玉（玉はその場で震えるだけで、進むのは震え）。遅れ＝震えが岩まで行って帰ってくる時間。
 -->
 <html lang="ja">
@@ -56,7 +56,6 @@
       <path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
       <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
       <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
-      <g data-p="hold"></g>
       <g data-p="back">
         <g data-p="armL">
           <g data-p="handL">
@@ -76,8 +75,8 @@
     </g>
     <g data-p="head">
       <g fill="#FFBD80">
-        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
-        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+        <ellipse data-p="earL" cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse data-p="earR" cx="51.5" cy="103" rx="11" ry="12"/>
       </g>
       <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
       <g data-p="cheeks" fill="#FF9F78">
@@ -115,7 +114,7 @@
 <script>
 (() => {
   "use strict";
-  const duration = 27.5;
+  const duration = 28.8;
   // ---- time helpers ----
   const get = id => document.getElementById(id);
   const put = (el,name,value) => el.setAttribute(name,value);
@@ -160,7 +159,7 @@
     root.querySelectorAll('[data-p]').forEach(el => { p[el.dataset.p]=el; });
     let raised = false;
     return function pose({x,y,s,lean=0,tilt=0,nod=0,flutter=0,look=0,down=0,eyes=1,brow=0,
-                          smile=1,open=0,left=0,right=0,shrug=0,stepL=0,stepR=0}) {
+                          smile=1,open=0,call=0,ears=0,left=0,right=0,shrug=0,stepL=0,stepR=0}) {
       put(root,'transform',`translate(${x} ${y}) scale(${s}) rotate(${lean} 0 268)`);
       const neck = `translate(0 ${nod}) rotate(${tilt} 0 141)`;
       put(p.hair,'transform',neck); put(p.head,'transform',neck);
@@ -169,19 +168,26 @@
       put(p.cheeks,'transform',`translate(${look*.6} ${down*.6})`);
       put(p.brows,'transform',`translate(0 ${-brow})`);
       put(p.eyes,'transform',`translate(0 100.5) scale(1 ${eyes}) translate(0 -100.5)`);
-      if (open<.02 && smile>.98) {
+      for (const side of [-1,1])
+        put(p[side<0?'earL':'earR'],'transform',
+          `translate(${side*51.5} 103) scale(${1+ears}) translate(${-side*51.5} -103)`);
+      // One path serves every mouth: the reference smile, an open smile, a round calling mouth.
+      const ajar = Math.max(open,call);
+      if (ajar<.02 && smile>.98) {
         put(p.mouth,'fill','none');
         put(p.mouth,'d','M-15.5 122 C-8 130 8 130 15.5 122');
       } else {
-        const w = mix(mix(8,15.5,smile),mix(8.5,14,smile),open);
-        const y0 = 122-2*open, a = mix(8*smile,3*smile,open), b = a+21*open, k = w*.52;
-        put(p.mouth,'fill',open<.02?'none':'#632D32');
+        const wide = mix(mix(8,15.5,smile),mix(8.5,14,smile),open), arc = mix(8*smile,3*smile,open);
+        const round = [9,127,-14.6,14.6,9,9];
+        const [w,y0,a,b,k,q] = [wide,122-2*open,arc,arc+21*open,wide*.52,wide*.7].map((v,i)=>mix(v,round[i],call));
+        put(p.mouth,'fill',ajar<.02?'none':'#632D32');
         put(p.mouth,'d',`M${-w} ${y0} C${-k} ${y0+a} ${k} ${y0+a} ${w} ${y0}`+
-          (open<.02?'':` C${k*1.35} ${y0+b} ${-k*1.35} ${y0+b} ${-w} ${y0}Z`));
+          (ajar<.02?'':` C${q} ${y0+b} ${-q} ${y0+b} ${-w} ${y0}Z`));
       }
-      // Arms: positive angles swing out and up, negative ones bring the hands together.
+      // Arms swing out and up from the shoulder: about 60 spreads them, 102 is a hand behind the ear,
+      // 164 brings the hands to the corners of the mouth.
       const arm = (side,a) => {
-        const puff = a<0 ? a*.35 : a, px = side*39;
+        const puff = a*mix(.45,1,step(a,55,125)), px = side*39;
         put(p[side<0?'handL':'handR'],'transform',`rotate(${-side*a} ${px} 159)`);
         put(p[side<0?'puffL':'puffR'],'transform',`rotate(${-side*puff} ${px} 159)`);
         put(p[side<0?'armL':'armR'],'transform',`translate(0 ${-shrug})`);
@@ -194,11 +200,40 @@
     };
   }
 
+  // ---- calling out: hands to the mouth, a breath in, then the round mouth stays open for `len` ----
+  function voice(t,calls) {
+    const v = {hands:0,breath:0,mouth:0};
+    for (const {at,len,first=at,last=at+len} of calls) {
+      v.hands = Math.max(v.hands,hold(t,first-1.15,first-.45,last+.15,last+.95));
+      v.breath = Math.max(v.breath,hold(t,first-.7,first-.25,first-.12,first+.06));
+      v.mouth = Math.max(v.mouth,hold(t,at-.1,at+.08,at+len-.1,at+len+.12));
+    }
+    return v;
+  }
+  // The rock itself never moves. The stones that are knocked on light up and the bush on top shivers.
+  function cliff(root,wall) {
+    const [bush,,...all] = root.children, box = bush.getBBox();
+    const stones = all.filter(e => { const b=e.getBBox(); return Math.min(Math.abs(b.x-wall),Math.abs(b.x+b.width-wall))<4; });
+    const paint = stones.map(e => tint([e.getAttribute('fill'),'#FFFFFF']));
+    const cx = box.x+box.width/2, cy = box.y+box.height;
+    return (t,hits) => {
+      let lit = 0, shiver = 0;
+      for (const {at,len} of hits) {
+        lit = Math.max(lit,hold(t,at-.05,at+.15,at+len,at+len+.7));
+        if (t>at) shiver += Math.sin((t-at)*17)*Math.exp(-(t-at)*2.3);
+      }
+      stones.forEach((e,i) => put(e,'fill',paint[i](.5*lit)));
+      put(bush,'transform',`rotate(${(3.4*shiver).toFixed(2)} ${cx} ${cy})`);
+    };
+  }
+
   // ---- the air: soft balls that shake in place and hand the shake on ----
-  const speed = 118, reach = 92, span = 1.05, push = 20;
-  const wall = 752, S = [168,352], M = [2*wall-S[0],S[1]], top = 140;
-  const claps = [1.7,13.9,15.5];
-  const back = claps.map(c => c+(M[0]-S[0]-2*reach)/speed);
+  const speed = 118, reach = 92, push = 18;
+  const wall = 752, S = [168,267], M = [2*wall-S[0],S[1]], top = 140;
+  // Three calls: one alone, then a short one and a long one that come back in the same order.
+  const calls = [{at:2.1,len:.8},{at:14.4,len:.4,last:17},{at:15.8,len:1.2,first:14.4}];
+  const home = calls.map(({at,len}) => ({at:at+(M[0]-S[0]-2*reach)/speed,len}));
+  const knock = calls.map(({at,len}) => ({at:at+(wall-S[0]-reach)/speed,len}));
   const colour = tint(['#CBF1FC','#FFFBEA','#FFD766','#FFAC3B']);
   const toward = (x,y,P) => {
     const dx = x-P[0], dy = y-P[1], d = Math.hypot(dx,dy)||1;
@@ -213,58 +248,55 @@
     balls.push({x,y,lit,out:toward(x,y,S),home:toward(x,y,M),p:(i*.37+j*.61)%1,
                 el:make(get('air'),'ellipse')});
   }
-  const hump = v => v>0&&v<1 ? .5-.5*Math.cos(2*Math.PI*v) : 0;
-  const glow = s => step(s,0,.2)*(1-step(s,.74,1.2));
-  const shake = s => s<=0 ? 0 : s<span ? hump(s/span)
-    : -.2*Math.sin((s-span)*12)*Math.exp(-(s-span)*3.4);
-  function drawAir(t) {
+  // A ball swings to and fro for as long as the call lasts, then settles where it was.
+  const shake = (s,len) => s<=0 ? 0 : Math.sin(s*8.2)*step(s,0,.1)*(1-step(s,len,len+.75));
+  const glow = (s,len) => step(s,0,.18)*(1-step(s,len+.05,len+.3));
+  function drawAir(t,breath) {
     for (const b of balls) {
-      let dx=0, dy=0, k=0;
-      for (const c of claps) {
-        const go = t-c-Math.max(0,b.out.d-reach)/speed, ret = t-c-(b.home.d-reach)/speed;
-        const a = shake(go), z = .92*b.lit*shake(ret);
-        dx += push*(a*b.out.ux+z*b.home.ux); dy += push*(a*b.out.uy+z*b.home.uy);
-        k = Math.max(k,glow(go),b.lit*glow(ret));
+      // Breathing in draws the nearest balls towards her mouth: they are the air.
+      const sip = -17*breath*Math.exp(-Math.max(0,b.out.d-reach)/70);
+      let dx=sip*b.out.ux, dy=sip*b.out.uy, k=0, a=0, dir=b.out;
+      for (const {at,len} of calls) {
+        const go = t-at-Math.max(0,b.out.d-reach)/speed, ret = t-at-(b.home.d-reach)/speed;
+        const u = shake(go,len), v = .92*b.lit*shake(ret,len);
+        dx += push*(u*b.out.ux+v*b.home.ux); dy += push*(u*b.out.uy+v*b.home.uy);
+        if (Math.abs(v)>Math.abs(a)) { a=v; dir=b.home; }
+        if (Math.abs(u)>Math.abs(a)) { a=u; dir=b.out; }
+        k = Math.max(k,glow(go,len),b.lit*glow(ret,len));
       }
       const w = 2*Math.PI*(3*t/duration+b.p), el = b.el;
-      put(el,'cx',(b.x+dx+2*Math.sin(w)).toFixed(2)); put(el,'cy',(b.y+dy+2*Math.cos(w)).toFixed(2));
-      put(el,'rx',(28.5+2*k).toFixed(2)); put(el,'ry',(28.5+5*k).toFixed(2));
+      const cx = (b.x+dx+3*Math.sin(w)).toFixed(2), cy = (b.y+dy+3*Math.cos(w)).toFixed(2);
+      put(el,'cx',cx); put(el,'cy',cy);
+      // Pushed balls flatten along the way the shake travels.
+      put(el,'rx',(28.5+2*k-6*Math.abs(a)).toFixed(2)); put(el,'ry',(28.5+2*k+4*Math.abs(a)).toFixed(2));
+      put(el,'transform',`rotate(${(Math.atan2(dir.uy,dir.ux)*180/Math.PI).toFixed(1)} ${cx} ${cy})`);
       put(el,'fill',colour(k));
     }
   }
-  // The ball of air between her palms is the first one to be pushed.
-  const held = make(get('princess').querySelector('[data-p=hold]'),'ellipse',{cx:0,cy:184});
 
-  const girl = doll(get('princess'));
+  const girl = doll(get('princess')), rock = cliff(get('rock'),wall);
   function draw(t) {
-    drawAir(t);
-    const k = p => keys(t,p);
-    const clap = Math.max(...claps.map(c=>hold(t,c-.34,c,c+.16,c+.62)));
-    const cup = hold(t,.15,.95,2.1,3)+hold(t,12.3,13.1,15.9,16.8);
-    const gather = hold(t,.35,1,1.72,1.86)+hold(t,12.6,13.2,13.92,14.06)+hold(t,14.55,15.1,15.52,15.66);
-    put(held,'rx',gather*mix(15,4,clap)); put(held,'ry',gather*mix(15,21,clap));
-    put(held,'fill',colour(clap));
-
-    // She waits with a hand at her ear, and the shake reaches it at last.
-    const listen = hold(t,7.6,8.6,11,11.8)+hold(t,20.4,21.3,24.3,25);
-    const heard = Math.max(...back.map(b=>hold(t,b-.05,b+.35,b+.75,b+1.35)));
-    const glad = hold(t,11.1,11.8,12.2,12.9)+hold(t,24.4,25.2,26.2,27.2);
-    const hop = bump(t,11.35,11.95)+bump(t,24.75,25.35)+.8*bump(t,25.4,25.95);
-    const ring = back.reduce((v,b)=>v+(t>b?Math.sin((t-b)*15)*Math.exp(-(t-b)*2.6):0),0);
+    const k = p => keys(t,p), say = voice(t,calls);
+    drawAir(t,say.breath); rock(t,knock);
+    // She waits with a hand behind her ear, and the shake reaches it at last.
+    const listen = hold(t,7.4,8.4,11.6,12.4)+hold(t,20.2,21.2,25.9,26.7);
+    const heard = Math.max(...home.map(({at,len})=>hold(t,at-.05,at+.2,at+len,at+len+.35)));
+    const glad = hold(t,11.7,12.4,12.7,13.4)+hold(t,26,26.7,27.6,28.5);
+    const hop = bump(t,11.95,12.55)+bump(t,26.2,26.8)+.8*bump(t,26.85,27.4);
+    const ring = home.reduce((v,{at})=>v+(t>at?Math.sin((t-at)*15)*Math.exp(-(t-at)*2.6):0),0);
     girl({x:168,y:92-12*hop,s:1.38,
-      left:-52*cup-38*clap+66*glad,
-      right:-52*cup-38*clap+112*listen+66*glad*(1-listen),
-      shrug:3*listen+3*glad,
-      lean:1.6*hold(t,3,4.4,6.6,8)+1.6*hold(t,16.9,18,19.6,20.8),
-      tilt:4*hold(t,7.6,8.7,10.1,11)-5*heard+4*hold(t,20.4,21.4,22,22.8),
-      nod:1.2*Math.sin(t*2*Math.PI*9/duration)+3*clap+3*heard,
-      flutter:2.6*ring,
-      look:k([[0,0],[.6,0],[1.8,1],[3,6],[7.4,7],[9.6,5],[11.1,2],[12.4,0],[13.2,0],[15.6,1],
-              [16.8,6],[20.6,7],[22.4,5],[24.6,1],[27.5,0]]),
-      down:k([[0,0],[.4,0],[1,4],[1.7,4],[2.6,0],[10,0],[12.2,0],[12.9,4],[15.5,4],[16.4,0],[27.5,0]]),
-      eyes:blink(t,3.5,6.9,9.2,12.4,17.6,20,26.4)*(1+.1*heard),
-      brow:4.5*heard+2*glad,
-      smile:k([[0,1],[2.4,1],[3.2,.55],[9.7,.5],[10.6,1],[16.4,1],[17.2,.7],[21.6,.7],[22.8,1],[27.5,1]]),
+      left:164*say.hands+64*glad,
+      right:164*say.hands+102*listen+64*glad*(1-listen),
+      shrug:3*say.breath+3*listen+3*glad, call:say.mouth, ears:.2*listen+.2*heard,
+      lean:1.6*hold(t,3.6,4.6,6.4,7.4)+1.6*hold(t,17.4,18.2,19.4,20.4),
+      tilt:4*listen*(1-heard)-3*heard,
+      nod:1.2*Math.sin(t*2*Math.PI*9/duration)-4*say.breath+2*say.mouth+2*heard,
+      flutter:2.4*ring,
+      look:k([[0,0],[2.9,0],[4,6],[7.4,7],[9.6,5],[11.2,2],[12.6,0],[17,0],
+              [18,6],[21,7],[22.6,5],[25.8,1],[28.8,0]]),
+      eyes:blink(t,.8,4.9,8.9,13,18.6,21.4,28.3)*(1+.1*heard+.08*say.breath),
+      brow:3*say.breath+2*say.mouth+4.5*heard+2*glad,
+      smile:k([[0,1],[3,1],[3.9,.55],[9.6,.5],[10.4,1],[17,1],[17.9,.7],[21.8,.7],[22.8,1],[28.8,1]]),
       open:.55*heard+.5*glad});
   }
 
