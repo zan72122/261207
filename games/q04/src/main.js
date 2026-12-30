@@ -9,4 +9,4 @@ if (q.has('log')) { // おとな用：遊んだ記録（出来事の並び）を
 }
 
 // 検証用：物語だけを先に進めた状態を作る
-function sim(n, want) { for (let s = 1; s < 4000; s++) { const st = D.newState(s, {}); for (;;) { D.fill(st); if (st.finale) break; const o = D.options(st); if (st.cured >= n) break; const id = o[(s * 7 + st.log.length * 3) % o.length]; D.complete(st, id, s % 2, 0); } if (n >= 9 ? st.finale === want : D.options(st).includes(want)) return st; } }
+function sim(n, want) { for (let s = 1; s < 4000; s++) { const st = D.newState(s, {}); for (;;) { D.fill(st); if (st.finale) break; const o = D.options(st); if (st.cured >= n) break; const id = o[Math.floor(Math.abs(Math.sin(s * 12.9 + st.log.length * 78.2) * 43758.5) % 1 * o.length)]; D.complete(st, id, s % 2, 0); } if (n >= 9 ? st.finale === want : D.options(st).includes(want)) return st; } }

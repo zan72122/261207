@@ -18,11 +18,11 @@ for (let k = 0; k < +plays; k++) {
     if (Date.now() - wall > (+process.env.LIMIT || 560) * 1000) { stuckAt.push('time limit'); break; }
     const { g, s } = st; if (s.now !== lastNow) { lastNow = s.now; if (s.now) console.log(`  [${(s.t - t0).toFixed(0)}s] ${s.now}`); }
     if (s.ended && !ended) { ended = true; logs = await p.evaluate('__game.log()'); await snap('ending'); console.log('  ended'); }
-    if (s.days > k || (process.env.PREF && s.done.includes(process.env.PREF) && g)) { done = true; break; }
+    if (s.days > k || (process.env.PREF && s.done.includes(process.env.PREF) && g)) { done = true; await snap('after'); break; }
     if (!g) { st = await step(12); idle += 12; if (idle > 60 * 40) { stuckAt.push({ why: 'no goal 40s', s }); break; } continue; } idle = 0;
     for (const [k, a] of [['from', g.from], ['to', g.to], ...(g.opts || []).map(o => ['opt', o.at])]) if (a) { const m = Math.min(a[0], a[1], w - a[0], h - a[1]); if (m < 46 && same === 1) margins.push([s.now, g.kind, k, Math.round(a[0]), Math.round(a[1]), s.shot]); } if (g.n === lastN) { same++; if (same > 80) { stuckAt.push({ why: 'goal never completes', g, s }); break; } } else { same = 0; lastN = g.n; verbs[s.now + ':' + g.kind] = (verbs[s.now + ':' + g.kind] || 0) + 1; if (+shots) { await step(20); await snap((s.now || 'choose') + '_' + g.kind); } }
     if (rnd() < +sloppy * .5) { await T('touchStart', rnd() * w, rnd() * h); await step(3); if (rnd() < .5) { await T('touchMove', rnd() * w, rnd() * h); await step(2); } await T('touchEnd'); st = await step(6); touches++; if (!st.g || st.g.n !== g.n) continue; }
-    touches++; const j = +sloppy * 22, J = () => (rnd() - .5) * 2 * j; st = await step(1); if (!st.g || st.g.n !== g.n) continue; const G = st.g;
+    if (g.kind === 'choose' && process.env.PREF && s.options.includes(process.env.PREF) && !g.opts.some(o => o.id === process.env.PREF)) { st = await step(12); same--; continue; } touches++; const j = +sloppy * 22, J = () => (rnd() - .5) * 2 * j; st = await step(1); if (!st.g || st.g.n !== g.n) continue; const G = st.g;
     if (g.kind === 'choose' || g.kind === 'pick') { const o = g.opts.find(o => o.id === process.env.PREF) || g.opts[Math.floor(rnd() * g.opts.length)]; if (g.kind === 'choose') pick.push({ opts: g.opts.map(o => o.id), chose: o.id }); await T('touchStart', o.at[0] + J(), o.at[1] + J()); await step(4); await T('touchEnd'); st = await step(10); continue; }
     if (g.kind === 'tap') { await T('touchStart', G.from[0] + J(), G.from[1] + J()); await step(4); await T('touchEnd'); st = await step(8); if (+shots && same === 1) await snap('tap'); continue; }
     let [x, y] = G.from; x += J(); y += J(); await T('touchStart', x, y); st = await step(2); let t = 0; const drop = rnd() < +sloppy * .3 ? .5 : 9; const sx = x, sy = y; let mid = false;
@@ -36,7 +36,7 @@ for (let k = 0; k < +plays; k++) {
       if (c.kind === 'drag' && !c.hold && t > .84 && st.g && st.g.n === g.n && t < .9) { // まず一度放してみる
         await T('touchEnd'); st = await step(8); if (!st.g || st.g.n !== g.n) break; const f = st.g.from; await T('touchStart', f[0], f[1]); st = await step(2); t = .95; }
     }
-    await T('touchEnd'); st = await step(6);
+    await T('touchEnd'); st = await step(6); if (+shots && (!st.g || st.g.n !== g.n)) { st = await step(20); await snap(g.kind + '_end'); }
   }
   const s = st.s; out.plays.push({ k: k + 1, finished: done, seconds: +(s.t - t0).toFixed(1), touches, order: (logs || await p.evaluate('__game.log()')).map(e => e.id), picks: pick, log: logs, verbs, broken: stuckAt }); console.log(`play ${k + 1}: ${done ? 'OK' : 'NG'} ${(s.t - t0).toFixed(0)}s touches ${touches}`, stuckAt.length ? JSON.stringify(stuckAt).slice(0, 700) : ''); console.log('  ' + out.plays[k].order.join(' > ')); if (!done) { await snap('STUCK'); break; } t0 = s.t; lastNow = null;
 }
