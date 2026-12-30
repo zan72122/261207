@@ -453,13 +453,14 @@ def stonewall(pts, seed=0, h=.72):
     for k, G in enumerate(P): d = G + .05 * fbm(G * 2.2, 3, seed)[..., None]; f = np.cross(d[1, 0] - d[0, 0], d[0, 1] - d[0, 0]) @ A(n[0, 0], 0, n[0, 1]) * (1 if k == 0 else -1); S.grid(d if f > 0 else d[::-1], 'rubble')
     for i in range(len(q) - 1): c = (q[i] + q[i + 1]) / 2; a = -np.arctan2(*(q[i + 1] - q[i])[::-1]); S.box((c[0], (Y[i] + Y[i + 1]) / 2 + h + .05 + .02 * g.random(), c[1]), (.47 + .05 * g.random(), .13 + .05 * g.random(), .52 + .08 * g.random()), 'cliff', (1.15, 1.1, 1.0), .04, r=ry(a + .1 * g.normal()) @ rotm((1, 0, 0), .05 * g.normal())); d = q[i + 1] - q[i]; solid_b(c[0], c[1], np.linalg.norm(d) / 2, .30, a, h, cam=False)
     for i in range(0, len(q) - 1, 2): PERCH.append([q[i][0], Y[i] + h + .13, q[i][1]])
+ROCKS = ((-34.4, -30.4, 1.6), (-32.6, -36.6, 1.1), (-16.0, -29.0, .9), (-19.4, -22.0, .8), (-30.6, -20.6, .7), (41.0, 11.6, 1.3), (57.6, -4.0, 1.5), (52.6, 11.4, .9), (-15.6, 24.2, .8), (20.0, 20.0, 1.0), (27.8, -9.2, .8), (38.6, -17.4, 1.2))
 def scatter():
     g = np.random.default_rng(17)
     for k in range(150):   # 小川の石
         t = g.random(); i = int(t * (len(STREAM) - 2)); p = STREAM[i] + (STREAM[i + 1] - STREAM[i]) * g.random(); d = unit(STREAM[i + 1] - STREAM[i]); o = g.choice([-1, 1]) * (1.2 + 1.5 * g.random() ** .7); x, z = p[0] - d[1] * o, p[1] + d[0] * o
         if abs(z) > 66 or np.hypot(x - BRIDGE[0], z - BRIDGE[1]) < 3.6: continue
         s = .16 + .55 * g.random() ** 2.2; S.rock((x, float(height(x, z)) + s * .12, z), (s * 1.3, s * .85, s * 1.1), 'cliff', (1.05, 1.02, .98), seed=k, sub=2 if s > .35 else 1)
-    for x, z, s in ((-34.4, -30.4, 1.6), (-32.6, -36.6, 1.1), (-16.0, -29.0, .9), (-19.4, -22.0, .8), (-30.6, -20.6, .7), (41.0, 11.6, 1.3), (57.6, -4.0, 1.5), (52.6, 11.4, .9), (-15.6, 24.2, .8), (20.0, 20.0, 1.0), (27.8, -9.2, .8), (38.6, -17.4, 1.2)):
+    for x, z, s in ROCKS:
         for j in range(3): a = g.random() * TAU; r = s * (.0 if j == 0 else .75); q = s * (1 if j == 0 else .45); S.rock((x + np.sin(a) * r, float(height(x, z)) + q * .22, z + np.cos(a) * r), (q * 1.35, q * .95, q * 1.1), 'cliff', seed=int(x * 7 + j) % 97, sub=3 if j == 0 else 2)
         solid_c(x, z, s * .72, s, cam=False)
 def props():
