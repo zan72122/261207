@@ -35575,6 +35575,21 @@ fit();
 addEventListener("resize", fit);
 addEventListener("orientationchange", () => setTimeout(fit, 250));
 for (const e of ["gesturestart", "gesturechange", "dblclick", "contextmenu"]) document.addEventListener(e, (x) => x.preventDefault(), { passive: false });
+cv.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  let k = [];
+  try {
+    k = JSON.parse(sessionStorage.getItem("p01re") || "[]").filter((t) => Date.now() - t < 6e4);
+    if (k.length < 3) {
+      k.push(Date.now());
+      sessionStorage.setItem("p01re", JSON.stringify(k));
+    } else return;
+  } catch {
+    return;
+  }
+  const go = () => location.reload();
+  document.hidden ? document.addEventListener("visibilitychange", go, { once: true }) : setTimeout(go, 400);
+});
 var T0 = performance.now();
 var lw = document.getElementById("lw");
 var ld = document.getElementById("load");
