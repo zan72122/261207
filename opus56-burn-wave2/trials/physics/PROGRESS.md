@@ -17,7 +17,7 @@ STATUS: IN PROGRESS ／ 締切 2026-12-30 22:00 JST
 | 1 | 物理の仕上げと問い2の実測（起こし漏れ・深いめり込み） | `src/physics.js` `test/q2.mjs` `results/q2-*.json` `results/q2.md` | |
 | 2 | WebGL2 描画の土台（座標系・スプライト束ね・文脈消失） | `src/gl.js` | 合格 16:10（約束どおり、画素試験 46/46×3画面） |
 | 3 | 溜まる物の質感と顔（玉・星・ハート・たまご） | `src/bodies.js` | |
-| 4 | Proton方式の粒子エンジンと粒子描画 | `src/particles.js` `src/particlepass.js` `test/particles.mjs` | |
+| 4 | Proton方式の粒子エンジンと粒子描画 | `src/particles.js` `src/particlepass.js` `test/particles.mjs` `results/particles.json` | 合格 16:14（検査33項目を本体でも再実行） |
 | 5 | 粒子の演出15種 | `src/fx.js` | |
 | 6 | 場面0 あさの のはら | `src/scenes/s0.js` | |
 | 7 | 場面1 ゆうやけの にじ | `src/scenes/s1.js` | |
@@ -34,3 +34,4 @@ STATUS: IN PROGRESS ／ 締切 2026-12-30 22:00 JST
 | # | 担当 | 成果物 | 検収 |
 |---|---|---|---|
 | 16 | 問い1：眠りの有無×100/300/600個のフレーム時間実測、実機用計測ページ | `src/bench_sleep.js` `test/q1.mjs` `results/q1*` | |
+| 17 | 問い3：粒子と物理物体の同時大量発生の上限（描画込み） | `src/bench_limit.js` `test/q3.mjs` `results/q3*` | |

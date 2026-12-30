@@ -10,6 +10,7 @@ const hash = n => { const s = sin(n * 127.1 + 11.7) * 43758.5453; return s - flo
 /* ───────── 立体の素：カプセル群 → 高さ・法線・輪郭 ───────── */
 // prims: [x0,y0,r0,z0, x1,y1,r1,z1]（後半省略で球）。k が大きいほど継ぎ目がなめらか
 function relief(W, H, prims, k, aoR) {
+  W = Math.ceil(W); H = Math.ceil(H);
   const N = W * H, h = new Float32Array(N), sd = new Float32Array(N), ik = 1 / k;
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     let sum = 0, best = -1e9, top = -1e9;
@@ -36,6 +37,16 @@ function blur(h, sd, W, H, R) {                         // 輪郭の内側だけ
   for (let i = 0; i < N; i++) a[i] = w[i] > 1e-3 ? a[i] / w[i] : h[i];
   return a;
 }
+// ふっくらした星：角の丸い星形をふちから膨らませる（中心 c、先までの長さ r、角の丸み o、ふくらみ d。全て画素）
+function starRelief(W, c, r, o, d) {
+  const N = W * W, h = new Float32Array(N), sd = new Float32Array(N), kx = .809016994, ky = -.587785252, bx = -.52 * ky, by = .52 * kx - 1, bb = bx * bx + by * by, q = r - o;
+  for (let y = 0, i = 0; y < W; y++) for (let x = 0; x < W; x++, i++) {
+    let px = abs(x + .5 - c), py = c - y - .5, t = 2 * max(kx * px + ky * py, 0); px -= t * kx; py -= t * ky; t = 2 * max(-kx * px + ky * py, 0); px = abs(px + t * kx); py -= t * ky; py -= q;
+    const u = clamp((px * bx + py * by) / bb, 0, q), e = o - hypot(px - bx * u, py - by * u) * (py * bx - px * by > 0 ? 1 : -1), z = clamp(1 - e / d, 0, 1); sd[i] = e; h[i] = e > 0 ? d * .82 * sqrt(1 - z * z) : e * 5;
+  }
+  const s = blur(h, sd, W, W, 2); for (let i = 0; i < N; i++) if (sd[i] > 1) h[i] = s[i];                 // 稜線をなめらかに
+  return { W, H: W, h, sd, b: blur(h, sd, W, W, 9) };
+}
 const lab = ([L, C, H]) => [L, C * cos(H * PI / 180), C * sin(H * PI / 180)];
 const NS = 64, NH = 32;
 function lut(stops, irid = 0) {                         // 明るさ×虹の向き → 色
@@ -53,7 +64,7 @@ function lut(stops, irid = 0) {                         // 明るさ×虹の向�
 // 高さの地図に光を当てて canvas にする
 function shade(R, o) {
   const { W, H, h, sd, b } = R, c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), D = im.data, L = o.lut;
-  const rim = okrgb(...o.rim), bo = okrgb(...o.bounce), [lx, ly, lz] = o.light || [-0.42, -0.72, 0.55], soft = o.soft || 1.2, ex = o.expo || 1;
+  const rim = okrgb(...o.rim), bo = okrgb(...o.bounce), [lx, ly, lz] = o.light || [-0.42, -0.72, 0.55], soft = o.soft || 1.2, ex = o.expo || 1, wv = o.wave, inn = o.inner;
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     const s = sd[i]; if (s < -soft) continue;
     const xl = x ? i - 1 : i, xr = x < W - 1 ? i + 1 : i, yu = y ? i - W : i, yd = y < H - 1 ? i + W : i;
@@ -61,11 +72,11 @@ function shade(R, o) {
     const ao = clamp((b[i] - h[i]) * o.ao, -0.35, 1), vy = y / H;
     const dif = max(0, (nx * lx + ny * ly + nz * lz) * 0.5 + 0.5);
     let v = clamp(Math.pow(dif, ex) * o.gain + o.lift - ao * o.aoK - o.fall * smooth(0.35, 1, vy), 0, 1);
-    const f = v * (NS - 1), q0 = min(NS - 2, f | 0), u = f - q0, hu = (((nx * 0.9 - ny * 0.7 + x / W * 0.35 + 2) % 1) * NH) | 0, p = (q0 * NH + hu) * 3, p1 = p + NH * 3;
+    const f = v * (NS - 1), q0 = min(NS - 2, f | 0), u = f - q0, hu = wv ? (((hypot(x - wv[0], y - wv[1]) / wv[2] + wv[3]) % 1) * NH) | 0 : (((nx * 0.9 - ny * 0.7 + x / W * 0.35 + 2) % 1) * NH) | 0, p = (q0 * NH + hu) * 3, p1 = p + NH * 3;
     let r = lerp(L[p], L[p1], u), G = lerp(L[p + 1], L[p1 + 1], u), B = lerp(L[p + 2], L[p1 + 2], u);
     const e = 1 - nz, rk = clamp(e * e * e * max(0, -ny * 1.1 - nx * 0.25) * o.rimK, 0, 0.9), bk = clamp(e * e * max(0, ny) * o.bounceK, 0, 0.8);
     r = lerp(lerp(r, bo[0], bk), rim[0], rk); G = lerp(lerp(G, bo[1], bk), rim[1], rk); B = lerp(lerp(B, bo[2], bk), rim[2], rk);
-    const j = i * 4; D[j] = r * 255; D[j + 1] = G * 255; D[j + 2] = B * 255; D[j + 3] = 255 * smooth(-soft, soft, s) * (o.alpha || 1);
+    const j = i * 4; D[j] = r * 255; D[j + 1] = G * 255; D[j + 2] = B * 255; D[j + 3] = 255 * (inn ? .25 * smooth(0, 3, s) + .75 * smooth(0, inn, s) : smooth(-soft, soft, s));
   }
   g.putImageData(im, 0, 0); return c;
 }
@@ -82,6 +93,7 @@ const STAGE = [
   { ramp: [[0, .43, .13, 285], [.26, .55, .125, 275], [.46, .675, .10, 262], [.62, .785, .075, 247], [.8, .88, .05, 232], [1, .945, .038, 210]], rim: [.94, .07, 205], bounce: [.62, .14, 300], irid: .012 },
   { ramp: [[0, .55, .10, 300], [.26, .69, .085, 308], [.46, .81, .055, 325], [.62, .89, .036, 5], [.8, .945, .026, 70], [1, .98, .02, 88]], rim: [.95, .07, 190], bounce: [.74, .12, 235], irid: .042 },
 ];
+const RAINBOW = [250, 200];
 const LIT = { gain: 1.02, lift: 0.02, ao: 0.05, aoK: 0.5, fall: 0.22, rimK: 1.6, bounceK: 0.55, expo: 1.15, soft: 1.5 };
 // 部品：[中心u, 中心v, 幅, 高さ, 球の列(u,v,r,z)]。u 右、v 上。くもの中心が原点、口は (0,-40)
 const PARTS = {
@@ -92,18 +104,19 @@ const PARTS = {
   tailA: [0, 0, 64, 46, [[-3, 1, 16, 0], [-16, -5, 11, 2], [13, -4, 12, 2], [4, 6, 11, 0]]],
   tailB: [0, 0, 46, 36, [[1, 1, 11.5, 0], [-9, -3, 8, 2], [10, -3, 7.5, 2]]],
 };
+const TWU = [-92, -34, 100, 20], TWV = [44, 78, 34, 88];   // またたく光の置き場所
 const TS = 2.2;                                          // 1世界px 当たりの絵の画素数
 // 部品ごとの遅れ：[部品, ばね, 減衰, 上限, 色替えの順番]
 const LUMPS = [['tailA', .022, .80, 120, 0], ['tailB', .030, .80, 100, .9], ['left', .10, .72, 20, .25], ['top', .075, .76, 30, .45], ['right', .10, .72, 20, .7], ['body', .16, .70, 14, .55]];
 
 function eyeCanvas(kind) {
   const ink = ok(.27, .085, 285), hi = ok(.975, .022, 92);
-  if (kind === 'ball') return paint(38, 42, 3, g => { oval(g, 0, 0, 15.5, 18, ok(.47, .11, 285, .55)); const q = g.createLinearGradient(0, -18, 0, 18); q.addColorStop(0, ok(.83, .05, 285)); q.addColorStop(.45, ok(.955, .022, 90)); q.addColorStop(1, ok(.98, .018, 92)); oval(g, 0, .3, 14.3, 16.8, q); });
+  if (kind === 'ball') return paint(38, 42, 3, g => { oval(g, 0, .4, 15.2, 17.8, ok(.60, .12, 300, .42)); const q = g.createLinearGradient(0, -18, 0, 18); q.addColorStop(0, ok(.885, .05, 300)); q.addColorStop(.3, ok(.955, .022, 90)); q.addColorStop(1, ok(.98, .018, 92)); oval(g, 0, .3, 14.2, 16.8, q); });
   if (kind === 'shut') return paint(38, 42, 3, g => { g.lineCap = 'round'; g.lineWidth = 4.4; g.strokeStyle = ink; g.beginPath(); g.arc(0, -7, 13, .22 * PI, .78 * PI); g.stroke(); });
   if (kind === 'glad') return paint(38, 42, 3, g => { g.lineCap = 'round'; g.lineWidth = 5; g.strokeStyle = ink; g.beginPath(); g.arc(0, 10, 13, 1.2 * PI, 1.8 * PI); g.stroke(); });
   const wow = kind === 'wow';
   return paint(34, 38, 3, g => {
-    oval(g, 0, 0, 12.2, 14.6, ink);
+    oval(g, 0, 0, 12.6, 15.2, ink);
     oval(g, 0, 3.6, 10, 9.6, rad(g, 0, 8, 12, [0, wow ? ok(.74, .19, 345) : ok(.62, .15, 265)], [.55, wow ? ok(.56, .2, 320, .75) : ok(.46, .14, 275, .75)], [1, ok(.3, .1, 285, 0)]));
     g.fillStyle = hi;
     if (wow) { starPath(g, -3, -4.4, 7.4, .52); g.fill(); oval(g, 5.2, 5.4, 2.5, 2.5, hi); oval(g, -4.6, 8.4, 1.5, 1.5, hi); }
@@ -120,8 +133,8 @@ function mouthCanvas(kind) {
       g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = ok(.97, .035, 60, .85); g.beginPath(); g.arc(0, 0, 16.6, 1.12 * PI, 1.4 * PI); g.stroke(); g.lineWidth = 2.6; g.beginPath(); g.arc(0, 0, 16.6, 1.5 * PI, 1.53 * PI); g.stroke();
       return;
     }
-    const w = kind === 'wow' ? 21 : 13, d = kind === 'wow' ? 24 : 13, y = kind === 'wow' ? -10 : -5;
-    const path = () => { g.beginPath(); g.moveTo(-w, y); g.quadraticCurveTo(0, y + w * .22, w, y); g.bezierCurveTo(w * 1.02, y + d * .75, w * .55, y + d, 0, y + d); g.bezierCurveTo(-w * .55, y + d, -w * 1.02, y + d * .75, -w, y); g.closePath(); };
+    const w = kind === 'wow' ? 20 : 14.5, d = kind === 'wow' ? 23 : 15, y = kind === 'wow' ? -10 : -6;
+    const path = () => { g.beginPath(); g.moveTo(-w, y - 1.5); g.bezierCurveTo(-w * .55, y + w * .3, w * .55, y + w * .3, w, y - 1.5); g.bezierCurveTo(w * 1.08, y + d * .62, w * .58, y + d, 0, y + d); g.bezierCurveTo(-w * .58, y + d, -w * 1.08, y + d * .62, -w, y - 1.5); g.closePath(); };
     g.lineJoin = 'round'; path(); g.fillStyle = dark; g.strokeStyle = dark; g.lineWidth = 4; g.stroke(); g.fill();
     g.save(); path(); g.clip(); oval(g, 0, y + d * 1.02, w * .72, d * .5, rad(g, -w * .2, y + d * .75, w, [0, ok(.8, .14, 18)], [1, tongue])); g.restore();
   });
@@ -134,8 +147,7 @@ function pix(w, h, S, fn) {                             // fn(x,y) → [L,C,H,a]
 }
 function sparkCanvas(H = 92, C = .10) { return paint(48, 48, 2, g => { oval(g, 0, 0, 23, 23, rad(g, 0, 0, 23, [0, ok(.93, C, H, .55)], [.35, ok(.88, C * 1.2, H, .2)], [1, ok(.85, C, H, 0)])); g.fillStyle = ok(.975, .035, H); g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4 - PI / 2, r = i & 1 ? 3.6 : 19; if (!i) g.moveTo(cos(a) * r, sin(a) * r); else { const m = a - PI / 8; g.quadraticCurveTo(cos(m) * 4, sin(m) * 4, cos(a) * r, sin(a) * r); } } g.closePath(); g.fill(); }); }
 function starCanvas() {                                 // 夜の星飾り（ぷっくり）
-  const S = 3.4, W = 56, c = canvas(W * S, W * S), prims = []; for (let i = 0; i < 5; i++) { const a = -PI / 2 + i * TAU / 5; prims.push([W * S / 2, W * S / 2, 11.5 * S, 0, W * S / 2 + cos(a) * 15.5 * S, W * S / 2 + sin(a) * 15.5 * S, 4.6 * S, 0]); }
-  const R = relief(c.width, c.height, prims, 9, 10), t = shade(R, { ...LIT, lut: lut([[0, .62, .15, 45], [.3, .76, .165, 68], [.55, .87, .17, 88], [.8, .94, .13, 97], [1, .98, .07, 100]]), rim: [.98, .07, 100], bounce: [.75, .16, 30], fall: .12, ao: .03 });
+  const S = 3.5, W = 56, c = canvas(W * S, W * S), t = shade(starRelief(W * S, W * S / 2, 20.5 * S, 5 * S, 12 * S), { ...LIT, lut: lut([[0, .62, .15, 45], [.3, .76, .165, 68], [.55, .87, .17, 88], [.8, .94, .13, 97], [1, .98, .07, 100]]), rim: [.98, .07, 100], bounce: [.75, .16, 30], fall: .12, ao: .01 });
   const g = c.getContext('2d'); g.fillStyle = rad(g, c.width / 2, c.width / 2, c.width / 2, [0, ok(.88, .15, 88, .6)], [.55, ok(.85, .14, 85, .28)], [1, ok(.8, .14, 80, 0)]); g.fillRect(0, 0, c.width, c.width); g.drawImage(t, 0, 0);
   g.fillStyle = ok(.99, .03, 100, .8); g.beginPath(); g.ellipse(c.width * .43, c.width * .36, 3 * S, 1.7 * S, -.7, 0, TAU); g.fill(); return c;
 }
@@ -156,7 +168,7 @@ export class Cloud {
   constructor(draw) {
     this.d = draw; this.o = { rot: 0, alpha: 1, add: 0, flip: false }; this.t = 0; this.init = false;
     this.x = 0; this.y = 0; this.look = { x: 0, y: 0, on: 0 }; this.pour = 0; this.ph = 0; this.ch = 0; this.vx = 0; this.vy = 0; this.lean = 0; this.leanV = 0;
-    this.fx = 0; this.fy = 0; this.blink = 90; this.open = 1; this.mouth = 'smile'; this.mk = 1; this.stage = 0; this.night = 0; this.space = 0; this.warm = 0; this.pouring = false; this.count = 0;
+    this.fx = 0; this.fy = 0; this.blink = 90; this.open = 1; this.mouth = 'smile'; this.mk = 1; this.stage = 0; this.night = 0; this.space = 0; this.warm = 0; this.pouring = false; this.count = 0; this.glad = 0; this.full = false;
     this.L = LUMPS.map(([n, k, c, m, ord], i) => ({ n, k, c, m, ord, i, x: 0, y: 0, vx: 0, vy: 0, dx: 0, dy: 0, a: 0, b: 0, f: 1, wait: 0 }));
     this.build();
   }
@@ -171,7 +183,8 @@ export class Cloud {
     for (const k of ['ball', 'shut', 'glad', 'pupil', 'wow']) T[k] = d.tex(eyeCanvas(k));
     T.m = { smile: d.tex(mouthCanvas('smile')), o: d.tex(mouthCanvas('o')), wow: d.tex(mouthCanvas('wow')) };
     T.cheek = d.tex(cheekCanvas()); T.spark = d.tex(sparkCanvas()); T.star = d.tex(starCanvas()); T.ringB = d.tex(ringCanvas(false)); T.ringF = d.tex(ringCanvas(true));
-    T.swirl = d.tex(pix(100, 100, 1.4, (x, y) => { const r = hypot(x, y) / 50, a = atan2(y, x) * 180 / PI + r * 130 + 720; return [.83, .155, a % 360, r < 1 ? (1 - r * r) ** 1.4 : 0]; }));
+    { const S = 1.3, w = RAINBOW[0], h = RAINBOW[1], all = ['body', 'top', 'left', 'right'].flatMap(n => PARTS[n][4].map(([u, v, r, z]) => [(u + w / 2) * S, (h / 2 - v) * S, r * S, (n === 'body' ? z : z - 18) * S])), R = relief(w * S, h * S, all, 9, 14), L = lut([[0, .62, .03, 320], [.35, .73, .02, 340], [.7, .825, .02, 60], [1, .91, .02, 88]], .15);
+      T.rain = [0, 1, 2, 3, 4, 5].map(k => d.tex(shade(R, { ...LIT, lut: L, rim: [.975, .05, 95], bounce: [.80, .16, 340], fall: .06, wave: [w * S / 2, (h / 2 + 46) * S, 104 * S, 1 - k / 6], inner: 20 * S }))); }
     T.halo = d.tex(pix(200, 200, 1, (x, y) => { const r = hypot(x, y) / 100, a = atan2(y, x) * 180 / PI + 720; return [.85, .14, a % 360, r < 1 ? .9 * (1 - r) ** 1.5 * (.86 + .14 * cos(a * PI / 180 * 12)) : 0]; }));
   }
   step({ x, y, pouring = false, charge = 0, stage = 0, look = null }) {
@@ -190,6 +203,7 @@ export class Cloud {
     this.leanV = (this.leanV + (clamp(this.vx * .022, -.2, .2) - this.lean) * .06) * .86; this.lean += this.leanV;
     this.pour += ((pouring ? 1 : 0) - this.pour) * (pouring ? .22 : .1); this.ph = pouring ? this.ph + 1 / 13 : this.ph + 1 / 26;
     if (pouring && !this.pouring) this.ph = 0; this.pouring = pouring;
+    if (charge > .5) this.full = true; else if (charge < .2 && this.full) { this.full = false; this.glad = 60; } if (this.glad > 0) this.glad--;   // 光を出しきった後は「にこっ」
     this.ch += (clamp(charge, 0, 1) - this.ch) * .12;
     let gx = 0, gy = -.15; if (look) { const ax = look.x - x, ay = look.y - (y - 14), q = hypot(ax, ay) + 60; gx = ax / q; gy = ay / q; } else gx = .5 * sin(t * .011) * smooth(-.2, .5, sin(t * .0043)) + clamp(this.vx * .12, -.6, .6);
     this.fx += (gx - this.fx) * .16; this.fy += (gy - this.fy) * .16;
@@ -206,8 +220,8 @@ export class Cloud {
     const hop = c * abs(sin(t * .17)), sq = p * .075 * sin(w) + .02 * (1 - p) * sin(t * .035) + c * .03 * sin(t * .34) - clamp(abs(this.vx) * .006, 0, .07), G = 1 + .15 * c;
     this.sx = G * (1 - sq * .85); this.sy = G * (1 + sq); this.rot = this.lean + .02 * sin(t * .021) * (1 - p); this.cr = cos(this.rot); this.sr = sin(this.rot);
     this.X = this.x; this.Y = this.y - 40 + (1 - p) * 4.5 * sin(t * .035 + .8) + hop * 7;
-    if (c > .02) this._s(T.halo, 0, 0, 400 + 24 * sin(t * .1), 330 + 24 * sin(t * .1), t * .006, c * .95, .55);
-    this._s(T.ringB, 0, -12, 320, 124, -.13 + .05 * sin(t * .02), this.space, .25);
+    if (c > .02) this._s(T.halo, 0, 0, 400 + 24 * sin(t * .1), 330 + 24 * sin(t * .1), t * .006, c * .95, .3 + .35 * max(this.night, this.space));
+    this._s(T.ringB, 0, -20, 320, 124, -.13 + .05 * sin(t * .02), this.space, .25);
     for (const l of this.L) {
       const P = PARTS[l.n], tail = l.i < 2, k = tail ? 1 + .05 * sin(t * .05 + l.i * 2) : 1 + (l.n === 'body' ? .25 : 1) * (p * .11 * sin(w + 1.5 + l.i * .9) + .018 * sin(t * .04 + l.i * 1.7) + c * .05 * sin(t * .21 + l.i * 1.3));
       let u = P[0] + l.dx, v = P[1] + l.dy;
@@ -216,35 +230,35 @@ export class Cloud {
       if (l.f < 1) { this._s(A[l.a], u, v, P[2] * k, P[3] * k, r, 1, 0); this._s(A[l.b], u, v, P[2] * k, P[3] * k, r, smooth(0, 1, l.f), 0); } else this._s(A[l.b], u, v, P[2] * k, P[3] * k, r, 1, 0);
     }
     const B = this.L[5], bx = B.dx, by = B.dy;
-    if (c > .02) { const a = c * (.62 + .12 * sin(t * .13)); this._s(T.swirl, bx - 42, by - 2, 132, 118, t * .03, a, .12); this._s(T.swirl, bx + 44, by, 136, 120, -t * .026 + 2, a, .12); }
+    if (c > .02) { const q = (t * .06) % 6, i = q | 0, f = q - i, a = c * (.78 + .1 * sin(t * .13)); this._s(T.rain[i], bx, by, RAINBOW[0], RAINBOW[1], 0, a, .12); this._s(T.rain[(i + 1) % 6], bx, by, RAINBOW[0], RAINBOW[1], 0, a * f, .12); }
     const fx = this.fx * 8, fy = this.fy * 6, e = this.open, wow = c > .4, es = 1 + .14 * c;
     this._s(T.cheek, fx * .8, -33 + fy * .6, 150 * (1 + .05 * c), 40 * (1 + .3 * c), 0, .72 + .28 * c, 0);
     for (let s = -1; s < 2; s += 2) {
       const ex = s * 29 + fx, ey = -9 + fy;
-      if (e < .3) { this._s(T.shut, ex, ey, 38, 42, 0, 1, 0); continue; }
+      if (this.glad > 0) { this._s(T.glad, ex, ey, 40, 44, 0, 1, 0); continue; } if (e < .5) { this._s(T.shut, ex, ey, 38, 42, 0, 1, 0); continue; }
       this._s(T.ball, ex, ey, 38 * es, 42 * es * e, 0, 1, 0);
-      this._s(wow ? T.wow : T.pupil, ex + this.fx * 3.6, ey + this.fy * 3.8, 34 * es, 38 * es * e, 0, 1, 0);
+      this._s(wow ? T.wow : T.pupil, ex + this.fx * 2.9, ey + this.fy * 3, 34 * es * (1 + .04 * c), 38 * es * (1 + .04 * c) * e, 0, 1, 0);
     }
+    this._s(T.ringF, 0, -20, 320, 124, -.13 + .05 * sin(t * .02), this.space, .25);
     const m = this.mk, pk = this.mouth === 'o' ? .86 + .2 * p * sin(w - .6) : 1; this._s(T.m[this.mouth], fx * (this.mouth === 'o' ? .35 : .9), -40 + fy * (this.mouth === 'o' ? .2 : .7), 64 * pk * (.55 + .45 * m), 56 * pk * m, 0, 1, 0);
     if (this.night > .02) { const T3 = this.L[3], n = this.night; this._s(T.star, 58 + T3.dx, 50 + T3.dy, 56 * n, 56 * n, -.25 + .12 * sin(t * .04) - T3.dx * .012, n, 0); }
-    this._s(T.ringF, 0, -12, 320, 124, -.13 + .05 * sin(t * .02), this.space, .25);
     const tw = max(this.night, this.space, c);           // またたく小さな光
     if (tw > .02) for (let i = 0; i < 4; i++) {
-      const a = max(0, sin(t * .045 + i * 1.7)) * tw; let u, v; if (this.space > .5) { const q = t * .012 + i * TAU / 4; u = cos(q) * RING[0]; v = -12 + sin(q) * -RING[1]; if (sin(q) < 0) continue; } else { u = [-92, -34, 100, 20][i]; v = [44, 78, 34, 88][i]; }
+      const a = max(0, sin(t * .045 + i * 1.7)) * tw; let u, v; if (this.space > .5) { const q = t * .012 + i * TAU / 4; u = cos(q) * RING[0]; v = -20 + sin(q) * -RING[1]; if (sin(q) < 0) continue; } else { u = TWU[i]; v = TWV[i]; }
       this._s(T.spark, u, v, 30 + 12 * a, 30 + 12 * a, t * .01, a, .6);
     }
   }
 }
 
 /* ───────── 手本の手 ───────── */
-const HS = 2.6, HW = 116, HH = 132;                       // 手の絵の大きさ（世界px）
-const GLOVE = { lut: null, rim: [.985, .03, 92], bounce: [.80, .085, 300], ao: .055, aoK: .75, fall: .1, gain: 1.05, lift: .0, rimK: 1, bounceK: .7, expo: 1.15, soft: 1.2, light: [-.45, -.66, .6] };
+const HS = 2.6, HW = 126, HH = 146;                       // 手の絵の大きさ（世界px）
+const GLOVE = { lut: null, rim: [.985, .03, 92], bounce: [.80, .085, 300], ao: .07, aoK: 1.0, fall: .2, gain: 1.04, lift: -.01, rimK: 1, bounceK: .7, expo: 1.15, soft: 1.2, light: [-.45, -.66, .6] };
 // 指先が原点。(x 右, y 下, r, z)
 const POINT = [[0, 11, 10.5, 8, 4, 50, 12.5, 8], [18, 72, 27, 0, 26, 78, 25, 0], [22, 50, 11.5, 12, 24, 66, 12, 14], [39, 55, 11, 10, 40, 69, 11.5, 12], [54, 63, 9.5, 6, 53, 74, 10, 8], [-9, 62, 10, 10, 10, 82, 12, 16], [21, 102, 17, -6, 27, 102, 17, -6]];
 const CUFF = [[8, 110, 10, 6, 42, 108, 10, 6]];
-const PINCH = [[2, 8, 10, 6, 22, 40, 12.5, 8], [-9, 14, 9.5, 14, -2, 44, 12, 18], [26, 62, 27, 0, 22, 70, 27, 0], [36, 36, 11, 2, 42, 58, 12, 6], [50, 46, 10, 0, 52, 64, 11, 4], [26, 98, 17, -6, 30, 98, 17, -6]];
-const CUFF2 = [[12, 107, 10, 6, 46, 105, 10, 6]];
-const OX = 26, OY = 10;                                   // 絵の左上から指先まで
+const PINCH = [[3, 9, 9.5, 8, 27, 15, 11, 6], [27, 15, 11, 6, 38, 46, 12.5, 4], [-4, 15, 9.5, 14, 1, 40, 11, 14], [1, 40, 11, 14, 12, 66, 14, 10], [28, 66, 26, 0, 24, 74, 26, 0], [42, 30, 11, 0, 50, 54, 12, 2], [56, 44, 10, -4, 58, 66, 11, 0], [28, 100, 17, -6, 32, 100, 17, -6]];
+const CUFF2 = [[14, 110, 10, 6, 48, 108, 10, 6]];
+const OX = 30, OY = 14, PAD = 7;                                   // 絵の左上から指先まで
 function handCanvas(prims, cuff) {
   const f = p => p.map((v, i) => (i % 4 === 0 ? v + OX : i % 4 === 1 ? v + OY : v) * HS), W = Math.ceil(HW * HS), H = Math.ceil(HH * HS);
   const base = lut([[0, .60, .095, 298], [.25, .73, .08, 300], [.45, .85, .045, 312], [.62, .935, .026, 60], [.8, .965, .03, 88], [1, .982, .024, 92]]), cu = lut([[0, .58, .13, 350], [.3, .70, .15, 5], [.55, .80, .12, 15], [.8, .88, .08, 25], [1, .95, .04, 50]]);
@@ -254,15 +268,21 @@ function handCanvas(prims, cuff) {
   g.globalAlpha = .05; for (let r = 1; r <= 3; r++) for (let i = 0; i < 12; i++) { const a = i * TAU / 12; g.drawImage(sh, cos(a) * r * 4.2 + 3, sin(a) * r * 4.2 + 7); } // ふちの影（ぼかしの代わり）
   g.globalAlpha = 1; g.drawImage(A, 0, 0); g.drawImage(B, 0, 0); return c;
 }
+function miniCanvas(star) {                              // 「ここから降るよ」の小さな玉と星
+  const S = 2.5, W = 44, m = W * S / 2, rl = star ? starRelief(W * S, m, 18 * S, 4.6 * S, 11 * S) : relief(W * S, W * S, [[m, m, 14.5 * S, 0]], 8, 8);
+  const c = shade(rl, { ...LIT, ao: .01, fall: .15, lut: star ? lut([[0, .64, .15, 45], [.35, .79, .165, 72], [.65, .89, .165, 92], [1, .97, .09, 100]]) : lut([[0, .50, .17, 350], [.35, .64, .20, 2], [.7, .74, .17, 8], [1, .88, .09, 20]]), rim: [.97, .05, 80], bounce: [.78, .15, 330] }), g = c.getContext('2d');
+  g.fillStyle = ok(.985, .02, 90, .85); g.beginPath(); g.ellipse(m - 5 * S, m - 6.5 * S, 3.4 * S, 2.1 * S, -.7, 0, TAU); g.fill(); return c;
+}
 export class Hint {
   constructor(draw) { this.d = draw; this.o = { rot: 0, alpha: 1, add: 0, flip: false }; this.a = 0; this.t = 0; this.on = false; this.kind = null; this.next = null; this.p = [0, 0, 0, 0]; this.q = [0, 0, 0, 0]; this.count = 0; this.build(); }
   build() {
     const d = this.d, T = this.T = {};
     T.point = d.tex(handCanvas(POINT, CUFF)); T.pinch = d.tex(handCanvas(PINCH, CUFF2)); T.spark = d.tex(sparkCanvas(92, .12));
-    T.ring = d.tex(paint(128, 128, 2, g => { for (let i = 0; i < 7; i++) { g.lineWidth = 11 - i * 1.4; g.strokeStyle = ok(.9 + i * .012, .11 - i * .012, 88, .16 + i * .06); g.beginPath(); g.arc(0, 0, 54, 0, TAU); g.stroke(); } }));
+    T.ball = d.tex(miniCanvas(false)); T.star = d.tex(miniCanvas(true));
+    T.ring = d.tex(paint(128, 128, 2, g => { for (let i = 0; i < 7; i++) { g.lineWidth = 11 - i * 1.4; g.strokeStyle = ok(.85 + i * .021, .16 - i * .02, 80 + i * 2, .2 + i * .08); g.beginPath(); g.arc(0, 0, 54, 0, TAU); g.stroke(); } }));
     T.glow = d.tex(paint(80, 80, 2, g => oval(g, 0, 0, 40, 40, rad(g, 0, 0, 40, [0, ok(.97, .08, 92, .95)], [.3, ok(.91, .13, 85, .55)], [1, ok(.85, .13, 75, 0)]))));
-    T.trail = d.tex(pix(256, 32, 1, (x, y) => { const u = x / 256 + .5, v = abs(y) / 16, w = .25 + .7 * u, k = v < w ? (1 - (v / w) ** 2) ** 1.5 : 0; return [.93, .10 + .04 * (1 - u), 60 + 40 * u, k * u ** 1.3 * .95]; }));
-    T.arc = d.tex(pix(128, 128, 1.5, (x, y) => { const r = hypot(x, y), a = ((atan2(y, x) / TAU) + 1) % 1, w = 2 + 7 * a, k = abs(r - 48) / w; return [.93, .12, 60 + 35 * a, k < 1 ? (1 - k * k) ** 1.4 * a ** 1.5 * .95 : 0]; }));
+    T.trail = d.tex(pix(256, 32, 1, (x, y) => { const u = x / 256 + .5, v = abs(y) / 16, w = .25 + .7 * u, k = v < w ? (1 - (v / w) ** 2) ** 1.5 : 0; const cap = u > .94 ? sqrt(max(0, 1 - ((u - .94) / .06) ** 2)) : 1, q = abs(y) / 16 / w / max(.05, cap); return [lerp(.965, .84, q), lerp(.075, .17, min(1, q * 1.3)), lerp(96, 66, q), q < 1 ? smooth(0, .62, 1 - q) * u ** .8 * .95 : 0]; }));
+    T.arc = d.tex(pix(128, 128, 1.5, (x, y) => { const r = hypot(x, y), a = ((atan2(-y, x) / TAU) + 1) % 1, w = 2 + 9 * a, k = abs(r - 48) / w; return [lerp(.975, .84, k), lerp(.05, .165, k), lerp(94, 72, k), k < 1 ? smooth(0, .35, 1 - k) * a ** 1.1 * .95 : 0]; }));
     T.loop = d.tex(paint(72, 72, 2.4, g => { for (const [w, l, C, H, dy] of [[15, .5, .14, 40, 2], [13, .74, .16, 70, 0], [8, .86, .16, 86, -1], [3, .97, .07, 98, -2.5]]) { g.lineWidth = w; g.strokeStyle = ok(l, C, H); g.beginPath(); g.arc(0, dy, 24, 0, TAU); g.stroke(); } }));
   }
   // 同じ種類で呼び続けてもよい（位置だけ更新）。種類や場所が大きく変わる時は一度消えてから現れる
@@ -278,30 +298,34 @@ export class Hint {
     this.t++;
   }
   _s(tex, x, y, w, h, rot, a, add) { if (a <= .01 || this.count >= 6) return; const o = this.o; o.rot = rot; o.alpha = a; o.add = add; this.count++; this.d.sprite(tex, x, y, w, h, o); }
-  _hand(tex, x, y, rot, k, a) { const u = (HW / 2 - OX) * k, v = (OY - HH / 2) * k, c = cos(rot), s = sin(rot); this._s(tex, x + u * c - v * s, y + u * s + v * c, HW * k, HH * k, rot, a, 0); }
+  _low(y) { return 1.15 * (1 - smooth(40, 110, y)); }                                    // 床の近くでは手が画面の外へ出ないよう横から
+  _hand(tex, x, y, rot, k, a) { const u = (HW / 2 - OX) * k, v = (OY + PAD - HH / 2) * k, c = cos(rot), s = sin(rot); this._s(tex, x + u * c - v * s, y + u * s + v * c, HW * k, HH * k, rot, a, 0); }
   draw() {
-    this.count = 0; if (!this.kind || this.a <= 0) return; const T = this.T, t = this.t, A = smooth(0, 1, this.a), [x, y, x2, y2] = this.p, K = .8 + .2 * A;
+    this.count = 0; if (!this.kind || this.a <= 0) return; const T = this.T, t = this.t, A = smooth(0, 1, this.a), x = this.p[0], y = this.p[1], x2 = this.p[2], y2 = this.p[3], K = .8 + .2 * A;
     if (this.kind === 'tap') {
       const u = (t % 96) / 96, dn = smooth(.12, .34, u) - smooth(.46, .74, u), hit = clamp((u - .33) / .5, 0, 1), off = 1 - dn;
       if (u > .33) { const e = 1 - (1 - hit) ** 2; this._s(T.ring, x, y, 30 + 130 * e, 30 + 130 * e, 0, A * (1 - hit), .35); this._s(T.ring, x, y, 14 + 74 * e, 14 + 74 * e, 0, A * (1 - hit) * .8, .35); }
       this._s(T.glow, x, y, 50 + 30 * dn, 50 + 30 * dn, 0, A * (.25 + .6 * dn), .4);
-      this._hand(T.point, x + 20 * off, y - 26 * off, .1 - .16 * off, K * (1.02 - .07 * dn), A * .92);
+      this._hand(T.point, x + 20 * off, y - 26 * off, this._low(y) + .1 - .16 * off, K * (1.02 - .07 * dn), A * .87);
     } else if (this.kind === 'pour') {
       const u = (t % 150) / 150, m = smooth(.14, .72, u), dn = smooth(.02, .14, u) - smooth(.76, .88, u), vis = A * (1 - smooth(.86, .96, u)) * smooth(0, .07, u), px = lerp(x, x2, m), py = lerp(y, y2, m) + 10 * sin(m * PI);
       const len = hypot(px - x, py - y), rot = atan2(py - y, px - x), fa = 1 - smooth(.74, .95, u);
-      if (len > 4) this._s(T.trail, (x + px) / 2, (y + py) / 2, len + 24, 34, rot, A * fa, .3);
-      for (let i = 0; i < 2; i++) { const s = ((t + i * 25) % 50) / 50, b = max(0, m - .06 - .2 * hash(floor((t + i * 25) / 50) + i * 7)); if (m > .08) this._s(T.spark, lerp(x, x2, b), lerp(y, y2, b) - 46 * s * s, 34 * (1 - s * .5), 34 * (1 - s * .5), s * 2, A * fa * sin(s * PI), .5); }
+      if (len > 4) this._s(T.trail, (x + px) / 2, (y + py) / 2, len + 24, 38, rot, A * fa, .3);
+      for (let i = 0; i < 2; i++) {                      // なぞった所から玉と星がぽろり
+        const s = clamp((u - .3 - i * .22) / .3, 0, 1); if (s <= 0 || s >= 1) continue; const b = .28 + i * .42, z = 40 * smooth(0, .18, s);
+        this._s(i ? T.star : T.ball, lerp(x, x2, b), lerp(y, y2, b) + 10 * sin(b * PI) - 12 - 120 * s * s, z, z, s * (i ? -1.6 : 1.2), A * (1 - smooth(.6, 1, s)), 0);
+      }
       this._s(T.glow, px, py, 74, 74, 0, vis * dn, .4);
-      this._hand(T.point, px + 16 * (1 - dn), py - 20 * (1 - dn), .1 + .1 * sin(m * PI) * (x2 < x ? -1 : 1), K * (1.03 - .06 * dn), vis * .92);
+      this._hand(T.point, px + 16 * (1 - dn), py - 20 * (1 - dn), .1 + .1 * sin(m * PI) * (x2 < x ? -1 : 1), K * (1.03 - .06 * dn), vis * .87);
     } else if (this.kind === 'stir') {
-      const w = t * .075, r = 40, px = x + cos(w) * r, py = y + sin(w) * r * .82;
-      this._s(T.arc, x, y, 128 / 48 * r, 128 / 48 * r * .82, w, A, .3);
-      this._s(T.glow, px, py, 66, 66, 0, A * .85, .4); this._hand(T.point, px, py, .1 - .07 * cos(w), K * .97, A * .92);
+      const w = t * .075, r = 40, px = x + cos(w) * r, py = y + sin(w) * r;
+      this._s(T.arc, x, y, 128 / 48 * r, 128 / 48 * r, w, A, .3);
+      this._s(T.glow, px, py, 66, 66, 0, A * .85, .4); this._hand(T.point, px, py, this._low(y) + .1 - .07 * cos(w), K * .97, A * .87);
     } else {
       const u = (t % 120) / 120, g = smooth(.05, .2, u), m = smooth(.26, .58, u), rel = smooth(.74, .86, u), vis = A * (1 - rel) * smooth(0, .08, u), px = lerp(x, x2, m), py = lerp(y, y2, m), sh = m > 0 && m < 1 ? sin(t * .9) * 1.2 : 0;
       if (m > .03) this._s(T.trail, (x + px) / 2, (y + py) / 2, hypot(px - x, py - y) + 40, 46, atan2(y2 - y, x2 - x), vis * .9, .3);
-      this._s(T.glow, px, py, 90, 90, 0, vis * g * .8, .4); this._s(T.loop, px + sh, py - 18, 62, 62, 0, vis * .95, 0);
-      this._hand(T.pinch, px + sh + 22 * (1 - g), py + 26 * (1 - g) + 6, 2.45, K * (1.04 - .06 * g), vis * .94);
+      this._s(T.glow, px, py, 90, 90, 0, vis * g * .8, .4); this._s(T.loop, px + sh, py, 62, 62, 0, vis * .95, 0);
+      this._hand(T.pinch, px + sh + 22 * (1 - g), py + 26 * (1 - g) + 20, 2.5, K * (1.04 - .06 * g), vis * .9);
     }
   }
 }

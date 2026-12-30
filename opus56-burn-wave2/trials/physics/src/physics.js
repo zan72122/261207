@@ -13,10 +13,10 @@ const HSIZE = 32768, HMASK = HSIZE - 1;
 
 // 形: parts = [x, y, r, ...]（外接半径1の単位で書く）
 export const SHAPES = {
-  ball:  { parts: [0, 0, 1], area: 3.14, inertia: 0.5 },
-  star:  { parts: starParts(), area: 2.0, inertia: 0.34 },
-  heart: { parts: [-0.42, 0.24, 0.51, 0.42, 0.24, 0.51, 0, -0.14, 0.5, 0, -0.62, 0.3], area: 2.2, inertia: 0.36 },
-  egg:   { parts: [0, -0.15, 0.85, 0, 0.32, 0.67], area: 2.5, inertia: 0.42 },
+  ball:  { parts: [0, 0, 1], area: 3.14, inertia: 0.5, core: 0.75 },
+  star:  { parts: starParts(), area: 2.0, inertia: 0.34, core: 0.7 },
+  heart: { parts: [-0.42, 0.24, 0.51, 0.42, 0.24, 0.51, 0, -0.14, 0.5, 0, -0.62, 0.3], area: 2.2, inertia: 0.36, core: 0.62 },
+  egg:   { parts: [0, -0.15, 0.85, 0, 0.32, 0.67], area: 2.5, inertia: 0.42, core: 0.75 },
 };
 function starParts() {
   const p = [0, 0, 0.6];
@@ -45,10 +45,11 @@ export class World {
     this.motionWake = 0.18;
     this.minBias = 0.9;
     this.sleepSteps = opt.sleepSteps ?? 60;
-    if (this.sleepMode === SLEEP_PLUS) this.motionSleep = opt.motionSleep ?? 0.03;
+    if (this.sleepMode === SLEEP_PLUS) this.motionSleep = opt.motionSleep ?? 0.01;
     this.hops = opt.hops ?? 4;                         // PLUS: 支えが消えた時、上に載った物を何段先まで起こすか
     this.sideLim = opt.sideLim ?? 0.1;                 // これより下向きの接触はたどらない（負なら横の支えも含む）
-    this.loadTol = opt.loadTol ?? 0.5;                 // PLUS: 眠る直前の釣り合い検査の許容差（自重の何倍か）
+    this.loadTol = opt.loadTol ?? 0;                 // PLUS: 眠る直前の釣り合い検査の許容差（自重の何倍か）
+    this.useRef = opt.useRef ?? 1; this.pushV = opt.pushV ?? 1.5; this.pushPen = opt.pushPen ?? 1; this.skipBack = opt.skipBack ?? -1; this.refMin = opt.refMin ?? 0.05; this.deepPush = opt.deepPush ?? 1; this.deepStay = opt.deepStay ?? 0; this.penWake = opt.penWake ?? 2;
     this.wakeImpulse = opt.wakeImpulse ?? 1.6; // PLUS: 眠った物が受けた追加の力積(質量1あたり)がこれを超えたら起こす
 
     const F = () => new Float64Array(CAP + 3);
@@ -56,7 +57,7 @@ export class World {
     this.px = F(); this.py = F(); this.pa = F();     // 描画補間用の1歩前
     this.vx = F(); this.vy = F(); this.w = F();
     this.im = F(); this.ii = F(); this.mass = F();
-    this.r = F(); this.rest = F(); this.fric = F();
+    this.r = F(); this.core = F(); this.rest = F(); this.fric = F();
     this.cos = F(); this.sin = F();
     this.dx = F(); this.dy = F();                    // 位置補正の蓄積
     this.motion = F(); this.gscale = F();
@@ -92,7 +93,7 @@ export class World {
     this.x[i] = this.px[i] = x; this.y[i] = this.py[i] = y;
     this.a[i] = this.pa[i] = o.a ?? 0;
     this.vx[i] = o.vx ?? 0; this.vy[i] = o.vy ?? 0; this.w[i] = o.w ?? 0;
-    this.r[i] = r; if (r > this.maxR) this.maxR = r;
+    this.r[i] = r; this.core[i] = r * S.core; if (r > this.maxR) this.maxR = r;
     const m = (o.density ?? 1) * S.area * r * r / 1256; // 半径20の玉 = 質量1
     this.mass[i] = m; this.im[i] = 1 / m; this.ii[i] = o.noSpin ? 0 : 1 / (S.inertia * m * r * r);
     this.rest[i] = o.rest ?? 0.3; this.fric[i] = o.fric ?? 0.35; this.gscale[i] = o.gscale ?? 1;
@@ -109,7 +110,7 @@ export class World {
   remove(i) {
     if (!this.alive[i]) return;
     const c = this.c, plus = this.sleepMode === SLEEP_PLUS;
-    if (plus) this.wakeAbove(i, this.hops, 'wakeRemove');
+    if (plus) this.wakeAbove([i], this.hops, 'wakeRemove');
     for (let k = 0; k < this.nc; k++) {
       const A = c.a[k], B = c.b[k];
       if (A !== i && B !== i) continue;
@@ -138,8 +139,8 @@ export class World {
     if (this.motion[i] < 1) this.motion[i] = 1;
   }
   // i に(間接的に)載っている眠った物を、荷重を伝える接触をたどって起こす
-  wakeAbove(i, hops, stat) {
-    const c = this.c; let front = new Set([i]); const seen = new Set([i]);
+  wakeAbove(from, hops, stat) {
+    const c = this.c; let front = new Set(from); const seen = new Set(from);
     for (let h = 0; h < hops && front.size; h++) {
       const next = new Set();
       for (let k = 0; k < this.nc; k++) {
@@ -193,7 +194,7 @@ export class World {
         motion[i] = m < p ? bias * m + (1 - bias) * p : bias * p + (1 - bias) * m;
         if (motion[i] < lo && this.canSleep[i]) {
           if (++counter[i] < need) continue;
-          if (plus && counter[i] < need * 4) {          // 釣り合わない間は最長4倍まで待つ
+          if (plus && this.loadTol > 0 && counter[i] < need * 4) {          // 釣り合わない間は最長4倍まで待つ
             if (!adj) { this._buildAdj(); adj = true; }
             if (!this._balanced(i)) { counter[i] = need >> 1; continue; }
           }
@@ -311,10 +312,20 @@ export class World {
     if (dx * dx + dy * dy > R * R) return;
     if (i > j) { const t = i; i = j; j = t; }
     const bi = i * 8, ei = bi + np[i], bj = j * 8, ej = bj + np[j], mg = this.margin;
+    const core = this.core[i] + this.core[j], D2 = dx * dx + dy * dy;
+    if (this.deepPush && D2 < core * core) {          // 深く食い込んだ組: 部品ごとの向きは当てにならないので、中心どうしの向きに完全に離れるまで押す
+      const D = Math.sqrt(D2), s = D > 1e-3 ? (x[j] - x[i]) / D : 0, u = D > 1e-3 ? (y[j] - y[i]) / D : 1; let sep = 0;
+      for (let p = bi; p < ei; p++) for (let q = bj; q < ej; q++) {
+        const ex = wx[q] - wx[p], ey = wy[q] - wy[p], S = lr[p] + lr[q], t = ex * s + ey * u, h = S * S - (ex * ex + ey * ey - t * t);
+        if (h > 0) { const g = Math.sqrt(h) - t; if (g > sep) sep = g; }
+      }
+      this._push(i, 7, j, 7, s, u, sep, x[i] + s * D / 2, y[i] + u * D / 2); return;
+    }
     for (let p = bi; p < ei; p++) for (let q = bj; q < ej; q++) {
       const ex = wx[q] - wx[p], ey = wy[q] - wy[p], S = lr[p] + lr[q], d2 = ex * ex + ey * ey;
       if (d2 >= (S + mg) * (S + mg)) continue;
       const d = Math.sqrt(d2) || 1e-6, nx = d > 1e-5 ? ex / d : 0, ny = d > 1e-5 ? ey / d : 1;
+      if (this.skipBack >= 0 && nx * (x[j] - x[i]) + ny * (y[j] - y[i]) < -this.skipBack * R) continue; // すれ違った部品は引き込む向きになるので数えない
       this._push(i, p - bi, j, q - bj, nx, ny, S - d, wx[p] + nx * lr[p], wy[p] + ny * lr[p]);
     }
   }
@@ -335,7 +346,7 @@ export class World {
       if (o.used[q]) continue;
       const sA = asleep[A], sB = asleep[B];
       if (sA && sB) continue;
-      if (o.load[q] > 0.05 || o.jn[q] > 0.05) {
+      if ((this.useRef && o.ref[q] > this.refMin) || o.load[q] > 0.05 || o.jn[q] > 0.05) {
         const S = sA ? A : sB && B < CAP ? B : -1;
         if (S >= 0) { this.wake(S); stats.wakeSupport++; if (this.hops > 1) (this._up || (this._up = [])).push(S); }
       }
@@ -348,7 +359,7 @@ export class World {
       if (!o.frozen[q] && !(asleep[A] && asleep[B])) continue;
       this._copy(q);
     }
-    if (this._up && this._up.length) { for (const i of this._up) this.wakeAbove(i, this.hops - 1, 'wakeSupport'); this._up.length = 0; }
+    if (this._up && this._up.length) { this.wakeAbove(this._up, this.hops - 1, 'wakeSupport'); this._up.length = 0; }
   }
   _copy(q) {
     const k = this.nc; if (k >= MAXC) return; this.nc++;
@@ -380,6 +391,9 @@ export class World {
         const s = -vn;
         if (s > this.hit[A]) this.hit[A] = s; if (B < CAP && s > this.hit[B]) this.hit[B] = s;
         if (this.onHit && s > 3) this.onHit(A, B, s);
+      }
+      if (this.pushV && c.pen[k] > this.pushPen) {       // 深いめり込みは、上限つきの離れる速度でほどく（はじけ飛ばさない）
+        let v = (c.pen[k] - this.pushPen) * 0.2; if (v > this.pushV) v = this.pushV; if (-v < bias) bias = -v;
       }
       c.bias[k] = bias; c.mu[k] = Math.sqrt(fric[A] * fric[B]);
       c.j0[k] = c.load[k] || c.jn[k];
@@ -417,8 +431,9 @@ export class World {
       const k = act[q], A = c.a[k], B = c.b[k], sA = asleep[A], sB = asleep[B];
       if (plus && B < CAP && sA !== sB) {
         const S = sA ? A : B;
-        if (c.jn[k] - c.j0[k] > this.wakeImpulse * this.mass[S] || c.pen[k] > 3) { this.wake(S); this.stats.wakeImpulse++; }
+        if (c.jn[k] - c.j0[k] > this.wakeImpulse * this.mass[S] || c.pen[k] > this.penWake) { this.wake(S); this.stats.wakeImpulse++; }
       }
+      if (plus && this.deepStay && c.pen[k] > this.deepStay) this.counter[A] = this.counter[B] = 0; // 深くめり込んでいる間は眠らせない
       c.load[k] += (c.jn[k] - c.load[k]) * 0.1;        // 荷重の移動平均
       if (sA === sB || B >= CAP) c.ref[k] = c.load[k];   // 両方起きている間は基準も更新。片方が眠ったら基準は固定
     }

@@ -1,0 +1,72 @@
+{
+ "when": "2026-12-30T07:10:52.446Z",
+ "node": "v22.24.0",
+ "note": "4種類（変化3〜5個ずつ）を流し続けた定常状態。500歩の中央値と95%点。ms",
+ "rows": [
+  {
+   "n": 997,
+   "stepMed": 0.035,
+   "stepP95": 0.05,
+   "writeMed": 0.026,
+   "writeP95": 0.04,
+   "objN": 972,
+   "objStepMed": 0.072,
+   "objStepP95": 0.097,
+   "objWriteMed": 0.025,
+   "objFastStepMed": 0.066,
+   "objFastStepP95": 0.088
+  },
+  {
+   "n": 3000,
+   "stepMed": 0.1,
+   "stepP95": 0.124,
+   "writeMed": 0.078,
+   "writeP95": 0.098,
+   "objN": 2989,
+   "objStepMed": 0.507,
+   "objStepP95": 0.6,
+   "objWriteMed": 0.117,
+   "objFastStepMed": 0.342,
+   "objFastStepP95": 0.392
+  },
+  {
+   "n": 6000,
+   "stepMed": 0.192,
+   "stepP95": 0.225,
+   "writeMed": 0.153,
+   "writeP95": 0.182,
+   "objN": 5928,
+   "objStepMed": 1.358,
+   "objStepP95": 1.602,
+   "objWriteMed": 0.307,
+   "objFastStepMed": 0.675,
+   "objFastStepP95": 0.746
+  },
+  {
+   "n": 12000,
+   "stepMed": 0.383,
+   "stepP95": 0.616,
+   "writeMed": 0.306,
+   "writeP95": 0.576,
+   "objN": 11825,
+   "objStepMed": 4.526,
+   "objStepP95": 8.137,
+   "objWriteMed": 0.781,
+   "objFastStepMed": 1.813,
+   "objFastStepP95": 4.078
+  },
+  {
+   "n": 20000,
+   "stepMed": 0.672,
+   "stepP95": 0.74,
+   "writeMed": 0.531,
+   "writeP95": 0.587,
+   "objN": 19767,
+   "objStepMed": 13.092,
+   "objStepP95": 14.524,
+   "objWriteMed": 2.237,
+   "objFastStepMed": 6.144,
+   "objFastStepP95": 6.625
+  }
+ ]
+}

@@ -125,8 +125,8 @@ window.__game = {
   state: () => ({ ready, phase: g.phase, stage: g.stage, count: g.count, p: g.p, total: g.total, level: g.level, awake: g.world.stats.awake, bodies: g.world.n, particles: P.count, loops: g.loops, done: [...g.done], chaining: !!g.chaining, floor: g.floor, cloud: { ...g.cloud }, friend: g.friend, hint: hintKind, tick: view.tick }),
   step(n = 1) { for (let i = 0; i < n; i++) tick(); }, draw: () => view.render(g, P, 1), freeze(v) { frozen = v; last = 0; },
   tap: (x, y) => g.tap(x, y), pour: (x, on) => g.pour(x, on, 900), stir: (...a) => g.stir(...a), pull: () => g.pull(),
-  goStage(k) { const need = [0, 110, 260, 430, 600][k]; let lim = 6000; g.pour(0, true, 900); while (g.count < need && g.phase === 'play' && lim-- > 0) { g.pour(Math.sin(lim * 0.05) * 480, true, 900); tick(); } g.pour(0, false, 0); },
-  spawn(n) { const to = g.count + n; let lim = 4000; g.pour(0, true, 900); while (g.count < to && g.phase === 'play' && lim-- > 0) { g.pour(Math.sin(lim * 0.05) * 480, true, 900); tick(); } g.pour(0, false, 0); },
+  goStage(k) { const need = [0, 110, 260, 430, 600][k]; let lim = 24000; g.pour(0, true, 900); while (g.count < need && g.phase === 'play' && lim-- > 0) { g.pour(Math.sin(lim * 0.008) * 480, true, 900); tick(); } g.pour(0, false, 0); },
+  spawn(n) { const to = g.count + n; let lim = 12000; g.pour(0, true, 900); while (g.count < to && g.phase === 'play' && lim-- > 0) { g.pour(Math.sin(lim * 0.008) * 480, true, 900); tick(); } g.pour(0, false, 0); },
   sleepMode(m) { const w = g.world; w.wakeAll(); w.sleepMode = m; },
   screen: (x, y) => { const c = view.cam; return [view.vw / 2 + (x - c.x) * c.s, view.vh / 2 - (y - c.y) * c.s]; },
 };

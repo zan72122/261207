@@ -115,10 +115,10 @@ export class View {
       const s = this.seat(g.done.length % 4), u = ease(this.fly.t); this.fo.scale = lerp(1, 0.8, u) * (1 + Math.sin(u * Math.PI) * 0.7);
       fr.draw(lerp(this.fly.x, s[0], u), lerp(this.fly.y, s[1], u) + Math.sin(u * Math.PI) * 60, 44, Math.sin(u * 12) * 0.15 * (1 - u), this.fo);
     }
-    this.cloud.draw(); this.pp.flush(P, t); d.space('world'); this.hint.draw(); d.end();
+    this.cloud.draw(); this.pp.night = this.env.glow; this.pp.flush(P, t, al); d.space('world'); this.hint.draw(); d.end();
   }
   // 月の上の席（世界座標）
-  seat(k) { const m = SCENES[3].moonAt(this.sst[3]), a = Math.PI / 2 + [0.32, -0.32, 0.95, -0.95][k], y = m.y - Math.sin(a) * m.r, x = m.x + Math.cos(a) * m.r; const p = this.sceneToWorld(x, y); p[1] += 26; return p; }
+  seat(k) { const m = SCENES[3].moonAt(this.sst[3]), a = Math.PI / 2 + [0.32, -0.32, 0.95, -0.95][k], y = m.y - Math.sin(a) * m.r, x = m.x + Math.cos(a) * m.r; const p = this.sceneToWorld(x, y); p[1] += 34; return p; }
   drawScene(k, alpha, dy, t, g) {
     const d = this.draw, F = this.fade, S = SCENES[k], L = this.layers[k], lo = this.lo; F.a = alpha; F.dy = dy;
     for (let i = 0; i < L.length; i++) {
@@ -128,6 +128,6 @@ export class View {
     }
     lo.dx = lo.dy = 0; F.space('scene', lo); S.draw(alpha < 1 || dy ? F : d, this.small[k], t, this.sst[k]);
     // 先に月へ着いたおともだち
-    if (k === 3 && g.done.length) { d.space('world'); const n = Math.min(4, g.done.length); for (let i = 0; i < n; i++) { const s = this.seat(i), z = 74 + Math.sin(t * 2 + i) * 1.5; this.io.alpha = alpha; d.sprite(this.icons[g.done[i]], s[0], s[1], z, z, this.io); } }
+    if (k === 3 && g.done.length) { d.space('world'); const n = Math.min(4, g.done.length); for (let i = 0; i < n; i++) { const s = this.seat(i), z = 98 + Math.sin(t * 2 + i) * 1.5; this.io.alpha = alpha; d.sprite(this.icons[g.done[i]], s[0], s[1], z, z, this.io); } }
   }
 }

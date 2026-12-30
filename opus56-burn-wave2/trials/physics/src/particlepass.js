@@ -45,8 +45,8 @@ void main(){
     g = exp(-max(d, 0.) * 8.) * (1. - smoothstep(.95, 1.25, r)) * .45 * add;
   } else if (s == 4) {                                                                      // 花びら：根元が細く先に切れ込み。裏返ると少し暗い
     float y = p.y, W = .84 * sqrt(max(0., 1. - y * y)) * (.52 + .5 * smoothstep(-1., .45, y)), cut = .93 - .3 * hump(vec2(p.x, 0.), 26.);
-    float d = max(abs(p.x) - W, (y - cut) * .8), e = w / max(.16, abs(k.w)); a = 1. - smoothstep(-e, e * .6, d);
-    c = mix(c * vec3(.9, .76, .84), mix(c, HOT, .42), smoothstep(-1., .7, y)); c *= k.w < 0. ? .86 : 1.; c = mix(c, HOT, .3 * hump(vec2(p.x * 2., p.y - .2), 5.) * (.5 + .5 * k.w));
+    float d = max(abs(p.x) - W, max((y - cut) * .8, -.98 - y)), e = w / max(.16, abs(k.w)); a = 1. - smoothstep(-e, e * .6, d);
+    c = mix(c * vec3(.96, .84, .9), mix(c, HOT, .42), smoothstep(-1., .7, y)); c *= k.w < 0. ? .93 : 1.; c = mix(c, HOT, .3 * hump(vec2(p.x * 2., p.y - .2), 5.) * (.5 + .5 * k.w));
   } else if (s == 5) {                                                                      // あわ：中は透け、縁が虹色に光り、左上につや
     float in_ = 1. - smoothstep(1. - w * 1.5, 1. + w * .5, r), rim = smoothstep(.5, .98, r); rim *= rim;
     float th = atan(p.y, p.x); vec3 iri = .5 + .5 * cos(6.2832 * vec3(0., .33, .67) + th * 2. + r * 4. + t * .7);
