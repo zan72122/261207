@@ -18,6 +18,7 @@ export class PathFlowers {
     this.st = new Float32Array(N * 3); this.m.count = 0; this.m.instanceMatrix.setUsage(DynamicDrawUsage); this.m.instanceColor.setUsage(DynamicDrawUsage); scene.add(this.m);
   }
   hit(track, s) { this.st[(TRACKS.indexOf(track) * 16 + s) * 3 + 2] = 1; }
+  clear() { this.st.fill(0); this.g.fill(0); this.v.fill(0); this.on.fill(0); this.m.count = 0; }
   head(i, v) { return v.copy(this.pos[i]).setY(this.pos[i].y + this.HY + this.st[i * 3 + 1]); }
   // 画面に入る花だけを前から詰めて描く
   update(dt, wheel, laneOf, view) { const E = this.st; let n = 0; for (let i = 0; i < N; i++) { const on = wheel.on[i], o = i * 3; if (on && !this.on[i]) { const k = i >> 4, l = laneOf(TRACKS[k], i & 15), n = max(1, ROLE[TRACKS[k]].lanes.length - 1); E[o + 1] = .05 + .33 * l / n; } this.on[i] = on; if (on || this.g[i] > .001) { this.v[i] += ((on ? 1 : 0) - this.g[i]) * 90 * dt - this.v[i] * 9 * dt; this.g[i] = max(0, this.g[i] + this.v[i] * dt); E[o] = this.g[i]; } if (E[o + 2] > .001) E[o + 2] *= exp(-dt * 4.2); if (E[o] > .001 && abs(ang(this.phi[i] - view)) < .8) { this.m.setMatrixAt(n, this.mat[i]); this.m.setColorAt(n, colOf(TRACKS[i >> 4])); this.e.array.set(E.subarray(o, o + 3), n * 3); n++; } } this.m.count = n; this.m.instanceMatrix.needsUpdate = this.m.instanceColor.needsUpdate = this.e.needsUpdate = true; }
@@ -46,7 +47,7 @@ export class Nature {
 
 /*@意味 くまのゆめ*/ // 眠っていても聞こえている：集めた音の灯りが、鼻ちょうちんの中をまわる
 export class Dream {
-  constructor(bubble) { const g = new SphereGeometry(.17, 10, 8); this.b = bubble; this.L = TRACKS.map(k => { const m = new Mesh(g, raw({ uniforms: { c: { value: colOf(k) }, h: { value: 0 } }, v: 'varying float f_; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec3 n=normalize(mat3(modelMatrix)*normal); f_=max(0.,dot(n,normalize(cameraPosition-w.xyz))); gl_Position=projectionMatrix*viewMatrix*w; }', f: 'uniform vec3 c; uniform float h; varying float f_; void main(){ gl_FragColor=vec4(mix(c,vec3(1.),pow(f_,4.)*.45+h*.3)*(.85+.5*h),1.);\n#include <colorspace_fragment>\n}' })); m.visible = false; m.scale.setScalar(.001); bubble.add(m); return m; }); this.n = 0; }
+  constructor(bubble) { const g = new SphereGeometry(.195, 10, 8); this.b = bubble; this.L = TRACKS.map(k => { const m = new Mesh(g, raw({ uniforms: { c: { value: colOf(k) }, h: { value: 0 } }, v: 'varying float f_; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec3 n=normalize(mat3(modelMatrix)*normal); f_=max(0.,dot(n,normalize(cameraPosition-w.xyz))); gl_Position=projectionMatrix*viewMatrix*w; }', f: 'uniform vec3 c; uniform float h; varying float f_; void main(){ gl_FragColor=vec4(mix(c,vec3(1.),pow(f_,4.)*.45+h*.3)*(.85+.5*h),1.);\n#include <colorspace_fragment>\n}' })); m.visible = false; m.scale.setScalar(.001); bubble.add(m); return m; }); this.n = 0; }
   hit(k) { const m = this.L[TRACKS.indexOf(k)]; if (m) m.material.uniforms.h.value = 1; }
   update(dt, order, turn) { const n = order.length; TRACKS.forEach((k, i) => { const m = this.L[i], j = order.indexOf(k), h = m.material.uniforms.h; h.value *= exp(-dt * 5); const s = m.scale.x + ((j < 0 ? 0 : 1.15 + .5 * h.value) - m.scale.x) * (1 - exp(-dt * 6)); m.visible = s > .02; m.scale.setScalar(max(.001, s)); if (j >= 0) { const a = turn * 2 * PI + j / max(1, n) * 2 * PI, r = n > 1 ? .56 : 0; m.position.set(sin(a) * r, cos(a) * r * .92, .12 * sin(a * 2)); } }); }
 }
