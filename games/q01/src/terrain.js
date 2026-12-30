@@ -292,7 +292,7 @@ export function buildGround(scene) {
           outgoingLight += gSpark * (uSunCol * 0.55 + uAmb * 0.8 + uWarmCol * fieldS.b * uWarmK * 2.0) * uGlit;
           vec3 vd2 = normalize(cameraPosition - vWPos); float fr = 0.06 + 0.94 * pow(1.0 - max(0.0, dot(vd2, gN)), 4.0);
           vec3 rfl = reflect(-vd2, gN); vec3 skyr = mix(uSkyLow, uSkyMid, clamp(rfl.y * 2.0, 0.0, 1.0));
-          outgoingLight = mix(outgoingLight, outgoingLight * 0.7 + skyr * 1.05, gIce * clamp(fr * 1.5, 0.0, 0.85));
+          outgoingLight = mix(outgoingLight, outgoingLight * 0.85 + mix(skyr, vec3(0.38, 1.00, 1.32) * dot(skyr, vec3(0.3, 0.5, 0.2)), 0.72) * 0.95, gIce * clamp(fr * 1.5, 0.0, 0.85));
           outgoingLight += uWarmCol * fieldS.b * uWarmK * 0.10 * gIce;
         }
         #include <opaque_fragment>`);

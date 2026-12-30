@@ -8,7 +8,8 @@ export const UX = {
 };
 // 834px高のときの値。画面の高さに比例させる
 // enter=宛先の家への吸着 / other=ちがう家への吸着（0＝家そのものに触れたときだけ。近くの家に吸い寄せられる間違いを防ぐ） / keep=いま寄っている家から離れにくくする幅
-export const SNAP = { item: 46, enter: 92, other: 0, keep: 132, bias: 0.55, slop: 16 };
+// swap=すでに荷物を持っているときの、別の荷物への吸着（広いと、引っぱり直したつもりで隣の荷物をつかんでしまう）
+export const SNAP = { item: 46, swap: 12, enter: 92, other: 0, keep: 132, bias: 0.55, slop: 16 };
 
 export class Input {
   constructor(el, cam, mode = 'dual-snap') {
@@ -29,8 +30,8 @@ export class Input {
   rect(points) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of points) { const q = this.project(p); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a, b, c, d]; }
   static dist(r, x, y) { return Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - y, 0, y - r[3])); }
   pickItem(x, y) { // どの荷物に触れたか（距離も this.itemD に残す）
-    let best = null, bd = 1e9; this.itemD = 0; const lim = this.ux.snap ? SNAP.item * this.k : 0;
-    for (const it of this.h.items()) { const r = this.rect(it.points), d = Input.dist(r, x, y), c = Math.hypot(x - (r[0] + r[2]) / 2, y - (r[1] + r[3]) / 2); if (d <= lim && d + c * .05 < bd) { bd = d + c * .05; best = it.item; this.itemD = d; } }
+    let best = null, bd = 1e9; this.itemD = 0; const had = this.h.held();
+    for (const it of this.h.items()) { const lim = this.ux.snap ? (had && it.item !== had ? SNAP.swap : SNAP.item) * this.k : 0, r = this.rect(it.points), d = Input.dist(r, x, y), c = Math.hypot(x - (r[0] + r[2]) / 2, y - (r[1] + r[3]) / 2); if (d <= lim && d + c * .05 < bd) { bd = d + c * .05; best = it.item; this.itemD = d; } }
     return best;
   }
   pickHouse(x, y, held, current = null) { // どの置き場か。吸着ありなら近くまで広げ、いま寄っている家はさらに離れにくくする
