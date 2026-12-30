@@ -9,7 +9,7 @@
   "js": "playBeach(); until(g=>g.stage==='pools',900); playPools(); until(g=>g.stage==='sea',900); __game.step(90); playSea(g=>g.dol[1].join); until(g=>g.dol[1].leap&&g.dol[1].leap.t>.42,60);"
  },
  "04_kujira_shio": {
-  "js": "__game.G.setStage('leap'); until(g=>g.f.sp,600); __game.step(26);"
+  "js": "__game.G.setStage('leap'); until(g=>g.stage==='finale',900); __game.step(26);"
  },
  "05_tegami_niji": {
   "js": "const G=__game.G; const got=(r)=>{ for(let i=0;i<9;i++) G.addTreasure(-3+i*.3,3,(i*7+r)%5,true); __game.step(10); G.treas.filter(o=>o.st===1).slice(0,9).forEach(o=>G.collect(o)); __game.step(60); }; got(0); got(1); G.round=0; G.setStage('leap'); G.bot='float'; until(g=>g.f.deco,2500); __game.step(150);"
