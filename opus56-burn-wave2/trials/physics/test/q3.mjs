@@ -61,7 +61,7 @@ async function one(name) {
 // 本物のゲーム（満杯の手前、降らせ続けている最中）に、本物の演出の粒子を足して1コマを測る
 async function game(p, b, extra) {
   await p.waitForFunction(() => window.__game?.ready, null, { timeout: 30000 });
-  await p.evaluate(() => { const G = __game, gl = G.view.draw.gl, d = gl.drawArraysInstanced.bind(gl); G.freeze(true); gl.drawArraysInstanced = (a, q, c, n) => d(a, q, c, Math.min(n, 1)); G.goStage(3); G.spawn(130); const px = new Uint8Array(4);
+  await p.evaluate(() => { const G = __game, gl = G.view.draw.gl, d = gl.drawArraysInstanced.bind(gl); G.freeze(true); const off = gl.disable.bind(gl); gl.disable = q => { if (q !== gl.SCISSOR_TEST) off(q); }; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); /* 塗るのは1画素だけ。測るのは主スレッドの時間で、GPUのないこの機械の塗りは iPad と無関係 */ gl.drawArraysInstanced = (a, q, c, n) => d(a, q, c, Math.min(n, 1)); G.goStage(3); G.spawn(130); const px = new Uint8Array(4);
     const names = ['burst', 'tail', 'fw', 'petal', 'moon', 'conf', 'fwin', 'fwdot', 'willow', 'spiral', 'glint', 'lamp', 'bead'].map(n => 'fx.' + n).filter(n => G.P.kinds.has(n)); let c = 0;
     window.fillUp = want => { let g = 0; while (G.P.count < want && g++ < 900) { const n = names[c++ % names.length]; G.P.emit(n, ((c * 197) % 1200) - 600, (c * 331) % 1100, { n: 12, color: c % 6 }); } };
     window.run = (want, frames) => { const v = [], s = [], w = [], ps = [];
@@ -93,4 +93,21 @@ async function area() {
   writeFileSync(out('area'), JSON.stringify({ info: { part: 'area', draft }, mix, mixSize, real, body }, (k, v) => typeof v === 'number' ? f2(v) : v, 1)); console.log('[area] ' + mix.map(q => `${q.m}個 ${f2(q.k)}倍`).join('、')); if (process.env.SHOW) for (const r of real) console.log('  ' + JSON.stringify(r, (k, v) => typeof v === 'number' ? f2(v) : v));
 }
 
-function report() { console.log('report は後で'); }
+function report() {
+  const L = p => existsSync(out(p)) ? JSON.parse(readFileSync(out(p), 'utf8')) : null, T = (h, rows) => [h, h.map(() => '---'), ...rows].map(r => `| ${r.join(' | ')} |`).join('\n'), n1 = v => v == null ? '—' : v < 10 ? (+v).toFixed(2) : (+v).toFixed(1);
+  const JP = { sleep: '静かな山（全員眠り）', rain: '降り続ける山', shake: '総動き（全員起きている）' }, SP = { fast: 'CPUそのまま', slow: 'CPUを4倍遅く' }, o = [], sum = {};
+  // 95%点が持ち時間 B に収まる粒子の数。測った点の間は直線でつなぐ。全部収まれば「測った最大以上」
+  const lim = (cs, B) => { let a = null; for (const c of cs) { if (c.p95 > B) { if (!a) return { m: 0, t: '0（物だけで超過）' }; const m = a.m + (c.m - a.m) * (B - a.p95) / (c.p95 - a.p95), q = Math.floor(m / 100) * 100; return { m: q, t: '約' + q.toLocaleString('en') }; } a = c; } return { m: a.m, t: a.m.toLocaleString('en') + '以上' }; };
+  o.push('# 問い3：粒子と物理の物体を同時に大量に出したときの上限\n', '`node test/q3.mjs report` が自動で書き出す（手で直さない）。元の数字は `results/q3-*.json`。単位はミリ秒。**画素を塗る時間は含まない**（主スレッドの時間だけ）。\n');
+  for (const B of [16.7, 8.3]) { const rows = [];
+    for (const sp of ['fast', 'slow']) for (const st of ['sleep', 'rain', 'shake']) { const d = L(`${sp}-${st}`); if (!d) continue; const ns = [...new Set(d.cells.map(c => c.n))]; const r = {}; for (const n of ns) r[n] = lim(d.cells.filter(c => c.n === n).sort((x, y) => x.m - y.m), B); sum[`${sp}-${st}-${B}`] = r; rows.push([SP[sp], JP[st], ...[100, 300, 600, 900].map(n => r[n] ? r[n].t : '—')]); }
+    o.push(`## 1コマの95%点が ${B}ms に収まる粒子の数（物体の数ごと）\n`, T(['速さ', '山の状態', '物体100', '物体300', '物体600', '物体900'], rows), ''); }
+  o.push('測った点の間は直線でつないだ推定。「以上」は測った最大でも収まったことを表す。\n', '## 物体600個の内訳（中央値と95%点）\n');
+  for (const sp of ['fast', 'slow']) { const rows = []; for (const st of ['sleep', 'rain', 'shake']) for (const c of (L(`${sp}-${st}`)?.cells || []).filter(c => c.n === 600).sort((x, y) => x.m - y.m)) rows.push([JP[st], c.m.toLocaleString('en'), Math.round(c.awake), n1(c.med), `${n1(c.p95)} (${n1(c.lo)}〜${n1(c.hi)})`, n1(c.phys), n1(c.part), n1(c.body), n1(c.pdraw)]); o.push(`### ${SP[sp]}\n`, T(['山の状態', '粒子', '起きている物体', '1コマ 中央値', '1コマ 95%点（回の幅）', 'うち物理', '粒子の計算', '物体の書き込み', '粒子の書き込み'], rows), ''); }
+  { const rows = []; for (const sp of ['fast', 'slow']) for (const st of ['rain', 'shake']) { const cs = (L(`${sp}-bodies`)?.cells || []).filter(c => c.state === st); if (cs.length) rows.push([SP[sp], JP[st], ...[100, 300, 600, 800, 1000].map(n => { const c = cs.find(c => c.n === n); return c ? n1(c.p95) : '—'; })]); } o.push('## 物体だけを増やした時（粒子0、1コマの95%点）\n', T(['速さ', '山の状態', '100', '300', '600', '800', '1000'], rows), ''); }
+  { const d = L('game'); o.push('## 本物のゲームに粒子を足した時（遊びの規則・粒子・全描画命令を含む）\n', d ? T(['速さ', '狙った粒子', '実際の粒子', '物体', '起きている物体', '1コマ 中央値', '95%点（回の幅）', '計算 95%点', '描画命令 95%点'], d.cells.map(c => [c.slow > 1 ? SP.slow : SP.fast, c.want, c.alive, c.count, c.awake, n1(c.med), `${n1(c.p95)} (${n1(c.lo)}〜${n1(c.hi)})`, n1(c.step95), n1(c.draw95)])) : '時間内に測り終わらず、数字なし。', ''); }
+  { const a = L('area'); if (a) o.push('## 塗る面積（時間ではなく、粒の四角の合計が画面の何倍か）\n', T(['場面', '粒子 中央値 / 最大', '画面の何倍 中央値 / 95%点 / 最大'], a.real.map(r => [r.name, `${Math.round(r.nMed)} / ${Math.round(r.nMax)}`, `${n1(r.kMed)} / ${n1(r.k95)} / ${n1(r.kMax)}`])), '', T(['計測用に混ぜた粒子', '画面の何倍'], a.mix.map(q => [q.m.toLocaleString('en'), n1(q.k)])), '', T(['物体（影・本体・光の3回）', '画面の何倍'], a.body.map(q => [q.n, n1(q.k)])), ''); }
+  { const d = L('paint'); if (d) o.push('## 参考：GPUのないこの機械で画素まで塗った1コマ（iPad とは無関係）\n', T(['物体', '粒子', '中央値', '最大'], d.cells.map(c => [c.n, c.m, n1(c.med), n1(c.max)])), ''); }
+  o.push('## 計測の記録\n', T(['分割', '条件'], PARTS.filter(p => p !== 'area' && L(p)).map(p => [p, JSON.stringify(L(p).info).replace(/\|/g, '／').slice(0, 330)])));
+  writeFileSync(dir + 'q3.md', o.join('\n') + '\n'); writeFileSync(dir + 'q3.json', JSON.stringify(sum, null, 1)); console.log('results/q3.md と results/q3.json を書き出した');
+}

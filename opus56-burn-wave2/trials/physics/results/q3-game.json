@@ -1,0 +1,160 @@
+{
+ "info": {
+  "part": "game",
+  "draft": false,
+  "at": "2026-12-30 16:46 JST",
+  "sec": 14.27,
+  "loadBefore": [
+   0.85,
+   1.23,
+   2.32
+  ],
+  "loadAfter": [
+   0.88,
+   1.22,
+   2.3
+  ],
+  "steal": 0.0001765,
+  "dropped": 0,
+  "chromium": "159.0.8154.112",
+  "start": {
+   "ready": true,
+   "phase": "play",
+   "stage": 3,
+   "count": 560,
+   "p": 0.7647,
+   "total": 0.9333,
+   "level": 725.5,
+   "awake": 76,
+   "bodies": 561,
+   "particles": 72,
+   "loops": 0,
+   "done": [],
+   "chaining": false,
+   "floor": 0,
+   "cloud": {
+    "x": 465.5,
+    "y": 1158,
+    "pouring": true,
+    "charge": 0
+   },
+   "friend": 500,
+   "hint": "pour",
+   "tick": 5901
+  }
+ },
+ "cells": [
+  {
+   "slow": 1,
+   "want": 0,
+   "alive": 44,
+   "count": 569,
+   "awake": 153,
+   "phase": "play",
+   "p95": 0.88,
+   "lo": 0.815,
+   "hi": 0.9,
+   "med": 0.665,
+   "step95": 0.51,
+   "draw95": 0.355
+  },
+  {
+   "slow": 1,
+   "want": 1200,
+   "alive": 1197,
+   "count": 570,
+   "awake": 143,
+   "phase": "play",
+   "p95": 0.965,
+   "lo": 0.86,
+   "hi": 0.985,
+   "med": 0.725,
+   "step95": 0.535,
+   "draw95": 0.395
+  },
+  {
+   "slow": 1,
+   "want": 3500,
+   "alive": 3478,
+   "count": 570,
+   "awake": 146,
+   "phase": "play",
+   "p95": 1.01,
+   "lo": 0.985,
+   "hi": 1.12,
+   "med": 0.845,
+   "step95": 0.595,
+   "draw95": 0.47
+  },
+  {
+   "slow": 1,
+   "want": 6000,
+   "alive": 5933,
+   "count": 570,
+   "awake": 139,
+   "phase": "play",
+   "p95": 1.17,
+   "lo": 1.09,
+   "hi": 1.185,
+   "med": 0.95,
+   "step95": 0.62,
+   "draw95": 0.555
+  },
+  {
+   "slow": 4,
+   "want": 0,
+   "alive": 30,
+   "count": 567,
+   "awake": 84,
+   "phase": "play",
+   "p95": 3.32,
+   "lo": 2.965,
+   "hi": 3.36,
+   "med": 2.415,
+   "step95": 1.95,
+   "draw95": 1.76
+  },
+  {
+   "slow": 4,
+   "want": 1200,
+   "alive": 1195,
+   "count": 567,
+   "awake": 83,
+   "phase": "play",
+   "p95": 4.05,
+   "lo": 3.18,
+   "hi": 4.9,
+   "med": 2.695,
+   "step95": 2.22,
+   "draw95": 1.91
+  },
+  {
+   "slow": 4,
+   "want": 3500,
+   "alive": 3476,
+   "count": 567,
+   "awake": 126,
+   "phase": "play",
+   "p95": 4.04,
+   "lo": 3.93,
+   "hi": 4.715,
+   "med": 3.185,
+   "step95": 2.21,
+   "draw95": 2.36
+  },
+  {
+   "slow": 4,
+   "want": 6000,
+   "alive": 5935,
+   "count": 567,
+   "awake": 98,
+   "phase": "play",
+   "p95": 4.74,
+   "lo": 4.405,
+   "hi": 5.03,
+   "med": 3.745,
+   "step95": 2.325,
+   "draw95": 2.75
+  }
+ ]
+}
