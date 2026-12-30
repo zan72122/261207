@@ -13,5 +13,5 @@ export async function makeSurfaces(renderer, set, { size = 1024, from = 'gpu' } 
 
 export function mount(renderer, scene, build, surfaces, { sky = true, reach = 9, directions = 48 } = {}) {
   let t = performance.now(); const geo = build.geometries(), built = performance.now() - t; t = performance.now(); if (sky) bakeSky(renderer, geo, { reach, directions }); else for (const g of Object.values(geo)) g.setAttribute('sky', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1)); const skyMs = performance.now() - t;
-  const mats = slotMaterials(surfaces), group = new THREE.Group(); for (const [slot, g] of Object.entries(geo)) { const m = new THREE.Mesh(g, mats[slot]); m.name = slot; m.castShadow = slot !== 'glass' && slot !== 'glow'; m.receiveShadow = true; if (slot === 'glass') m.renderOrder = 2; group.add(m); } scene.add(group); return { group, geo, mats, times: { pack: Math.round(built), sky: Math.round(skyMs) } };
+  const mats = slotMaterials(surfaces), group = new THREE.Group(); for (const [slot, g] of Object.entries(geo)) { const m = new THREE.Mesh(g, mats[slot]); m.name = slot; m.castShadow = slot !== 'glass'; m.receiveShadow = true; if (slot === 'glass') m.renderOrder = 2; group.add(m); } scene.add(group); return { group, geo, mats, times: { pack: Math.round(built), sky: Math.round(skyMs) } };
 }

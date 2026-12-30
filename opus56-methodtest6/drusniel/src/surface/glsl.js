@@ -181,6 +181,7 @@ void main(){
   vec3 c = k < .5 ? mix(shade, base, k*2.) : mix(base, pale, k*2. - 1.);
   // Limewash goes on with a broad brush, so its thin places run in crossed strokes.
   float br = gn(uv*vec2(150., 9.), ivec2(150, 9), 311)*.5 + gn(uv*vec2(11., 170.), ivec2(11, 170), 313)*.5; c *= 1. + br*brush*.085; c *= 1. + (b.w - .5)*.05;
+  if(speckle > 0.){ int G = int(sandScale); c *= 1. + speckle*.6*(gn(uv*float(G), ivec2(G), 321)*.6 + gn(uv*float(G*2), ivec2(G*2), 323)*.5); }
   c = mix(c, under*(1. + .35*fbm(uv, ivec2(50), 3, 317)), b.y); float grit = smoothstep(.4, .7, fbm(uv, ivec2(130), 2, 319)); c = mix(c, under*mix(.7, 1.35, a.z), grit*b.y*.6);
   c *= mix(1., .42, sat(b.x)*(1. - b.y*.5));
   oA = vec4(max(c, 0.), roughness + n*.06 + b.y*.05 - (1. - b.z)*.10);

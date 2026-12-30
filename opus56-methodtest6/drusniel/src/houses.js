@@ -20,7 +20,7 @@ const OCHRE = { ...COTTAGE, seed: 31, size: { w: 7.4, d: 5.4, eave: 5.2 }, gable
   surfaces: { plaster: 'plaster-ochre', tile: 'roof-pantile' }, roof: { pitch: 36, over: 0.40, verge: 0.24, sag: 0.05, sweep: 0.05 },
   colours: { ...COTTAGE.colours, shutters: '0.46 0.070 160', door: '0.40 0.070 45' },
   front: [{ kind: 'window', x: 1.0, y: 1.22, w: 1.0, h: 1.2, shutters: true }, { kind: 'door', x: 3.18, y: 0.42, w: 1.04, h: 2.05 }, { kind: 'window', x: 5.4, y: 1.22, w: 1.0, h: 1.2, shutters: true }, ...row(3, 1.0, 2.2, { y: 3.45, w: 1.0, h: 1.2, shutters: true })],
-  right: row(2, 1.2, 2.0, { y: 3.45, w: 0.95, h: 1.2, shutters: true }), attic: null, annex: null, chimney: { x: 1.9, z: -0.7, rise: 0.7 } };
+  right: row(2, 1.05, 2.35, { y: 3.45, w: 0.95, h: 1.2, shutters: true }), attic: null, annex: null, chimney: { x: 1.9, z: -0.7, rise: 0.7 } };
 
 /** 宮殿の離れ：真珠のうろこ瓦と桜貝の漆喰。 */
 const PEARL = { ...COTTAGE, seed: 37, size: { w: 6.2, d: 4.6, eave: 3.9 }, gable: 'plaster',

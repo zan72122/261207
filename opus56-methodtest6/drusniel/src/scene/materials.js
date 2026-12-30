@@ -22,7 +22,7 @@ function dress(m, { maps = true, leafy = false, detail = 0, patch = false, holds
 }
 
 export function slotMaterials(surfaces) {
-  const mat = {}; for (const [slot, s] of Object.entries(surfaces)) mat[slot] = dress(new THREE.MeshStandardMaterial({ map: s.color, normalMap: s.normal, roughnessMap: s.arm, aoMap: s.arm, metalness: 0, vertexColors: true }), { detail: { plaster: 4.37, stone: 3.13, ground: 5.3 }[slot] || 0, patch: slot === 'plaster' || slot === 'ground', holdsSnow: slot !== 'boards' }); mat.ground?.normalScale.setScalar(0.6);
+  const mat = {}; for (const [slot, s] of Object.entries(surfaces)) mat[slot] = dress(new THREE.MeshStandardMaterial({ map: s.color, normalMap: s.normal, roughnessMap: s.arm, aoMap: s.arm, metalness: 0, vertexColors: true }), { detail: { plaster: 4.37, stone: 3.13, ground: 5.3 }[slot] || 0, patch: slot === 'plaster' || slot === 'ground', holdsSnow: slot !== 'boards' && slot !== 'beam' }); mat.ground?.normalScale.setScalar(0.6);
   mat.plain = dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide }), { maps: false, leafy: true });
   mat.snow = dress(new THREE.MeshStandardMaterial({ color: new THREE.Color(...oklch('0.945 0.012 250')), roughness: 0.82, vertexColors: true }), { maps: false, holdsSnow: false });
   mat.glass = dress(new THREE.MeshStandardMaterial({ color: new THREE.Color(...oklch('0.30 0.03 220')), roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.34, envMapIntensity: 1.25, vertexColors: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), { maps: false }); mat.glow = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(...oklch('0.86 0.13 75')).multiplyScalar(2.2) });

@@ -23,7 +23,7 @@ export const COTTAGE = {
   roof: { pitch: 47, over: 0.42, verge: 0.30, sag: 0.055, sweep: 0.08 },
   gable: 'boards',
   colours: { shutters: '0.52 0.075 235', door: '0.45 0.075 165', frames: '0.97 0.01 90', barge: '0.95 0.012 90', wall: null, boards: null },
-  front: [{ kind: 'window', x: 0.95, y: 1.22, w: 0.92, h: 1.12, shutters: true, box: true }, { kind: 'door', x: 2.72, y: 0.42, w: 1.04, h: 1.98, hood: true }, { kind: 'window', x: 4.72, y: 1.22, w: 0.92, h: 1.12, shutters: true, box: true }],
+  front: [{ kind: 'window', x: 0.74, y: 1.22, w: 0.92, h: 1.12, shutters: true, box: true }, { kind: 'door', x: 2.72, y: 0.42, w: 1.04, h: 1.98, hood: true }, { kind: 'window', x: 4.94, y: 1.22, w: 0.92, h: 1.12, shutters: true, box: true }],
   right: [{ kind: 'window', x: 2.04, y: 1.22, w: 0.92, h: 1.12, shutters: true }],
   back: [{ kind: 'window', x: 1.2, y: 1.22, w: 0.92, h: 1.12 }, { kind: 'window', x: 4.4, y: 1.22, w: 0.92, h: 1.12 }],
   left: [],
@@ -58,7 +58,7 @@ export function assemble(recipe = COTTAGE, { lod = 'near', set = surfaceSet(reci
   const roof = gableRoof(b, S, { W, D, eave, ...recipe.roof, pitch: recipe.roof.pitch * Math.PI / 180, seed, bargeTint: trim.barge, snow: recipe.snow || 0 });
   if (recipe.chimney) { const c = recipe.chimney; chimney(b, S, { x: c.x, z: c.z, y0: roof.heightAt(c.x, Math.abs(c.z) + 0.3) - 0.15, top: roof.ridgeY + c.rise, seed: seed + 9, tint: col.wall }); }
   if (recipe.annex) annex(b, S, recipe, faces, { trim, col, boardTint, fit });
-  if (recipe.lamp !== false) { const d = (recipe.front || []).find((o) => o.kind === 'door'); if (d) lamp(b, S, faces.front, d.x + d.w + 0.42, d.y + 1.52, { glow: recipe.lit || 0 }); }
+  if (recipe.lamp !== false) { const d = (recipe.front || []).find((o) => o.kind === 'door'); if (d) lamp(b, S, faces.front, d.x + d.w + 0.45, d.y + 1.52, { glow: recipe.lit || 0 }); }
   return b;
 }
 
@@ -74,8 +74,8 @@ function annex(b, S, recipe, faces, { trim, col, boardTint, fit }) {
 }
 
 /** The ground it stands on: trodden earth, a way of flat stones, and grass that keeps off both. */
-export function yard(b, set, { radius = 90, seed = 3, path = true, grass = 1, house = COTTAGE }) {
-  const S = b.slot('ground'), T = set.ground.tileMetres, { w: W, d: D } = house.size, turf = 13; const pathX = (z) => (house.front?.find((o) => o.kind === 'door')?.x ?? W / 2) + 0.52 - W / 2 + 0.9 * Math.sin((z - D / 2) * 0.28) * smooth(0, 6, z - D / 2), H = (x, z) => { const far = smooth(1.2, 9, Math.hypot(Math.max(0, Math.abs(x) - W / 2), Math.max(0, Math.abs(z) - D / 2))); return -0.02 + 0.03 * noise3(x * 0.7, z * 0.7, seed, 81) + far * 0.45 * noise3(x * 0.16, z * 0.16, seed, 82) + smooth(18, 90, Math.hypot(x, z)) * (5 + 6 * noise3(x * 0.03, z * 0.03, seed, 85)); };
+export function yard(b, set, { radius = 90, seed = 3, grass = 1, house = COTTAGE }) {
+  const path = !!house.front?.some((o) => o.kind === 'door'), S = b.slot('ground'), T = set.ground.tileMetres, { w: W, d: D } = house.size, turf = 13; const pathX = (z) => (house.front?.find((o) => o.kind === 'door')?.x ?? W / 2) + 0.52 - W / 2 + 0.9 * Math.sin((z - D / 2) * 0.28) * smooth(0, 6, z - D / 2), H = (x, z) => { const far = smooth(1.2, 9, Math.hypot(Math.max(0, Math.abs(x) - W / 2), Math.max(0, Math.abs(z) - D / 2))); return -0.02 + 0.03 * noise3(x * 0.7, z * 0.7, seed, 81) + far * 0.45 * noise3(x * 0.16, z * 0.16, seed, 82) + smooth(18, 90, Math.hypot(x, z)) * (5 + 6 * noise3(x * 0.03, z * 0.03, seed, 85)); };
   const n = b.lod === 'near' ? 96 : 40, rings = b.lod === 'near' ? 74 : 26; const worn = (x, z) => { const dx = Math.abs(x) - W / 2, dz = Math.abs(z) - D / 2, foot = Math.hypot(Math.max(0, dx), Math.max(0, dz)); return Math.max(smooth(0.9, 0.15, foot), z > D / 2 - 0.3 ? smooth(1.35, 0.55, Math.abs(x - pathX(z))) : 0, z > D / 2 ? smooth(1.3, 0.3, z - D / 2) * smooth(3.4, 2.2, Math.abs(x)) : 0); };
   const soil = oklch('0.93 0.02 85'), sod = oklch('0.66 0.115 126'); S.sheet(n, rings, (i, j) => { const a = i / n * 6.28318, r = radius * Math.pow(j / rings, 2.2), x = Math.sin(a) * r, z = Math.cos(a) * r, k = clamp(worn(x, z) + 0.25 * noise3(x * 2.1, z * 2.1, seed, 83), 0, 1); return [[x, H(x, z), z], x / T, -z / T, [mix(sod[0], soil[0], k), mix(sod[1], soil[1], k), mix(sod[2], soil[2], k)]]; }, true);
   const r = stream(seed * 401); if (path) for (let z = D / 2 + 0.80, k = 0; z < 11; k++) { const dep = r.range(0.30, 0.46); let x = pathX(z) - 0.68; const x9 = pathX(z) + 0.68; while (x < x9 - 0.14) { const w = Math.min(r.range(0.30, 0.62), x9 - x); const F = frame([x + 0.012, H(x, z) - 0.015, z + dep / 2 + r.range(-0.02, 0.02)], [1, 0, r.range(-0.06, 0.06)], [0, 0, -1]); stone(b, 'stone', set.stone, F, 0, 0, w - 0.03, dep - 0.03, 0.045 + r.range(-0.008, 0.008), k * 40 + Math.round(x * 10), { back: 0.03, power: 5, rough: 0.012 }); x += w; } z += dep; }

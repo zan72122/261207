@@ -59,6 +59,8 @@ export function boardFace(b, slot, surface, F, { width, bottom = () => 0, top, o
         board(S, L, start + i, F, { x0: a + (near && k === 0 ? g : 0), x1: e - (near && k === parts.length - 2 ? g : 0), ends, lift, thick, tint: t, bevel: 0.0035, shift: near ? shift : 0, lap: near ? surface.shape.lap : 0, plain: !near, step: near ? 0.28 : b.lod === 'middle' ? 1.4 : 20 });
       }
     }
+    // What shows between two boards is the dark behind them, not the far side of the house.
+    if (near && c1 < reach - 0.02) { const lohi = L.across ? xAt(c1) : [bottom(c1), top(c1)]; for (const [p, q] of spans(c1 - 0.005, c1 + 0.005, lohi[0], lohi[1])) if (q - p > 0.02) board(S, L, start + i, F, { x0: c1 - 0.013, x1: c1 + 0.013, ends: () => [p, q], lift: -0.016, thick: 0.01, tint: [0.10, 0.09, 0.09], bevel: 0.001, shift, plain: true, step: 5 }); }
     if (battens && b.lod !== 'far' && !L.across && i > 0) { const c = c0, w = 0.046; for (const [p, q] of spans(c - w / 2, c + w / 2, bottom(c), top(c))) if (c > w && c < width - w) board(S, L, start + i + 4, F, { x0: c - w / 2, x1: c + w / 2, ends: (x) => [p === bottom(c) ? bottom(x) : p, q === top(c) ? top(x) : q], lift: 0.02, thick: 0.02, tint, bevel: 0.004, shift: (shift + 0.5) % 1, plain: false, step: near ? 0.28 : 2 }); }
   }
 }
