@@ -167,11 +167,12 @@ def princess():
     def hfront(p):
         d=lock(p,*fr[0])
         for q in fr[1:]: d=smin(d,lock(p,*q),.009)
-        return d+.0011*np.sin(p[:,0]*120+p[:,1]*70+p[:,2]*50)
+        return d+.0008*np.sin(p[:,0]*120+p[:,1]*70+p[:,2]*50)
     def chair(p,n):
         th=np.arctan2(p[:,0],-(p[:,2]-.03)); t=.5+.5*np.sin(th*30+2.2*np.sin(p[:,1]*13)+1.2*np.sin(p[:,1]*31+th*3)); hl=np.exp(-((p[:,1]-1.215)/.035)**2)*.45+ss(.95,.62,p[:,1])*.35; return mixc(np.tile(HD,(len(p),1)),HL,np.clip(.15+.45*(1-t)+hl,0,1))
+    def chairF(p,n): t=.5+.5*np.sin(p[:,0]*120+p[:,1]*70+p[:,2]*50); hl=np.exp(-((p[:,1]-1.225)/.03)**2)*.35+ss(1.05,.85,p[:,1])*.3; return mixc(np.tile(HD,(len(p),1)),HL,np.clip(.42-.25*t+hl,0,1))
     s.clay(hcap,(-.21,.9,-.22),(.21,1.33,.2),.0045,3200,chair,s.w1('head'),ly='hair',us=1.,sheen=.30)
-    s.clay(hfront,(-.21,.8,-.02),(.21,1.34,.2),.0036,6400,chair,s.wseg(['head','chest'],8,{'head':(0,1.25,0),'chest':(0,.80,.0)}),ly='hair',us=1.,sheen=.30)
+    s.clay(hfront,(-.21,.8,-.02),(.21,1.34,.2),.0034,9000,chairF,s.wseg(['head','chest'],8,{'head':(0,1.25,0),'chest':(0,.80,.0)}),ly='hair',us=1.,sheen=.30)
     s.clay(hback,(-.2,.63,-.3),(.2,1.28,.0),.005,4200,chair,s.wseg(['head','hair1','hair2'],5,{'head':(0,1.15,-.1),'hair1':(0,.86,-.20),'hair2':(0,.62,-.17)}),ly='hair',us=1.,sheen=.30)
     # 冠（前）と髪どめ（後ろの砂時計はゲーム側でガラスを付ける）
     gold=oklch(.80,.125,84); g=lambda p,n:np.broadcast_to(gold,(len(p),3)).copy(); hw=s.w1('head')
@@ -392,6 +393,33 @@ def toki():
         for q in(-.5,0,.5): s.tube([(.024*x,.006,.004),(.024*x+q*.02,.004,.026)],[.0042,.003],solid(.72,.14,52),s.w1('hips'),5,sheen=0)
     for i in range(5): q=(i-2)*.30; e=(np.sin(q)*.085,.118+.010*np.cos(q),-.075-np.cos(q)*.095); s.clay(lambda p,e=e:np.maximum(chain(p,[(0,.105,-.065),tuple((A(0,.105,-.065)+A(*e))/2),e],(.012,.016,.014)),np.abs(p[:,1]-(.105+(-.065-p[:,2])*.14))-.0035),(-.11,.08,-.2),(.11,.15,-.04),.004,240,solid(*((.83,.135,84) if i%2 else (.76,.135,74))),s.w1('tail1'),sheen=.4,metal=.35,occ=False)
     s.write()
+# ==================== 隊商のラクダ ====================
+def camel():
+    B=[('hips',None,(0,1.05,-.30)),('chest','hips',(0,1.10,.25)),('neck','chest',(0,1.05,.55)),('head','neck',(0,1.62,.82)),('tail1','hips',(0,1.10,-.62)),('eyeL','head',(.10,1.72,.92)),('eyeR','head',(-.10,1.72,.92))]
+    for n,z in(('F',.38),('B',-.42)):
+        for sd,x in(('L',1),('R',-1)): B+=[('leg'+n+sd,'hips',(.15*x,.90,z)),('shin'+n+sd,'leg'+n+sd,(.15*x,.50,z))]
+    s=Fig('rakuda',B); fur,lite,dk=oklch(.74,.070,70),oklch(.90,.040,80),oklch(.56,.065,58)
+    def f(p):
+        d=ell(p,(0,1.05,0),(.30,.29,.60)); d=smin(d,ell(p,(0,1.36,-.05),(.17,.24,.24)),.14); d=smin(d,chain(p,bez([(0,1.02,.48),(0,1.00,.72),(0,1.25,.86),(0,1.58,.84)],6),np.linspace(.20,.115,19)),.09); h=smin(ell(p,(0,1.70,.90),(.135,.125,.165)),ell(p,(0,1.645,1.06),(.095,.082,.115)),.06); d=smin(d,h,.05)
+        for x in(-1,1): d=smin(d,ell(p,(.125*x,1.815,.80),(.030,.062,.022),rot(0,0,-.5*x)),.02)
+        for z in(.38,-.42):
+            for x in(-1,1): d=smin(d,smin(cap(p,(.15*x,.95,z),(.15*x,.50,z),.115,.066),smin(cap(p,(.15*x,.50,z),(.15*x,.10,z),.062,.052),ell(p,(.15*x,.052,z+.025),(.082,.055,.10)),.04),.03),.05)
+        return smin(d,lock(p,[(0,1.12,-.56),(0,.95,-.68),(0,.72,-.70)],(.035,.024,.030)),.03)
+    def c(p,n):
+        r=np.tile(fur,(len(p),1)); r=mixc(r,lite,np.exp(-((p[:,0]/.09)**2+((p[:,1]-1.62)/.07)**2)**2)*(p[:,2]>.98)); r=mixc(r,dk,ss(1.42,1.60,p[:,1])*(p[:,2]<.2)*.7); r=mixc(r,dk,ss(.09,.04,p[:,1])*.7); return mixc(r,oklch(.76,.11,28),np.exp(-(((np.abs(p[:,0])-.10)/.035)**2+((p[:,1]-1.655)/.03)**2))*(p[:,2]>.9)*.5)
+    W=lambda p:s.wseg([b[0] for b in B if b[0][:3]!='eye'],6,{'hips':(0,1.05,.0),'chest':(0,1.10,.45),'neck':(0,1.55,.82),'head':(0,1.70,1.05),'tail1':(0,.75,-.70),**{f'shin{a}{b}':(.15*(1 if b=='L' else -1),.05,.38 if a=='F' else -.42) for a in'FB' for b in'LR'}})(p)
+    s.clay(f,(-.40,0,-.82),(.40,1.92,1.24),.018,6500,c,W,ly='fur',us=.8,sheen=.5)
+    for sd,x in(('L',1),('R',-1)):
+        k=A(.105*x,1.725,.985); r=.034; s.clay(lambda p,k=k:ell(p,k,(r*.8,r*1.05,r*.8)),k-.05,k+.05,.006,420,solid(.26,.045,50),s.w1('eye'+sd),sheen=0,em=1,occ=False,ao=False); h=k+A(.012*x+.004,.014,.022); s.clay(lambda p,h=h:sph(p,h,.0085),h-.015,h+.015,.003,90,solid(.99,.01,90),s.w1('eye'+sd),sheen=0,em=6,occ=False,ao=False)
+    for x in(-1,1): s.tube(bez([(0,1.600,1.168),(.030*x,1.582,1.160),(.060*x,1.594,1.130)],5),.006,solid(.40,.06,35),s.w1('head'),6,sheen=0)
+    for x in(-1,1): s.clay(lambda p,x=x:ell(p,(.028*x,1.672,1.160),(.011,.008,.010)),(.028*x-.02,1.65,1.14),(.028*x+.02,1.69,1.18),.004,80,solid(.42,.06,35),s.w1('head'),sheen=0,occ=False)
+    # 荷の布と房
+    cl=[oklch(.66,.13,22),oklch(.84,.11,82),oklch(.62,.085,235)]
+    def sad(p): return smax(smax(f(p)-.034,-(f(p)-.010),.006),np.maximum(np.abs(p[:,2]+.05)-.34,.86-p[:,1]),.01)
+    s.clay(sad,(-.40,.80,-.45),(.40,1.72,.36),.014,3600,lambda p,n:mixc(mixc(np.tile(cl[0],(len(p),1)),cl[1],ss(.2,.4,np.sin((p[:,2]+.05)*2*np.pi/.17))),cl[2],ss(.94,.92,p[:,1])),W,ly='cloth',us=1)
+    for x in(-1,1): s.clay(lambda p,x=x:smin(ell(p,(.44*x,1.02,-.05),(.10,.17,.22)),ell(p,(.44*x,1.20,-.05),(.05,.05,.10)),.04)+.004*np.sin(p[:,2]*60),(.44*x-.15,.80,-.32),(.44*x+.15,1.30,.22),.013,900,lambda p,n:mixc(np.tile(cl[2],(len(p),1)),cl[1],ss(.15,.35,np.sin(p[:,1]*42))),s.w1('hips'),ly='cloth',us=1)
+    s.lathe([(.150,-.02),(.162,0),(.150,.02)],solid(.66,.13,22),s.w1('neck'),24,(0,1.33,.850),rot(-.12),ly='cloth',us=1); s.clay(lambda p:ell(p,(0,1.255,.995),(.045,.055,.045)),(-.07,1.18,.92),(.07,1.33,1.07),.009,300,lambda p,n:np.broadcast_to(oklch(.80,.125,84),(len(p),3)).copy(),s.w1('neck'),occ=False,**GOLD)
+    s.write()
 BROWN=((.56,.075,55),(.86,.045,78),(.40,.055,48)); W=dict
 ANI=dict(
  kuma=W(kind='bear',h=1.42,fat=1.16,limb=1.12,fur=BROWN,muz=(.088,.062,.070,.852,.145),nose=.026,eye=(.075,.925,.165),er=.022,tail='puff',wear=[('apron',(.95,.018,85),(.72,.11,22)),('chef',)],tris=8000),
@@ -404,10 +432,10 @@ ANI=dict(
  kohituji=W(kind='lamb',h=.76,fat=1.0,head=1.12,fur=((.84,.040,62),(.93,.022,78),(.6,.04,60)),eye=(.076,.915,.158),er=.027,nose=.015,nc=(.62,.08,20),muz=(.066,.052,.056,.846,.138),tail='puff',wear=[('bow',(.76,.12,82),(0,.742,.150),'chest')],tris=8200),
 )
 if __name__=='__main__':
-    w=sys.argv[1:] or ['hime','toki']+list(ANI)
+    w=sys.argv[1:] or ['hime','toki','rakuda']+list(ANI)
     from multiprocessing import Pool
     def one(n):
-        (princess if n=='hime' else toki if n=='toki' else lambda:animal(n,ANI[n]))()
+        (princess if n=='hime' else toki if n=='toki' else camel if n=='rakuda' else lambda:animal(n,ANI[n]))()
     import multiprocessing as mp
     ps=[]; 
     for n in w:
