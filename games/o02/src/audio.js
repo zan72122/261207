@@ -5,7 +5,7 @@ const SC = [0, 2, 4, 5, 7, 9, 11];
 export const deg = (d, base = 65) => base + SC[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7); // ヘ長調の音階（0=ファ）
 const BPM = 116;
 // 失敗の音を、成功の音と同じ大きさまで持ち上げる（tools/sound.mjs で実測して決めた）
-const GAIN = { crack: 2.3, splat: 1.9, shock: 1.7, purun: 1.75, giggle: 2.5, henlaugh: 2, yolk: 1.9, up: 1.5, oops: 1.7, boing: 1.9, baa: 1.4, squeak: 1.3, pop: 1.6, ahh: 1.4, sizzle: 1.1, splash: 1.5, bubble: 1.4, blink: 1.8, flower: 1.4, tinycrack: 2, knock: 1.8, chirp: 1.4, cluck: 1.4, tap: 1.3, place: 0.9, hatch: 1.4, roll: 2.6 };
+const GAIN = { crack: 2.3, splat: 1.9, shock: 1.7, purun: 1.75, giggle: 2.5, henlaugh: 2, yolk: 1.9, up: 1.5, oops: 1.7, boing: 1.9, baa: 1.4, squeak: 1.3, pop: 1.6, ahh: 1.4, sizzle: 1.1, splash: 1.5, bubble: 1.4, blink: 1.8, flower: 1.4, tinycrack: 2, knock: 1.8, chirp: 1.4, cluck: 1.4, tap: 1.3, mofu: 1.8, huh: 1.5, mee: 1.7, atchi: 1.7, toot: 1.6, bah: 2, kusu: 1.8, step: 1.5, lay2: 1.3, place: 0.9, hatch: 1.4, roll: 2.6 };
 
 export class Snd {
   constructor() { this.on = false; this.gk = 1; this.mode = 'calm'; this.tension = 0; this.choir = 0; this.party = 0; this.beat0 = 0; this.nxt = 0; this.step16 = 0; this.fake = 0; this.log = []; }
@@ -78,6 +78,18 @@ export class Snd {
   s_warm(t) { [0, 4, 7].forEach((d, i) => this.voice(t + i * 0.02, 1.1, mtof(deg(d, 65)), mtof(deg(d, 65)), 0.07, 'u', { size: 1.1, vib: 0.008 })); }
   s_tap(t) { this.kalimba(deg(Math.floor(rnd(7)), 77), t, 0.14); }
   s_shimmer(t) { for (let i = 0; i < 9; i++) this.glock(deg(7 + i, 65), t + i * 0.055, 0.1); }
+  // ── 寄り道の声と音
+  s_mofu(t, k = 1) { this.noise(t, 0.2, 0.3 * k, 'lowpass', 700, 0.8, 220, 0.012); this.osc('sine', 170, t, 0.16, this.env(0.34 * k, t, 0.008, 0.17), 90); }
+  s_huh(t, k = 1) { this.voice(t, 0.34, 300, 430, 0.26 * k, 'e', { size: 0.95, vib: 0.03, vr: 9 }); }
+  s_mee(t, k = 1) { this.voice(t, 0.62, 760, 640, 0.3 * k, 'e', { mid: 830, size: 1.5, vib: 0.07, vr: 11 }); this.voice(t, 0.1, 620, 760, 0.16 * k, 'u', { size: 1.5 }); }
+  s_atchi(t) { for (let i = 0; i < 8; i++) this.voice(t + i * 0.115, 0.075, (760 + (i % 2) * 130 + i * 14) * 1, 700 + (i % 2) * 90, 0.24, i % 2 ? 'i' : 'a', { size: 1.6 }); }
+  s_step(t, i = 0) { this.osc('triangle', i ? 620 : 520, t, 0.035, this.env(0.17, t, 0.001, 0.04), 300); this.noise(t, 0.02, 0.09, 'bandpass', 1900, 2); }
+  s_toot(t, k = 1) { for (const [q, d] of [[0, 0.14], [0.21, 0.6]]) { for (const [f, v] of [[deg(4, 65), 1], [deg(6, 65), 0.7], [deg(9, 65), 0.6]]) this.voice(t + q, d, mtof(f), mtof(f) * 0.985, 0.17 * v * k, 'o', { size: 1.2, type: 'square' }); this.noise(t + q, d, 0.05 * k, 'bandpass', 2400, 0.8, 1800, 0.02); } }
+  s_lull(t) { [[0, 0], [4, 0.26], [7, 0.52], [4, 0.78], [2, 1.04], [4, 1.3], [9, 1.56], [7, 1.82]].forEach(([d, q]) => this.kalimba(deg(d, 65), t + q, 0.24)); for (const q of [0, 1.04]) this.voice(t + q, 0.95, mtof(deg(q ? 2 : 0, 65)), mtof(deg(q ? 2 : 0, 65)), 0.09, 'u', { size: 1.2, vib: 0.01 }); }
+  s_strain(t, d = 1.25) { this.voice(t, d, 260, 470, 0.22, 'u', { size: 1.1, vib: 0.06, vr: 24 }); for (let q = 0; q < d; q += 0.075) { const v = 0.12 + 0.34 * (q / d) ** 1.6; this.osc('sine', 120 + 40 * (q / d), t + q, 0.08, this.env(v, t + q, 0.002, 0.09), 70); } }
+  s_lay2(t, i = 0) { this.osc('sine', 260 + i * 70, t, 0.13, this.env(0.42, t, 0.002, 0.14), 1200 + i * 260); this.glock(deg([4, 7, 11][i % 3], 65), t + 0.08, 0.2); }
+  s_kusu(t) { for (let i = 0; i < 4; i++) this.voice(t + i * 0.1, 0.05, 640 + (i % 2) * 60, 560, 0.15, 'u', { size: 1.7 }); }
+  s_bah(t) { this.voice(t, 0.5, 420, 700, 0.36, 'a', { mid: 880, size: 1.5, vib: 0.03, vr: 13 }); this.voice(t + 0.02, 0.4, 630, 1050, 0.2, 'a', { mid: 1200, size: 1.6 }); this.noise(t, 0.05, 0.2, 'bandpass', 2200, 1.5); this.osc('sine', 180, t, 0.18, this.env(0.4, t, 0.002, 0.2), 70); }
   // ── 音楽：場面で編成が変わる（calm=のんびり / sneak=運び中のしのび足 / party=山場）
   drum(t, k, to, v = 1) { if (k === 'k') { this.osc('sine', 130, t, 0.16, this.env(0.6 * v, t, 0.002, 0.17, to), 46); } else if (k === 'c') { for (const q of [0, 0.012, 0.026]) this.noise(t + q, 0.09, 0.2 * v, 'bandpass', 1500, 1, 1100, 0.001, to); } else if (k === 'h') this.noise(t, 0.035, 0.09 * v, 'highpass', 8000, 0.7, 0, 0.001, to); else this.osc('triangle', k === 'w' ? 1050 : 780, t, 0.05, this.env(0.2 * v, t, 0.001, 0.05, to), 700); }
   hush(d = 0.6, lp = 260) { if (!this.on) return; const t = this.now, g = this.mus.gain, f = this.mlp.frequency; g.cancelScheduledValues(t); f.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(0.0001, t + 0.05); f.setValueAtTime(9000, t); f.exponentialRampToValueAtTime(lp, t + 0.08); g.setValueAtTime(0.0001, t + d); g.linearRampToValueAtTime(0.55, t + d + 0.12); f.setValueAtTime(lp, t + d); f.exponentialRampToValueAtTime(9000, t + d + 0.2); }
@@ -85,6 +97,8 @@ export class Snd {
   tick(dt) { this.fake = this.on && this.c.state === 'running' ? this.beat() : this.fake + (dt * BPM) / 60; if (!this.on || this.c.state !== 'running') return; const s = 60 / BPM / 4; if (this.nxt < this.now - 0.3) { const k = Math.ceil((this.now - this.nxt) / s); this.nxt += k * s; this.step16 += k; } while (this.nxt < this.now + 0.13) { this.bar(this.step16, this.nxt + (this.step16 % 2 ? s * 0.14 : 0)); this.step16++; this.nxt += s; } }
   bar(n, t) {
     const CH = [[0, 2, 4], [5, 7, 9], [3, 5, 7], [4, 6, 8], [0, 2, 4], [2, 4, 6], [3, 5, 7], [4, 6, 8]], RT = [0, -2, 3, 4, 0, 2, 3, 4], b = Math.floor(n / 16) % 8, s = n % 16, ch = CH[b], m = this.m, P = this.mode === 'party', K = this.mode === 'sneak';
+    if (this.mode === 'chase') { // おいかけっこ：ぶんちゃか走る
+      if (s % 4 === 0) this.tuba(deg(RT[b] + (s % 8 ? 4 : 0) - 7, 53), t, 0.15, 0.3, m); if (s % 4 === 2) { for (const q of ch) this.pizz(deg(q, 65), t, 0.15, m); this.drum(t, 'h', m, 1); } this.drum(t, s % 4 ? 'x' : 'w', m, s % 2 ? 0.14 : 0.28); const R = [0, 1, 2, 4, 2, 4, 6, 7, 6, 4, 2, 4, 2, 1, 0, 1]; this.kalimba(deg(ch[0] % 7 + R[(s + b * 2) % 16] + 7, 65), t, s % 4 ? 0.13 : 0.2, m); if (s === 12) this.drum(t, 'c', m, 0.7); return; }
     if (K) { // しのび足
       const w = [0, , , , 4, , , , 2, , , , 4, , 3, ,][s]; if (w !== undefined) { this.pizz(deg(ch[0] % 7 + w - 7, 65), t, 0.34, m); } if (s % 8 === 4) this.pizz(deg(ch[1] % 7, 65), t, 0.16, m); if (s % 4 === 2) this.drum(t, s % 8 === 2 ? 'w' : 'x', m, 0.35 + 0.5 * this.tension); if (this.tension > 0.45 && s % 2) this.drum(t, 'w', m, this.tension * 0.5); if (s === 0 && b % 2 === 0) this.pizz(deg(RT[b] - 7, 53), t, 0.4, m); return; }
     // 伴奏
