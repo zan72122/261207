@@ -13,7 +13,7 @@ export const PALETTES = {
     skyTop: C(0.70, 0.105, 246), skyMid: C(0.84, 0.062, 232), skyLow: C(0.95, 0.030, 75),
     sunCol: C(0.955, 0.075, 78), sunInt: 3.5, sunDir: [-0.66, 0.50, 0.56],
     amb: C(0.70, 0.095, 254), ambG: C(0.66, 0.060, 290), ambInt: 1.45,
-    fog: C(0.84, 0.055, 238), fogD: 0.0088, warm: 0.50, stars: 0, aurora: 0, expo: 1.12, glow: 0.35, rim: 0.20, flake: C(0.99, 0.01, 240),
+    fog: C(0.84, 0.055, 238), fogD: 0.0088, warm: 0.50, stars: 0, aurora: 0, expo: 1.24, glow: 0.35, rim: 0.20, flake: C(0.99, 0.01, 240),
   },
   dusk: {
     skyTop: C(0.52, 0.115, 283), skyMid: C(0.74, 0.115, 18), skyLow: C(0.90, 0.100, 72),

@@ -26,7 +26,7 @@ export function buildWorld(scene) {
   STAGES.forEach((S, si) => S.houses.forEach(([k, x, z, ry], hi) => {
     const y = h0(x, z), H = buildHouse(k, x, z, ry, y - .02, prop); H.stage = si; H.idx = W.houses.length; W.houses.push(H); scene.add(H.group);
     const mx = H.w / 2 - .05 + .18, mb = mailbox(k, prop), side = x > 3 ? -1 : 1; const mp = H.toWorld(V(side * mx, 0, H.zf + 1.0)); mb.group.position.set(mp.x, h0(mp.x, mp.z), mp.z); mb.group.rotation.y = ry * .6; scene.add(mb.group); H.mb = mb; H.mbPos = mp;
-    H.doorW = H.toWorld(V(0, 0, H.zf + .2)); H.stand = H.toWorld(V(0, 0, H.zf + 1.25)); H.standR = H.toWorld(V(0, .12, H.zf + .42)); H.slideW = H.slides.map(([a, b]) => H.toWorld(V(a, 0, b)));
+    H.doorW = H.toWorld(V(0, 0, H.zf + .2)); H.stand = H.toWorld(V(-side * 1.05, 0, H.zf + 1.45)); H.mat = H.toWorld(V(0, 0, H.zf + 1.25)); H.standR = H.toWorld(V(0, .12, H.zf + .42)); H.slideW = H.slides.map(([a, b]) => H.toWorld(V(a, 0, b)));
     const hw = H.w / 2, hd = H.d ? H.d / 2 : hw * .95; stampAOBox(x, z, hw, hd, ry, 1.5, .50); stampAO(mp.x, mp.z, .5, .35); keepBox(x, z, hw + .1, hd + .1, ry, .9, .25); const f = H.toWorld(V(0, 0, H.zf + .55)); keepBox(f.x, f.z, .55, .55, ry, .5, .35);
     W.obstacles.push({ x, z, r: Math.max(hw, hd) + .28 });
     H.light = addLight(f.x, f.z + .3, 4.1, .82); H.lightB = addLight(x, z, 3.2, .42);

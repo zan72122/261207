@@ -266,7 +266,7 @@ export function buildGround(scene) {
         diffuseColor.rgb = mix(diffuseColor.rgb, ice, gIce);
       }
       diffuseColor.rgb *= mix(vec3(0.42, 0.40, 0.62), vec3(1.0), fieldS.a);
-      vec2 micro = vec2(nbx - nb, nbz - nb) / e2 * mix(0.10, 0.030, gSnow) * 0.35;
+      vec2 micro = vec2(nbx - nb, nbz - nb) / e2 * mix(0.10, 0.013, gSnow) * 0.35;
       grad += micro * (1.0 - gIce);
       if (gSnow < 0.98) { float cx = texture2D(uCobble, (vWPos.xz + vec2(0.02,0.)) * 0.40).a, cz = texture2D(uCobble, (vWPos.xz + vec2(0.,0.02)) * 0.40).a; grad += vec2(cx - cob.a, cz - cob.a) / 0.02 * 0.055 * pth.r * (1.0 - gSnow); }
       grad *= 1.0 - gIce * 0.85;
@@ -275,7 +275,7 @@ export function buildGround(scene) {
       // 雪のきらめき
       vec3 vd = normalize(cameraPosition - vWPos); gSpark = vec3(0.0);
       { vec2 cell = vWPos.xz * 15.0; vec4 q = texture2D(uNoise, (floor(cell) + 0.5) / 256.0); vec2 f = fract(cell) - 0.5; float a = q.b * 6.283 + uTime * (0.25 + q.g * 0.5);
-        float tw = pow(max(0.0, sin(a + dot(vd.xz, vec2(37.0, 53.0)))), 26.0); gSpark = vec3(tw * q.a * smoothstep(0.42, 0.05, length(f)) * gSnow * (1.0 - fieldS.g * 0.6)); }
+        float tw = pow(max(0.0, sin(a + dot(vd.xz, vec2(37.0, 53.0)))), 26.0); gSpark = vec3(tw * q.a * smoothstep(0.42, 0.05, length(f)) * gSnow * (1.0 - fieldS.g * 0.6) * smoothstep(0.55, 0.85, gN.y)); }
     `,
   });
   const inner = mat.onBeforeCompile;

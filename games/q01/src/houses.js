@@ -95,7 +95,7 @@ export const SNOWF = `
     float under = clamp(-normalize(vWNrm).y, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.58,0.68,0.90), under * 0.5);
     totalEmissiveRadiance += diffuseColor.rgb * uAmb * 0.05;
     vec3 cs = vWPos * 14.0; vec4 q = texture2D(uNoise, (floor(cs.xz) + floor(cs.y) * 7.0 + 0.5) / 256.0); vec3 vd = normalize(cameraPosition - vWPos);
-    float tw = pow(max(0.0, sin(q.b * 6.283 + uTime * (0.25 + q.g * 0.5) + dot(vd.xz, vec2(37.0, 53.0)))), 26.0); totalEmissiveRadiance += vec3(tw * q.a) * smoothstep(0.42, 0.05, length(fract(cs.xz) - 0.5)) * (uSunCol * 0.4 + uAmb * 0.6) * uGlit; }`;
+    float tw = pow(max(0.0, sin(q.b * 6.283 + uTime * (0.25 + q.g * 0.5) + dot(vd.xz, vec2(37.0, 53.0)))), 26.0); totalEmissiveRadiance += vec3(tw * q.a) * smoothstep(0.46, 0.08, length(fract(cs) - 0.5)) * (uSunCol * 0.4 + uAmb * 0.6) * uGlit; }`;
 
 // --- 窓 ---------------------------------------------------------------------
 let roomTex;

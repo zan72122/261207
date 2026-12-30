@@ -1,0 +1,14 @@
+import * as THREE from 'three';
+import { PALETTES, applyPalette, U } from './look.js';
+import { mats } from './look.js';
+import { buildGround, initSnow, upload } from './terrain.js';
+import { buildSnowman, buildMini, buildAnimal, renderPortraits } from './cast.js';
+import { buildItem, buildSled, buildHand } from './items.js';
+import { HUE } from './houses.js';
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.toneMapping = 7; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, .5, 220), sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); scene.add(sun, sun.target, hemi); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = -9; c.right = 9; c.top = 7; c.bottom = -7; c.near = 5; c.far = 75; sun.shadow.normalBias = .03;
+buildGround(scene); initSnow(); const toy = mats.toy(), prop = mats.prop(), S = buildSnowman(), kinds = Object.keys(HUE), A = kinds.map(k => buildAnimal(k, toy)); applyPalette(PALETTES.morning, scene, sun, hemi, renderer);
+const port = renderPortraits(renderer, [...A.map((a, i) => [kinds[i], a.head, ['rabbit', 'deer'].includes(a.kind) ? .16 : .05, ['rabbit', 'deer'].includes(a.kind) ? 3.35 : 2.95]), ['snowman', S.head, .38, 3.5]]);
+S.root.position.set(-2.6, .2, 5.6); scene.add(S.root); A.forEach((a, i) => { a.root.position.set((i % 6 - 2.2) * 1.25 + (i > 5 ? .6 : 0) + .4, .2, i > 5 ? 3.6 : 5.6); scene.add(a.root); }); const mg = buildMini(), mb = new THREE.Mesh(mg.body, toy), mhm = mats.toy({ color: HUE.cat }), mh = new THREE.Mesh(mg.hat, mhm); mb.position.set(-3.6, .2, 6.3); mb.castShadow = true; mb.add(mh); scene.add(mb);
+const sled = buildSled(prop); sled.position.set(0, .15, 7.6); scene.add(sled); ['rabbit', 'bear', 'cat'].forEach((k, i) => { const it = buildItem(k, i === 1 ? 'parcel' : 'letter', toy, port); it.position.set(-1.9 + i * 1.5, 1.05, 7.65); it.rotation.x = -.2; scene.add(it); }); const gi = buildItem('x', 'letter', toy, port, true); gi.position.set(2.5, 1.05, 7.65); scene.add(gi); const hd = buildHand(toy); hd.position.set(3.6, 1.8, 7.6); scene.add(hd);
+window.look = (cp, cl, pal) => { applyPalette(PALETTES[pal || 'morning'], scene, sun, hemi, renderer); sun.target.position.set(0, 0, 5); sun.position.set(...PALETTES[pal || 'morning'].sunDir).normalize().multiplyScalar(40).add(sun.target.position); cam.position.fromArray(cp); cam.lookAt(...cl); upload(renderer); renderer.render(scene, cam); renderer.render(scene, cam); return JSON.stringify(renderer.info.render); }; window.tris = () => ''; window.ready = true;
