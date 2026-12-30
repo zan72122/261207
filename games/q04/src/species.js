@@ -115,7 +115,7 @@ SPECIES.hari = () => {
 };
 // ---------------- たぬき ----------------
 SPECIES.tanuki = () => {
-  const base = okl(.62, .045, 65), bel = okl(.92, .035, 80), dk = okl(.32, .03, 50), eyes = [.25, .52];
+  const base = okl(.62, .045, 65), bel = okl(.92, .035, 80), dk = okl(.40, .04, 52), eyes = [.25, .52];
   return {
     eyes, eyeR: .115, nose: { y: .42, w: .07, h: .052, col: okl(.24, .025, 40) }, mouth: { y: .345, w: .085 }, fur: { len: .1, freq: 1.65 }, iris: okl(.42, .07, 55), size: 1.05,
     head: { f: (x, y, z) => smin(smin(ell(x, y, z, 0, .54, 0, .6, .48, .49), ell(x, y, z, Math.sign(x) * .36, .36, .1, .3, .22, .26), .2), ell(x, y, z, 0, .37, .44, .17, .13, .16), .12), ...HB,
