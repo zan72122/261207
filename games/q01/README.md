@@ -35,7 +35,7 @@
 | --- | --- |
 | `index.html` | 完成品（ビルド済みの1ファイル） |
 | `src/` | ソース。`game.js` 進行、`input.js` 指の判定、`terrain.js` 雪、`houses.js` 家、`cast.js` 登場人物、`audio.js` 合成音 |
-| `tools/` | `play.mjs` 通し試験、`trial.mjs` 操作の比較試験、`audio.mjs` 音の測定、`shots.mjs` 静止画 |
+| `tools/` | `play.mjs` 通し試験、`quality.mjs` 解像度調整の試験、`trial.mjs` と `trial_report.mjs` 操作の比較試験と集計、`audio.mjs` 音の測定、`shots.mjs` 静止画 |
 | `trial/` | 比較試験の生データと集計 |
 | `shots/` | 納品用の静止画 |
 | `TRIAL.md` | 操作UXの検証結果 |
