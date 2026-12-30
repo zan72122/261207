@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """焼き付け結果のノイズ除去(OIDN)→穴埋め→8bit化、形状とプローブの書き出し。
 出力: dist/assets/lm/*.webp, dist/assets/world.bin(.gz), dist/assets/probe.bin"""
-import numpy as np, json, os, sys, gzip, time, glob, ctypes
+import numpy as np, json, os, sys, gzip, time, glob, ctypes, subprocess
 from PIL import Image
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 W=os.environ.get('P04_WORK','/tmp/claude-0/s/536156171213/scratchpad/work'); D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../dist/assets'); os.makedirs(D+'/lm',exist_ok=True)
@@ -30,6 +30,13 @@ def fill(img,ok):
         up=np.repeat(np.repeat(cur,2,0),2,1)[:a.shape[0],:a.shape[1]]; cur=np.where(w[...,None]>0,a/np.maximum(w,1e-6)[...,None],up)
     return cur
 enc=lambda x,s:(np.clip(x/s,0,1)**(1/3)*255+.5).astype(np.uint8)
+KD,KN=8.,4.   # 天文台の中は外の1/50の明るさなので、別の上限(SD/8, SN/4)で符号化して暗部の階調を守る
+def inner(S):
+    """室内の部品が使うテクセルの印（隣の余白も近い方へ寄せる）"""
+    from PIL import ImageDraw; from scipy.ndimage import distance_transform_edt as edt
+    w=np.load(W+'/world.npz'); reg=np.array([m['region'] in('obs_int','mv_scope','mv_chest') for m in json.load(open(W+'/parts.json'))]); im=Image.new('L',(S,S),0); d=ImageDraw.Draw(im)
+    for f,z in zip((w['LU']*S)[w['F']].reshape(-1,6).tolist(),reg[w['pid'][w['F'][:,0]]]): d.polygon(f,fill=1+int(z),outline=1+int(z))
+    a=np.asarray(im); i=edt(a==0,return_distances=False,return_indices=True); return a[i[0],i[1]]==2
 def lightmaps():
     den=oidn(); rep={}
     for at,nm in((1,'t'),(2,'w')):
@@ -40,11 +47,15 @@ def lightmaps():
         if nm=='t': u=np.linspace(-34,34,S)[None,:]; mixw=(u<0).astype(np.float32); pair=lam[...,4]*mixw+lam[...,7]*(1-mixw)
         else: pair=np.maximum(lam[...,4],lam[...,7])
         half=lambda x:x if nm=='t' else x.reshape(S//2,2,S//2,2,-1).mean((1,3))
+        if nm=='w': g=inner(S)[...,None]; day=np.where(g,day*KD,day); ngt=np.where(g,ngt*KN,ngt)
         ims=dict(day=enc(day,SD),ngt=enc(ngt,SN),m0=np.stack([(np.clip(vis[...,0],0,1)*255+.5).astype(np.uint8),(np.clip(vis[...,1],0,1)*255+.5).astype(np.uint8),enc(lam[...,0],SL)],-1),m1=enc(half(lam[...,1:4]),SL),m2=enc(half(np.stack([pair,lam[...,5],lam[...,6]],-1)),SL))
         for k,v in ims.items():
-            f=D+f'/lm/{nm}_{k}.webp'; Image.fromarray(v).save(f,quality=90 if k!='m0' else 88,method=5); rep[f'{nm}_{k}']=[v.shape[0],os.path.getsize(f)]
+            f=D+f'/lm/{nm}_{k}.webp'; q=94 if nm+k=='wday' else 92 if nm+k=='wngt' else 90
+            if k=='m0': Image.fromarray(v).save(W+'/nl.png',compress_level=1); subprocess.run(['cwebp','-quiet','-near_lossless','60','-m','4','-q','75',W+'/nl.png','-o',f],check=True)   # 日向・月向の印。非可逆だと影の中に数段の値が残り、室内の高い露出で四角いむらになる
+            else: Image.fromarray(v).save(f,quality=q,method=5)
+            rep[f'{nm}_{k}']=[v.shape[0],os.path.getsize(f)]
         print(nm,S,'有効',round(float(ok.mean()),3),'無効(埋まり)',round(float((m==1).mean()),3),round(time.time()-t,1),'s',flush=True)
-        if nm=='w': np.save(W+'/chk_day.npy',day[::4,::4])
+        if nm=='w': np.save(W+'/w_enc.npy',np.concatenate([day,ngt],-1).astype(np.float32)); np.save(W+'/w_inn.npy',g[...,0]&ok)
     json.dump(rep,open(W+'/lm_report.json','w'),indent=1); print({k:v[1]//1024 for k,v in rep.items()},'計',sum(v[1] for v in rep.values())//1024,'KB')
 def pack8(n): n=np.clip(np.round(n*127),-127,127).astype(np.int8); return np.c_[n,np.zeros(len(n),np.int8)]
 def geometry():
@@ -83,7 +94,7 @@ def geometry():
     # 歩行面
     S=320; wk=np.fromfile(W+'/b_walk.f32',np.float32).reshape(S,S,5); put('walk_h',(np.round(wk[...,0]*512)/512).astype(np.float32)); put('walk_v',(np.clip(wk[...,1:],0,1)*255+.5).astype(np.uint8))
     occ,nav=nav_(w,meta,wk[...,0]); put('occ',np.packbits(occ.ravel(),bitorder='little')); put('nav',nav.astype(np.uint8))
-    hdr=dict(idx=idx,regions=regs,terrain=tr,leaves=dict(tree=nt*4,total=n*4,treeIdx=nt*6),layout=lay,mats=MAT,scale=dict(SD=SD,SN=SN,SL=SL),walk=dict(S=S,R=32.0),occ=dict(n=list(occ.shape),lo=[-32,-.5,-32],h=.25),sun=bake.SUN.tolist(),moon=bake.MOON.tolist(),sunE=bake.SUN_E.tolist(),moonE=bake.MOON_E.tolist())
+    hdr=dict(idx=idx,regions=regs,terrain=tr,leaves=dict(tree=nt*4,total=n*4,treeIdx=nt*6),layout=lay,mats=MAT,scale=dict(SD=SD,SN=SN,SL=SL,KD=KD,KN=KN),walk=dict(S=S,R=32.0),occ=dict(n=list(occ.shape),lo=[-32,-.5,-32],h=.25),sun=bake.SUN.tolist(),moon=bake.MOON.tolist(),sunE=bake.SUN_E.tolist(),moonE=bake.MOON_E.tolist())
     # プローブ
     pr=bake.probes(); PB=np.fromfile(W+'/b_probe.f32',np.float32).reshape(-1,96); s=0; vol={}
     for k in('out','inn','gro'):

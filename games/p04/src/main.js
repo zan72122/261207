@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { G, L, initLight, setTimeOfDay, syncLamps } from './light.js';
 import { world, loadWorld, onProgress, setShutter, mem } from './world.js';
-import { initProbes, stats } from './probes.js';
-import { makeSky } from './sky.js'; import { makeNature } from './nature.js'; import { Post } from './post.js'; import { initDyn, ShadowMap } from './dyn.js'; import { makePrincess } from './princess.js'; import { initProps } from './props.js'; import { startGame } from './game.js'; import { makeHud, loader } from './hud.js'; import { makeAudio } from './audio.js'; import { SEM } from './semantics.js';
+import { initProbes, stats, sampleProbe, zoneWeights } from './probes.js';
+import { makeSky } from './sky.js'; import { makeNature } from './nature.js'; import { Post } from './post.js'; import { initDyn, ShadowMap } from './dyn.js'; import { makePrincess } from './princess.js'; import { initProps } from './props.js'; import { startGame } from './game.js'; import { makeHud, loader } from './hud.js'; import { makeAudio } from './audio.js'; import { SEM } from './semantics.js'; import { bench, makeBench } from './bench.js';
 const Q = new URLSearchParams(location.search), SHOT = Q.has('shot');
 export const app = { q: Q, t: 0, tod: 0, dynOn: true, SEM };
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: SHOT });
 renderer.autoClear = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false; renderer.setPixelRatio(1);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1.33, .08, 2400); camera.layers.enable(1); const post = new Post(renderer);
-Object.assign(app, { renderer, scene, camera, post, world, L, G, mem, stats, THREE });
+Object.assign(app, { renderer, scene, camera, post, world, L, G, mem, stats, THREE, sampleProbe, zoneWeights, setTimeOfDay, syncLamps, makeBench });
 // 画素の細かさ：重いときだけ段階的に落とす（iPad Pro 2020 は 2388×1668。既定は 1.5倍＝1791×1251）
 const DPR = [1.5, 1.3, 1.12, 1]; let lvl = 0;
 export function fit() { const w = innerWidth, h = innerHeight, d = Q.has('dpr') ? +Q.get('dpr') : Math.min(DPR[lvl], devicePixelRatio || 1); renderer.setSize(w * d | 0, h * d | 0, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w * d | 0, h * d | 0, Q.has('msaa') ? +Q.get('msaa') : 4); app.dpr = d; app.sky && (app.sky.userData.stars.material.uniforms.uPx.value = d); }
@@ -28,7 +28,7 @@ async function boot() {
   await initDyn(renderer); app.dyn = new THREE.Scene(); app.shadow = new ShadowMap(renderer); app.hime = await makePrincess(app.dyn); await initProps(); const hud = makeHud(), audio = makeAudio(); app.audio = audio; app.hud = hud; const g = await startGame(app, hud, audio); fit(); addEventListener('resize', fit);
   // 最初の一こまで全部のシェーダを作り終えてから幕を上げる
   g.begin(); app.step(1 / 60); app.dynAll && app.dynAll(); ld.set(1); app.ready = true; if (SHOT) { ld.done(); return; } setTimeout(() => ld.done(), 350);
-  if (Q.has('bench')) { const { bench } = await import('./bench.js'); return bench(app); }
+  if (Q.has('bench')) return bench(app);
   let last = performance.now(), acc = 0, n = 0, bad = 0; const loop = now => { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; app.step(Math.min(.05, Math.max(.001, raw))); if (raw < .2 && !document.hidden) { acc += raw; n++; if (n === 90) { const f = acc / n; app.fps = 1 / f; if (f > 1 / 47 && lvl < DPR.length - 1 && !Q.has('dpr')) { if (++bad >= 2) { lvl++; bad = 0; fit(); } } else bad = 0; n = 0; acc = 0; } } }; requestAnimationFrame(loop);
 }
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => location.reload(), 400); });

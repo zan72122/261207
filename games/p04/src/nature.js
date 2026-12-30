@@ -5,7 +5,7 @@ import { LIB } from './world.js'; import { PANO } from './sky.js';
 const C0 = COMMON.replace('precision highp sampler2DShadow;', '');
 let seed = 1234; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const rr = (a, b) => a + (b - a) * rnd();
 const LIT = /* glsl */`uniform vec4 uPoke;uniform sampler2D uTD,uTN,uT0,uT1,uT2;uniform vec4 uLS;uniform vec4 uWind;
-void ground(vec3 p,out vec3 amb,out vec2 vis,out vec3 lamp){vec2 u=(p.xz+34.)/68.;vec3 m0=textureLod(uT0,u,0.).rgb;vis=m0.rg;amb=vec3(0.);if(uDayTint.r>.001)amb+=cub(textureLod(uTD,u,0.).rgb)*uLS.x*uDayTint;if(uNgtTint.r>.001)amb+=cub(textureLod(uTN,u,0.).rgb)*uLS.y*uNgtTint;float l=0.;if(uLampA.x+uLampA.y+uLampA.z+uLampA.w+uLampB.x+uLampB.y+uLampB.z+uLampB.w>.001){vec3 m1=cub(textureLod(uT1,u,0.).rgb),m2=cub(textureLod(uT2,u,0.).rgb);l=(m0.b*m0.b*m0.b*uLampA.x+dot(m1,uLampA.yzw)+m2.r*(p.x<0.?uLampB.x:uLampB.w)+m2.g*uLampB.y+m2.b*uLampB.z)*uLS.z;}lamp=uLampC*l;}
+void ground(vec3 p,out vec3 amb,out vec2 vis,out vec3 lamp){vec2 u=(p.xz+34.)/68.;vec3 m0=textureLod(uT0,u,0.).rgb;vis=m0.rg;amb=vec3(0.);if(uDayTint.r>.001)amb+=cub(textureLod(uTD,u,0.).rgb)*uLS.x*uDayTint;if(uNgtTint.r>.001)amb+=cub(textureLod(uTN,u,0.).rgb)*uLS.y*uNgtTint;float l=0.;if(uLampA.x+uLampA.y+uLampA.z+uLampA.w+uLampB.x+uLampB.y+uLampB.z+uLampB.w>.001){vec3 m1=cub(textureLod(uT1,u,0.).rgb),m2=cub(textureLod(uT2,u,0.).rgb);l=(m0.b*m0.b*m0.b*uLampA.x+dot(m1,uLampA.yzw)+m2.r*(p.x<0.?uLampB.x:uLampB.w)+m2.g*uLampB.y+m2.b*uLampB.z)*uLS.z;}lamp=uLampC*lsoft(l);}
 `;
 const HZ = LIB.SURF.slice(LIB.SURF.indexOf('vec3 haze'));
 export function makeNature(world) {
@@ -59,7 +59,7 @@ void main(){float id=iq.z;float o=1.;if(id>.5)o=clamp(uOpen[int(id-.5)]*(1.6)-iq
 vec2 wv(vec2 p,float a,float f,float s){vec2 d=vec2(cos(a),sin(a));return d*cos(dot(p,d)*f+uTime*s);}
 void main(){vec2 p=vW.xz;vec2 g=wv(p,.3,7.,1.3)*.010+wv(p,1.9,11.,-1.7)*.008+wv(p,3.6,17.,2.3)*.006+wv(p,5.1,29.,3.1)*.004;for(int i=0;i<6;i++){vec4 r=uRip[i];float t=uTime-r.z;if(t>0.&&t<4.){vec2 d=p-r.xy;float l=length(d)+1e-3;float x=l-t*.55;g+=d/l*cos(x*34.)*exp(-x*x*50.)*exp(-t*1.1)*.16*r.w;}}
  vec3 n=normalize(vec3(-g.x,1.,-g.y));vec3 v=normalize(cameraPosition-vW);float f=.02+.98*pow(1.-max(dot(n,v),0.),5.);vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 sky=skyTex(r);
- vec3 lamp=vec3(0.);for(int i=0;i<8;i++){float w=i<4?uLampA[i]:uLampB[i-4];if(w>.01){vec3 d=uLampP[i].xyz-vW;float q=length(d);if(q<16.){float m=max(dot(r,d/q),0.);lamp+=uLampC*w*(pow(m,1400.)*26.+pow(m,160.)*.9)*(f+.05);}}}
+ vec3 lamp=vec3(0.);for(int i=0;i<8;i++){float w=i<4?uLampA[i]:uLampB[i-4];if(w>.01){vec3 d=uLampP[i].xyz-vW;float q=length(d);if(q<16.){float m=max(dot(r,d/q),0.);lamp+=uLampC*w*(pow(m,1400.)*9.+pow(m,160.)*.22)*(min(f,.45)+.05);}}lamp=min(lamp,uLampC*.9);}
  vec3 body=(vec3(.030,.085,.090)*(uSunC*.55+vec3(.9)*uDayTint)+vec3(.010,.022,.040)*uNgtTint*1.2);vec3 c=body+sky*(f+.03)+lamp;c+=uSunC*pow(max(dot(r,uSunD),0.),600.)*6.+uMoonC*pow(max(dot(r,uMoonD),0.),500.)*22.*(f+.05);float e=ss(1.30,1.20,length(p));gl_FragColor=vec4(c,mix(.78,.90,f)*e);}` }));
   water.position.y = .365; water.renderOrder = 8; g.add(water);
   let ri = 0; const api = { group: g, water, patches, open: open.value, grass: cnt, flowers: fc, spots, ripple(x, z, s = 1) { rip.value[ri++ % 6].set(x, z, G.uTime.value, s); },

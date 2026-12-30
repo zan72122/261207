@@ -47,6 +47,8 @@ export const smooth = ss, lerp = mix;
 
 // ============ 共通GLSL ============
 export const COMMON = /* glsl */`
+float lsoft(float l){float a=max(l-.4,0.);return min(l,.4)+a/(1.+a*1.7);}  // 灯籠のすぐそばの壁や柱が真っ白に飛ばないよう肩を丸める
+
 precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
 #define PI 3.14159265
 uniform float uTime; uniform vec3 uDayTint,uNgtTint,uSunD,uMoonD,uSunC,uMoonC,uLampC,uSky,uShS; uniform vec4 uLampA,uLampB; uniform vec4 uLampP[8]; uniform vec4 uOcc[6];

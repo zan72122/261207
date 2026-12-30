@@ -24,11 +24,11 @@ async function texArray(files, renderer, srgb, aniso) {
 const LM = /* glsl */`
 uniform sampler2D uLD,uLN,uL0,uL1,uL2; uniform vec4 uLS; uniform float uZone,uDayGain;
 struct Lit{vec3 amb;float sun,moon;vec3 lamp;float lampI;};
-Lit bakedLight(vec2 uv,float x){Lit o;vec3 m0=texture2D(uL0,uv).rgb;o.sun=m0.r;o.moon=m0.g;o.amb=vec3(0.);
+Lit bakedLight(vec2 uv,float x){Lit o;vec3 m0=texture2D(uL0,uv).rgb;vec2 sv=clamp((m0.rg-.012)*1.0122,0.,1.);o.sun=sv.x;o.moon=sv.y;o.amb=vec3(0.);
  if(uDayTint.r>.001)o.amb+=cub(texture2D(uLD,uv).rgb)*uLS.x*uDayTint*uDayGain;
  if(uNgtTint.r>.001)o.amb+=cub(texture2D(uLN,uv).rgb)*uLS.y*uNgtTint;
  float l=0.;if(uLampA.x+uLampA.y+uLampA.z+uLampA.w+uLampB.x+uLampB.y+uLampB.z+uLampB.w>.001){vec3 m1=cub(texture2D(uL1,uv).rgb),m2=cub(texture2D(uL2,uv).rgb);l=(m0.b*m0.b*m0.b*uLampA.x+dot(m1,uLampA.yzw)+m2.r*(x<0.?uLampB.x:uLampB.w)+m2.g*uLampB.y+m2.b*uLampB.z)*uLS.z;}
- o.lampI=l;o.lamp=uLampC*l;return o;}
+ l=lsoft(l);o.lampI=l;o.lamp=uLampC*l;return o;}
 `;
 const LAMPDIR = /* glsl */`
 vec3 lampDir(vec3 p){vec3 s=vec3(0.,.02,0.);for(int i=0;i<8;i++){float w=i<4?uLampA[i]:uLampB[i-4];if(w>.001){vec3 d=uLampP[i].xyz-p;float q=dot(d,d);if(q<220.)s+=d*(w/(q*sqrt(q)+.05));}}return s;}
@@ -53,7 +53,7 @@ export const LIB = { LM, LAMPDIR, SURF };
 const U = extra => Object.assign({ ...G }, extra);
 function staticMat(lm, h, zone, gain) {
   return new THREE.ShaderMaterial({
-    uniforms: U({ uLD: { value: lm.day }, uLN: { value: lm.ngt }, uL0: { value: lm.m0 }, uL1: { value: lm.m1 }, uL2: { value: lm.m2 }, uLS: { value: new THREE.Vector4(h.scale.SD, h.scale.SN, h.scale.SL, 0) }, uAA: { value: world.arrA }, uAN: { value: world.arrN }, uZone: { value: zone }, uDayGain: { value: gain }, uGlow: { value: new THREE.Vector3() }, uShiftN: { value: 0 } }),
+    uniforms: U({ uLD: { value: lm.day }, uLN: { value: lm.ngt }, uL0: { value: lm.m0 }, uL1: { value: lm.m1 }, uL2: { value: lm.m2 }, uLS: { value: new THREE.Vector4(h.scale.SD / (zone === 1 ? h.scale.KD : 1), h.scale.SN / (zone === 1 ? h.scale.KN : 1), h.scale.SL, 0) }, uAA: { value: world.arrA }, uAN: { value: world.arrN }, uZone: { value: zone }, uDayGain: { value: gain }, uGlow: { value: new THREE.Vector3() }, uShiftN: { value: 0 } }),
     vertexShader: COMMON.replace('precision highp sampler2DShadow;', '') + /* glsl */`
 attribute vec4 tan4,col4;attribute vec2 lu;varying vec3 vW,vN,vT,vC,vL,vO,vON;varying float vH;varying vec2 vU,vL2;flat varying int vK;flat varying float vTri;
 ${LAMPDIR}

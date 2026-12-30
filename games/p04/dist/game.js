@@ -1,29 +1,8 @@
 var __defProp = Object.defineProperty;
-var __getOwnPropNames = Object.getOwnPropertyNames;
-var __esm = (fn, res, err) => function __init() {
-  if (err) throw err[0];
-  try {
-    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
-  } catch (e) {
-    throw err = [e], e;
-  }
-};
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
-
-// src/bench.js
-var bench_exports = {};
-__export(bench_exports, {
-  bench: () => bench
-});
-async function bench() {
-}
-var init_bench = __esm({
-  "src/bench.js"() {
-  }
-});
 
 // ../../../../../tmp/claude-0/s/536156171213/scratchpad/npm/node_modules/three/build/three.module.js
 var three_module_exports = {};
@@ -30750,6 +30729,8 @@ var lerp2 = mix;
 var COMMON = (
   /* glsl */
   `
+float lsoft(float l){float a=max(l-.4,0.);return min(l,.4)+a/(1.+a*1.7);}  // \u706F\u7C60\u306E\u3059\u3050\u305D\u3070\u306E\u58C1\u3084\u67F1\u304C\u771F\u3063\u767D\u306B\u98DB\u3070\u306A\u3044\u3088\u3046\u80A9\u3092\u4E38\u3081\u308B
+
 precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
 #define PI 3.14159265
 uniform float uTime; uniform vec3 uDayTint,uNgtTint,uSunD,uMoonD,uSunC,uMoonC,uLampC,uSky,uShS; uniform vec4 uLampA,uLampB; uniform vec4 uLampP[8]; uniform vec4 uOcc[6];
@@ -30860,11 +30841,11 @@ var LM = (
   `
 uniform sampler2D uLD,uLN,uL0,uL1,uL2; uniform vec4 uLS; uniform float uZone,uDayGain;
 struct Lit{vec3 amb;float sun,moon;vec3 lamp;float lampI;};
-Lit bakedLight(vec2 uv,float x){Lit o;vec3 m0=texture2D(uL0,uv).rgb;o.sun=m0.r;o.moon=m0.g;o.amb=vec3(0.);
+Lit bakedLight(vec2 uv,float x){Lit o;vec3 m0=texture2D(uL0,uv).rgb;vec2 sv=clamp((m0.rg-.012)*1.0122,0.,1.);o.sun=sv.x;o.moon=sv.y;o.amb=vec3(0.);
  if(uDayTint.r>.001)o.amb+=cub(texture2D(uLD,uv).rgb)*uLS.x*uDayTint*uDayGain;
  if(uNgtTint.r>.001)o.amb+=cub(texture2D(uLN,uv).rgb)*uLS.y*uNgtTint;
  float l=0.;if(uLampA.x+uLampA.y+uLampA.z+uLampA.w+uLampB.x+uLampB.y+uLampB.z+uLampB.w>.001){vec3 m1=cub(texture2D(uL1,uv).rgb),m2=cub(texture2D(uL2,uv).rgb);l=(m0.b*m0.b*m0.b*uLampA.x+dot(m1,uLampA.yzw)+m2.r*(x<0.?uLampB.x:uLampB.w)+m2.g*uLampB.y+m2.b*uLampB.z)*uLS.z;}
- o.lampI=l;o.lamp=uLampC*l;return o;}
+ l=lsoft(l);o.lampI=l;o.lamp=uLampC*l;return o;}
 `
 );
 var LAMPDIR = (
@@ -30896,7 +30877,7 @@ var LIB = { LM, LAMPDIR, SURF };
 var U = (extra) => Object.assign({ ...G }, extra);
 function staticMat(lm, h, zone, gain) {
   return new ShaderMaterial({
-    uniforms: U({ uLD: { value: lm.day }, uLN: { value: lm.ngt }, uL0: { value: lm.m0 }, uL1: { value: lm.m1 }, uL2: { value: lm.m2 }, uLS: { value: new Vector4(h.scale.SD, h.scale.SN, h.scale.SL, 0) }, uAA: { value: world.arrA }, uAN: { value: world.arrN }, uZone: { value: zone }, uDayGain: { value: gain }, uGlow: { value: new Vector3() }, uShiftN: { value: 0 } }),
+    uniforms: U({ uLD: { value: lm.day }, uLN: { value: lm.ngt }, uL0: { value: lm.m0 }, uL1: { value: lm.m1 }, uL2: { value: lm.m2 }, uLS: { value: new Vector4(h.scale.SD / (zone === 1 ? h.scale.KD : 1), h.scale.SN / (zone === 1 ? h.scale.KN : 1), h.scale.SL, 0) }, uAA: { value: world.arrA }, uAN: { value: world.arrN }, uZone: { value: zone }, uDayGain: { value: gain }, uGlow: { value: new Vector3() }, uShiftN: { value: 0 } }),
     vertexShader: COMMON.replace("precision highp sampler2DShadow;", "") + /* glsl */
     `
 attribute vec4 tan4,col4;attribute vec2 lu;varying vec3 vW,vN,vT,vC,vL,vO,vON;varying float vH;varying vec2 vU,vL2;flat varying int vK;flat varying float vTri;
@@ -31343,7 +31324,7 @@ var rr = (a, b) => a + (b - a) * rnd();
 var LIT = (
   /* glsl */
   `uniform vec4 uPoke;uniform sampler2D uTD,uTN,uT0,uT1,uT2;uniform vec4 uLS;uniform vec4 uWind;
-void ground(vec3 p,out vec3 amb,out vec2 vis,out vec3 lamp){vec2 u=(p.xz+34.)/68.;vec3 m0=textureLod(uT0,u,0.).rgb;vis=m0.rg;amb=vec3(0.);if(uDayTint.r>.001)amb+=cub(textureLod(uTD,u,0.).rgb)*uLS.x*uDayTint;if(uNgtTint.r>.001)amb+=cub(textureLod(uTN,u,0.).rgb)*uLS.y*uNgtTint;float l=0.;if(uLampA.x+uLampA.y+uLampA.z+uLampA.w+uLampB.x+uLampB.y+uLampB.z+uLampB.w>.001){vec3 m1=cub(textureLod(uT1,u,0.).rgb),m2=cub(textureLod(uT2,u,0.).rgb);l=(m0.b*m0.b*m0.b*uLampA.x+dot(m1,uLampA.yzw)+m2.r*(p.x<0.?uLampB.x:uLampB.w)+m2.g*uLampB.y+m2.b*uLampB.z)*uLS.z;}lamp=uLampC*l;}
+void ground(vec3 p,out vec3 amb,out vec2 vis,out vec3 lamp){vec2 u=(p.xz+34.)/68.;vec3 m0=textureLod(uT0,u,0.).rgb;vis=m0.rg;amb=vec3(0.);if(uDayTint.r>.001)amb+=cub(textureLod(uTD,u,0.).rgb)*uLS.x*uDayTint;if(uNgtTint.r>.001)amb+=cub(textureLod(uTN,u,0.).rgb)*uLS.y*uNgtTint;float l=0.;if(uLampA.x+uLampA.y+uLampA.z+uLampA.w+uLampB.x+uLampB.y+uLampB.z+uLampB.w>.001){vec3 m1=cub(textureLod(uT1,u,0.).rgb),m2=cub(textureLod(uT2,u,0.).rgb);l=(m0.b*m0.b*m0.b*uLampA.x+dot(m1,uLampA.yzw)+m2.r*(p.x<0.?uLampB.x:uLampB.w)+m2.g*uLampB.y+m2.b*uLampB.z)*uLS.z;}lamp=uLampC*lsoft(l);}
 `
 );
 var HZ = LIB.SURF.slice(LIB.SURF.indexOf("vec3 haze"));
@@ -31522,7 +31503,7 @@ void main(){float id=iq.z;float o=1.;if(id>.5)o=clamp(uOpen[int(id-.5)]*(1.6)-iq
 vec2 wv(vec2 p,float a,float f,float s){vec2 d=vec2(cos(a),sin(a));return d*cos(dot(p,d)*f+uTime*s);}
 void main(){vec2 p=vW.xz;vec2 g=wv(p,.3,7.,1.3)*.010+wv(p,1.9,11.,-1.7)*.008+wv(p,3.6,17.,2.3)*.006+wv(p,5.1,29.,3.1)*.004;for(int i=0;i<6;i++){vec4 r=uRip[i];float t=uTime-r.z;if(t>0.&&t<4.){vec2 d=p-r.xy;float l=length(d)+1e-3;float x=l-t*.55;g+=d/l*cos(x*34.)*exp(-x*x*50.)*exp(-t*1.1)*.16*r.w;}}
  vec3 n=normalize(vec3(-g.x,1.,-g.y));vec3 v=normalize(cameraPosition-vW);float f=.02+.98*pow(1.-max(dot(n,v),0.),5.);vec3 r=reflect(-v,n);r.y=abs(r.y);vec3 sky=skyTex(r);
- vec3 lamp=vec3(0.);for(int i=0;i<8;i++){float w=i<4?uLampA[i]:uLampB[i-4];if(w>.01){vec3 d=uLampP[i].xyz-vW;float q=length(d);if(q<16.){float m=max(dot(r,d/q),0.);lamp+=uLampC*w*(pow(m,1400.)*26.+pow(m,160.)*.9)*(f+.05);}}}
+ vec3 lamp=vec3(0.);for(int i=0;i<8;i++){float w=i<4?uLampA[i]:uLampB[i-4];if(w>.01){vec3 d=uLampP[i].xyz-vW;float q=length(d);if(q<16.){float m=max(dot(r,d/q),0.);lamp+=uLampC*w*(pow(m,1400.)*9.+pow(m,160.)*.22)*(min(f,.45)+.05);}}lamp=min(lamp,uLampC*.9);}
  vec3 body=(vec3(.030,.085,.090)*(uSunC*.55+vec3(.9)*uDayTint)+vec3(.010,.022,.040)*uNgtTint*1.2);vec3 c=body+sky*(f+.03)+lamp;c+=uSunC*pow(max(dot(r,uSunD),0.),600.)*6.+uMoonC*pow(max(dot(r,uMoonD),0.),500.)*22.*(f+.05);float e=ss(1.30,1.20,length(p));gl_FragColor=vec4(c,mix(.78,.90,f)*e);}`
   }));
   water.position.y = 0.365;
@@ -34793,6 +34774,153 @@ function makeAudio() {
   return api;
 }
 
+// src/bench.js
+var START = "Lit bakedLight(vec2 uv,float x){";
+var END = "o.lamp=uLampC*l;return o;}";
+var DYN = (
+  /* glsl */
+  `uniform sampler2D uBS;uniform mat4 uBM;
+Lit dynLight(vec3 p0,vec3 n0){Lit o;vec3 n=normalize(n0),p=p0+n*.03;o.amb=mix(vec3(.10,.09,.07),vec3(.17,.21,.30),n.y*.5+.5)*(uDayTint+uNgtTint*.12);
+ vec4 s=uBM*vec4(p,1.);vec3 q=s.xyz*.5+.5;float v=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)v+=step(q.z-.0012,texture2D(uBS,q.xy+vec2(float(i),float(j))/2048.).r);v/=9.;o.sun=v;o.moon=v;
+ float l=0.;for(int i=0;i<8;i++){float w=i<4?uLampA[i]:uLampB[i-4];vec3 d=uLampP[i].xyz-p;float k=dot(d,d);l+=w*uLampP[i].w*max(dot(n,d),0.)/(sqrt(k)*(k+.05))*.318;}l=lsoft(l);o.lampI=l;o.lamp=uLampC*l;return o;}
+#define bakedLight(a,b) dynLight(vW,vN)
+`
+);
+var ONE = "Lit bakedLight(vec2 uv,float x){Lit o;o.sun=1.;o.moon=0.;o.lampI=0.;o.lamp=vec3(0.);vec3 c=cub(texture2D(uLD,uv).rgb)*uLS.x;o.amb=c;return o;}";
+function makeBench(app2) {
+  const { renderer: r, world: w, G: G2 } = app2, gl = r.getContext();
+  const mats = /* @__PURE__ */ new Set();
+  w.group.traverse((m) => m.isMesh && m.material.fragmentShader?.includes(START) && mats.add(m.material));
+  const keep = /* @__PURE__ */ new Map();
+  mats.forEach((m) => keep.set(m, m.fragmentShader));
+  const dt = new DepthTexture(2048, 2048, UnsignedIntType), rt = new WebGLRenderTarget(2048, 2048, { depthTexture: dt, minFilter: NearestFilter, magFilter: NearestFilter }), cam = new OrthographicCamera(-32, 32, 32, -32, 1, 120), dm = new MeshDepthMaterial({ side: DoubleSide }), uBM = { value: new Matrix4() }, uBS = { value: dt };
+  dm.colorWrite = false;
+  let mode = "baked", shTris = 0;
+  const swap = (f) => mats.forEach((m) => {
+    const s = keep.get(m), a = s.indexOf(START), b = s.indexOf(END) + END.length;
+    m.fragmentShader = f ? s.slice(0, a) + f + s.slice(b) : s;
+    m.uniforms.uBS = uBS;
+    m.uniforms.uBM = uBM;
+    m.needsUpdate = true;
+  });
+  const pass = () => {
+    const d = (app2.L.ngt > 0.5 ? G2.uMoonD : G2.uSunD).value;
+    cam.position.copy(d).multiplyScalar(60);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(0, 0, 0);
+    cam.updateMatrixWorld();
+    uBM.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    w.group.traverse((m) => {
+      if (m.isMesh) {
+        m._m = m.material;
+        m.material = dm;
+      }
+    });
+    const p = w.group.parent;
+    r.setRenderTarget(rt);
+    r.clear();
+    const n0 = r.info.render.triangles;
+    r.render(w.group, cam);
+    shTris = r.info.render.triangles - n0;
+    r.setRenderTarget(null);
+    w.group.traverse((m) => {
+      if (m._m) {
+        m.material = m._m;
+        m._m = null;
+      }
+    });
+    p && p !== w.group.parent && p.add(w.group);
+  };
+  const px2 = new Uint8Array(4), sync = () => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px2);
+  };
+  const SHE = "vec3 shE(vec3 n){", keepD = /* @__PURE__ */ new Map();
+  app2.dyn.traverse((m) => m.isMesh && m.material.fragmentShader?.includes(SHE) && keepD.set(m.material, m.material.fragmentShader));
+  const flat = (on) => keepD.forEach((s, m) => {
+    m.fragmentShader = on ? s.replace(SHE, "vec3 shE(vec3 n){return uSH[0]*.282095;}vec3 shE_(vec3 n){") : s;
+    m.needsUpdate = true;
+  });
+  const VAR = [["A \u672C\u69CB\u6210\uFF08\u663C\u591C2\u679A\uFF0BSH\u88DC\u9593\uFF09", () => {
+  }], ["B \u52D5\u7684\u5149\uFF08\u5168\u57DF\u306E\u5F712048\uFF0B\u70B9\u5149\u6E908\uFF0B\u4E00\u69D8\u306A\u74B0\u5883\u5149\uFF09", () => {
+    swap(DYN);
+    mode = "dyn";
+  }], ["C \u30E9\u30A4\u30C8\u30DE\u30C3\u30D71\u679A\u3060\u3051\uFF08\u663C\u591C\u306A\u3057\uFF09", () => swap(ONE)], ["D \u4EBA\u7269\u306E\u74B0\u5883\u5149\u3092\u4E00\u69D8\u306B", () => flat(true)], ["E \u4EBA\u7269\u30FB\u5C0F\u7269\u306A\u3057", () => {
+    app2.dynOn = false;
+  }]];
+  const VIEW = [["\u5E83\u5834\u30FB\u663C", 0, 0.9, [[0, 1.9, 8.5], 0, -6, 52], [0, 5]], ["\u5E83\u5834\u30FB\u591C\u30FB\u706F\u7C608", 1, 2.7, [[0, 1.9, 8.5], 0, -6, 52], [0, 5]], ["\u5929\u6587\u53F0\u306E\u4E2D\u30FB\u591C", 1, 2.6, [[0.9, 1.75, -13.4], -20, -4, 62], [0.5, -15.8]]];
+  const frame = (v, k) => {
+    for (let i = 0; i < k; i++) {
+      if (mode === "dyn") pass();
+      app2.draw(void 0, v[1], v[2]);
+    }
+  };
+  const setV = (v) => {
+    const g = app2.game;
+    g.tod = v[1];
+    for (let i = 0; i < 8; i++) app2.L.lamp[i] = v[1] > 0.5 ? 1 : 0;
+    g.shut = v[1];
+    app2.hime.pos.set(v[4][0], w.height(...v[4]), v[4][1]);
+    app2.hime.rig.first = true;
+    app2.look(...v[3]);
+  };
+  const time = (v, k) => {
+    frame(v, 1);
+    sync();
+    const t = performance.now();
+    frame(v, k);
+    sync();
+    return performance.now() - t;
+  };
+  const reset = () => {
+    swap(null);
+    flat(false);
+    mode = "baked";
+    app2.dynOn = true;
+  };
+  return { VAR, VIEW, reset, setV, time, frame, sync, info: () => ({ calls: r.info.render.calls, tris: r.info.render.triangles, shTris }) };
+}
+async function bench(app2) {
+  const B = makeBench(app2), el = document.createElement("pre");
+  el.style.cssText = "position:fixed;inset:0;z-index:99;margin:0;padding:24px;background:#101426f0;color:#f3e9d2;font:15px/1.6 ui-monospace,monospace;overflow:auto;white-space:pre-wrap;user-select:text;-webkit-user-select:text";
+  document.body.append(el);
+  const out = [navigator.userAgent, `\u753B\u9762 ${app2.renderer.domElement.width}\xD7${app2.renderer.domElement.height}  4\xD7MSAA`, `\u30C6\u30AF\u30B9\u30C1\u30E3 ${(app2.mem.tex / 1048576).toFixed(0)}MB\uFF08\u975E\u5727\u7E2E\u63DB\u7B97\uFF09`, ""];
+  const show = (s) => {
+    el.textContent = out.join("\n") + "\n" + (s || "");
+  };
+  const nap = () => new Promise((r) => setTimeout(r, 30));
+  for (const v of B.VIEW) {
+    out.push(`\u25A0 ${v[0]}`);
+    const base = [];
+    for (const [n2, f] of B.VAR) {
+      B.reset();
+      f();
+      B.setV(v);
+      show("\u6E2C\u5B9A\u4E2D\u2026 " + n2);
+      B.time(v, 1);
+      await nap();
+      const T = [];
+      for (let i = 0; i < 5; i++) {
+        const a = B.time(v, 1), b = B.time(v, 5);
+        T.push((b - a) / 4);
+        await nap();
+      }
+      T.sort((a, b) => a - b);
+      const m = T[2];
+      base.push(m);
+      out.push(`  ${m.toFixed(2).padStart(7)} ms  \xD7${(m / base[0]).toFixed(2)}  ${n2}`);
+      show();
+    }
+    out.push("");
+  }
+  B.reset();
+  const n = 2e4, o = new Float32Array(27), vi = new Float32Array(8);
+  const t = performance.now();
+  for (let i = 0; i < n; i++) app2.sampleProbe(Math.sin(i) * 20, 1, Math.cos(i * 1.7) * 20, o, vi);
+  out.push(`SH\u30D7\u30ED\u30FC\u30D6\u306E\u7A7A\u9593\u88DC\u9593 ${((performance.now() - t) / n * 1e3).toFixed(2)} \xB5s/\u56DE`);
+  show("\u304A\u308F\u308A\uFF08\u3053\u306E\u8868\u3092\u5199\u771F\u306B\u64AE\u3063\u3066 METHOD.md \u306B\u8DB3\u305B\u307E\u3059\uFF09");
+}
+
 // src/main.js
 var Q2 = new URLSearchParams(location.search);
 var SHOT = Q2.has("shot");
@@ -34807,7 +34935,7 @@ var scene = new Scene();
 var camera = new PerspectiveCamera(50, 1.33, 0.08, 2400);
 camera.layers.enable(1);
 var post = new Post(renderer);
-Object.assign(app, { renderer, scene, camera, post, world, L, G, mem, stats, THREE: three_module_exports });
+Object.assign(app, { renderer, scene, camera, post, world, L, G, mem, stats, THREE: three_module_exports, sampleProbe, zoneWeights, setTimeOfDay, syncLamps, makeBench });
 var DPR = [1.5, 1.3, 1.12, 1];
 var lvl = 0;
 function fit() {
@@ -34900,10 +35028,7 @@ async function boot() {
     return;
   }
   setTimeout(() => ld.done(), 350);
-  if (Q2.has("bench")) {
-    const { bench: bench2 } = await Promise.resolve().then(() => (init_bench(), bench_exports));
-    return bench2(app);
-  }
+  if (Q2.has("bench")) return bench(app);
   let last = performance.now(), acc = 0, n = 0, bad = 0;
   const loop = (now2) => {
     requestAnimationFrame(loop);
