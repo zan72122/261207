@@ -1,7 +1,7 @@
 <!doctype html>
-<!-- 原理：雨粒は色ごとにちがう向きへ光を返すので、一粒がお姫様の目に届けるのは、その高さで決まる一色だけ。高さのちがう粒が並んで、はじめて色の帯になる。
-     担い手：葉っぱから落ちる一粒のしずくと、しずくが広げる七色の光の扇。落ちるにつれて目に届く色が赤から紫へ順に替わる。
-     つぎつぎ落ちる粒は色を受けわたし、粒は動いているのに虹は同じ場所に立ちつづける。 -->
+<!-- 原理：雨粒は色ごとに違う向きへ光を返すので、一粒が目に届けるのは、その高さで決まる一色だけ。高さの違う粒が並んで、虹の帯になる。
+     担い手：葉先から落ちる一粒と、粒が広げる七色の光の扇。落ちるにつれて、目に届く色が赤から紫へ替わる。
+     つづく粒が色を受けつぐので、粒は落ちつづけても虹は同じ場所に立っている。 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -42,9 +42,11 @@
   <g id="bow"></g>
   <g id="fan"></g>
   <g id="threads"></g>
-  <path id="ring" fill="none" stroke="#C9F0EA"/>
+  <path id="ring" fill="#C9F0EA" fill-rule="evenodd"/>
+  <path id="wet"/>
   <g id="chain"></g>
-  <path id="drop"/>
+  <path id="drop" fill="#2B83C4"/>
+  <path id="core"/>
   <g id="leaf">
     <path fill="#1B756F" d="M1010 -96C880 -120 770 -84 712 6C790 66 920 62 1010 14Z"/>
     <path fill="#2A948A" d="M1010 -52C870 -98 716 -56 646 40C760 96 910 90 1010 40Z"/>
@@ -156,7 +158,7 @@
   const rgb = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number);
   const tint = (a, b, u) => {
     const p = rgb(a), q = rgb(b);
-    return `rgb(${p.map((v, i) => Math.round(mix(v, q[i], u))).join(' ')})`;
+    return `rgb(${p.map((v, i) => Math.round(mix(v, q[i], u))).join(',')})`;
   };
 
   // お姫様の図形は原本のまま。動かすのは位置・回転・まばたき・口もとの弧だけ。
@@ -234,7 +236,8 @@
     set('drop', 'd', `M0 ${-h}Q${a * .42} ${mix(-h, b, .55)} ${a} ${b}A1 1 0 1 1 ${-a} ${b}Q${-a * .42} ${mix(-h, b, .55)} 0 ${-h}Z`);
     show('drop', hero || t > 31.6);
     move('drop', line, dy, 0, n1(r * 10) / 10 || .1);
-    set('drop', 'fill', hero && inLight > 0 ? (inLight < 1 ? tint(WATER, v < 3 ? RAINBOW[0] : RAINBOW[6], inLight) : colourAt(v)) : WATER);
+    set('core', 'd', hero && inLight > .02 ? disc(line, dy, r * inLight) : '');
+    set('core', 'fill', colourAt(v));
 
     // 扇：お姫様の目の高さに来た色だけが、目まで届く
     const spread = step(t, 3.9, 5.2) - step(t, 11.4, 12.2);
@@ -250,21 +253,22 @@
     const w1 = ramp(t, 14.4, 16.6);
     show('ring', w1 > 0 && w1 < 1);
     if (w1 > 0 && w1 < 1) {
-      const R = 10 + 84 * (1 - (1 - w1) ** 2);
-      set('ring', 'd', `M${n1(line - R)} 502a${n1(R)} ${n1(R * .145)} 0 1 0 ${n1(2 * R)} 0a${n1(R)} ${n1(R * .145)} 0 1 0 ${n1(-2 * R)} 0Z`);
-      set('ring', 'stroke-width', n1(5 * (1 - w1)));
+      const R = 12 + 88 * (1 - (1 - w1) ** 2), oval = (a, b) => `M${n1(line - a)} 502a${n1(a)} ${n1(b)} 0 1 0 ${n1(2 * a)} 0a${n1(a)} ${n1(b)} 0 1 0 ${n1(-2 * a)} 0Z`;
+      set('ring', 'd', oval(R, R * .15) + oval(R - 14 * (1 - w1), Math.max(.1, R * .15 - 3.6 * (1 - w1))));
     }
 
     // つづく粒：前の粒が替えた色を、うしろの粒が受けつぐ
     const from = 13.2, calm = 1 - step(t, 30.4, 31.6), slim = mix(15, 13.2, step(t, 21, 23));
     const threads = RAINBOW.map(() => '');
+    let wet = '';
     for (let j = 0; j < 18; j++) {
       const s = t - from - j, by = Math.max(48, 48 + s * speed), z = (by - top) / zone;
       const size = slim * step(s, -.9, .1) * calm * (1 - step(by, 486, 500));
-      set('bead' + j, 'd', size > .3 ? disc(line, by, size) : '');
+      const glow = size > .3 ? step(z, 0, .3) - step(z, 6.85, 7.15) : 0;
+      set('bead' + j, 'd', glow > .02 ? disc(line, by, size * glow) : '');
       if (size <= .3) continue;
-      const soft = tint(WATER, '#B5E3DC', wide), glow = step(z, 0, .3) - step(z, 6.85, 7.15);
-      set('bead' + j, 'fill', z <= 0 || z >= 7.15 ? soft : glow < 1 ? tint(soft, colourAt(z), glow) : colourAt(z));
+      if (glow < 1) wet += disc(line, by, size);
+      set('bead' + j, 'fill', colourAt(z));
       const g = glow * (1 - step(t, 20.6, 21.8));
       if (z > 0 && z < 7 && g > .02) {
         const p = [eye[0] + 48, eye[1]], u = [p[0] - line, p[1] - by], d = Math.hypot(...u), nx = -u[1] / d, ny = u[0] / d;
@@ -272,6 +276,8 @@
       }
     }
     threads.forEach((d, i) => set('thread' + i, 'd', d));
+    set('wet', 'd', wet);
+    set('wet', 'fill', tint(WATER, '#B5E3DC', wide));
 
     // 空いっぱいの粒。粒は落ちつづけ、色の帯は動かない
     const rows = RAINBOW.map(() => '');
