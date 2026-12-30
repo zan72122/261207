@@ -5,6 +5,7 @@ export {
   CircleGeometry, LatheGeometry, ExtrudeGeometry, Shape, Path, IcosahedronGeometry, CatmullRomCurve3, TubeGeometry,
   MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, DirectionalLight, HemisphereLight, Fog, DataTexture, RedFormat, LinearFilter,
   UnsignedByteType, RepeatWrapping, NeutralToneMapping, SRGBColorSpace, PCFSoftShadowMap, BackSide, DoubleSide, FrontSide, DynamicDrawUsage, UniformsLib, UniformsUtils, NoToneMapping,
+  Frustum, Sphere, RingGeometry, ShapeGeometry,
   Texture, MeshDepthMaterial, RGBADepthPacking, AdditiveBlending, PointLight, NearestFilter, LinearMipmapLinearFilter, RGBAFormat, ClampToEdgeWrapping, FogExp2
 } from 'three';
 export { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';

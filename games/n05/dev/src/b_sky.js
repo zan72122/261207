@@ -33,9 +33,10 @@ const sun = new T.DirectionalLight(0xffffff, 2), hemi = new T.HemisphereLight(0x
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .04; sun.shadow.radius = 3.5; scene.fog = new T.Fog(0xffffff, 60, 400);
 const SUNAZ = V(-.36, 0, -1).normalize(), discDir = V();
 const UA = { aSun: { value: V(0, 1, 0) }, aSunC: { value: hex(0xffffff) }, aLit: { value: hex(0xffffff) }, aSky: { value: hex(0xffffff) }, aShade: { value: hex(0xffffff) }, aFog: { value: hex(0xffffff) }, aGlow: { value: hex(0xffffff) }, aDisc: { value: discDir }, aFogR: { value: new T.Vector2(60, 400) }, aBack: { value: 0 }, uTime: U.uTime };
+let airH = 0; // 高くのぼるほど空気が澄んで、遠くまで見える
 function air(a, b, t) {
   const A = AIR[a], B = AIR[b]; for (const k in A) { if (k === 'dir') Air.dir.set(...A.dir).normalize().lerp(pA.set(...B.dir).normalize(), t).normalize(); else if (A[k].isColor) Air[k].copy(A[k]).lerp(B[k], t); else Air[k] = mix(A[k], B[k], t); }
-  sun.color.copy(Air.sunC); sun.intensity = Air.sunI; hemi.color.copy(Air.hemS); hemi.groundColor.copy(Air.hemG); hemi.intensity = Air.hemI; fill.intensity = Air.fill; scene.environmentIntensity = Air.env; scene.fog.color.copy(Air.fog); scene.fog.near = Air.fn; scene.fog.far = Air.ff;
+  sun.color.copy(Air.sunC); sun.intensity = Air.sunI; hemi.color.copy(Air.hemS); hemi.groundColor.copy(Air.hemG); hemi.intensity = Air.hemI; fill.intensity = Air.fill; scene.environmentIntensity = Air.env; scene.fog.color.copy(Air.fog); scene.fog.near = Air.fn + airH * .95; scene.fog.far = Air.ff + airH * 2.6;
   discDir.set(SUNAZ.x, Air.el, SUNAZ.z).normalize(); const s = sky.material.uniforms; s.a.value.copy(Air.top); s.b.value.copy(Air.mid); s.c.value.copy(Air.low); s.g.value.copy(Air.glow); s.st.value = Air.star; s.di.value = Air.disc; s.ra.value = Air.ray; s.gk.value = Air.gk;
   UA.aSun.value.copy(Air.dir); UA.aSunC.value.copy(Air.sunC); UA.aLit.value.copy(Air.cl); UA.aSky.value.copy(Air.cs); UA.aShade.value.copy(Air.cd); UA.aFog.value.copy(Air.fog); UA.aGlow.value.copy(Air.glow); UA.aFogR.value.set(Air.fn, Air.ff); UA.aBack.value = Air.thru;
 }

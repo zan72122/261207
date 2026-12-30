@@ -38,6 +38,19 @@ function makeSound(ac) {
   o.land = () => { const t = now(); osc('sine', 120, t, .34, .34, sfx, .006, .55, .2); noise(t, .3, .06, 380, .6, sfx, 'lowpass', .02); osc('sine', 100, t + .5, .22, .16, sfx, .006, .6, .15); };
   o.voiceAnimal = (idx) => { const t = now(), f = [880, 330, 700, 420, 460, 640, 240, 300, 1040, 380, 260, 560][idx % 12]; osc('triangle', f, t, .16, .14, sfx, .02, 1.22, .08); osc('triangle', f * 1.18, t + .14, .18, .12, sfx, .02, .86, .14); };
   o.sprout = () => { const t = now(); osc('sine', 520, t, .16, .12, sfx, .01, 1.9, .12); VO.glock(midi(77 + pick([0, 2, 4, 7, 9])), t + .08, .14, sfx); };
+  // 谷のくらしの音：木・布・金属の小さな音だけ。汽笛もやわらかい木の笛
+  o.lamp = (i) => { const t = now(), n = midi(65 + PENTA[i % 13]); VO.bell(n, t, .26, sfx); VO.marimba(n, t, .12, sfx); };
+  o.house = (i, first) => { const t = now(), n = F - 12 + PENTA[i % 11]; VO.marimba(midi(n), t, .3, sfx); if (first) { VO.glock(midi(n + 12), t + .1, .15, sfx); VO.glock(midi(n + 16), t + .2, .12, sfx); } };
+  o.mill = () => { const t = now(); noise(t, 1.9, .10, 260, .5, sfx, 'lowpass', .5, 900); PENTA.slice(0, 8).forEach((n, i) => VO.glock(midi(F + n), t + .1 + i * .085, .085, sfx)); };
+  o.train = () => { const t = now(); for (const [d, l] of [[0, .22], [.32, .6]]) for (const [f, g] of [[440, .10], [523.3, .085], [349.2, .06]]) { osc('triangle', f, t + d, l, g, sfx, .05, 1.015, .08); osc('sine', f * 2, t + d, l * .7, g * .16, sfx, .06); } for (let i = 0; i < 4; i++) noise(t + 1.0 + i * .19, .13, .05, 420, .8, sfx, 'lowpass', .02); };
+  o.boat = (i) => { const t = now(); VO.bell(midi(i ? 72 : 69), t, .24, sfx); VO.bell(midi(i ? 77 : 74), t + .22, .2, sfx); noise(t, 1.2, .05, 420, .6, sfx, 'lowpass', .3, 800); };
+  o.cloth = () => { const t = now(); for (let i = 0; i < 3; i++) noise(t + i * .13, .17, .10 - i * .025, 520 + i * 120, .7, sfx, 'bandpass', .03); };
+  o.sheep = (i = 0) => { const t = now(), f = 300 + (i % 4) * 34; for (let j = 0; j < 5; j++) osc('triangle', f * (1 + (j % 2) * .05), t + j * .07, .11, .085, sfx, .02, .96, .06); };
+  o.water = () => { const t = now(); osc('sine', 420, t, .16, .16, sfx, .008, 1.9, .10); osc('sine', 620, t + .11, .13, .10, sfx, .008, 1.7, .09); };
+  o.cotton = (n = 0) => { const t = now(); osc('sine', 250, t, .22, .16, sfx, .02, 1.5, .16); VO.reed(midi(F + PENTA[n % 11]), t + .05, .2, sfx); };
+  o.seed = () => { const t = now(); [12, 9, 7, 4].forEach((n, i) => VO.glock(midi(F + n), t + i * .1, .09, sfx)); };
+  o.stitch = (k, m = 0) => VO[MV[m]](midi(F + PENTA[k % 11]), now(), .17, sfx);
+  o.poof = () => { const t = now(); osc('sine', 180, t, .4, .22, sfx, .02, .6, .3); noise(t, .6, .07, 340, .5, sfx, 'lowpass', .08); };
   o.twinkle = () => VO.glock(midi(77 + pick(PENTA.slice(0, 8))), now(), .09, sfx);
   o.fanfare = () => { const t = now(); [[0, 65], [0, 69], [.17, 72], [.34, 77], [.51, 81], [.51, 72], [.78, 84], [.78, 77], [.78, 69]].forEach(([d, m]) => { VO.horn(midi(m - 12), t + d, .24, sfx); VO.bell(midi(m), t + d, .15, sfx); }); };
   o.night = () => { const t = now(); [84, 81, 77, 74, 72, 69, 65].forEach((m, i) => VO.glock(midi(m), t + i * .34, .11, sfx)); };
@@ -92,9 +105,10 @@ const Snd = (() => {
   const unlock = () => { try { if (!ac) { if (navigator.audioSession) navigator.audioSession.type = 'playback'; ac = new (window.AudioContext || window.webkitAudioContext)(); S = makeSound(ac); R = makeRec(ac, S.comp); decode(); } if (ac.state !== 'running') ac.resume(); } catch (e) { /* 音が出せない端末でも遊べる */ } };
   for (const e of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(e, unlock, { passive: true });
   document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend() : ac.resume(); });
-  const STEP = { sleep: .31, sky: .25, top: .25, party: .215 }, o = {}; for (const k of ['burn', 'fill', 'wake', 'lift', 'grab', 'collect', 'deco', 'rush', 'sunrise', 'chirp', 'flap', 'hop', 'land', 'voiceAnimal', 'sprout', 'twinkle', 'fanfare', 'night', 'setMusic']) o[k] = (...a) => { if (live()) (O[k] && O[k](...a)) || S[k](...a); };
+  const STEP = { sleep: .31, sky: .25, top: .25, party: .215 }, o = {}; for (const k of ['burn', 'fill', 'wake', 'lift', 'grab', 'collect', 'deco', 'rush', 'sunrise', 'chirp', 'flap', 'hop', 'land', 'voiceAnimal', 'sprout', 'twinkle', 'fanfare', 'night', 'setMusic', 'lamp', 'house', 'mill', 'train', 'boat', 'cloth', 'sheep', 'water', 'cotton', 'seed', 'stitch', 'poof']) o[k] = (...a) => { if (live()) (O[k] && O[k](...a)) || S[k](...a); };
   // 録音があるときの鳴らし方（なければ false を返して、合成にまかせる）
   const F = 65, near = (n) => F + PENTA[n % 11], startCue = (k, fade) => { if (!R.B[k]) return false; cue = k; R.play(k, 0, fade); R.level(9, true); playing = k; cueEnd = ac.currentTime + 60; beatN = -1; return true; };
+  const B4 = () => !!R.B.notes;
   const O = {
     fill: (i) => R.note(3, F - 12 + PENTA[min(12, i)] + 12, .55) && R.note(0, F + PENTA[min(12, i)], .16, ac.currentTime + .09),
     wake: () => { if (!R.one('cue_wake', .8)) return false; R.dip(.45, 1.4); return true; },
@@ -104,6 +118,10 @@ const Snd = (() => {
     deco: () => { if (!R.one('cue_deco', .95)) return false; R.dip(.5, 1.7); return true; },
     sunrise: () => startCue('rise', .3), night: () => startCue('night', .8), fanfare: () => startCue('party', .5),
     twinkle: () => R.note(0, 77 + pick(PENTA.slice(0, 8)), .22), sprout: () => { if (!R.note(1, 72 + pick([0, 5, 9, 12]), .4)) return false; S.pop(1.5); return true; },
+    lamp: (i) => R.note(1, 65 + PENTA[i % 13], .5), stitch: (k, m = 0) => R.note(m, near(k), .34),
+    house: (i, first) => { if (!R.note(5, F - 5 + PENTA[i % 11], .5)) return false; if (first) { R.note(0, F + 12 + PENTA[i % 5], .22, ac.currentTime + .1); R.note(0, F + 12 + PENTA[i % 5 + 2], .18, ac.currentTime + .2); } return true; },
+    boat: (i) => { if (!R.note(1, i ? 72 : 69, .5)) return false; R.note(1, i ? 77 : 74, .42, ac.currentTime + .22); return true; },
+    seed: () => { if (!B4()) return false; [12, 9, 7, 4].forEach((n, i) => R.note(0, F + n, .2, ac.currentTime + i * .1)); return true; }, cotton: (n = 0) => { if (!R.note(2, near(n), .34, ac.currentTime + .05)) return false; S.pop(.8); return true; },
     hop: (i) => R.note(5, 60 + PENTA[i % 10], .5) && (S.hop(i), true),
   };
   o.mode = (m) => { if (m !== mode) { mode = m; st = 0; } if (live() && R && cue && cue !== m) cue = ''; }; o.level = (l, m) => { lv = l; mem = m; }; o.quiet = false; o.beatV = 0; o.stat = () => ({ live: !!live(), playing, cue, got: R ? Object.keys(R.B).length : 0, lv, ac, S, R });
