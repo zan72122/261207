@@ -68,6 +68,31 @@ def fish(body, back, fin, tall=.24, thick=.10, stripe=None, fork=.55):
     m.grid(np.stack(np.broadcast_arrays(0*t, tall*.86*np.sin((t*.62+.30)*PI)*1.0+q*.10*np.sin((t*.9+.08)*PI), .20-.44*t-.05*q), -1), fin, out=(1, 0, 0)); m.grid(np.stack(np.broadcast_arrays(0*t, -tall*.78*np.sin((t*.5+.38)*PI)-q*.075*np.sin((t*.9+.08)*PI), .02-.26*t-.05*q), -1), fin, out=(1, 0, 0))
     for s in (-1, 1): m.grid(np.stack([s*(thick*.95+q*.06*np.ones_like(t)), -.02-.05*q+(t-.5)*.06*(1+q), .14-.15*q*np.ones_like(t)], -1), fin, out=(s, 0, 0)); m.sphere((s*thick*.80, tall*.18, .285), .036, ok(.97, .01, 100), 5); m.sphere((s*(thick*.80+.014), tall*.18, .290), .026, ok(.18, .03, 260), 4)
     d = m.done(); return dict(V=d['V'], N=d['N'], T=tri(d['F']), C=np.c_[d['C'][:, :3], np.ones(len(d['V']))])
+def pet(kind):   # 泡の中の魚。近くで見るので、ひれの筋・えら・大きな目まで作る
+    m = Mesh(); clown = kind == 'clown'; tall, thick = (.225, .150) if clown else (.285, .120); n = 52; u = (np.linspace(0, 1, n)**1.35)[None]; nose = np.sqrt(np.clip(u/.05, 0, 1)*(2-np.clip(u/.05, 0, 1))); a = np.linspace(0, 2*PI, 33)[:, None]; sa, ca = np.sin(a), np.cos(a)
+    body = np.sin(np.clip(u*.90+.085, 0, 1)*PI)**.62*(1-.48*u**1.6)*ss(-.03, .13, u)**.8+.012; body = body*nose; hh = tall*body*np.where(sa > 0, 1.0+.06*np.sin(u*PI), .94); w = thick*np.sin(np.clip(u*.86+.10, 0, 1)*PI)**.6*(1-.62*u**1.3)*ss(-.03, .12, u)**.7*1.12+.006; w = w*nose
+    X = np.sign(ca)*np.abs(ca)**.92*w; Y = sa*hh; Z = .43-.80*u*np.ones_like(a); gill = ss(.012, 0., np.abs(u-.335-.05*sa*sa))*(np.abs(sa) < .75); X = X*(1-.05*gill)
+    if clown:
+        top, bel, fin, edge = ok(.70, .175, 42), ok(.82, .135, 62), ok(.74, .165, 48), ok(.30, .05, 40); C = lerp(cc3(top, X), cc3(bel, X), ss(.35, -.75, sa)*np.ones_like(u)); q = u+.045*np.cos(sa*1.4)
+        for c0, wd in ((.335, .052), (.640, .040), (.955, .030)): d = np.abs(q-c0)-wd; C = lerp(C, cc3(edge, X), ss(.022, .010, d)*np.ones_like(a)); C = lerp(C, cc3(ok(.965, .012, 90), X), ss(.006, -.004, d)*np.ones_like(a))
+    else:
+        top, bel, fin, edge = ok(.60, .150, 250), ok(.90, .055, 215), ok(.88, .155, 98), ok(.86, .15, 96); C = lerp(cc3(top, X), cc3(bel, X), ss(.45, -.55, sa)*np.ones_like(u)); C = lerp(C, cc3(ok(.80, .11, 225), X), .55*(.5+.5*np.sin(u*46+np.round(a/(2*PI)*32)%2*PI))*ss(.30, .42, u)*ss(.95, .8, u)*(sa > -.4)); C = lerp(C, cc3(edge, X), ss(.30, .20, u+.05*sa)*.92*np.ones_like(a)); C = lerp(C, cc3(edge, X), ss(.90, .97, u)*np.ones_like(a))
+    C = C*(1-.35*gill[..., None]); m.grid(np.stack([X, Y, Z], -1), C, closed=True, out=('out', (0, 0, 0)))
+    tipc = ok(.97, .02, 90) if clown else ok(.95, .09, 104)
+    def web(base, tip, k, bend=0.):   # ひれ：筋がうき、ふちが波うつ
+        nt = len(base); t = np.linspace(0, 1, nt)[:, None]; q = np.linspace(0, 1, 6)[None]; ray = .5+.5*np.cos(t*k*2*PI); P = base[:, None]+(tip-base)[:, None]*(q*(1-.07*(1-ray)))[..., None]; P[..., 0] += .006*(ray-.5)*np.sin(q*PI)+bend*q*q; c = lerp(cc3(fin, P[..., 0]), cc3(tipc, P[..., 0]), np.clip(.70*ss(.62, 1., q)+.30*ray*q, 0, 1))
+        if clown: c = lerp(c, cc3(edge, P[..., 0]), ss(.90, .97, q)*.85*np.ones_like(t))
+        m.grid(P, c, out=(1, 0, 0))
+    t = np.linspace(0, 1, 41); f = lambda x, y, z: np.stack([0*t+x, y, z], -1); hy = lambda z: np.interp((.43-z)/.80, u[0], body[0])*tall
+    zb = .24-.50*t; web(f(0, hy(zb)*.93, zb), f(0, hy(zb)*.95+(.045+.115*np.sin(np.clip(t*.86+.14, 0, 1)*PI)**.8*(1-.25*np.exp(-((t-.52)/.07)**2)*clown)), zb-.10-.03*t), 13)
+    zb = .02-.28*t; web(f(0, -hy(zb)*.88, zb), f(0, -hy(zb)*.90-.105*np.sin(np.clip(t*.80+.18, 0, 1)*PI)**.8-.01, zb-.10), 8)
+    v = t*2-1; web(f(0, v*.040, 0*t-.350), f(0, v*.185+.02*np.sin(v*PI), -.350-(.20+.035*v*v-(.0 if clown else .03)*np.cos(v*PI/2))), 10)
+    for s in (-1, 1):
+        ph = -1.05+1.75*t; web(np.stack([0*t+s*thick*.80, -.045+.035*(t-.5), .085-.02*np.cos(t*PI)], -1), np.stack([s*(thick*.80+.095+.03*np.sin(t*PI)), -.045+.165*np.sin(ph)*1.0-.02, .085-.175*np.cos(ph)], -1), 9); ph = -.5+.9*t; web(np.stack([0*t+s*.030, -hy(.10)*.90+0*t, .13-.06*t], -1), np.stack([0*t+s*.075, -hy(.10)-.11+.03*t, .07-.12*t], -1), 6)
+        z0 = .255; wx = float(np.interp((.43-z0)/.80, u[0], w[0]))*.90; e = np.array([s*wx, .052, z0]); d = np.array([s*.90, .10, .42]); d = d/np.linalg.norm(d); m.sphere(tuple(e-d*.018), .070, ok(.975, .006, 100), 20); m.sphere(tuple(e+d*.012), .053, ok(.50, .10, 65) if clown else ok(.46, .11, 235), 20); m.sphere(tuple(e+d*.032), .041, ok(.17, .03, 265), 20); m.sphere(tuple(e+d*.060+np.array([0, .018, .014])), .0125, ok(.99, .004, 100), 8)
+    r = np.linspace(-1, 1, 13)[:, None]; c = np.linspace(0, 2*PI, 7)[None]; mx = r*.046; my = -.055+.020*r*r; mz = .4215-.42*(r*.046)**2/.02*.55; m.grid(np.stack(np.broadcast_arrays(mx+0*c, my+.0055*np.sin(c), mz+.0065*np.cos(c)), -1), ok(.42, .09, 25), out=('out', (0, -.05, .41)))
+    d = m.done(); return dict(V=d['V'], N=d['N'], T=tri(d['F']), C=np.c_[d['C'][:, :3], np.ones(len(d['V']))])
+def cc3(c, like): return np.broadcast_to(A(c), like.shape+(3,)).astype(float).copy()
 def ray():   # エイ：幅 2
     m = Mesh(); u = np.linspace(-1, 1, 41)[:, None]; v = np.linspace(0, 1, 19)[None]; au = np.abs(u); fr = .52-.50*au**1.7+.05*np.cos(u*PI*3)*(au < .33); bk = -.42+.36*au**.9-.30*np.exp(-(u/.10)**2)*0; Z = fr+(bk-fr)*v; th = .115*np.exp(-(au/.36)**2)*np.sin(np.clip(v*.96+.02, 0, 1)*PI)**.7+.020*np.sin(np.clip(v, .02, .98)*PI)**.5*(1-au*.8); tc, sp = ok(.55, .060, 235), ok(.90, .03, 200); bl = np.exp(-((au-.42)/.16)**2-((v-.35)/.12)**2)
     for s, c in ((1, lerp(np.broadcast_to(tc, u.shape[:1]+v.shape[1:]+(3,)), np.broadcast_to(sp, u.shape[:1]+v.shape[1:]+(3,)), bl*.8)), (-1, ok(.94, .015, 200))): m.grid(np.stack(np.broadcast_arrays(u, s*th, Z), -1), c, out=(0, s, 0))
@@ -75,4 +100,4 @@ def ray():   # エイ：幅 2
     for s in (-1, 1): m.tube([(s*.15, 0, .50), (s*.165, -.015, .60), (s*.14, -.03, .67)], [.035, .030, .016], tc, 7); m.sphere((s*.185, .045, .47), .024, ok(.16, .03, 260), 8)
     d = m.done(); return dict(V=d['V'], N=d['N'], T=tri(d['F']), C=np.c_[d['C'][:, :3], np.ones(len(d['V']))])
 def all_():
-    return dict(poco=poco(), whale=whale(), fishA=fish(ok(.80, .125, 40), ok(.74, .165, 32), ok(.82, .12, 10), .21, .095), fishB=fish(ok(.93, .035, 95), ok(.80, .12, 245), ok(.90, .13, 98), .31, .085, None, .9), fishC=fish(ok(.90, .03, 220), ok(.60, .10, 238), ok(.78, .06, 225), .14, .075), ray=ray())
+    return dict(poco=poco(), whale=whale(), fishA=fish(ok(.80, .125, 40), ok(.74, .165, 32), ok(.82, .12, 10), .21, .095), fishB=fish(ok(.93, .035, 95), ok(.80, .12, 245), ok(.90, .13, 98), .31, .085, None, .9), fishC=fish(ok(.90, .03, 220), ok(.60, .10, 238), ok(.78, .06, 225), .14, .075), ray=ray(), petA=pet('clown'), petB=pet('tang'))
