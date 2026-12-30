@@ -246,7 +246,10 @@ def house(key,x,z,rot,W,De,fl,y0=Q,g=None,wall='#e9dcc4',roof='#ffffff',shut='#4
         d=np.array(du)/L; R=np.stack([d,(0,1,0),np.cross(d,(0,1,0))],1)
         for a in hs: push(R,np.array(o)+d*(a[0]+.36)+np.array([0,a[1]+.52,0])); window(.72,1.04,g,winp*.7,sh if rng.random()<.5 else None,order=int(rng.integers(1,9)),detail=1); pop()
         if not front_gable: patch(np.array(o)+[0,H,0],du,(0,rise,0),wl,wall,8,tri=[(0,0),(L,0),(L/2,rise)])
-    patch((hw,0,-De),(-W,0,0),(0,H,0),wl,wall,6)
+    if backw:
+        hs=[(W*(i+.5)/3-.36,f*fh+.98,W*(i+.5)/3+.36,f*fh+2.02) for f in range(fl) for i in range(3)]; patch((hw,0,-De),(-W,0,0),(0,H,0),wl,wall,9,hs)
+        for a in hs: push(rotY(math.pi),(hw-a[0]-.36,a[1]+.52,-De)); window(.72,1.04,g,winp*.7,sh,box=2 if a[1]>fh else 0,order=int(rng.integers(1,9))); pop()
+    else: patch((hw,0,-De),(-W,0,0),(0,H,0),wl,wall,6)
     if front_gable:
         patch((-hw,H,0),(W,0,0),(0,rise,0),wl,wall,10,tri=[(0,0),(W,0),(hw,rise)]); patch((hw,H,-De),(-W,0,0),(0,rise,0),wl,wall,6,tri=[(0,0),(W,0),(hw,rise)])
         if rise>1.7: push(t=(0,H+rise*.33,.0)); ST.box((0,0,-.05),(.9,.95,.2),'wood',WOODD); GL.append(dict(c=T((0,0,.065)),u=D((.3,0,0)),v=D((0,.36,0)),g=g,seed=rng.random(),w=.6,h=.72,order=9)); pbox((0,0,.07),(.03,.72,.03),'paint',(.9,.9,.85)); pbox((0,0,.07),(.6,.03,.03),'paint',(.9,.9,.85)); pop()
@@ -283,7 +286,7 @@ def house(key,x,z,rot,W,De,fl,y0=Q,g=None,wall='#e9dcc4',roof='#ffffff',shut='#4
             dn=norm([0,-rise,s*gab/2]); ridge=np.array([0,H+rise+.10,-De/2]); o=ridge+dn*(sl+eu)+[(-L/2 if s>0 else L/2),0,0]; du=np.array([L*s,0,0]); dv=-dn*(sl+eu); cen=ridge+dn*(sl+eu)/2; ax=np.array([1.,0,0])
         nr=norm(np.cross(du,dv)); patch(o+nr*.05,du,dv,'tile',roof,9 if near else 5)
         B=np.stack([ax,nr,np.cross(ax,nr)],1); ST.box(cen-nr*.03,(L,.10,sl+eu),'wood',WOODD*.7,R=B,ch=.01,seg=3)
-        e=ridge+dn*(sl+eu); a0=e-ax*L/2-nr*.06+dn*.05; a1=e+ax*L/2-nr*.06+dn*.05
+        mid=np.array([0,0,-De/2]) if front_gable else np.zeros(3); ridge=ridge+mid; e=ridge+dn*(sl+eu); a0=e-ax*L/2-nr*.06+dn*.05; a1=e+ax*L/2-nr*.06+dn*.05
         if near:
             ST.tube([a0,(a0+a1)/2,a1],.06,8,'iron',(.8,.85,.8),flat=.8); c=a1-ax*(ov+.15); 
             if s>0 or front_gable:
@@ -348,9 +351,8 @@ def house(key,x,z,rot,W,De,fl,y0=Q,g=None,wall='#e9dcc4',roof='#ffffff',shut='#4
     ry=abs(math.cos(rot)); c=T((0,0,-De/2)); BLOCK.append(('r',c[0],c[2],W+.35,De+.35,rot)); pop(); return H+rise
 # ================================================================== the place
 # ---- quay floors
-floor(-38,-5,-5,5.55,Q,'cobble',24); floor(-38,-13,-33.2,-5,Q,'cobble',14); floor(-18.6,-13,-16.4,-5,Q,'cobble',18); floor(-11.6,-13,-10.4,-5,Q,'cobble',14)
+floor(-38,-5,-5,5.55,Q,'cobble',24); floor(-38,-13.4,-5,-5,Q,'cobble',14)
 floor(-1,-5,35,5.55,Q,'cobble',24); floor(5,-14,22,-5,Q,'flag',24); floor(-1,-14,5,-5,Q,'cobble',12); floor(22,-14,35,-5,Q,'cobble',10)
-floor(-6.2,-13,-5,-5,Q,'cobble',12)
 floor(-1,-20.2,35,-14.35,UP,'flag',22); floor(-1,-30,35,-20.2,UP,'cobble',7)
 for x0,x1 in((-38,-5),(-1,35)):
     n=round((x1-x0)/1.15)
@@ -363,6 +365,12 @@ for x0,x1 in((-38,-5),(-1,35)):
         if abs(a+20)<2 or abs(a-28.2)<1.8: continue
         ST.box((a,.35,6.10),(.20,1.5,.17),'wood',WOODD*.8,ch=.03); 
         t=np.linspace(0,2*np.pi,13)[:-1]; ST.tube(np.stack([a+1.6+.11*np.cos(t),.62+.11*np.sin(t),6.07+0*t],1),.018,5,'iron',closed=True)
+# quay ends, terrace side
+for x,s_,z0,z1,y1 in((35,1,6,-14.3,Q),(35,1,-14.3,-30,UP),(-38,-1,6,-13.4,Q)):
+    n=3
+    for i in range(n):
+        a=z0+(z1-z0)*i/n;b=z0+(z1-z0)*(i+1)/n; o,d=((x,.1,a),(0,0,b-a)) if s_>0 else ((x,.1,b),(0,0,a-b)); patch(o,d,(0,y1-.1,0),'ashlar',(.95,.95,.95),8,world_uv=True); patch((o[0],-2.2,o[2]),d,(0,2.3,0),'ashlar',(.36,.46,.38),5,world_uv=True)
+patch((-38,Q,-14.0),(33,0,0),(0,1.0,0),'ashlar',(.9,.9,.9),8,world_uv=True); patch((-5,UP+.35,-16),(4.2,0,0),(0,0,-15),'grass',(1,1.1,.95),5)
 # canal walls
 for sx,x in((1,-5),(-1,-1)):
     for z0,z1 in((6,0),(0,-7),(-7,-16)):
@@ -398,7 +406,7 @@ house('granny',-21.6,-5.2,.0,5.6,6.6,2,wall='#f0d2c0',shut='#7a5a86',front_gable
 house(None,-14.0,-5.6,.0,4.8,6.4,3,g=G['town1'],wall='#cfd8c8',shut='#5f7a52',door=.1,boxes=1,dormer=False,cols=2)
 house('bridge',-8.3,-5.0,.0,4.0,6.0,3,wall='#e6d3a6',shut='#93503f',front_gable=True,door=.75,crestk='bridge',pitch=1.15,cols=2,quoin=True)
 # plaza
-house('baker',4.6,-9.6,math.pi/2,7.2,5.2,2,wall='#f1e0bd',shut='#a4553d',door=1.7,crestk='bread',awn=('#d9705a','#f6ead2'),boxes=1,dormer=True,cols=4)
+house('baker',4.6,-9.6,math.pi/2,7.2,5.2,2,wall='#f1e0bd',shut='#a4553d',door=1.7,crestk='bread',awn=('#d9705a','#f6ead2'),boxes=1,dormer=True,cols=4,backw=True)
 house('flower',25.4,-5.3,.0,5.8,6.6,2,wall='#ecdfe4',shut='#5c8a70',door=-1.6,crestk='flower',awn=('#7fae93','#f5efe2'),boxes=2,ivy=True,cols=3)
 house(None,31.6,-5.6,.0,5.2,6.4,3,g=G['town2'],wall='#d9c8b2',shut='#44617c',door=.6,timber=True,quoin=False,front_gable=True,pitch=1.0,cols=3)
 # upper street
@@ -606,7 +614,9 @@ tree(53.4,37.2,2.35,3.4,1.5,21,(.5,.72,.5),lean=.16); barrel(56.0,28.2,2.55); cr
 # ---- hill, background houses, headlands
 def hill_h(x,z):
     d=np.clip((-30-z)/42,0,1); w=np.clip((-13-z)/46,0,1); e=np.clip((x+3)/6,0,1); b=(Q+w**.9*15)*(1-e)+(UP+d**.9*14)*e
-    s=np.clip((np.abs(x)-52)/40,0,1); return b*(1-.55*s)+1.1*np.sin(x*.11+1)*np.cos(z*.09)*np.clip((-26-z)/14,0,1)-.10
+    s=np.clip((np.abs(x)-52)/40,0,1); h=b*(1-.55*s)+1.1*np.sin(x*.11+1)*np.cos(z*.09)*np.clip((-26-z)/14,0,1)-.10+.9*np.clip((-13.6-z)/1.2,0,1)*(x<-5)
+    # shore: beyond the quays the hill slides into the sea
+    c=np.maximum(np.clip((x-34.6)/2.5,0,1)*np.clip((z+43)/12,0,1),np.clip((-37.6-x)/2.5,0,1)*np.clip((z+27)/12,0,1)); c=c*c*(3-2*c); return h*(1-c)-3.2*c+.5*np.sin(x*.9)*np.sin(z*.8)*c
 def terrain(xs,zs,hf,lay,tint,b=14):
     for j0 in range(0,len(zs)-1,b):
         for i0 in range(0,len(xs)-1,b):
@@ -615,12 +625,15 @@ def terrain(xs,zs,hf,lay,tint,b=14):
                 for i in range(w-1): a=j*w+i; f+=[(a,a+w,a+1),(a+1,a+w,a+w+1)]
             P=np.stack([X,Y,Z],-1).reshape(-1,3); c=tint(P) if callable(tint) else tint; ST.add(P,n.reshape(-1,3),P[:,[0,2]]/6,f,lay,c)
 hc=lambda P:np.array([1.0,1.15,.95])*(.75+.35*np.sin(P[:,:1]*.7+P[:,2:]*.5)*.5+.12)
-terrain(np.linspace(-95,-5,42),np.linspace(-70,-13,24),hill_h,'grass',hc); terrain(np.linspace(-5,100,46),np.linspace(-74,-30,20),hill_h,'grass',hc)
+sh_t=lambda P:np.where(P[:,1:2]<1.0+.4*np.sin(P[:,:1]),np.array([[1.7,1.7,1.8]]),hc(P)); terrain(np.linspace(-95,-5,50),np.linspace(-70,-13.6,34),hill_h,'grass',sh_t); terrain(np.linspace(-5,100,54),np.linspace(-74,-30,28),hill_h,'grass',sh_t)
 patch((-38,Q-3,-5),(0,0,0.001),(0,.01,0),'ashlar') if False else None
+def lump(v,ff,ph,k=1.):
+    w=np.random.default_rng(int(abs(ph)*1000)%99991); C=norm(w.standard_normal((26,3))); d=.72+.42*k*np.max(np.clip(1-np.linalg.norm(v[:,None]-C[None],axis=2)/.62,0,1)**.7,axis=1)+.05*np.sin(v@np.array([17.,-13,11]))
+    p=v*d[:,None]*[1,.88,1]; fn=np.cross(p[ff[:,1]]-p[ff[:,0]],p[ff[:,2]]-p[ff[:,0]]); n=np.zeros_like(p); [np.add.at(n,ff[:,j],fn) for j in range(3)]; return p,norm(norm(n)+.25*norm(w.standard_normal(v.shape)))
 def bgtree(x,z,s):
     y=float(hill_h(np.array(x),np.array(z))); v,ff=ico(2); ph=q.random()*9; o=ST.newobj()
     for c,r in(((0,1.5,0),1.0),((.6,1.1,.2),.75),((-.55,1.15,-.2),.8)):
-        d=1+.14*np.sin(v@np.array([5.,3,4])+ph)+.10*np.sin(v@np.array([-7.,9,5])+ph*2)+.07*np.sin(v@np.array([13.,-11,9])); p=v*d[:,None]*r*s; ST.add(p+[x+c[0]*s,y+c[1]*s,z+c[2]*s],norm(v+.5*norm(np.random.default_rng(int(ph*100)).standard_normal(v.shape))),p[:,[0,1]]/1.2,ff,'grass',np.array([.75,1.05,.7])*(.6+.3*q.random()),obj=o)
+        p,n=lump(v,ff,ph+c[0]*9); p=p*r*s; ST.add(p+[x+c[0]*s,y+c[1]*s,z+c[2]*s],n,p[:,[0,1]]/1.2,ff,'grass',np.array([.75,1.05,.7])*(.6+.3*q.random())*(.45+.75*np.clip(p[:,1:2]/(r*s)*.5+.5,0,1)),obj=o)
     ST.cyl((x,y-.3,z),(x,y+1.*s,z),.13*s,seg=6,tint=WOODD,obj=o)
 wc=['#e9dcc4','#dfe3df','#f0d2c0','#cfd8c8','#e6d3a6','#d9c8b2','#e2c4b4','#d5dde2','#f3dfae']
 def bghouse(x,z,rot,W,De,fl):
@@ -660,7 +673,7 @@ def head(cx,cz,rx,rz,hh,seed):
     for k in range(34):
         a=s.random()*6.28; r=s.random()**.6*.8; x,z=cx+rx*r*math.cos(a),cz+rz*r*math.sin(a); y=float(hf(np.array(x),np.array(z)))
         if y<1.5: continue
-        v,ff=ico(1); p=v*(1+.2*np.sin(v@np.array([5.,7,3])))[:,None]*(1.6+1.5*s.random()); ST.add(p+[x,y+1.2,z],norm(v),p[:,:2]/2,ff,'grass',(.5,.75,.5))
+        v,ff=ico(2); p,n=lump(v,ff,s.random()*90); p=p*(1.6+1.5*s.random()); ST.add(p+[x,y+1.2,z],n,p[:,:2]/2,ff,'grass',np.array([.6,.85,.58])*(.4+.7*np.clip(v[:,1:2]*.5+.5,0,1)))
 head(-78,16,38,24,10,1); head(104,-4,34,24,12,2)
 # ---- walk areas (x0,z0,x1,z1,y0[,y1 along z or x])
 WALK+=[(-37.4,-4.9,-5.3,5.3,Q,Q,'z'),(-18.4,-12.4,-16.7,-4.9,Q,Q,'z'),(-21.3,5.0,-18.7,24.6,PIER,PIER,'z'),(-23.9,24.3,-16.1,28.1,PIER,PIER,'z'),(-.7,-4.9,34.4,5.3,Q,Q,'z'),(5.3,-14,21.7,-4.9,Q,Q,'z'),(11.2,-14.3,15.8,-8.3,UP,Q,'z'),(-.4,-20.2,34.4,-14.1,UP,UP,'z'),(27.0,5.0,29.4,18.1,PIER,PIER,'z'),(46.6,29.8,49.2,32.6,PIER,PIER,'z'),(48.8,30.3,55.0,32.1,PIER,2.6,'x'),(54.8,28.6,58.4,35.6,2.6,2.6,'z')]

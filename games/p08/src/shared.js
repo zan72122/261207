@@ -25,6 +25,7 @@ export const U = {
   uProbe: { value: one(255, 255, 255, 255) },       // rgb = baked moon visibility 0.3/1.0/1.7 m above ground, a = sky visibility
   uProbeR: { value: new THREE.Vector4(-40, -30, 1 / 116, 1 / 78) }, // x0,z0,1/w,1/h
   uAlb: { value: null }, uNrm: { value: null },     // sampler2DArray (12 layers), set by world.js
+  uBakeMoon: { value: 1 },                          // 1 = use baked moon visibility, 0 = ignore it (METHOD.md comparison)
   uClipY: { value: -1e4 },                          // reflection pass discards below this
 };
 export const GLSL = /* glsl */`
@@ -33,11 +34,11 @@ export const GLSL = /* glsl */`
 uniform float uTime; uniform vec3 uMoonDir,uMoonCol,uSkyCol,uBounceCol,uFogCol,uFogMoonCol; uniform float uFogDens;
 uniform float uGL[NG]; uniform float uGT[NG]; uniform vec3 uGCol[NG];
 uniform vec4 uLP[NL]; uniform vec3 uLC[NL]; uniform vec4 uLan; uniform vec3 uLanC;
-uniform sampler2D uProbe; uniform vec4 uProbeR; uniform float uClipY;
+uniform sampler2D uProbe; uniform vec4 uProbeR; uniform float uClipY; uniform float uBakeMoon;
 float sat(float x){return clamp(x,0.,1.);} float sq(float x){return x*x;}
 // identical falloff is used by the baker: E = power * cos / (d^2+.25) * window
 float lampAtt(float d,float r){ float w=sat(1.-sq(sq(d/r))); return w*w/(d*d+.25); }
-float probeMoon(vec3 P,float baseY){ vec2 q=(P.xz-uProbeR.xy)*uProbeR.zw; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return 1.; vec4 p=texture(uProbe,q); float h=(P.y-baseY-.3)/.7; return h<1.?mix(p.r,p.g,sat(h)):mix(p.g,p.b,sat(h-1.)); }
+float probeMoon(vec3 P,float baseY){ if(uBakeMoon<.5) return 1.; vec2 q=(P.xz-uProbeR.xy)*uProbeR.zw; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return 1.; vec4 p=texture(uProbe,q); float h=(P.y-baseY-.3)/.7; return h<1.?mix(p.r,p.g,sat(h)):mix(p.g,p.b,sat(h-1.)); }
 float probeSky(vec3 P){ vec2 q=(P.xz-uProbeR.xy)*uProbeR.zw; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return 1.; return texture(uProbe,q).a; }
 float ggx(vec3 N,vec3 V,vec3 L,float rough){ vec3 H=normalize(V+L); float a=max(rough*rough,.004),nh=sat(dot(N,H)),nl=sat(dot(N,L)),nv=max(dot(N,V),.05); float d=nh*nh*(a*a-1.)+1.; float D=a*a/(3.14159*d*d); float k=.5*(rough+1.)*(rough+1.)*.25; float G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)); float F=.04+.96*pow(1.-sat(dot(V,H)),5.); return min(D*G*.25*F*nl,24.); }
 // analytic lamps for DYNAMIC objects (static surfaces take lamp diffuse from the bake)
