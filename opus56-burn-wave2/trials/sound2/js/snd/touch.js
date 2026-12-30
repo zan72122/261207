@@ -28,41 +28,46 @@ var Touch = (() => {
     return sum;
   }
 
-  /** 触った。返り値は、鳴らした音のこと（まとめた時は null） */
-  function tap(mat, o = {}) {
-    const n = o.now ?? S.ctx.currentTime + .004, m = MATERIAL[mat], [lo, len, home] = m.walk;
-    const s = st[mat] ||= { t: -9, e: 0, i: 0 };
-    if (n - s.t < CFG.merge) return null;                                    // 指1本ぶんの触れなおし
-    let at = n;
-    if (CFG.spread && at < lastOn + CFG.strum) { at = lastOn + CFG.strum; if (at - n > CFG.strumMax) return null; }
-    const gap = n - s.t; s.e = s.e * Math.exp(-gap / CFG.tired) + 1; s.t = n; s.i = gap > CFG.rest ? 0 : s.i + 1; lastOn = at;
-
-    let deg = o.deg ?? home + (CFG.walk ? WALK[s.i % WALK.length] : 0);
-    if (chord && o.deg == null) deg = chord(deg);
-    deg = lo + ((deg - lo) % len + len) % len;
-    let from = deg;
-    if (CFG.guard) {
-      let best = 1e9;
-      for (const k of [0, 1, -1, 2, -2, 3]) {
-        const d = from + k; if (d < lo || d >= lo + len) continue;
-        const c = rough(mat, S.freq(d), at) * 9 + Math.abs(k) * .16 + (d === s.deg && k ? .3 : 0);
-        if (c < best) { best = c; deg = d; }
-      }
+  /** にごり止め：いま鳴っている音とざらつかない、いちばん近い段を選ぶ */
+  function settle(mat, from, at, avoid) {
+    const [lo, len] = MATERIAL[mat].walk, m = 2 * (len - 1); from = ((from - lo) % m + m) % m; from = lo + Math.min(from, m - from);   // 端まで来たら折り返す
+    if (!CFG.guard) return from;
+    let best = 1e9, deg = from;
+    for (const k of [0, 1, -1, 2, -2, 3]) {
+      const d = from + k; if (d < lo || d >= lo + len) continue;
+      const c = rough(mat, S.freq(d), at) * 9 + Math.abs(k) * .16 + (d === avoid && k ? .3 : 0);
+      if (c < best) { best = c; deg = d; }
     }
-    s.deg = deg;
-    const busy = CFG.calm ? Math.max(0, s.e - 1) : 0;                        // 0＝ひと休み後、毎秒10回で約7
-    const damp = 1 / (1 + .2 * busy), soft = Math.min(.55, .07 * busy);
-    let v = (o.v ?? 1) * Math.pow(1 + busy, -.22);
-    if (CFG.purse) {
-      let used = 0; for (const h of S.live) if (!h.gone && h.prio) used += S.level(h, at) ** 2;
-      v *= Math.sqrt(clamp((CFG.purse - used) / 1, CFG.floor ** 2, 1));
-    }
+    return deg;
+  }
+  /** さいふ：合計の大きさの残りから、使える強さを決める。音源が多すぎたら、小さい音から消す */
+  function afford(at) {
+    let g = 1;
+    if (CFG.purse) { let used = 0; for (const h of S.live) if (!h.gone && h.prio) used += S.level(h, at) ** 2; g = Math.sqrt(clamp(CFG.purse - used, CFG.floor ** 2, 1)); }
     if (CFG.budget) {
       let over = S.sources(at) + 12 - CFG.budget;
       if (over > 0) for (const h of S.live.filter(h => !h.gone).sort((a, b) => S.level(a, at) * (1 + a.prio) - S.level(b, at) * (1 + b.prio))) { S.fade(h, at); if ((over -= h.n) <= 0) break; }
     }
-    const h = S.strike({ mat, t: at, f: S.freq(deg), deg, v, damp, soft, pan: o.pan, prio: o.prio ?? 3, seed: o.seed });
-    return { h, deg, t: at, v, moved: deg !== from };
+    return g;
   }
-  return { tap, reset, rough, rub, CFG, set chord(f) { chord = f; } };
+
+  /** 触った。返り値は、鳴らした音のこと（まとめた時は null） */
+  function tap(mat, o = {}) {
+    const n = o.now ?? S.ctx.currentTime + .004, home = MATERIAL[mat].walk[2], s = st[mat] ||= { t: -9, e: 0, i: 0 };
+    if (n - s.t < CFG.merge) return null;                                    // 指1本ぶんの触れなおし
+    let at = n;
+    if (CFG.spread && at < lastOn + CFG.strum) { at = lastOn + CFG.strum; if (at - n > CFG.strumMax) return null; }
+    const gap = n - s.t; s.e = s.e * Math.exp(-gap / CFG.tired) + 1; s.t = n; s.i = gap > CFG.rest ? 0 : s.i + 1; lastOn = at;
+    let want = o.deg ?? home + (CFG.walk ? WALK[s.i % WALK.length] : 0); if (chord && o.deg == null) want = chord(want);
+    const deg = s.deg = settle(mat, want, at, s.deg), busy = CFG.calm ? Math.max(0, s.e - 1) : 0;   // busy：0＝ひと休み後、毎秒10回で約7
+    const v = (o.v ?? 1) * Math.pow(1 + busy, -.22) * afford(at);
+    const h = S.strike({ mat, t: at, f: S.freq(deg), deg, v, damp: 1 / (1 + .2 * busy), soft: Math.min(.55, .07 * busy), pan: o.pan, prio: 3, seed: o.seed });
+    return { h, deg, t: at, v, moved: deg !== want };
+  }
+  /** 連鎖ではねた音。k 番目ほど高く、触った音より小さい */
+  function echo(mat, k, o = {}) {
+    const at = o.now ?? S.ctx.currentTime + .004, deg = settle(mat, MATERIAL[mat].walk[2] + k, at);
+    return S.strike({ mat, t: at, f: S.freq(deg), deg, v: (o.v ?? .55) * afford(at), soft: .12, damp: .75, pan: o.pan, prio: 2 });
+  }
+  return { tap, echo, settle, reset, rough, rub, CFG, set chord(f) { chord = f; } };
 })();

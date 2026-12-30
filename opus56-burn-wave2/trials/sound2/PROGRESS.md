@@ -41,9 +41,9 @@ STATUS: IN PROGRESS
 - 15:50 sensory-sound と Timbre を読了
 - 15:52 合格の線を決めた
 - 16:01 所有者の決定を受け、サブエージェント15個の同時使用に切り替え。つなぎ目の約束（API.md）、形づくりの部品（mesh.js）、共通の顔（face.js）、仮の描画、確認ページ、ブラウザの順番待ち（tools/slot.sh）を先に用意
-- 16:10 第1陣の15担当を同時に起動
+- 16:05 第1陣の15担当を同時に起動
 
-## サブエージェントの担当（第1陣、16:10 起動）
+## サブエージェントの担当（第1陣、16:05 起動）
 互いに重ならない。書いてよいのは自分のファイルだけ。成果物は本体（このセッション）が検収してから取り込む。
 
 | 番号 | 担当 | 成果物 | 検収 |
@@ -63,3 +63,6 @@ STATUS: IN PROGRESS
 | A13 | 問い2：連打の比較（plinkfx 方式の写し・抑制なし・自作・部品抜き） | `measure/mash.mjs` `measure/policies.js` `results/mash.json` | |
 | A14 | 問い3：容量・生成時間・1回の手間・最初の音の出方 | `js/snd/start.js` `measure/size.mjs` `cost.mjs` `unlock.mjs` と結果 | |
 | A15 | 合奏の曲と、出来事の音 | `js/snd/band.js` `js/snd/cues.js` `measure/band.mjs` `results/band.json` | |
+
+## 記録のつづき
+- 16:07 本体：設計書 DESIGN.md、組み込み役 js/main.js、index.html を書き終えた。touch.js は8素材×20連打を書き出して、割れ・計算の破綻がないことを確認。音階の端で低い段へ飛ぶ動きを、折り返しに直した
