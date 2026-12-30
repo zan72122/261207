@@ -43,7 +43,7 @@ export class World {
     const s = new THREE.Mesh(g, m); s.renderOrder = -10; this.scene.add(s); this.skyMesh = s;
     // 虹（はじめは見えない。指でなぞったところまで現れる）
     this.bowU = { p: { value: 0 }, al: { value: 0 } }; const bow = new THREE.Mesh(new THREE.RingGeometry(9.2, 11.4, 90, 1, 0, Math.PI), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: this.bowU, vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 v; uniform float p,al; void main(){ float r=(length(v)-9.2)/2.2, t=1.-atan(v.y,v.x)/3.14159; vec3 c=.5+.5*cos(6.2831*(r*.82+vec3(.0,.33,.67)+.02)); c=mix(vec3(1.),c,.78); float e=smoothstep(0.,.16,r)*smoothstep(1.,.84,r); gl_FragColor=vec4(c,e*al*smoothstep(p+.01,p-.05,t)*.72*smoothstep(0.,.09,t)*smoothstep(1.,.91,t));\n#include <colorspace_fragment>\n}` }));
-    bow.position.set(1.2, -1.6, -17); bow.renderOrder = -5; this.scene.add(bow); this.bow = bow;
+    bow.scale.setScalar(.70); bow.position.set(1.9, -1.5, -17); bow.renderOrder = -5; this.scene.add(bow); this.bow = bow;
   }
   ground() {
     const g = new THREE.PlaneGeometry(64, 44, 128, 88); g.rotateX(-Math.PI / 2); g.translate(0, 0, -8); const p = g.attributes.position, a = new Float32Array(p.count); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, groundY(x, z)); a[i] = pathM(x, z); } g.setAttribute('aP', new THREE.BufferAttribute(a, 1)); g.computeVertexNormals();

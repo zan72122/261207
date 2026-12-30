@@ -7,6 +7,7 @@ const CELL = { glow: 0, heart: 1, spark: 2, petal: 3, leaf: 4, note: 5, drop: 6,
 function atlas() {
   return canvasTex(512, 384, (c, w, h) => {
     const at = (i, f) => { c.save(); c.translate((i % 4) * 128 + 64, Math.floor(i / 4) * 128 + 64); f(); c.restore(); }; c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineCap = c.lineJoin = 'round';
+    const shade = () => { c.save(); c.beginPath(); c.rect(-64, -64, 128, 128); c.clip(); c.globalCompositeOperation = 'source-atop'; const g = c.createRadialGradient(-14, -20, 8, 0, 0, 62); g.addColorStop(0, 'rgba(120,105,110,0)'); g.addColorStop(1, 'rgba(120,105,110,.42)'); c.fillStyle = g; c.fillRect(-64, -64, 128, 128); c.restore(); };
     at(0, () => { const g = c.createRadialGradient(0, 0, 0, 0, 0, 60); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(-64, -64, 128, 128); });
     at(1, () => { const g = c.createLinearGradient(-30, -40, 30, 50); g.addColorStop(0, '#fff'); g.addColorStop(1, '#c9c9c9'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 46); c.bezierCurveTo(-70, 0, -48, -52, 0, -20); c.bezierCurveTo(48, -52, 70, 0, 0, 46); c.fill(); c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(-24, -16, 8, 13, .7, 0, 7); c.fill(); });
     at(2, () => { c.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 10 : 56, a = i * Math.PI / 4; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.fill(); });
@@ -14,11 +15,11 @@ function atlas() {
     at(4, () => { const g = c.createLinearGradient(-30, 0, 30, 0); g.addColorStop(.5, '#fff'); g.addColorStop(.52, '#cfcfcf'); c.fillStyle = g; c.beginPath(); c.moveTo(0, -56); c.bezierCurveTo(44, -20, 30, 30, 0, 50); c.bezierCurveTo(-30, 30, -44, -20, 0, -56); c.fill(); });
     at(5, () => { c.beginPath(); c.ellipse(-14, 34, 20, 15, -.4, 0, 7); c.fill(); c.lineWidth = 9; c.beginPath(); c.moveTo(3, 30); c.lineTo(3, -44); c.quadraticCurveTo(10, -22, 34, -14); c.stroke(); });
     at(6, () => { c.beginPath(); c.moveTo(0, -52); c.bezierCurveTo(12, -20, 34, 0, 34, 20); c.arc(0, 20, 34, 0, Math.PI); c.bezierCurveTo(-34, 0, -12, -20, 0, -52); c.fill(); });
-    at(7, () => { for (const [x, y, r] of [[-20, 8, 30], [18, 10, 28], [0, -14, 32], [0, 12, 34]]) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(-64, -64, 128, 128); } });
+    at(7, () => { for (const [x, y, r] of [[-20, 8, 30], [18, 10, 28], [0, -14, 32], [0, 12, 34]]) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(-64, -64, 128, 128); } shade(); });
     at(8, () => { c.lineWidth = 7; c.globalAlpha = .9; c.beginPath(); c.arc(0, 0, 50, 0, 7); c.stroke(); c.globalAlpha = .25; c.lineWidth = 16; c.beginPath(); c.arc(0, 0, 46, 0, 7); c.stroke(); });
     at(9, () => { const g = c.createLinearGradient(0, -50, 0, 50); g.addColorStop(0, '#fff'); g.addColorStop(1, '#d6d6d6'); c.fillStyle = g; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 26 : 52, a = i * Math.PI / 5 - Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.lineWidth = 9; c.strokeStyle = '#eee'; c.stroke(); });
     at(10, () => { c.beginPath(); c.arc(0, 0, 40, 0, 7); c.fill(); });
-    at(11, () => { for (let i = 0; i < 40; i++) { const a = i * 2.4, r = Math.sqrt(i / 40) * 40; const g = c.createRadialGradient(Math.cos(a) * r, Math.sin(a) * r, 0, Math.cos(a) * r, Math.sin(a) * r, 16); g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(-64, -64, 128, 128); } });
+    at(11, () => { for (let i = 0; i < 40; i++) { const a = i * 2.4, r = Math.sqrt(i / 40) * 40; const g = c.createRadialGradient(Math.cos(a) * r, Math.sin(a) * r, 0, Math.cos(a) * r, Math.sin(a) * r, 16); g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(-64, -64, 128, 128); } shade(); });
   });
 }
 export class Particles {
