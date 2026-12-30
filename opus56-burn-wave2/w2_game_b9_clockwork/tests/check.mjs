@@ -14,7 +14,7 @@ if (which === 'touch') {
       else { wait = 0; // それでも見えなければ、ひと撫でして見回す
         await o.pg.mouse.move(240, 180); await o.pg.mouse.down(); await o.pg.mouse.move(z < 1 && x < 0 ? 330 : 150, 184, { steps: 4 }); await o.pg.mouse.up(); await o.pg.evaluate(() => window.__g.adv(.5)); } }
     const m = await o.pg.evaluate(() => { const G = window.__g, g = G.game; const t1 = g.t; let n = 0; while (g.phase !== 'after' && n++ < 60) G.adv(1); const t2 = g.t, open = [...g.clock.open].filter(v => v > .9).length, bloom = G.touch.bl[0].r; n = 0; while (g.phase !== 'play' && n++ < 80) G.adv(1); G.adv(1); return { t1, t2, t3: g.t, open, bloom, ph: g.phase, done: g.done, clock: g.clockSec, st: g.st.S.map(s => s.done), y: g.pos.y, bud: [...g.clock.rise].filter(v => v > .2).length }; });
-    console.log(JSON.stringify(m)); ok(m.open === 12, `${lap + 1} 周目：正午に開いた花 ${m.open} 輪`); ok(m.t2 - t0 >= 50 && m.t2 - t0 <= 130, `始まりからご褒美の終わりまで ${(m.t2 - t0).toFixed(0)} 秒（タップ ${taps} 回）`); ok(m.ph === 'play' && m.done === 0 && Math.abs(m.clock) < 1 && !m.st.some(Boolean), '巻き戻って、また遊べる状態になる');
+    console.log(JSON.stringify(m)); ok(m.open === 12, `${lap + 1} 周目：正午に開いた花 ${m.open} 輪`); ok(m.t2 - t0 >= 50 && m.t2 - t0 <= 120, `始まりからご褒美の終わりまで ${(m.t2 - t0).toFixed(0)} 秒（タップ ${taps} 回）`); ok(m.ph === 'play' && m.done === 0 && Math.abs(m.clock) < 1 && !m.st.some(Boolean), '巻き戻って、また遊べる状態になる');
   }
 }
 const L = [...new Set(o.log)].filter(l => !l.includes('GL Driver')); ok(!L.length, '画面側のエラー ' + L.length + ' 件 ' + L.slice(0, 4).join(' | ')); await o.close(); process.exit(bad ? 1 : 0);
