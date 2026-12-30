@@ -31853,6 +31853,8 @@ void main() {
     uAmb: { value: 1 },
     uFill: { value: 1 },
     uSee: { value: new Vector4(0, 0, 0, 0) },
+    uCutA: { value: new Vector4(0, 0, 1, 0) },
+    uCutB: { value: new Vector3(0, 0, 0) },
     uNight: { value: 0 },
     uTime: { value: 0 },
     uCloudT: { value: 0 },
@@ -31873,7 +31875,7 @@ void main() {
   var COMMON = (
     /*glsl*/
     `
-uniform vec3 uSunDir,uSunCol,uZen,uHor,uGnd,uGlow,uHero; uniform vec4 uSee; uniform float uFill,uAmb,uNight,uTime,uFogD,uDust,uGreen,uBlossom,uLampOn,uShOn;
+uniform vec3 uSunDir,uSunCol,uZen,uHor,uGnd,uGlow,uHero; uniform vec4 uSee,uCutA; uniform vec3 uCutB; uniform float uFill,uAmb,uNight,uTime,uFogD,uDust,uGreen,uBlossom,uLampOn,uShOn;
 uniform vec4 uPL[4]; uniform vec3 uPC[4]; uniform highp sampler2DShadow uSh0,uSh1; uniform mat4 uShM0,uShM1;
 vec3 skyEnv(vec3 d,float rough){ float y=d.y; float h=1.-abs(y); vec3 up=mix(uZen,uHor,smoothstep(.0,1.,pow(h,mix(3.,1.4,rough)))); vec3 c=mix(uGnd,up,smoothstep(-.22-.5*rough,.10+.5*rough,y)); float s=max(dot(d,uSunDir),0.); c+=uSunCol*pow(s,mix(220.,5.,sqrt(rough)))*mix(1.2,.05,rough)*step(0.,uSunDir.y+.1); return c*uAmb; }
 vec3 skyIrr(vec3 n){ float t=n.y*.5+.5; vec3 c=mix(uGnd,mix(uHor,uZen,smoothstep(.35,1.,t)*.74),smoothstep(0.,.75,t)); c+=uGlow*.35*max(dot(n,normalize(uSunDir*vec3(1.,.25,1.))),0.); return c*uAmb*uFill*3.14159265; }
@@ -32568,7 +32570,8 @@ vec4 gN;`
   if(aux.z>3.5&&aux.z<4.5){ vC.rgb=mix(vC.rgb*vec3(.30,.34,.14)+vec3(.03,.04,.01),vC.rgb,uBlossom); }`);
       if (o.vert) s.vertexShader = o.vert(s.vertexShader);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + TOWN_FRAG_P).replace("#include <map_fragment>", (o.fade ? `{ float bn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(bn>uFade)discard; }
-` : "") + (o.far || o.noDust ? "" : `if(uSee.w>0.){ vec3 sd=uSee.xyz-cameraPosition,sv=vWPos-cameraPosition; float sl=length(sd); sd/=sl; float sa=dot(sv,sd); if(sa<sl-.7){ float sr=length(sv-sd*sa); float k=max(smoothstep(.6,1.05,sr/(uSee.w*(.3+.7*max(sa,0.)/sl))),step(sl-.7,sa))*smoothstep(1.3,2.1,length(sv)); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=k*1.01-.004)discard; } }
+` : "") + (o.far || o.noDust ? "" : `if(uCutB.z>.5){ vec2 cd=vWPos.xz-uCutA.xy; if(abs(cd.x*uCutA.z-cd.y*uCutA.w)<uCutB.x&&abs(cd.x*uCutA.w+cd.y*uCutA.z)<uCutB.y&&vWPos.y>.05&&distance(vWPos,uSee.xyz)>.7)discard; }
+ if(uSee.w>0.){ vec3 sd=uSee.xyz-cameraPosition,sv=vWPos-cameraPosition; float sl=length(sd); sd/=sl; float sa=dot(sv,sd); if(sa<sl-.7){ float sr=length(sv-sd*sa); float k=max(smoothstep(.6,1.05,sr/(uSee.w*(.3+.7*max(sa,0.)/sl))),step(sl-.7,sa))*smoothstep(1.3,2.1,length(sv)); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=k*1.01-.004)discard; } }
 `) + `vec4 aT=texture(tA,vT); gN=texture(tN,vT); diffuseColor.rgb*=vC.rgb*aT.rgb*1.62;
    vec3 gW=normalize(inverseTransformDirection(vNormal,viewMatrix)); float du=uDust*smoothstep(.72,1.,gW.y+(gN.w-.5)*.35)*.6+uDust*.22*exp(-max(vWPos.y-1.5,0.)*.35); if(${o.noDust ? "false" : "vX.y<100.&&vX.z<.5"})diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.42,.20),clamp(du,0.,.8));`).replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(gN.z*(vX.z>.5&&vX.z<1.5?.18:1.),.06,1.);").replace("#include <metalnessmap_fragment>", "float metalnessFactor=vX.y/255.;").replace("#include <normal_fragment_maps>", "{ vec2 xy=(gN.xy*2.-1.)*1.05; if(vX.z>.5&&vX.z<1.5)xy*=.1; normal=pn(normal,xy,vT.xy,-vViewPosition); }").replace("#include <emissivemap_fragment>", `if(vX.z>.5&&vX.z<1.5){ float id=vX.w; float on=step(fract(id*.618),.72)*smoothstep(.25+fract(id*.37)*.5,.55+fract(id*.37)*.5,uNight); totalEmissiveRadiance+=vec3(1.7,.86,.30)*on*(.75+.25*gN.w); }
    else if(vX.z>1.5&&vX.z<2.5)totalEmissiveRadiance+=vec3(2.6,1.45,.50)*${o.lit ? "(vX.w/255.)" : "uLampOn"}*(.55+.75*uNight); else if(vX.z>2.5&&vX.z<3.5)totalEmissiveRadiance+=uFire*(.8+.2*sin(uTime*11.+vWPos.x*9.)*sin(uTime*7.3+vWPos.y*13.)); else if(vX.z>5.5)totalEmissiveRadiance+=vC.rgb*1.4;`).replace("#include <aomap_fragment>", `float ao_=vC.a; reflectedLight.indirectDiffuse*=ao_*mix(vec3(1.10,1.0,.93),vec3(1.),ao_); reflectedLight.indirectSpecular*=ao_*smoothstep(0.,.6,ao_); reflectedLight.directDiffuse*=mix(.62,1.,ao_);`);
@@ -38703,9 +38706,9 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       this.cl_ = add(S(false));
       this.cl_.position.y = -0.071;
       const hb = this.chr.hime.h.bones.find((b) => b[0] === "head")[2];
-      g.position.set(0 - hb[0], 1.165 - hb[1], -0.205 - hb[2]);
+      g.position.set(0 - hb[0], 1.17 - hb[1], -0.188 - hb[2]);
       g.rotation.set(-0.1, 0, 0);
-      g.scale.setScalar(0.88);
+      g.scale.setScalar(0.66);
       this.hero.b.head.add(g);
     }
     // 次の場所のしるし（金の輪）と、地面の波紋
@@ -41052,13 +41055,16 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         const n = 10;
         const lim = this.block(T, -fx * cp, sp, -fz * cp, this.cdist);
         this.cl = lim < (this.cl ?? 99) ? damp2(this.cl ?? lim, lim, 16, dt) : damp2(this.cl ?? lim, lim, 2.2, dt);
-        const dd = Math.min(this.cdist, Math.max(1, this.cl));
+        const wx = T.x - fx * cp * 2.4, wz = T.z - fz * cp * 2.4, th = Math.hypot(wx, wz) < 14.5 ? towerH(wx, wz) : null, dm = th !== null && th > T.y + sp * 2.4 - 0.3 ? 1 : 2.4;
+        const dd = Math.min(this.cdist, Math.max(dm, this.cl));
         P = v33(T.x - fx * cp * dd, T.y + sp * dd, T.z - fz * cp * dd);
+        const lift = clamp2((3.2 - dd) / 2.2) * (1 - ss(0.25, 0.8, p));
+        P.y += lift * 0.95;
         const gy = this.nav.y(P.x, P.z);
         const m = (Math.hypot(P.x, P.z) < TOWN_R + 30 ? Math.max(gy, terrain(P.x, P.z)) : 0) + 0.38;
         if (P.y < m) P.y = m;
         const lp = p - 0.13 * ss(0.9, 0.3, p) * 1;
-        L = v33(P.x + fx * Math.cos(lp) * 10, P.y - Math.sin(lp) * 10, P.z + fz * Math.cos(lp) * 10);
+        L = v33(P.x + fx * Math.cos(lp) * 10, P.y - Math.sin(lp) * 10 - lift * 3, P.z + fz * Math.cos(lp) * 10);
         k = this.cineBlend > 0 ? 3 : 18;
         this.cineBlend = Math.max(0, (this.cineBlend || 0) - dt * 0.55);
       }
@@ -41074,6 +41080,21 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       {
         const v = U.uSee.value;
         v.set(h.x, h.y + 0.85, h.z, this.cine ? 0 : 0.95);
+      }
+      {
+        const A2 = U.uCutA.value, B = U.uCutB.value;
+        let c2 = null;
+        if (!this.cine) for (const b of this.nb || []) {
+          const [lx, lz] = toLocal(b, this.camP.x, this.camP.z);
+          if (Math.abs(lx) < b.w / 2 + 0.55 && Math.abs(lz) < b.d / 2 + 0.55 && this.camP.y < ground(b.x, b.z) + spec(b).top + 2.5) {
+            const [u, v] = toLocal(b, h.x, h.z);
+            if (Math.abs(u) > b.w / 2 || Math.abs(v) > b.d / 2) c2 = b;
+          }
+        }
+        if (c2) {
+          A2.set(c2.x, c2.z, Math.cos(c2.r), Math.sin(c2.r));
+          B.set(c2.w / 2 + 0.72, c2.d / 2 + 0.72, 1);
+        } else B.z = 0;
       }
       cam.position.copy(this.camP);
       cam.up.copy(UP);
@@ -41093,6 +41114,10 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
           }
         }
         const r = Math.hypot(x, z);
+        if (r < 14.5 && d > 1.1) {
+          const th = towerH(x, z);
+          if (th !== null && y < th + 0.15) return d - 0.4;
+        }
         if (r < 10.9 && y < TERRACE_Y + 0.2 && Math.hypot(T.x, T.z) > 10.9) return d - 0.4;
         if (Math.abs(z) < 2.3 && Math.abs(Math.abs(x) - 8.9) < 1.9 && y > TERRACE_Y - 0.2) return d - 0.4;
         if (r < 6.6 && y > TERRACE_Y + 0.8 && r < Math.hypot(T.x, T.z)) return d - 0.3;

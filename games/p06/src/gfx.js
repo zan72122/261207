@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import {clamp,mix,ss,lch} from './util.js';
 const C3=THREE.ShaderChunk, V3=THREE.Vector3;
-export const U={ uSunDir:{value:new V3(.4,.7,.5)}, uSunCol:{value:new THREE.Color()}, uZen:{value:new THREE.Color()}, uHor:{value:new THREE.Color()}, uGnd:{value:new THREE.Color()}, uGlow:{value:new THREE.Color()}, uAmb:{value:1}, uFill:{value:1}, uSee:{value:new THREE.Vector4(0,0,0,0)},
+export const U={ uSunDir:{value:new V3(.4,.7,.5)}, uSunCol:{value:new THREE.Color()}, uZen:{value:new THREE.Color()}, uHor:{value:new THREE.Color()}, uGnd:{value:new THREE.Color()}, uGlow:{value:new THREE.Color()}, uAmb:{value:1}, uFill:{value:1}, uSee:{value:new THREE.Vector4(0,0,0,0)}, uCutA:{value:new THREE.Vector4(0,0,1,0)}, uCutB:{value:new THREE.Vector3(0,0,0)},
   uNight:{value:0}, uTime:{value:0}, uCloudT:{value:0}, uFogD:{value:.0032}, uDust:{value:1}, uGreen:{value:0}, uBlossom:{value:0}, uLampOn:{value:0}, uSh0:{value:null}, uSh1:{value:null}, uShM0:{value:new THREE.Matrix4()}, uShM1:{value:new THREE.Matrix4()}, uShOn:{value:1}, uHero:{value:new V3()}, uPL:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,-99,0,1))}, uPC:{value:[0,1,2,3].map(()=>new THREE.Color(0,0,0))} };
 export const COMMON=/*glsl*/`
-uniform vec3 uSunDir,uSunCol,uZen,uHor,uGnd,uGlow,uHero; uniform vec4 uSee; uniform float uFill,uAmb,uNight,uTime,uFogD,uDust,uGreen,uBlossom,uLampOn,uShOn;
+uniform vec3 uSunDir,uSunCol,uZen,uHor,uGnd,uGlow,uHero; uniform vec4 uSee,uCutA; uniform vec3 uCutB; uniform float uFill,uAmb,uNight,uTime,uFogD,uDust,uGreen,uBlossom,uLampOn,uShOn;
 uniform vec4 uPL[4]; uniform vec3 uPC[4]; uniform highp sampler2DShadow uSh0,uSh1; uniform mat4 uShM0,uShM1;
 vec3 skyEnv(vec3 d,float rough){ float y=d.y; float h=1.-abs(y); vec3 up=mix(uZen,uHor,smoothstep(.0,1.,pow(h,mix(3.,1.4,rough)))); vec3 c=mix(uGnd,up,smoothstep(-.22-.5*rough,.10+.5*rough,y)); float s=max(dot(d,uSunDir),0.); c+=uSunCol*pow(s,mix(220.,5.,sqrt(rough)))*mix(1.2,.05,rough)*step(0.,uSunDir.y+.1); return c*uAmb; }
 vec3 skyIrr(vec3 n){ float t=n.y*.5+.5; vec3 c=mix(uGnd,mix(uHor,uZen,smoothstep(.35,1.,t)*.74),smoothstep(0.,.75,t)); c+=uGlow*.35*max(dot(n,normalize(uSunDir*vec3(1.,.25,1.))),0.); return c*uAmb*uFill*3.14159265; }
