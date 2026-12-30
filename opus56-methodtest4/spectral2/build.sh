@@ -16,7 +16,7 @@ scene(){ echo "== シーン生成"; "$PY" scene/build.py lo "$1" | tail -1; }
 RGB="main hand egg tray pearls shell"
 case $mode in
  quick) compile; ./build/dump_tab; scene 40000; "$PY" tools/final.py render --q 0.08 --scale 0.4 --dir out/quick; "$PY" tools/final.py render $RGB --mode rgb --q 0.12 --scale 0.4 --dir out/quick; "$PY" tools/final.py post --dir out/quick; "$PY" tools/viewer.py --src out/quick --out dist-quick;;
- full) compile; ./build/dump_tab; scene 90000; "$PY" tools/final.py render; "$PY" tools/final.py render $RGB --mode rgb; "$PY" tools/final.py post; P3=1 "$PY" tools/final.py post; "$PY" tools/viewer.py --src out/final --out dist;;
+ full) compile; ./build/dump_tab; scene 90000; "$PY" tools/final.py render; "$PY" tools/final.py render $RGB --mode rgb; "$PY" tools/orbit.py render --spp 40; "$PY" tools/final.py post; P3=1 "$PY" tools/final.py post; "$PY" tools/orbit.py post; "$PY" tools/viewer.py --src out/final --out dist;;
  verify) compile; ./build/dump_tab; { "$PY" tools/check_struct.py out .055 140; ./build/test_bsdf; } | tee out/verify.txt;;
  viewer) [ -f out/t_opal.bin ] || { compile; ./build/dump_tab; }; "$PY" tools/viewer.py --src out/final --out dist;;
  *) sed -n 2,7p "$0"; exit 1;;
