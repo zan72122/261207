@@ -42,7 +42,7 @@ STATUS: RUNNING
 | 10 | 音色の質（高さ・継ぎ目・雑音・音量の検査と調整） | `game/js/tone.js`、`measure/tone.mjs`、`results/tone.json` | 合格（63個の波形を計算し直し、壊れた値0・12.3MB。音程のずれ・余韻の切れ・継ぎ目の直しを採用） |
 | 11 | 演奏の丈夫さ（iPad の音の始まり・中断・裏に回る） | `game/js/music.js`、`measure/unlock.mjs`、`results/unlock.json` | 合格（コードを読み、実時間40タップでエラー0・遅れ0・消された音0を確認。検査16/16。gzip 8.5KB） |
 | 12 | 問い1：変奏の強さ5段階と「同じ曲の続き」の実測 | `measure/variation.mjs`、`results/variation.json` | 合格（物差しの目盛り合わせ・別の24曲・相手95曲での確かめまであり、値が報告と一致） |
-| 13 | 問い2：容量と生成時間の実測 | `measure/size.mjs`、`measure/time.mjs`、`results/size.json`、`results/time.json` | |
+| 13 | 問い2：容量と生成時間の実測 | `measure/size.mjs`、`measure/time.mjs`、`results/size.json`、`results/time.json` | 合格（確定版の sha256 と一致。3回の測定がそれぞれ別の実測であることを確認） |
 | 14 | 問い3：動物の数と、同時発音数・処理時間の実測 | `measure/voices.mjs`、`results/voices.json` | |
 | 15 | 人が耳で答えるための聴き比べページ | `listen.html` | 合格（画面とコードを確認。強さ0〜4・周・曲・動物を切り替えて聴け、15問の耳のテストと結果の書き出しがある） |
 
@@ -50,19 +50,19 @@ STATUS: RUNNING
 | # | 担当 | 成果物 | 検収 |
 |---|---|---|---|
 | 16 | 遊び方8種の自動操作で、進み方と行き止まりを実測 | `measure/play.mjs`、`results/play.json` | 合格（行き止まり2件と動物の重なり1件を見つけた。本体で直し、直した版で測り直す） |
-| 17 | 本物の指の入力で、当たり・複数の指・画面サイズを試験 | `measure/touch.mjs`、`results/touch.json` | |
-| 18 | Ditty の設計の読み取りと、自作との対応表・写しでないことの点検 | `DESIGN.md` | |
-| 19 | 描画の仕事量・引っかかり・メモリ・30分の安定を実測 | `measure/perf.mjs`、`results/perf.json` | |
-| 20 | 四季×5場面の見やすさ（明るさ・色の差、色の見え方のちがい） | `measure/see.mjs`、`results/see.json` | |
-| 21 | 1枚の HTML 版を作る道具と、いろいろな開き方の確認 | `measure/bundle.mjs`、`game/ongakukai.html`、`results/bundle.json` | |
-| 22 | さわった音と主旋律が合奏の中で聞き取れるか、匹数で厚みが増えるか | `measure/mix.mjs`、`results/mix.json` | |
-| 23 | 指・音・絵・拍のずれ | `measure/sync.mjs`、`results/sync.json` | |
-| 24 | iPad の Safari で使えない書き方・落とし穴の洗い出し、canvas の合計 | `measure/compat.mjs`、`results/compat.json` | |
-| 25 | iPad の Safari と同じ系統の WebKit で実際に動かす | `measure/webkit.mjs`、`results/webkit.json` | |
-| 26 | 案内（README）、測り直しの道具、TRIAL.md の数字と結果の突き合わせ | `README.md`、`measure/all.mjs`、`measure/check.mjs` | |
-| 27 | くり返しに聞こえないか（毎周どれだけ新しいか） | `measure/novelty.mjs`、`results/novelty.json` | |
-| 28 | TRIAL.md に載せる図 | `measure/figs.mjs`、`results/fig/` | |
-| 29 | 音つきの遊びの動画 | `measure/movie.mjs`、`shots/play.mp4` | |
+| 17 | 本物の指の入力で、当たり・複数の指・画面サイズを試験 | `measure/touch.mjs`、`results/touch.json` | 合格（107/112。縦向きで始まる不具合を直し、残りは既知の制限へ） |
+| 18 | Ditty の設計の読み取りと、自作との対応表・写しでないことの点検 | `DESIGN.md` | 合格（対応表と写しの点検。Ditty と同じ重み1か所は既知の制限へ） |
+| 19 | 描画の仕事量・引っかかり・メモリ・30分の安定を実測 | なし（途中で中止） | 所有者の優先度判定で中止 |
+| 20 | 四季×5場面の見やすさ（明るさ・色の差、色の見え方のちがい） | `measure/see.mjs`、`results/see.json` | 合格（のぞく顔がしげみに隠れる不具合を見つけ、直した。秋・冬の灯りは既知の制限へ） |
+| 21 | 1枚の HTML 版を作る道具と、いろいろな開き方の確認 | `measure/bundle.mjs`、`game/ongakukai.html`、`results/bundle.json` | 合格（5通りの開き方で動作。最後に作り直し、今のゲームと同じ中身であることを確認） |
+| 22 | さわった音と主旋律が合奏の中で聞き取れるか、匹数で厚みが増えるか | なし（途中で中止） | 所有者の優先度判定で中止 |
+| 23 | 指・音・絵・拍のずれ | なし（途中で中止） | 所有者の優先度判定で中止 |
+| 24 | iPad の Safari で使えない書き方・落とし穴の洗い出し、canvas の合計 | `measure/compat.mjs`、`results/compat.json` | 合格（iPadOS 16 以上が要ると判明。中断時の時計の不具合は直した） |
+| 25 | iPad の Safari と同じ系統の WebKit で実際に動かす | なし（途中で中止） | 所有者の優先度判定で中止 |
+| 26 | 案内（README）、測り直しの道具、TRIAL.md の数字と結果の突き合わせ | `README.md`、`measure/all.mjs`、`measure/check.mjs` | 合格（TRIAL.md の数字の照合に使用） |
+| 27 | くり返しに聞こえないか（毎周どれだけ新しいか） | なし（途中で中止） | 所有者の優先度判定で中止 |
+| 28 | TRIAL.md に載せる図 | なし（途中で中止） | 所有者の優先度判定で中止 |
+| 29 | 音つきの遊びの動画 | なし（途中で中止） | 所有者の優先度判定で中止 |
 
 ## 記録（続き）
 - 16:08 進行と描画の本体 `game.js`・`main.js` を結合し、代役の部品でも場面2まで通しで動作（エラー0）
@@ -71,3 +71,6 @@ STATUS: RUNNING
 - 16:14 担当09を検収して取り込み、担当20を開始。1回の音楽会が約110秒と短く変奏を味わえないため、灯りの実を2段階（半分→満灯）にし、1場面に最短34秒とどまるよう変更（約170秒に）。席の並べかえ、楽器の前に花を咲かせない、朝に花の光を消す
 - 16:20 音楽の3ファイルを確定（compose c1c0d6ea8583 ／ tone e2d91ca76c07 ／ music ab1df08ab82e）。問い1〜3の本番はこの版で測る。変えたら測り直す
 - 16:26 担当16の指摘を直した：指を置いたままだと手引きと自動の合流が止まる／木・草・空だけをさわる子が進めない／動物が重なって着く
+- 16:28 所有者の優先度判定の指示を受け、「完了見込み」と判定。仕上げに要らない担当8つ（19・21・22・23・25・27・28・29）を止め、残りは手元の結果で報告させた
+- 16:30 報告のうち、効果を確かめてある3点だけ直した（のぞく動物の顔、縦向きのタップ、音の中断で飛ぶ時計）。直した版で自動操作11通りと静止画9枚を取り直し、エラー0
+- 16:32 TRIAL.md を書き、数字を results/ と機械で照合

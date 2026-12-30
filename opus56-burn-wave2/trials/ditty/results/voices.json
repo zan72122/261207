@@ -1,6 +1,6 @@
 {
  "summary": {
-  "at": "2026-12-30 16:30:22 JST",
+  "at": "2026-12-30 16:31:53 JST",
   "sha256": {
    "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
    "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
@@ -495,86 +495,86 @@
    }
   },
   "cost": {
-   "silentCpuPct": 0.475,
-   "reverbCpuPct": 2.271,
+   "silentCpuPct": 0.575,
+   "reverbCpuPct": 2.132,
    "byN": {
     "1": {
-     "cpuPct": 2.181,
-     "wallPct": 6.556,
+     "cpuPct": 2.319,
+     "wallPct": 2.374,
      "wallWorst": 7.117,
      "jsPct": 0.02272,
-     "voices": 3.434
+     "voices": 3.183
     },
     "2": {
-     "cpuPct": 2.326,
-     "wallPct": 6.507,
+     "cpuPct": 2.357,
+     "wallPct": 2.463,
      "wallWorst": 7.224,
-     "jsPct": 0.02484,
-     "voices": 3.457
+     "jsPct": 0.02295,
+     "voices": 3.614
     },
     "3": {
-     "cpuPct": 2.282,
-     "wallPct": 6.999,
+     "cpuPct": 2.401,
+     "wallPct": 2.542,
      "wallWorst": 7.041,
-     "jsPct": 0.05791,
-     "voices": 4.539
+     "jsPct": 0.026,
+     "voices": 4.442
     },
     "4": {
-     "cpuPct": 2.538,
-     "wallPct": 7.395,
+     "cpuPct": 2.675,
+     "wallPct": 2.746,
      "wallWorst": 8.989,
-     "jsPct": 0.04362,
-     "voices": 10.079
+     "jsPct": 0.042,
+     "voices": 9.697
     },
     "5": {
      "cpuPct": 2.803,
-     "wallPct": 8.818,
+     "wallPct": 2.969,
      "wallWorst": 9.183,
-     "jsPct": 0.05219,
-     "voices": 13.408
+     "jsPct": 0.04845,
+     "voices": 13.005
     },
     "6": {
      "cpuPct": 2.952,
-     "wallPct": 9.501,
+     "wallPct": 3.063,
      "wallWorst": 10.073,
      "jsPct": 0.05734,
-     "voices": 13.74
+     "voices": 13.66
     },
     "7": {
-     "cpuPct": 3.048,
-     "wallPct": 7.816,
+     "cpuPct": 3.008,
+     "wallPct": 3.057,
      "wallWorst": 10.893,
-     "jsPct": 0.05459,
-     "voices": 14.155
+     "jsPct": 0.0566,
+     "voices": 14.154
     },
     "8": {
-     "cpuPct": 3.275,
-     "wallPct": 8.751,
+     "cpuPct": 3.024,
+     "wallPct": 3.078,
      "wallWorst": 9.656,
-     "jsPct": 0.07569,
-     "voices": 14.994
+     "jsPct": 0.0622,
+     "voices": 14.943
     },
     "9": {
      "cpuPct": 3.013,
-     "wallPct": 8.159,
+     "wallPct": 3.149,
      "wallWorst": 9.937,
-     "jsPct": 0.05812,
-     "voices": 15.338
+     "jsPct": 0.06445,
+     "voices": 15.763
     },
     "9_tap15": {
-     "cpuPct": 4.595,
-     "wallPct": 13.827,
+     "cpuPct": 4.195,
+     "wallPct": 4.262,
      "wallWorst": 16.18,
-     "jsPct": 0.158,
-     "voices": 35.275
+     "jsPct": 0.139,
+     "voices": 35.729
     }
    },
    "fit": {
-    "fixed": 1.941,
-    "perVoice": 0.07477,
-    "r2": 0.974
+    "fixed": 2.095,
+    "perVoice": 0.06215,
+    "r2": 0.966
    },
-   "perVoice9": 0.04838
+   "perVoice9": 0.05589
   },
   "capVsFree": {
    "tap8": {
@@ -691,81 +691,81 @@
    }
   },
   "osc": {
-   "fixedPct": 2.352,
+   "fixedPct": 2.209,
    "byN": {
     "1": {
      "baked": {
-      "cpuPct": 2.466,
-      "schedulePct": 0.06175,
-      "voices": 3.245,
-      "nodesPerSec": 6.25
+      "cpuPct": 2.305,
+      "schedulePct": 0.02019,
+      "voices": 3.17,
+      "nodesPerSec": 5.917
      },
      "oscFixed": {
-      "cpuPct": 3.497,
-      "schedulePct": 0.09881,
-      "voices": 3.245,
-      "nodesPerSec": 15.625
+      "cpuPct": 2.985,
+      "schedulePct": 0.05969,
+      "voices": 3.17,
+      "nodesPerSec": 14.792
      },
      "osc": {
-      "cpuPct": 3.674,
-      "schedulePct": 0.06438,
-      "voices": 3.245,
-      "nodesPerSec": 15.625
+      "cpuPct": 3.112,
+      "schedulePct": 0.06025,
+      "voices": 3.17,
+      "nodesPerSec": 14.792
      }
     },
     "5": {
      "baked": {
       "cpuPct": 2.822,
-      "schedulePct": 0.05344,
-      "voices": 12.978,
-      "nodesPerSec": 21
+      "schedulePct": 0.04994,
+      "voices": 12.672,
+      "nodesPerSec": 20.25
      },
      "oscFixed": {
       "cpuPct": 6.23,
-      "schedulePct": 0.177,
-      "voices": 12.978,
-      "nodesPerSec": 52.5
+      "schedulePct": 0.122,
+      "voices": 12.672,
+      "nodesPerSec": 50.625
      },
      "osc": {
-      "cpuPct": 7.456,
-      "schedulePct": 0.261,
-      "voices": 12.978,
-      "nodesPerSec": 52.5
+      "cpuPct": 6.795,
+      "schedulePct": 0.122,
+      "voices": 12.672,
+      "nodesPerSec": 50.625
      }
     },
     "9": {
      "baked": {
-      "cpuPct": 3.48,
-      "schedulePct": 0.06344,
-      "voices": 14.351,
-      "nodesPerSec": 26.75
+      "cpuPct": 3.105,
+      "schedulePct": 0.05569,
+      "voices": 14.823,
+      "nodesPerSec": 30.25
      },
      "oscFixed": {
-      "cpuPct": 8.782,
-      "schedulePct": 0.297,
-      "voices": 14.351,
-      "nodesPerSec": 66.875
+      "cpuPct": 8.31,
+      "schedulePct": 0.168,
+      "voices": 14.823,
+      "nodesPerSec": 75.625
      },
      "osc": {
-      "cpuPct": 9.306,
-      "schedulePct": 0.362,
-      "voices": 14.351,
-      "nodesPerSec": 66.875
+      "cpuPct": 9.027,
+      "schedulePct": 0.157,
+      "voices": 14.823,
+      "nodesPerSec": 75.625
      }
     }
    },
    "bake": {
-    "cpuMs": null,
-    "wallMs": 1614.975,
+    "cpuMs": 232.046,
+    "wallMs": 240.075,
     "MB": 11.746,
     "waves": 63
    },
    "perVoice": {
-    "baked": 0.0786,
-    "oscFixed": 0.448,
-    "osc": 0.485
+    "baked": 0.06046,
+    "oscFixed": 0.412,
+    "osc": 0.46
    },
-   "paybackSec": null
+   "paybackSec": 3.918
   },
   "loud": {
    "music": {
@@ -5398,98 +5398,316 @@
    }
   }
  },
- "limit": {
-  "at": "2026-12-30 16:24:26 JST",
-  "tookSec": 77.269,
+ "cost1": {
+  "at": "2026-12-30 16:30:55 JST",
+  "tookSec": 12.167,
   "loadavg": [
-   "30.93 21.65 11.81 40/1255 2446",
-   "34.56 25.18 13.84 25/1115 4869"
+   "9.75 23.99 18.20 7/227 26099",
+   "7.81 22.86 17.92 1/252 26244"
   ],
   "sha256": {
    "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
    "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
    "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
   },
-  "note": "上限を外し、同じ譜面を重ねた。measured＝測った点の間を直線でつないだ値、fit＝全部の点への直線の当てはめ、atMax＝上限いっぱいまで鳴った時の見積もり",
+  "seed": 2,
+  "note": "音の計算が実時間の何%か（周の頭から10秒、3回の中央値）。wallPct＝offline の ms÷total（混み具合の影響を受ける）、cpuPct＝その計算に CPU が実際に使われた時間÷total",
+  "silent": {
+   "cpuPct": 0.596,
+   "wallPct": 0.635,
+   "wallMin": 0.632,
+   "wallMax": 0.678
+  },
+  "reverb": {
+   "cpuPct": 2.132,
+   "wallPct": 2.179,
+   "wallMin": 2.177,
+   "wallMax": 2.2
+  },
+  "byN": {
+   "1": {
+    "cpuPct": 2.321,
+    "wallPct": 2.368,
+    "wallMin": 2.262,
+    "wallMax": 2.424,
+    "jsPct": 0.0174,
+    "voices": 2.722
+   },
+   "2": {
+    "cpuPct": 2.402,
+    "wallPct": 2.463,
+    "wallMin": 2.445,
+    "wallMax": 2.508,
+    "jsPct": 0.02295,
+    "voices": 4.242
+   },
+   "3": {
+    "cpuPct": 2.478,
+    "wallPct": 2.542,
+    "wallMin": 2.355,
+    "wallMax": 2.566,
+    "jsPct": 0.02535,
+    "voices": 4.805
+   },
+   "4": {
+    "cpuPct": 2.675,
+    "wallPct": 2.733,
+    "wallMin": 2.708,
+    "wallMax": 2.807,
+    "jsPct": 0.042,
+    "voices": 9.757
+   },
+   "5": {
+    "cpuPct": 2.913,
+    "wallPct": 2.969,
+    "wallMin": 2.943,
+    "wallMax": 3.294,
+    "jsPct": 0.04845,
+    "voices": 13.048
+   },
+   "6": {
+    "cpuPct": 3.008,
+    "wallPct": 3.063,
+    "wallMin": 3.061,
+    "wallMax": 3.149,
+    "jsPct": 0.0535,
+    "voices": 13.692
+   },
+   "7": {
+    "cpuPct": 2.969,
+    "wallPct": 3.024,
+    "wallMin": 2.99,
+    "wallMax": 3.046,
+    "jsPct": 0.0566,
+    "voices": 14.182
+   },
+   "8": {
+    "cpuPct": 3.024,
+    "wallPct": 3.078,
+    "wallMin": 3.043,
+    "wallMax": 3.142,
+    "jsPct": 0.05825,
+    "voices": 14.83
+   },
+   "9": {
+    "cpuPct": 3.005,
+    "wallPct": 3.059,
+    "wallMin": 3.048,
+    "wallMax": 3.129,
+    "jsPct": 0.0646,
+    "voices": 15.872
+   },
+   "9_tap15": {
+    "cpuPct": 4.182,
+    "wallPct": 4.242,
+    "wallMin": 4.136,
+    "wallMax": 4.401,
+    "jsPct": 0.139,
+    "voices": 36.62
+   }
+  }
+ },
+ "cost2": {
+  "at": "2026-12-30 16:31:25 JST",
+  "tookSec": 11.98,
+  "loadavg": [
+   "6.30 21.79 17.65 7/216 26491",
+   "5.12 20.77 17.38 2/242 26620"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "seed": 3,
+  "note": "音の計算が実時間の何%か（周の頭から10秒、3回の中央値）。wallPct＝offline の ms÷total（混み具合の影響を受ける）、cpuPct＝その計算に CPU が実際に使われた時間÷total",
+  "silent": {
+   "cpuPct": 0.575,
+   "wallPct": 0.618,
+   "wallMin": 0.601,
+   "wallMax": 0.643
+  },
+  "reverb": {
+   "cpuPct": 2.08,
+   "wallPct": 2.132,
+   "wallMin": 2.111,
+   "wallMax": 2.201
+  },
+  "byN": {
+   "1": {
+    "cpuPct": 2.319,
+    "wallPct": 2.374,
+    "wallMin": 2.351,
+    "wallMax": 2.481,
+    "jsPct": 0.0237,
+    "voices": 3.392
+   },
+   "2": {
+    "cpuPct": 2.357,
+    "wallPct": 2.416,
+    "wallMin": 2.151,
+    "wallMax": 2.438,
+    "jsPct": 0.0214,
+    "voices": 3.142
+   },
+   "3": {
+    "cpuPct": 2.401,
+    "wallPct": 2.45,
+    "wallMin": 2.419,
+    "wallMax": 2.472,
+    "jsPct": 0.026,
+    "voices": 3.983
+   },
+   "4": {
+    "cpuPct": 2.699,
+    "wallPct": 2.746,
+    "wallMin": 2.62,
+    "wallMax": 2.764,
+    "jsPct": 0.04145,
+    "voices": 9.256
+   },
+   "5": {
+    "cpuPct": 2.773,
+    "wallPct": 2.828,
+    "wallMin": 2.705,
+    "wallMax": 2.866,
+    "jsPct": 0.04575,
+    "voices": 12.558
+   },
+   "6": {
+    "cpuPct": 2.909,
+    "wallPct": 2.964,
+    "wallMin": 2.953,
+    "wallMax": 3.009,
+    "jsPct": 0.0592,
+    "voices": 13.548
+   },
+   "7": {
+    "cpuPct": 3.008,
+    "wallPct": 3.057,
+    "wallMin": 2.786,
+    "wallMax": 3.118,
+    "jsPct": 0.0632,
+    "voices": 14.124
+   },
+   "8": {
+    "cpuPct": 2.989,
+    "wallPct": 3.045,
+    "wallMin": 2.825,
+    "wallMax": 3.228,
+    "jsPct": 0.0622,
+    "voices": 15.004
+   },
+   "9": {
+    "cpuPct": 3.097,
+    "wallPct": 3.149,
+    "wallMin": 3.124,
+    "wallMax": 3.299,
+    "jsPct": 0.06445,
+    "voices": 16.078
+   },
+   "9_tap15": {
+    "cpuPct": 4.195,
+    "wallPct": 4.262,
+    "wallMin": 4.248,
+    "wallMax": 4.405,
+    "jsPct": 0.134,
+    "voices": 35.293
+   }
+  }
+ },
+ "limit": {
+  "at": "2026-12-30 16:31:13 JST",
+  "tookSec": 17.612,
+  "loadavg": [
+   "7.81 22.86 17.92 4/215 26297",
+   "6.30 21.79 17.65 1/245 26433"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "note": "上限を外し、同じ譜面を重ねた。measured＝測った点の間を直線でつないだ値、fit＝50%までの点への直線の当てはめ、atMax＝上限いっぱいまで鳴った時の見積もり",
   "rows": [
    {
     "animals": 9,
     "voices": 14.351,
     "max": 20,
-    "cpuPct": 2.974,
-    "wallPct": 11.274,
-    "schedulePct": 0.05894
+    "cpuPct": 2.977,
+    "wallPct": 3.028,
+    "schedulePct": 0.0565
    },
    {
     "animals": 18,
     "voices": 28.701,
     "max": 40,
-    "cpuPct": 3.688,
-    "wallPct": 12.18,
-    "schedulePct": 0.15
+    "cpuPct": 3.658,
+    "wallPct": 3.715,
+    "schedulePct": 0.082
    },
    {
     "animals": 36,
     "voices": 57.402,
     "max": 80,
-    "cpuPct": 5.418,
-    "wallPct": 20.546,
+    "cpuPct": 5.11,
+    "wallPct": 5.168,
     "schedulePct": 0.129
    },
    {
     "animals": 72,
     "voices": 114.805,
     "max": 160,
-    "cpuPct": 8.895,
-    "wallPct": 34.289,
-    "schedulePct": 0.199
+    "cpuPct": 8.064,
+    "wallPct": 8.057,
+    "schedulePct": 0.219
    },
    {
     "animals": 144,
     "voices": 218.733,
     "max": 288,
-    "cpuPct": 16.297,
-    "wallPct": 72.512,
-    "schedulePct": 0.717
+    "cpuPct": 16.437,
+    "wallPct": 16.478,
+    "schedulePct": 0.403
    },
    {
     "animals": 288,
     "voices": 437.465,
     "max": 576,
-    "cpuPct": 33.043,
-    "wallPct": 137.296,
-    "schedulePct": 1.704
+    "cpuPct": 33.226,
+    "wallPct": 33.229,
+    "schedulePct": 0.785
    },
    {
     "animals": 576,
     "voices": 874.93,
     "max": 1152,
-    "cpuPct": 67.254,
-    "wallPct": 251.367,
-    "schedulePct": 4.635
+    "cpuPct": 64.481,
+    "wallPct": 64.38,
+    "schedulePct": 1.517
    },
    {
     "animals": 1152,
     "voices": 1749.861,
     "max": 2304,
-    "cpuPct": 212.905,
-    "wallPct": 651.125,
-    "schedulePct": 7.342
+    "cpuPct": 124.688,
+    "wallPct": 124.481,
+    "schedulePct": 2.76
    }
   ],
   "fit": {
-   "fixed": -7.092,
-   "perVoice": 0.116,
-   "r2": 0.964
+   "fixed": 1.081,
+   "perVoice": 0.07228,
+   "r2": 0.995
   },
-  "atMax": 0.362,
+  "atMax": 5.707,
   "voices25": {
-   "measured": 332.409,
-   "fit": 275.538
+   "measured": 330.294,
+   "fit": 330.936
   },
   "voices100": {
-   "measured": 1071.638,
-   "fit": 919.48
+   "measured": 1391.093,
+   "fit": 1368.612
   }
  },
  "cap0": {
@@ -5710,6 +5928,194 @@
    "waves": 63,
    "seconds": 96.22,
    "MB": 11.746
+  }
+ },
+ "osc1": {
+  "at": "2026-12-30 16:31:39 JST",
+  "tookSec": 13.872,
+  "loadavg": [
+   "5.12 20.77 17.38 4/220 26687",
+   "4.21 19.80 17.12 4/255 26834"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "seed": 2,
+  "note": "同じ譜面・同じ通り道の8秒。osc＝のこぎり波・三角波・正弦波＋低い音だけ通すフィルター（明るさが動く）＋音量、oscFixed＝フィルターを動かさない場合",
+  "fixedPct": 2.209,
+  "byN": {
+   "1": {
+    "baked": {
+     "cpuPct": 2.296,
+     "wallPct": 2.359,
+     "schedulePct": 0.02019,
+     "voices": 2.941,
+     "nodesPerSec": 5.5
+    },
+    "oscFixed": {
+     "cpuPct": 2.952,
+     "wallPct": 2.996,
+     "schedulePct": 0.05969,
+     "voices": 2.941,
+     "nodesPerSec": 13.75
+    },
+    "osc": {
+     "cpuPct": 3.112,
+     "wallPct": 3.145,
+     "schedulePct": 0.05587,
+     "voices": 2.941,
+     "nodesPerSec": 13.75
+    }
+   },
+   "5": {
+    "baked": {
+     "cpuPct": 2.856,
+     "wallPct": 2.918,
+     "schedulePct": 0.04994,
+     "voices": 12.98,
+     "nodesPerSec": 20.25
+    },
+    "oscFixed": {
+     "cpuPct": 6.439,
+     "wallPct": 6.485,
+     "schedulePct": 0.122,
+     "voices": 12.98,
+     "nodesPerSec": 50.625
+    },
+    "osc": {
+     "cpuPct": 6.795,
+     "wallPct": 6.868,
+     "schedulePct": 0.122,
+     "voices": 12.98,
+     "nodesPerSec": 50.625
+    }
+   },
+   "9": {
+    "baked": {
+     "cpuPct": 2.965,
+     "wallPct": 3.027,
+     "schedulePct": 0.05569,
+     "voices": 15.195,
+     "nodesPerSec": 30
+    },
+    "oscFixed": {
+     "cpuPct": 7.702,
+     "wallPct": 7.739,
+     "schedulePct": 0.151,
+     "voices": 15.195,
+     "nodesPerSec": 75
+    },
+    "osc": {
+     "cpuPct": 8.378,
+     "wallPct": 8.419,
+     "schedulePct": 0.142,
+     "voices": 15.195,
+     "nodesPerSec": 75
+    }
+   }
+  },
+  "bake": {
+   "ms": 240.075,
+   "waves": 63,
+   "seconds": 96.22,
+   "MB": 11.746,
+   "cpuMs": 238.419
+  }
+ },
+ "osc2": {
+  "at": "2026-12-30 16:31:53 JST",
+  "tookSec": 14.082,
+  "loadavg": [
+   "4.21 19.80 17.12 5/205 26882",
+   "3.64 19.16 16.94 3/257 27074"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "seed": 3,
+  "note": "同じ譜面・同じ通り道の8秒。osc＝のこぎり波・三角波・正弦波＋低い音だけ通すフィルター（明るさが動く）＋音量、oscFixed＝フィルターを動かさない場合",
+  "fixedPct": 2.195,
+  "byN": {
+   "1": {
+    "baked": {
+     "cpuPct": 2.305,
+     "wallPct": 2.356,
+     "schedulePct": 0.01769,
+     "voices": 3.325,
+     "nodesPerSec": 6
+    },
+    "oscFixed": {
+     "cpuPct": 2.985,
+     "wallPct": 3.017,
+     "schedulePct": 0.05469,
+     "voices": 3.325,
+     "nodesPerSec": 15
+    },
+    "osc": {
+     "cpuPct": 2.919,
+     "wallPct": 2.969,
+     "schedulePct": 0.06025,
+     "voices": 3.325,
+     "nodesPerSec": 15
+    }
+   },
+   "5": {
+    "baked": {
+     "cpuPct": 2.726,
+     "wallPct": 2.782,
+     "schedulePct": 0.04206,
+     "voices": 12.057,
+     "nodesPerSec": 19.5
+    },
+    "oscFixed": {
+     "cpuPct": 6.002,
+     "wallPct": 6.039,
+     "schedulePct": 0.112,
+     "voices": 12.057,
+     "nodesPerSec": 48.75
+    },
+    "osc": {
+     "cpuPct": 6.306,
+     "wallPct": 6.385,
+     "schedulePct": 0.105,
+     "voices": 12.057,
+     "nodesPerSec": 48.75
+    }
+   },
+   "9": {
+    "baked": {
+     "cpuPct": 3.105,
+     "wallPct": 3.159,
+     "schedulePct": 0.05381,
+     "voices": 14.923,
+     "nodesPerSec": 34
+    },
+    "oscFixed": {
+     "cpuPct": 8.31,
+     "wallPct": 8.352,
+     "schedulePct": 0.168,
+     "voices": 14.923,
+     "nodesPerSec": 85
+    },
+    "osc": {
+     "cpuPct": 9.027,
+     "wallPct": 9.081,
+     "schedulePct": 0.157,
+     "voices": 14.923,
+     "nodesPerSec": 85
+    }
+   }
+  },
+  "bake": {
+   "ms": 226.535,
+   "waves": 63,
+   "seconds": 96.22,
+   "MB": 11.746,
+   "cpuMs": 225.674
   }
  },
  "rt1": {
@@ -5962,6 +6368,69 @@
     "cpu": 6.606,
     "capacityMean": 6.43,
     "capacityMax": 10.164
+   }
+  }
+ },
+ "rt94": {
+  "at": "2026-12-30 16:30:42 JST",
+  "tookSec": 19.842,
+  "loadavg": [
+   "13.24 25.58 18.57 11/352 25782",
+   "9.75 23.99 18.20 2/263 26033"
+  ],
+  "sha256": {
+   "compose.js": "c1c0d6ea8583b59e15ded27f9dee1108f6cd1c76e004457c9672a66f1dcf23e6",
+   "tone.js": "e2d91ca76c0795c396891a165401707465af3ff7cc77ee8c97119991013d0565",
+   "music.js": "ab1df08ab82e1f21499dccb158c10fd1f55e90e4f9dddb2d2005c0c19a0d5c0d"
+  },
+  "slow": 4,
+  "sec": 9,
+  "music": {
+   "tickMean": 0.141,
+   "tick99": 1.775,
+   "tickMax": 9.06,
+   "ticks": 540,
+   "composed": 1,
+   "composeMean": 5.955,
+   "nextMs": [
+    0.63,
+    0.03
+   ],
+   "sing": null,
+   "voicesMean": 16.046,
+   "voicesMax": 33,
+   "stolen": 0,
+   "late": 0,
+   "audioThreadPct": {
+    "cpu": 11.551,
+    "capacityMean": 6.143,
+    "capacityMax": 11.172
+   }
+  },
+  "tap15": {
+   "tickMean": 0.133,
+   "tick99": 1.605,
+   "tickMax": 4.895,
+   "ticks": 543,
+   "composed": 1,
+   "composeMean": 4.135,
+   "nextMs": [
+    0.085,
+    0.02
+   ],
+   "sing": {
+    "n": 135,
+    "mean": 0.726,
+    "max": 2.27
+   },
+   "voicesMean": 36.315,
+   "voicesMax": 50,
+   "stolen": 29,
+   "late": 0,
+   "audioThreadPct": {
+    "cpu": 13.933,
+    "capacityMean": 6.942,
+    "capacityMax": 10.397
    }
   }
  },
