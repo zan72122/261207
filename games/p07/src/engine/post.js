@@ -39,9 +39,9 @@ export class Shadows {
   }
   fit(cam, c, R, n, D) { const s = U.uSun.value, up = new T.Vector3(0, 1, 0), z = s.clone(), x = up.clone().cross(z).normalize(), y = z.clone().cross(x), t = 2 * R / n; let a = Math.round(c.dot(x) / t) * t, b = Math.round(c.dot(y) / t) * t, d = c.dot(z); const p = new T.Vector3().addScaledVector(x, a).addScaledVector(y, b).addScaledVector(z, d); cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 0; cam.far = 2 * D; cam.up.copy(up); cam.position.copy(p).addScaledVector(s, D); cam.lookAt(p); cam.updateMatrixWorld(true); cam.updateProjectionMatrix(); }
   render(scene, casters, c, wide) {
-    for (const e of casters) e.mesh.material = e.depth; const r = this.r; r.autoClear = true;
+    for (const e of casters) { e.mesh.material = e.depth; if (e.dg) e.mesh.geometry = e.dg; } const r = this.r; r.autoClear = true;
     const one = (cam, rt, M, bo) => { r.setRenderTarget(rt); r.clear(true, true, false); r.render(scene, cam); M.multiplyMatrices(this.bias, cam.projectionMatrix).multiply(cam.matrixWorldInverse); M.elements[14] -= bo; };
     this.fit(this.cn, c, this.R, 2048, 60); one(this.cn, this.n, U.uMN.value, .00025); if (wide) { this.fit(this.cw, new T.Vector3(0, 4, 0), 76, 2048, 130); one(this.cw, this.w, U.uMW.value, .0006); }
-    for (const e of casters) e.mesh.material = e.mat;
+    for (const e of casters) { e.mesh.material = e.mat; if (e.dg) e.mesh.geometry = e.g; }
   }
 }

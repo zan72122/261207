@@ -2,7 +2,7 @@
 import json, os
 import numpy as np
 
-ROOT = os.environ.get('MH', '/tmp/claude-0/s/713951994570/scratchpad/mh/makehuman/data')
+ROOT = os.environ.get('MH', 'makehuman/data')
 
 
 def load():

@@ -72,7 +72,7 @@ export function villageMat(def = {}, u = {}) { const k = JSON.stringify(def); co
 const depth = (def, u) => villageMat({ ...def, DEPTH: 1 }, u);
 export function buildVillage(W, scene) {
   const M = villageMat(), D = depth({}); const out = { parts: {}, statics: [] };
-  for (const d of W.static) { const g = geom(W, d), m = new T.Mesh(g, M); m.matrixAutoUpdate = false; m.matrix.copy(deq(d)); m.matrixWorldNeedsUpdate = true; scene.add(m); cast(m, D); out.statics.push(m); }
+  for (const d of W.static) { const g = geom(W, d), m = new T.Mesh(g, M); m.matrixAutoUpdate = false; m.matrix.copy(deq(d)); m.matrixWorldNeedsUpdate = true; scene.add(m); let dg = null; if (d.idxs) { dg = new T.BufferGeometry(); dg.setAttribute('aP', g.attributes.aP); for (const k in g.attributes) dg.setAttribute(k, g.attributes[k]); dg.setIndex(new T.BufferAttribute(W.get(d.idxs), 1)); dg.boundingSphere = g.boundingSphere; } cast(m, D, true, true, dg); out.statics.push(m); }
   for (const [n, d] of Object.entries(W.parts)) {
     const g = geom(W, d), o = new T.Group(), s = n.startsWith('cloth'); o.position.fromArray(d.pivot); o.rotation.order = 'YXZ'; o.rotation.y = d.rot; const spin = new T.Group(); o.add(spin); const u = s ? { uClo: { value: 0 } } : {}, df = s ? { SAILC: 1 } : {};
     const m = new T.Mesh(g, villageMat(df, u)); m.matrixAutoUpdate = false; m.matrix.copy(deq(d)); spin.add(m); scene.add(o); if (!s && n !== 'sails') cast(m, depth(df, u)); out.parts[n] = { o, spin, m, u, rot: d.rot, pivot: d.pivot };

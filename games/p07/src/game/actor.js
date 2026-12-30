@@ -20,7 +20,7 @@ export class Actor {
     this.nb -= dt; if (this.nb < 0) { this.bl = 1; this.nb = 1.6 + Math.random() * 3.6; } this.bl = Math.max(0, this.bl - dt * 7); const blink = Math.sin(clamp(this.bl) * Math.PI); this.sm = damp(this.sm, this.smile, 5, dt); this.op = damp(this.op, this.opT, 9, dt);
     // 動作の重み
     const A = this.act; let k = 0, w = 0, ev = null, fin = null; if (A) { A.t += dt; k = clamp(A.t / A.dur); w = ss(0, .18, k) * (1 - ss(.80, 1, k)); if (A.hold) w = ss(0, .18 * A.dur, A.t); if (!A.done && k >= A.hit) { A.done = true; ev = A.onHit; } if (k >= 1 && !A.hold) { this.act = null; fin = A.onEnd; } }
-    this.holdW = damp(this.holdW, this.hold ? 1 : 0, 9, dt); this.sit = damp(this.sit, this.sitT, 5, dt); const sit = this.sit;
+    this.holdW = damp(this.holdW, this.hold ? 1 : 0, 9, dt); this.sit = damp(this.sit, this.sitT, 5, dt); const sit = this.sit; this.f.u.uQ.value.z = sit; this.f.u.uQ.value.w = this.sitH + .028;
     // 首の向き
     let ty = 0, tp = 0; if (this.look) { const p = this.local(this.look), hd = J('head'); ty = Math.atan2(p[0], p[2]); const d = Math.hypot(p[0], p[2]); tp = -Math.atan2(p[1] - hd[1] - .12, d); if (Math.abs(ty) > 1.9) ty = 0; ty = clamp(ty, -1.05, 1.05); tp = clamp(tp, -.55, .6); } else { ty = Math.sin(t * .37) * .10 * (1 - mv); tp = .02 + Math.sin(t * .29 + 1) * .04; } this.ly = damp(this.ly, ty, 6, dt); this.lp = damp(this.lp, tp, 6, dt);
     let bend = 0, twist = 0, drop = 0, nod = 0, roll = 0; if (this.nodT > 0) { this.nodT -= dt; nod = .20 * Math.sin(this.nodT * 7) ** 2; } const hT = { L: null, R: null }, hP = { L: null, R: null }; const ch = J('chest');

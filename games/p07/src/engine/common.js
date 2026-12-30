@@ -86,7 +86,7 @@ export function mat(o) {
 }
 // 影へ描く時は色を書かない素材に差し替える
 export const casters = [];
-export function cast(mesh, depth, near = true, wide = true) { casters.push({ mesh, mat: mesh.material, depth }); if (near) mesh.layers.enable(1); if (wide) mesh.layers.enable(2); return mesh; }
+export function cast(mesh, depth, near = true, wide = true, dg = null) { casters.push({ mesh, mat: mesh.material, depth, dg, g: mesh.geometry }); if (near) mesh.layers.enable(1); if (wide) mesh.layers.enable(2); return mesh; }
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
 export const angd = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };

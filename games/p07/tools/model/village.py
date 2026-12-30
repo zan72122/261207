@@ -98,7 +98,7 @@ def thatch(m, w, L, pitch_y=0., th=.30, seed=0, tint=(1, 1, 1), nx=None):
     P = np.stack([X, Y, Q], -1); a = np.linspace(0, np.pi * .62, 6)[1:]; R = th * .52; e = np.stack([np.broadcast_to(X[:, -1:], (nx, 5)), Y[:, -1:] - R + R * np.cos(a), np.broadcast_to(L + R * np.sin(a) * .9, (nx, 5))], -1); b = np.stack([X[:, -1:], 0 * X[:, -1:], L + 0 * X[:, -1:] - .05], -1); P = np.concatenate([P, e, b], 1); dv = np.concatenate([np.zeros((nx, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1); uv = np.stack([X[:, :1] / .9 + 0 * dv, -dv / .9], -1); sh = np.ones(P.shape[:2]); sh[:, :len(s)] = .80 + .30 * fr; sh[:, len(s):] = np.linspace(1.0, .55, 6); tn = np.array(tint)[None, None] * sh[..., None]
     m.grid(P[::-1], 'straw', tn[::-1], uv[::-1]); u = np.array([[(-w / 2, 0, 0), (-w / 2, 0, L)], [(w / 2, 0, 0), (w / 2, 0, L)]], float); m.grid(u, 'straw', np.array(tint) * .42, u[..., [0, 2]] / .9, N=np.broadcast_to(A(0, -1, 0), u.shape))
     for sg, k in ((-1, 0), (1, -1)):   # けらばの切り口
-        E_ = np.stack([P[k], np.stack([P[k, :, 0], np.minimum(P[k, :, 1], 0) + 0 * P[k, :, 0], P[k, :, 2]], -1)]); E_ = E_ if sg > 0 else E_[::-1]; m.grid(E_, 'straw', np.array(tint) * .72, E_[..., [1, 2]] / .9, N=np.broadcast_to(A(sg, 0, 0), E_.shape))
+        E_ = np.stack([P[k], np.stack([P[k, :, 0], np.minimum(P[k, :, 1], 0) + 0 * P[k, :, 0], P[k, :, 2]], -1)]); E_ = E_ if sg < 0 else E_[::-1]; m.grid(E_, 'straw', np.array(tint) * .72, E_[..., [1, 2]] / .9, N=np.broadcast_to(A(sg, 0, 0), E_.shape))
 def chimney(m, x, z, y0, y1):
     m.box((x, (y0 + y1) / 2, z), (.62, y1 - y0, .56), 'rubble', (1.05, 1, .95), .03, 1); m.box((x, y1 + .05, z), (.78, .12, .72), 'ashlar', bev=.03); [m.lathe([(.105, 0), (.12, .04), (.10, .30), (.115, .34), (.08, .34), (.07, .1)], 10, 'clay') for _ in [0] if False]
     with m.at((x, y1 + .10, z)): m.lathe([(.13, 0), (.125, .05), (.105, .32), (.13, .36), (.09, .365), (.08, .10)], 12, 'clay', (.9, .85, .8))
@@ -310,7 +310,7 @@ def oven():
         [m.box((0, 2.42, z), (4.1, .17, .16), 'weathered', bev=.02) for z in (1.75, -2.05)]; pt = .72; L = 2.55 / np.cos(pt); top = 2.42 + 2.05 * np.tan(pt)
         for sg in (1, -1):
             with m.at((0, top, -.15), ry(np.pi / 2 * sg) @ rotm((1, 0, 0), pt)): thatch(m, 5.0, L, th=.24, seed=6 + sg, tint=(1.25, 1.06, .80))
-        ridge(m, (0, top + .24, -.15), 5.05, np.pi / 2)
+        ridge(m, (0, top + .215, -.15), 4.96, np.pi / 2)
         for z in (1.72, -2.02): [m.beam((sx * 1.9, 2.5, z), (0, top - .1, z), .12, .13, 'weathered') for sx in (-1, 1)]
         # 棚と薪
         with m.at((-1.45, 0, 1.25), .0): shelf(m)
@@ -321,7 +321,7 @@ def oven():
         m.beam((1.05, .1, .70), (1.25, 2.2, .62), .04, .04, 'weathered'); m.box((1.03, .12, .72), (.30, .40, .03), 'weathered', bev=.01, grain=1)   # パンべら
         solid_b(OVEN[0], OVEN[1], 1.75, 1.9, OVEN_ROT, 4.5); [solid_c(*world(m, (sx * 1.95, 0, z))[[0, 2]], .2, 2.4, cam=False) for sx in (-1, 1) for z in (1.75, -2.05)]; solid_c(*world(m, (1.55, 0, 2.55))[[0, 2]], .32, .7, cam=False); solid_c(*world(m, (-1.45, 0, 1.25))[[0, 2]], .5, 1.4, cam=False); solid_c(*world(m, (1.4, 0, 1.0))[[0, 2]], .55, 1.4, cam=False)
 def ridge(m, p, w, r=0.):
-    with m.at(p, r): a = np.linspace(-1.9, 1.9, 13); x = np.linspace(-w / 2, w / 2, int(w / .2)); X, T = np.meshgrid(x, a, indexing='ij'); rr = .24 + .03 * fbm(np.stack([X * 3, T, 0 * X], -1), 2, 3) + .035 * (np.abs(np.sin(X * 3.6)) ** 3) * (np.abs(T) > 1.2); P = np.stack([X, np.cos(T) * rr * .72 - .10, np.sin(T) * rr * 1.75], -1); m.grid(P[:, ::-1], 'straw', (.80, .72, .62), np.stack([P[..., 2], P[..., 0]], -1)[:, ::-1] / .9); [m.tube([(e, np.cos(b) * .27 * .74 - .10, np.sin(b) * .27 * 1.78) for b in np.linspace(-1.7, 1.7, 9)], .016, 5, 'beam', (2, 1.7, 1.3)) for e in np.arange(-w / 2 + .3, w / 2, .62)]; perch(m, (-w / 2 + .2, .09, 0), (w / 2 - .2, .09, 0), int(w / .3))
+    with m.at(p, r): a = np.linspace(-1.9, 1.9, 13); x = np.linspace(-w / 2, w / 2, int(w / .2)); X, T = np.meshgrid(x, a, indexing='ij'); rr = .24 + .03 * fbm(np.stack([X * 3, T, 0 * X], -1), 2, 3) + .035 * (np.abs(np.sin(X * 3.6)) ** 3) * (np.abs(T) > 1.2); P = np.stack([X, np.cos(T) * rr * .72 - .10 - .17 * np.clip(np.abs(T) / 1.9, 0, 1) ** 2, np.sin(T) * rr * 1.75], -1); m.grid(P[:, ::-1], 'straw', (.80, .72, .62), np.stack([X, T * .42], -1)[:, ::-1] / .9); [m.grid(np.stack([P[i], np.broadcast_to(P[i].mean(0), P[i].shape)], 1)[::(1 if i else -1)], 'straw', (.62, .52, .42)) for i in (0, -1)]; [m.tube([(e, np.cos(b) * .262 * .74 - .10 - .17 * (abs(b) / 1.9) ** 2, np.sin(b) * .262 * 1.78) for b in np.linspace(-1.7, 1.7, 9)], .016, 5, 'beam', (2, 1.7, 1.3)) for e in np.arange(-w / 2 + .3, w / 2, .62)]; perch(m, (-w / 2 + .2, .09, 0), (w / 2 - .2, .09, 0), int(w / .3))
 def shelf(m): [m.box((sx * .42, .62, 0), (.05, 1.24, .34), 'deal', (.8, .7, .6), .008, 1) for sx in (-1, 1)]; [m.box((0, y, 0), (.88, .035, .36), 'deal', (.95, .85, .75), .008) for y in (.12, .50, .88, 1.22)]
 
 
