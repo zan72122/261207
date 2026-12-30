@@ -21,7 +21,11 @@ vec3 shE(vec3 n){return max(vec3(0),uSH[0]*.282095+uSH[1]*.488603*n.y+uSH[2]*.48
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float pcf(sampler2DShadow m,vec3 c,float r,float rot){float s=0.;if(uPhoto>.5){for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1)-.5;s+=texture(m,vec3(c.xy+o*.0004*1.2,c.z));}return s*.25;}
   for(int i=0;i<10;i++){float a=float(i)*2.399963+rot,q=sqrt((float(i)+.5)*.1)*r;s+=texture(m,vec3(c.xy+vec2(cos(a),sin(a))*q,c.z));}return s*.1;}
-float sunVis(vec3 p,vec3 n,vec2 fc){float rot=ign(fc)*6.28318;vec4 c=uSV*vec4(p+n*uSB.x,1.);vec3 q=c.xyz*.5+.5;vec3 e=abs(q-.5);
+// 雲の影：丘と谷をゆっくり渡る大きなまだら。姫のいる丘の上は晴れたままにする
+float cloudSh(vec3 p){float r=length(p.xz-vec2(8.,-10.));if(r<38.)return 1.;vec2 q=(p.xz-uSun.xz/max(uSun.y,.2)*p.y)/155.+vec2(uTime*.010,uTime*.004);float s=vn(q+3.7)*.62+vn(q*2.3+9.1)*.26+vn(q*5.1)*.12;return 1.-.66*smoothstep(.50,.62,s)*smoothstep(38.,75.,r);}
+float sunVis0(vec3 p,vec3 n,vec2 fc);
+float sunVis(vec3 p,vec3 n,vec2 fc){return sunVis0(p,n,fc)*cloudSh(p);}
+float sunVis0(vec3 p,vec3 n,vec2 fc){float rot=ign(fc)*6.28318;vec4 c=uSV*vec4(p+n*uSB.x,1.);vec3 q=c.xyz*.5+.5;vec3 e=abs(q-.5);
   if(max(max(e.x,e.y),e.z)<.48)return pcf(uSM,q,.0016,rot);
   c=uSV1*vec4(p+n*uSB.y,1.);q=c.xyz*.5+.5;e=abs(q-.5);if(max(max(e.x,e.y),e.z)<.485)return pcf(uSM1,q,.0014,rot);
   c=uSV2*vec4(p+n*uSB.z,1.);q=c.xyz*.5+.5;e=abs(q-.5);if(max(max(e.x,e.y),e.z)<.49)return pcf(uSM2,q,.0010,rot);return 1.;}

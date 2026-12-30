@@ -48,8 +48,9 @@ def ground_color(x,z):
     rowp=np.where(tp==3,2.6,np.where(tp==1,9.,np.where(tp==4,6.,5.)));rowa=np.where(tp==3,.62,np.where(tp==0,.04,.12));lx=.5+.5*np.sin(s*6.2831853/rowp);soil=lch(.52,.055,75)
     c=c*(1-(rowa*lx)[...,None])+np.where((tp==3)[...,None],lch(.50,.060,120),soil)*(rowa*lx)[...,None]
     n=fbm(x/17,z/17,4,2);c=c*(.80+.42*n)[...,None];hd=ss(2.6,.7,e)*.8;c=c*(1-hd[...,None])+lch(.36,.070,132)*hd[...,None]                      # 生け垣
-    d=dist(_tr,x,z);wild=ss(78,46,d+(fbm(x/30,z/30,3,1)-.5)*40)                                    # 丘の上は野の草原
-    m=fbm(x/9,z/9,4,3);w=lch(.560,.098,116)*(1-m[...,None])+lch(.700,.092,96)*m[...,None];c=c*(1-wild[...,None])+w*wild[...,None]
+    d=dist(_tr,x,z);dw=d+(fbm(x/30,z/30,3,1)-.5)*40;wild=ss(78,46,dw);lv=tp==3;wild=np.where(lv,ss(60.6,59.4,d+(fbm(x/45,z/45,2,1)-.5)*10),wild)   # 丘の上は野の草原。ラベンダーは畔できっぱり終わる
+    bk=np.where(lv,ss(2.2,.6,np.abs(d+(fbm(x/45,z/45,2,1)-.5)*10-61)),0.);c=c*(1-bk[...,None]*.7)+lch(.40,.080,126)*(bk*.7)[...,None]
+    m=fbm(x/9,z/9,4,3);w=lch(.545,.100,119)*(1-m[...,None])+lch(.705,.090,95)*m[...,None];g_=(ss(.50,.66,fbm(x/40+3,z/40+8,4,6))*.62)[...,None];w=w*(1-g_)+lch(.475,.100,128)*g_;tu=ss(.56,.72,fbm(x/2.7,z/2.7,3,7))[...,None];w=w*(1-.34*tu)*(1+.10*ss(.62,.75,fbm(x/6+5,z/6,3,2)))[...,None];c=c*(1-wild[...,None])+w*wild[...,None]
     r=np.hypot(x,z);fo=ss(.50,.60,fbm(x/210+2,z/210+8,4,5))*ss(330,900,r);c=c*(1-fo[...,None])+lch(.37,.062,135)*(.8+.4*n)[...,None]*fo[...,None]
     dp=dist(_tp,x,z);return c,dist(_tv,x,z),dp,wild,fo,e
 if __name__=='__main__':
@@ -86,6 +87,14 @@ if __name__=='__main__':
             for j in tr.query_ball_point([bx[i],bz[i]],1.75):
                 if j>i:ok[j]=False
     bx,bz=bx[ok],bz[ok];s=q.uniform(.30,.50,len(bx));B=np.stack([bx,H(bx,bz)-s*2.35,bz,s,q.uniform(0,6.283,len(bx)),0*bx,q.random(len(bx)),0*bx+1],1);print('生け垣',len(B));T=np.r_[T,B]
+    # ---- 丘の腹の茂みと、ぽつんと立つ木：谷筋に寄り集まって生える ----
+    gx_=q.uniform(-260,200,60000);gz_=q.uniform(-330,160,60000);gd=dist(_tr,gx_,gz_);md=np.min([np.hypot(gx_-m_[0],gz_-m_[1]) for m_ in MILLS],0);cl=fbm(gx_/24+7,gz_/24+3,3,5);hol=H(gx_+9,gz_)+H(gx_-9,gz_)+H(gx_,gz_+9)+H(gx_,gz_-9)-4*H(gx_,gz_)
+    k=(gd>24)&(gd<72)&(md>17)&(dist(_tp,gx_,gz_)>9)&(np.hypot(gx_,gz_)>34)&(dist(_tv,gx_,gz_)>18)&(cl+np.clip(hol,-1,1)*.05>.60);gx_,gz_=gx_[k],gz_[k];tr=cKDTree(np.stack([gx_,gz_],1)) if len(gx_) else None;ok=np.ones(len(gx_),bool)
+    for i in range(len(gx_)):
+        if ok[i]:
+            for j in tr.query_ball_point([gx_[i],gz_[i]],2.1+2.2*((i*7919)%97)/97):
+                if j>i:ok[j]=False
+    gx_,gz_=gx_[ok],gz_[ok];big=q.random(len(gx_))<.07;s=np.where(big,q.uniform(.62,.95,len(gx_)),q.uniform(.16,.42,len(gx_)));T=np.r_[T,np.stack([gx_,H(gx_,gz_)-np.where(big,.3,s*2.3),gz_,s,q.uniform(0,6.283,len(gx_)),0*gx_,q.random(len(gx_)),(~big).astype(float)],1)];print('丘の茂み',len(gx_),'木',int(big.sum()))
     print('網',len(P),len(F),'木',len(T),'高さ',Y.min().round(1),Y.max().round(1),'かげり',ao.min().round(2))
     mill=[[x,float(H(x,z)),z,s,p] for x,z,s,p in MILLS]
     save('work/land.bin',dict(p=(P,'f4'),n=(np.round(np.c_[N.reshape(-1,3),np.zeros(len(P))]*127),'i1'),a=(np.round(np.clip(att,0,1)*255),'u1'),i=(F.reshape(-1),'u4'),h=(HT.ravel(),'f4'),tree=(T,'f4'),path=(PATH[::3],'f4')),dict(mills=mill))
