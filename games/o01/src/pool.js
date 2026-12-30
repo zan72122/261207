@@ -26,7 +26,7 @@ export class Pool {
     this.heard.set(v.who, v.t0); this.v.push(v); const K = (L || []).filter(x => x > now - .2); K.push(v.t0); this.last.set(v.key, K); return true;
   }
   cut(x, t, now) {
-    x.t1 = t; if (!x.s) return; if (x.t0 > now && t - x.t0 < .015) { x.g.disconnect(); x.s.stop(x.t0); x.t1 = x.t0; if (this.heard.get(x.who) === x.t0) this.heard.set(x.who, x.was); return; }   // ほぼ同時なら、はじめから鳴らさない
+    x.t1 = t; if (!x.s) return; if (x.t0 > now && t - x.t0 < .015) { x.g.disconnect(); x.s.stop(x.t0); x.t1 = x.t0; const L = this.last.get(x.key), i = L ? L.indexOf(x.t0) : -1; if (i >= 0) L.splice(i, 1); if (this.heard.get(x.who) === x.t0) this.heard.set(x.who, x.was); return; }   // ほぼ同時なら、はじめから鳴らさない
     const a = Math.max(t - FADE, now, x.t0), g = x.g.gain, lv = x.ramp && a > x.ramp ? x.lv * Math.max(0, 1 - (a - x.ramp) / .06) : x.lv;
     g.cancelScheduledValues(a); g.setValueAtTime(lv, a); g.linearRampToValueAtTime(0, a + FADE); x.s.stop(a + FADE); x.t1 = a + FADE;
   }

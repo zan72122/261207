@@ -242,7 +242,7 @@ export class Music {
   // 森の物をさわる：大きいほど低い。いま鳴っている和音の音で応える
   nature(kind, u, pan) { const c = this.chordAt(this.stepN - 1), m = snap(Math.round(kind === 'tree' ? 64 + u * 9 : 72 + u * 10), c); this.play('fx', `${kind}:${m}`, this.now(), { tree: .34, bush: .2, mush: .3 }[kind], { pan, hand: true }); return m; }
   // やまびこ：女の子が呼び、森が拍に合わせて返す。だんだん遠く、小さく
-  yodel(y, pan) { const c = this.chordAt(this.stepN - 1), m = [snap(Math.round(67 + clamp(y, 0, 1) * 8), c)]; m.push(snap(m[0] + 5, c)); const t = this.now(); m.forEach((n, i) => this.play('hum', `hum:${n}:${i}`, t + i * this.beat * .5, .3, { pan, hand: true })); this.echoQ = [0, 1, 2].map(i => ({ s: Math.ceil((this.stepN + 2) / 2) * 2 + i * 4, i, m, v: .17 * Math.pow(.6, i), pan: (i % 2 ? -.8 : .8) * (pan > 0 ? -1 : 1) })); }
+  yodel(y, pan) { const c = this.chordAt(this.stepN - 1), m = [snap(Math.round(67 + clamp(y, 0, 1) * 8), c)]; m.push(snap(m[0] + 4, c)); const t = this.now(); m.forEach((n, i) => this.play('hum', `hum:${n}:${i}`, t + i * this.beat * .5, .3, { pan, hand: true })); this.echoQ = [0, 1, 2].map(i => ({ s: Math.ceil((this.stepN + 2) / 2) * 2 + i * 4, i, m, v: .17 * Math.pow(.6, i), pan: (i % 2 ? -.8 : .8) * (pan > 0 ? -1 : 1) })); }
   // 列の合図：先頭から順に、ひと声ずつ
   roll() { if (this.scene !== 'walk' || this.rollQ.length) return; this.rollQ = [...this.order]; this.rollN = 0; }
   // 道のおとの花：女の子が通ると、その花の音が次の歩みで鳴る
