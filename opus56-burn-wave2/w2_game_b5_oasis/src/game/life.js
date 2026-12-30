@@ -1,6 +1,6 @@
 // 町のふつうの暮らしに、姫が加わる：腰かける・お茶を飲む・星座を見上げる・なつめやしを拾って分ける・渡し舟に乗る・らくだに乗る
 // どれも、しなくても遊びは一周する。別の所に触れたら、持った物を元へもどしてすぐ従う（数も印も出さない）
-import { V, Q, clamp, lerp, sstep, TAU } from '../base/math.js'; import { W, PS } from '../world.js'; import { wrapA } from '../camera.js'; import { K } from '../render/parts.js'; import { SIGNS, signDir } from '../render/sky.js'; import { Ferry } from './ferry.js';
+import { V, Q, clamp, lerp, sstep, TAU } from '../base/math.js'; import { W, PS } from '../world.js'; import { wrapA } from '../camera.js'; import { K } from '../render/parts.js'; import { SIGNS, signDir } from '../render/sky.js'; import { Ferry } from './ferry.js'; import { Mount } from './mount.js';
 const qy = (t) => [0, Math.sin(t / 2), 0, Math.cos(t / 2)], qx = (t) => [Math.sin(t / 2), 0, 0, Math.cos(t / 2)], qz = (t) => [0, 0, Math.sin(t / 2), Math.cos(t / 2)], mul = Q.mul, rnd = (a, b) => a + Math.random() * (b - a), S = PS, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, span = (t, a, b) => ease((t - a) / (b - a)), nl = (a, b, t) => { const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1, q = a.map((v, i) => v + (b[i] * d - v) * t), l = Math.hypot(...q); return q.map((v) => v / l); };
 export const DATES = /^palm(\d|_a|_b|_c|_n0|_m\d|_story|_0|_1|_2)$/;
 export class Life {
@@ -20,7 +20,7 @@ export class Life {
       this.tea = { i: ti, seat: cs, T, F, L, yaw, tray: at2(-0.15, 0, 0.001), pot: { p: at2(-0.24, -0.09, 0.009), q: qy(yaw) }, cup: { p: at2(-0.33, 0.01, 0.009), q: qy(yaw), fill: 0 }, dish: at2(-0.20, 0.12, 0.009), dates: 5, cups: gs.map((i) => { const a = o.at(i), d = V.norm([a[0] - T[0], 0, a[2] - T[2]]); return [T[0] + d[0] * 0.33, T[1], T[2] + d[2] * 0.33]; }) }; this.teaIds = new Set([ti, tb, cs, ...gs, ...this.near(T, 1.7).filter((i) => /cush|brazier|teaset/.test(o.name(i)))]); } else this.teaIds = new Set();
   }
   // 場面を置き直す時に、していた事を片づける
-  drop0() { this.cur = this.next = null; this.free(); }
+  drop0() { this.cur = this.next = null; this.free(); if (this.mount) this.mount.reset(); }
   get ferry() { return this._f || (this._f = new Ferry(this.g)); }
   near(p, R) { const o = this.o, r = []; for (let i = 0; i < o.n; i++) if (!o.par[i] && !this.g.far[i]) { const a = o.at(i); if (Math.hypot(a[0] - p[0], a[2] - p[2]) < R && Math.abs(a[1] - p[1]) < 2) r.push(i); } return r; }
   sink(i) { this.A.town.lift(i, -50); }
@@ -30,7 +30,7 @@ export class Life {
   get busy() { return !!this.cur; } get seated() { return !!this.A.rig.seat; }
   // ---- 触られた物に、暮らしの続きがあるか
   begin(i) {
-    const o = this.o, n = o.name(i), root = o.root(i), g = this.g, c = this.cur; if (g.far[root]) return false;
+    const o = this.o, n = o.name(i), root = o.root(i), g = this.g, c = this.cur; if (g.far[root]) return false; if (root === this.mount.id) return this.mount.tap();
     if (g.phase === 'glow' && this.o.name(root).includes('boat') && this.A.floats.some((f) => f.g === root)) return this.ferry.call(); if (g.phase === 'glow' && this._f && this.ferry.on && this.ferry.on.some((q) => q.i === root)) return this.ferry.call();
     if (this.teaIds.has(root) && this.tea) { if (c && c.n === 'tea') { this.again(); return true; } return this.start(this.seats.get(this.tea.seat), 'tea'); }
     if (this.seats.has(root)) { if (c && c.spot === this.seats.get(root)) return true; return this.start(this.seats.get(root), root === this.picnic ? 'stars' : 'rest'); }
@@ -41,10 +41,10 @@ export class Life {
   go(x, z, then) { const p = this.A.pos, g = this.g, f = () => { const q = this.A.pos; if (Math.hypot(q[0] - x, q[2] - z) < 1.6) then(); }; if (this.cur) return this.leave(() => this.go(x, z, then)); if (Math.hypot(p[0] - x, p[2] - z) < 0.45) { g.goal = null; return f(); } if (!g.walkTo(x, z, { then: f })) f(); }
   sitDown(s) { const R = this.A.rig, u = 1 / S; let fl = null; if (s.kind === 'kneel') { const cx = s.x * u, cz = s.z * u, r = s.r * u, top = s.y * u; fl = (x, z) => { const q = Math.max(W.S(x * S, z * S), s.base) * u, d = Math.hypot(x - cx, z - cz); return lerp(top, q, sstep(r * 0.72, r * 1.08, d)); }; } R.sit({ kind: s.kind, x: s.x * u, y: s.y * u, z: s.z * u, yaw: s.yaw, floor: s.floor * u, fx: s.fx * u, fz: s.fz * u, gx: s.x * u, gz: s.z * u, gy: s.floor * u, floorAt: fl, T: 1.35, ...(s.ex || {}) }); R.cols = s.cols || []; this.A.audio.on('cloth'); }
   // やめて立つ。終わったら f をする
-  leave(f) { const c = this.cur; if (c && c.n === 'ferry' && !c.out) { this.ferry.ashore(...this.shore(), f); return; } this.next = f || null; if (!c) { const n = this.next; this.next = null; if (n) n(); return; } if (c.out) return; c.out = 1; c.ot = 0; c.busy = 0; for (const k in c.obj) { const q = c.obj[k]; if (q.held) { q.back = 0; q.b0 = { p: q.p.slice(), q: q.q.slice() }; c.busy = 0.6; } } if (this.cam) this.free(); }
+  leave(f) { const c = this.cur; if (c && c.n === 'ferry' && !c.out) { this.ferry.ashore(...this.shore(), f); return; } this.next = f || null; if (!c) { const n = this.next; this.next = null; if (n) n(); return; } if (c.n === 'ride') this.g.goal = null; if (c.out) return; c.out = 1; c.ot = 0; c.busy = 0; for (const k in c.obj) { const q = c.obj[k]; if (q.held) { q.back = 0; q.b0 = { p: q.p.slice(), q: q.q.slice() }; c.busy = 0.6; } } if (this.cam) this.free(); }
   shore() { const p = this.A.pos; return [p[0], p[2]]; }
   // 歩けと言われた時：すわっていれば、立ってから向かう
-  walk(x, z, o) { if (this.cur && this.cur.n === 'ferry') { this.ferry.ashore(x, z, () => this.g.walkTo(x, z, o)); return true; } this.leave(() => this.g.walkTo(x, z, o)); return true; }
+  walk(x, z, o) { if (this.cur && this.cur.n === 'ride' && !this.cur.out) return this.mount.walk(x, z, o); if (this.cur && this.cur.n === 'ferry') { this.ferry.ashore(x, z, () => this.g.walkTo(x, z, o)); return true; } this.leave(() => this.g.walkTo(x, z, o)); return true; }
   // ---- 見せ方：ゆっくり寄り、指で回せる。終わったら今の向きのまま、いつもの視点へ渡す
   view(v) { const c = this.A.cam, g = this.g; this.pend = null; if (g.phase === 'hush' || g.phase === 'bloom' || (c.cine && !this.cam && g.ckT)) { this.pend = v; return; } if (c.cine && !this.cam) this.free(true); const cur = c.cine ? c.cine.yaw : wrapA(c.yaw); if (!c.cine) { c.ck = 0; } const y = cur + wrapA(v.yaw - cur); if (c.cine && this.cam) { this.cam = { ...v, yaw: y }; c.cine.sky = c.cine.sky || v.sky; return; } c.cine = { yaw: y, pitch: v.pitch, dist: v.dist, tgt: v.follow ? v.follow() : v.tgt.slice(), sky: v.sky }; this.cam = { ...v, yaw: y }; this.cs = 1 / clamp(1.8 + Math.abs(y - cur) * 0.9, 1.8, 4); }
   free(any) { const c = this.A.cam; this.pend = null; if (!this.cam && !any) return; this.cam = null; if (!c.cine) return; const m = c.ck * c.ck * c.ck * (c.ck * (c.ck * 6 - 15) + 10), q = c.cine; const y = c.yaw + wrapA(q.yaw - c.yaw) * m; c.yaw = c.tyaw = y; c.pitch = c.tpitch = Math.max(-0.30, lerp(c.pitch, q.pitch, m)); c.dist = c.tdist = clamp(c.dist * Math.pow(q.dist / c.dist, m), 2.4, 40); c.pan = [0, 0]; c.cine = null; c.ck = 0; }
@@ -55,13 +55,13 @@ export class Life {
   // ---- 毎コマ
   update(dt) {
     const c = this.cur, R = this.A.rig, g = this.g; if (this._f) this._f.update(dt); this.camStep(dt); this.falling(dt); if (!this.cur) return; if (c !== this.cur) return; c.t += dt; if (R.sk >= 1) c.k += dt;
-    if (c.out) { c.ot += dt; c.busy -= dt; for (const k in c.obj) { const q = c.obj[k]; if (q.back !== undefined) q.back = Math.min(1, q.back + dt / 0.55); } if (c.busy <= 0) { if (R.seat && R.sd > 0) R.rise(c.exit); if (!R.seat) { this.cur = null; const f = this.next; this.next = null; if (f) f(); } } return; }
-    if (c.n === 'tea') this.teaStep(dt, c); else if (c.n === 'stars') this.starStep(dt, c); else if (c.n === 'pick') this.pickStep(dt, c); else if (c.n === 'feed') this.feedStep(dt, c); void g;
+    if (c.n === 'ride' && c.out && !c.exit) return; if (c.out) { c.ot += dt; c.busy -= dt; for (const k in c.obj) { const q = c.obj[k]; if (q.back !== undefined) q.back = Math.min(1, q.back + dt / 0.55); } if (c.busy <= 0) { if (R.seat && R.sd > 0) R.rise(c.exit); if (!R.seat) { this.cur = null; const f = this.next; this.next = null; if (f) f(); } } return; }
+    if (c.n === 'tea') this.teaStep(dt, c); else if (c.n === 'stars') this.starStep(dt, c); else if (c.n === 'pick') this.pickStep(dt, c); else if (c.n === 'feed') { if (c.who === 'camel') this.mount.feedStep(dt, c); else this.feedStep(dt, c); } void g;
   }
   // 手と体の向き。姿勢の計算の直前に呼ぶ
   pose(dt) {
     const R = this.A.rig, c = this.cur, act = this.g.act; R.hand[0] = R.hand[1] = null; R.curlT[0] = R.curlT[1] = 0; if (this.hold > 0 && !(c && c.hands)) this.carry();
-    if (R.seat && !act && !(c && c.out && c.busy <= 0)) { for (const i of [0, 1]) if (!R.hand[i]) this.lap(i); } if (c && c.hands) c.hands();
+    if (R.seat && !act && !(c && c.out && c.busy <= 0 && c.n !== 'ride')) { for (const i of [0, 1]) if (!R.hand[i]) this.lap(i); } if (c && c.hands) c.hands();
   }
   lap(i) { const R = this.A.rig, n = i ? 'R' : 'L', g = i ? -1 : 1, h = R.T[R.B['hip.' + n]], k = R.T[R.B['knee.' + n]], d = V.sub(k, h), y = R.yaw + (R.seat ? R.seat.leg * R.K : 0), f = V.norm(V.add(V.mul(V.norm(d), 0.9), [-Math.cos(y) * g * 0.55, 0, Math.sin(y) * g * 0.55])); R.hand[i] = { p: V.add(V.mad(h, d, 0.60), [-Math.cos(y) * g * 0.015, 0.098, Math.sin(y) * g * 0.015]), f, n: [0, -1, 0], r: 6 }; R.curlT[i] = 0.25; }
   // 左の手のひらに、なつめやしをのせて歩く
