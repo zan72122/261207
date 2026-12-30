@@ -34136,7 +34136,7 @@ vec3 bend(vec3 n,vec3 t,vec3 b,vec2 xy){ return normalize(t*xy.x+b*xy.y+n*sqrt(m
     }
     return G;
   }
-  function wallsGeo(gate) {
+  function wallsGeo(gate, lo = false) {
     const G = new Geo(2e4), R = rng(5);
     const L = TAU * TOWN_R / 64, T = 0.9, H = 2.3;
     const M2 = (k) => c3(STONE, (R() - 0.5) * 0.08 - 0.02);
@@ -34147,24 +34147,27 @@ vec3 bend(vec3 n,vec3 t,vec3 b,vec2 xy){ return normalize(t*xy.x+b*xy.y+n*sqrt(m
     const n = 9;
     for (let i = 0; i < n; i++) {
       G.set(M2(), LY.ashlar);
-      G.box(-L / 2 + L * (i + 0.5) / n, H + 0.06, 0, L / n - 0.02, 0.16, T + 0.22, { bev: 0.03 });
+      if (!lo) G.box(-L / 2 + L * (i + 0.5) / n, H + 0.06, 0, L / n - 0.02, 0.16, T + 0.22, { bev: lo ? 0 : 0.03 });
+      if (lo && i === 0) {
+        G.set(M2(), LY.ashlar);
+      }
       if (i % 2 === 0) {
         G.set(M2(), LY.ashlar);
-        G.box(-L / 2 + L * (i + 0.5) / n, H + 0.4, 0, L / n - 0.06, 0.56, T - 0.2, { bev: 0.035, skip: "d" });
-        G.box(-L / 2 + L * (i + 0.5) / n, H + 0.72, 0, L / n + 0.02, 0.1, T - 0.06, { bev: 0.025 });
+        G.box(-L / 2 + L * (i + 0.5) / n, H + 0.4, 0, L / n - 0.06, 0.56, T - 0.2, { bev: lo ? 0 : 0.035, skip: "d" });
+        if (!lo) G.box(-L / 2 + L * (i + 0.5) / n, H + 0.72, 0, L / n + 0.02, 0.1, T - 0.06, { bev: lo ? 0 : 0.025 });
       }
     }
     for (const x of [-L / 2]) {
       G.set(c3(STONE, -0.01), LY.ashlar);
-      G.box(x, H / 2 - 0.4, 0, 1.15, H + 2.6, T + 0.5, { bev: 0.05, skip: "d", aoB: 0.45 });
+      G.box(x, H / 2 - 0.4, 0, 1.15, H + 2.6, T + 0.5, { bev: lo ? 0 : 0.05, skip: "d", aoB: 0.45 });
       G.set(c3(STONE, 0.03), LY.ashlar);
-      G.box(x, H + 1, 0, 1.4, 0.2, T + 0.8, { bev: 0.05 });
+      G.box(x, H + 1, 0, 1.4, 0.2, T + 0.8, { bev: lo ? 0 : 0.05 });
       G.set(c3([0.6, 0.062, 195]), LY.clay);
       G.push().move(x, H + 1.08, 0);
       G.lathe([[0.86, 0, 0.9], [0.42, 0.62], [0, 1.35]], 4, { a0: Math.PI / 4, a1: Math.PI / 4 + TAU });
       G.pop();
       G.set(c3(BRASS), LY.metal, 0.9);
-      G.ball(x, H + 2.5, 0, 0.13, 0.17, 0.13, 10, 8);
+      G.ball(x, H + 2.5, 0, 0.13, 0.17, 0.13, lo ? 5 : 10, lo ? 3 : 8);
     }
     return G;
   }
@@ -35668,18 +35671,20 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     }
     return G;
   }
-  function palmGeo(seed) {
+  function palmGeo(seed, lo = false) {
     const G = new Geo(9e3), R = rng(seed), H = 5.2;
     const pts = [];
-    for (let i = 0; i <= 9; i++) {
-      const t = i / 9;
+    const pn = lo ? 3 : 9;
+    for (let i = 0; i <= pn; i++) {
+      const t = i / pn;
       pts.push([0.9 * t * t, H * t, 0.25 * Math.sin(t * 2)]);
     }
     G.set(c3([0.62, 0.045, 65]), LY.wicker);
-    G.tube(pts, (t) => 0.2 * (1 - t * 0.45) + 0.1 * Math.max(0, 1 - t * 7), 9);
-    const top = pts[9];
-    for (let k = 0; k < 15; k++) {
-      const a = k / 15 * TAU + R() * 0.3, el = 0.9 - k % 3 * 0.42 + R() * 0.15, L = 2.3 + R() * 0.5, n = 9;
+    G.tube(pts, (t) => 0.2 * (1 - t * 0.45) + 0.1 * Math.max(0, 1 - t * 7), lo ? 5 : 9);
+    const top = pts[pn];
+    const kn = lo ? 11 : 15;
+    for (let k = 0; k < kn; k++) {
+      const a = k / kn * TAU + R() * 0.3, el = 0.9 - k % 3 * 0.42 + R() * 0.15, L = 2.3 + R() * 0.5, n = lo ? 3 : 9;
       const P = [];
       for (let i = 0; i <= n; i++) {
         const t = i / n;
@@ -35689,7 +35694,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       const c = col(0.56 + (R() - 0.5) * 0.08, 0.095, 125 + (R() - 0.5) * 14);
       const sx = -Math.sin(a), sz = Math.cos(a);
       for (let i = 0; i < n; i++) {
-        const w = (t) => 0.5 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.1)) + 0.03;
+        const w = (t) => (lo ? 0.62 : 0.5) * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.1)) + 0.03;
         const w0 = w(i / n), w1 = w((i + 1) / n);
         for (const s of [1, -1]) {
           G.set(c, LY.leaf, 0, EM.leaf);
@@ -35707,6 +35712,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         }
       }
     }
+    if (lo) return G;
     G.set(col(0.55, 0.11, 50), LY.clay);
     for (let i = 0; i < 9; i++) G.ball(top[0] + (R() - 0.5) * 0.5, top[1] - 0.12 - R() * 0.25, top[2] + (R() - 0.5) * 0.5, 0.085, 0.1, 0.085, 7, 5);
     return G;
@@ -36148,12 +36154,18 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
   function treeKinds() {
     const rd = [[0.55, 0.105, 130], [0.55, 0.105, 130]];
     const big = (s) => treeGeo(s, { h: 2.1, r: 0.19, b0: 4, lv: 2, leafR: 0.72, leaves: 22, ls: 0.52, lc: [0.56, 0.105, 130], fl: 3, fc: [[0.9, 0.06, 350], [0.93, 0.04, 20]], fs: 0.11, cap: 12e3 });
-    return { round: [big(21).build(), treeGeo(21, { h: 2.1, r: 0.19, b0: 4, lv: 1, leafR: 1.05, leaves: 30, ls: 1.05, lc: [0.56, 0.105, 130], cap: 4e3 }).build()], palm: [palmGeo(5).build(), null], olive: [treeGeo(44, { h: 1.35, r: 0.22, b0: 4, lv: 2, leafR: 0.62, leaves: 20, ls: 0.4, lc: [0.64, 0.06, 128], bark: [0.56, 0.04, 60], cap: 12e3 }).build(), treeGeo(44, { h: 1.35, r: 0.22, b0: 4, lv: 1, leafR: 0.9, leaves: 26, ls: 0.85, lc: [0.64, 0.06, 128], bark: [0.56, 0.04, 60], cap: 4e3 }).build()], bush: [(() => {
+    return { round: [big(21).build(), treeGeo(21, { h: 2.1, r: 0.19, b0: 4, lv: 1, leafR: 1.05, leaves: 30, ls: 1.05, lc: [0.56, 0.105, 130], cap: 4e3 }).build()], palm: [palmGeo(5).build(), palmGeo(5, true).build()], olive: [treeGeo(44, { h: 1.35, r: 0.22, b0: 4, lv: 2, leafR: 0.62, leaves: 20, ls: 0.4, lc: [0.64, 0.06, 128], bark: [0.56, 0.04, 60], cap: 12e3 }).build(), treeGeo(44, { h: 1.35, r: 0.22, b0: 4, lv: 1, leafR: 0.9, leaves: 26, ls: 0.85, lc: [0.64, 0.06, 128], bark: [0.56, 0.04, 60], cap: 4e3 }).build()], bush: [(() => {
       const G = new Geo(4e3), R = rng(6);
       G.move(0, 0.32, 0);
       bush(G, 0.62, 120, R, [0.52, 0.11, 132], [0.84, 0.11, 10]);
       return G.build();
-    })(), null] };
+    })(), (() => {
+      const G = new Geo(2e3), R = rng(6);
+      G.move(0, 0.32, 0);
+      G.set([0, 0, 0], 0);
+      bush(G, 0.6, 44, R, [0.5, 0.11, 132], null);
+      return G.build();
+    })()] };
   }
 
   // src/far.js
@@ -36221,6 +36233,19 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     }
     return G.build();
   }
+  function pane() {
+    const G = new Geo(16);
+    const X = 0.5;
+    G.set(col(0.34, 0.03, 250), LY.smooth, 0, EM.window);
+    G.sw = 1;
+    G.quad([-X, 0, 0], [X, 0, 0], [X, 1, 0], [-X, 1, 0], { ao: [0.8, 0.8, 0.5, 0.5] });
+    G.set([255, 255, 255], LY.smooth);
+    G.met = 1 / 255;
+    G.sw = 1;
+    for (const k of [-1, 1]) G.quad([k * 0.77 - 0.25, 0, 0.04], [k * 0.77 + 0.25, 0, 0.04], [k * 0.77 + 0.25, 1, 0.04], [k * 0.77 - 0.25, 1, 0.04]);
+    G.met = 0;
+    return G.build();
+  }
   function cone(n = 14) {
     const G = new Geo(128);
     G.set([255, 255, 255], 0);
@@ -36247,7 +36272,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
   var FarTier = class {
     constructor(tex, houses, opt = {}) {
       this.group = new Group();
-      const kinds = { box: box(), roof: roof(false), hip: roof(true), gable: gable(), win: card(false), winS: card(true), cone: cone(), cyl: cyl(), dome: domeG() };
+      const kinds = { box: box(), roof: roof(false), hip: roof(true), gable: gable(), win: card(false), winS: card(true), pane: pane(), cone: cone(), cyl: cyl(), dome: domeG() };
       this.L = {};
       for (const k in kinds) this.L[k] = { g: kinds[k], m: [], c: [], a: [], o: [] };
       this.ranges = houses.map(() => []);
@@ -36267,7 +36292,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         m.instanceMatrix.setUsage(DynamicDrawUsage);
         l.full = m.instanceMatrix.array.slice();
         m.frustumCulled = false;
-        m.layers.enable(1);
+        if (!/^(win|winS|pane)$/.test(k)) m.layers.enable(1);
         m.name = "far_" + k;
         l.mesh = m;
         this.group.add(m);
@@ -36357,7 +36382,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       }
       for (const o of s.win) {
         const dep = (o.k % 2 ? w : o.f && s.jet ? D : d) / 2 + 0.015, a = FA2[o.k], c = Math.cos(a), sn = Math.sin(a);
-        this.add(o.shut ? "winS" : "win", i, at(o.x * c + dep * sn, o.y, -o.x * sn + dep * c, a, o.w, o.h, 1), wc, 13, 0, o.id, o.shut ? c3(s.shut) : void 0);
+        this.add(h.far ? "pane" : o.shut ? "winS" : "win", i, at(o.x * c + dep * sn, o.y, -o.x * sn + dep * c, a, o.w, o.h, 1), wc, 13, 0, o.id, o.shut ? c3(s.shut) : h.far ? c3(s.wall) : void 0);
       }
       this.add("box", i, at(s.doorX, 0, d / 2 - 0.02, 0, 1.4, 2.35, 0.1), c3(STONE, 0), LY.ashlar);
       this.add("box", i, at(s.doorX, 0, d / 2 + 0, 0, 1.05, 2.12, 0.1), c3(s.shut), LY.planks);
@@ -36528,20 +36553,13 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     add(bridgesGeo(t.bridges), "bridges");
     if (t.fac.gate) add(gateGeo(t.fac.gate), "gate");
     {
-      const g = wallsGeo().build(), n = 64, im = new InstancedMesh(g, tm, n);
-      let k = 0;
-      const M2 = new Matrix4();
+      const n = 64, it = [];
       for (let i = 0; i < n; i++) {
         const a = (i + 0.5) / n * TAU, x = Math.cos(a) * (TOWN_R + 0.4), z = Math.sin(a) * (TOWN_R + 0.4);
         if (Math.abs(x) < 5.5 && z > 0 || canalAt(x, z).d < 4.6) continue;
-        M2.makeRotationY(-a - Math.PI / 2 + Math.PI).setPosition(x, ground(x, z) - 0.2, z);
-        im.setMatrixAt(k++, M2);
+        it.push({ x, y: ground(x, z) - 0.2, z, ry: -a + Math.PI / 2 });
       }
-      im.count = k;
-      im.layers.enable(1);
-      im.frustumCulled = false;
-      im.name = "wall";
-      scene.add(im);
+      o.walls = new Inst(scene, tm, it, [wallsGeo(null).build(), wallsGeo(null, true).build()], { R: [34, 1e9], name: "wall" });
     }
     o.canal = canalWater(bt);
     scene.add(o.canal);
@@ -36718,7 +36736,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     }
     const TK = treeKinds();
     const by = (k) => t.trees.map((p, i) => ({ ...p, i })).filter((p) => p.k === k).map((p) => ({ x: p.x, y: ground(p.x, p.z) - 0.05, z: p.z, ry: p.i * 2.4, s: p.s * (k === 0 ? 1.15 : 1), far: p.far }));
-    o.trees = [new Inst(scene, tm, by(0), TK.round, { R: [32, 1e9], name: "round" }), new Inst(scene, tm, by(1), [TK.palm[0]], { R: [1e9], name: "palm" }), new Inst(scene, tm, by(2), [TK.bush[0]], { R: [75], name: "bush" }), new Inst(scene, tm, by(3), TK.olive, { R: [32, 1e9], name: "olive" })];
+    o.trees = [new Inst(scene, tm, by(0), TK.round, { R: [32, 1e9], name: "round" }), new Inst(scene, tm, by(1), TK.palm, { R: [34, 1e9], name: "palm" }), new Inst(scene, tm, by(2), TK.bush, { R: [22, 72], name: "bush" }), new Inst(scene, tm, by(3), TK.olive, { R: [32, 1e9], name: "olive" })];
     const lm = townMat(bt, { lit: true });
     o.lamps = new Inst(scene, lm, t.lamps.map((l) => ({ x: l.x, y: ground(l.x, l.z), z: l.z, ry: l.r, lit: 0 })), [lampPost().build(), lampFar().build()], { R: [26, 1e9], name: "lamp", lit: true });
     o.pools = lampPools(scene, t.lamps);
@@ -40490,12 +40508,41 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         r.ob = damp2(r.ob, r.mode === "party" ? 1 : 0, r.mode === "party" ? 4 : 7, dt);
         const o_ = r.ob;
         a.root.position.set(mix(r.x, r.sx, o_), mix(r.y, r.y + r.sy, o_) + (r.sy ? 0.5 : 0.12) * 4 * o_ * (1 - o_) * 0.6, mix(r.z, r.sz, o_));
-        const vis = _a.copy(a.root.position).sub(this.cam.position).length() < 75;
-        a.root.visible = vis;
+        const vis = this.seen(a, a.H);
         if (vis) a.update(dt, { speed: sp, look });
         if (r.sleep > 0.6 && Math.random() < dt * 0.28 && dh < 26) this.fx.add({ x: r.x + 0.12, y: r.y + a.H * 0.55, z: r.z, vx: 0.07, vy: 0.28, size: 0.05, s1: 0.24, life: 2.4, k: SH.drop, c: C(0.9, 0.05, 230), d: 0 });
       }
-      for (const c of this.camels) c.update(dt);
+      for (const c of this.camels) if (this.seen(c, 2.4)) c.update(dt);
+    },
+    // 画面の外や遠くの演者は描かない。影は近くだけ
+    seen(a, H) {
+      const p = _a.copy(a.root.position), d = p.distanceTo(this.cam.position);
+      p.y += H * 0.5;
+      const near = d < H * 2 + 6;
+      let v = near || d < 62;
+      if (v && !near) {
+        this.fr || (this.fr = new Frustum());
+        if (this.frT !== this.t) {
+          this.frT = this.t;
+          this.fr.setFromProjectionMatrix(_m4.multiplyMatrices(this.cam.projectionMatrix, _m5.copy(this.cam.matrixWorld).invert()));
+        }
+        v = this.fr.intersectsSphere(_sp.set(p, H * 1.1));
+      }
+      a.root.visible = v;
+      const sh = d < 24;
+      if (a.shd !== sh) {
+        a.shd = sh;
+        sh ? a.mesh.layers.enable(1) : a.mesh.layers.disable(1);
+      }
+      return v;
+    },
+    // いま細かく描くべき場所。見せ場ではカメラの少し先、普段は姫
+    focus(out) {
+      if (!this.cine) return out.copy(this.hero.root.position);
+      const p = this.camP, l = this.camL;
+      let dx = l.x - p.x, dz = l.z - p.z;
+      const L = Math.hypot(dx, dz) || 1, k = Math.min(12, L) / L;
+      return out.set(p.x + dx * k, this.h.y, p.z + dz * k);
     },
     moveToki(dt) {
       const T = this.tk, h = this.h, b = this.toki;
@@ -40990,9 +41037,12 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     },
     allInst(f) {
       const o = this.o;
-      for (const i of [...o.trees, ...o.props, ...o.wf, ...o.beds, o.buds, o.lamps, o.drifts, ...this.glI, this.bulbs, this.skyI]) f(i);
+      for (const i of [o.walls, ...o.trees, ...o.props, ...o.wf, ...o.beds, o.buds, o.lamps, o.drifts, ...this.glI, this.bulbs, this.skyI]) f(i);
     }
   });
+  var _m4 = new Matrix4();
+  var _m5 = new Matrix4();
+  var _sp = new Sphere();
   var _lpM = /* @__PURE__ */ new Map();
   function _lp(t) {
     let v = _lpM.get(t.i);
@@ -41011,6 +41061,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     const e = document.getElementById("lsand");
     if (e) e.style.transform = `scaleY(${Math.max(0.02, v)})`;
   };
+  var _f = new Vector3();
   async function boot() {
     const r = new WebGLRenderer({ canvas: cv, antialias: false, powerPreference: "high-performance", stencil: false, depth: false });
     r.info.autoReset = false;
@@ -41079,7 +41130,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       budget: 1,
       sample: null,
       draw(dt) {
-        const f = game.hero.root.position;
+        const f = game.focus(_f);
         o.town.update(f.x, f.z, dt, G.budget);
         game.allInst((i) => i.refresh(f.x, f.z));
         o.grass.update(f.x, f.z, U.uGreen.value);
