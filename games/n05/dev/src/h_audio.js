@@ -37,6 +37,7 @@ function makeSound(ac) {
   o.hop = (i = 0) => { osc('sine', midi(67 + PENTA[i % 10] * .5), now(), .22, .24, sfx, .01, 1.8, .16); };
   o.land = () => { const t = now(); osc('sine', 120, t, .34, .34, sfx, .006, .55, .2); noise(t, .3, .06, 380, .6, sfx, 'lowpass', .02); osc('sine', 100, t + .5, .22, .16, sfx, .006, .6, .15); };
   o.voiceAnimal = (idx) => { const t = now(), f = [880, 330, 700, 420, 460, 640, 240, 300, 1040, 380, 260, 560][idx % 12]; osc('triangle', f, t, .16, .14, sfx, .02, 1.22, .08); osc('triangle', f * 1.18, t + .14, .18, .12, sfx, .02, .86, .14); };
+  o.leaf = (i = 0) => { o.cloth(); VO.glock(midi(72 + [0, 4, 7, 9, 12][i % 5]), now() + .1, .1, sfx); };
   o.sprout = () => { const t = now(); osc('sine', 520, t, .16, .12, sfx, .01, 1.9, .12); VO.glock(midi(77 + pick([0, 2, 4, 7, 9])), t + .08, .14, sfx); };
   // 谷のくらしの音：木・布・金属の小さな音だけ。汽笛もやわらかい木の笛
   o.lamp = (i) => { const t = now(), n = midi(65 + PENTA[i % 13]); VO.bell(n, t, .26, sfx); VO.marimba(n, t, .12, sfx); };
@@ -105,7 +106,7 @@ const Snd = (() => {
   const unlock = () => { try { if (!ac) { if (navigator.audioSession) navigator.audioSession.type = 'playback'; ac = new (window.AudioContext || window.webkitAudioContext)(); S = makeSound(ac); R = makeRec(ac, S.comp); decode(); } if (ac.state !== 'running') ac.resume(); } catch (e) { /* 音が出せない端末でも遊べる */ } };
   for (const e of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(e, unlock, { passive: true });
   document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend() : ac.resume(); });
-  const STEP = { sleep: .31, sky: .25, top: .25, party: .215 }, o = {}; for (const k of ['burn', 'fill', 'wake', 'lift', 'grab', 'collect', 'deco', 'rush', 'sunrise', 'chirp', 'flap', 'hop', 'land', 'voiceAnimal', 'sprout', 'twinkle', 'fanfare', 'night', 'setMusic', 'lamp', 'house', 'mill', 'train', 'boat', 'cloth', 'sheep', 'water', 'cotton', 'seed', 'stitch', 'poof']) o[k] = (...a) => { if (live()) (O[k] && O[k](...a)) || S[k](...a); };
+  const STEP = { sleep: .31, sky: .25, top: .25, party: .215 }, o = {}; for (const k of ['burn', 'fill', 'wake', 'lift', 'grab', 'collect', 'deco', 'rush', 'sunrise', 'chirp', 'flap', 'hop', 'land', 'voiceAnimal', 'sprout', 'leaf', 'twinkle', 'fanfare', 'night', 'setMusic', 'lamp', 'house', 'mill', 'train', 'boat', 'cloth', 'sheep', 'water', 'cotton', 'seed', 'stitch', 'poof']) o[k] = (...a) => { if (live()) (O[k] && O[k](...a)) || S[k](...a); };
   // 録音があるときの鳴らし方（なければ false を返して、合成にまかせる）
   const F = 65, near = (n) => F + PENTA[n % 11], startCue = (k, fade) => { if (!R.B[k]) return false; cue = k; R.play(k, 0, fade); R.level(9, true); playing = k; cueEnd = ac.currentTime + 60; beatN = -1; return true; };
   const B4 = () => !!R.B.notes;
@@ -118,6 +119,7 @@ const Snd = (() => {
     deco: () => { if (!R.one('cue_deco', .95)) return false; R.dip(.5, 1.7); return true; },
     sunrise: () => startCue('rise', .3), night: () => startCue('night', .8), fanfare: () => startCue('party', .5),
     twinkle: () => R.note(0, 77 + pick(PENTA.slice(0, 8)), .22), sprout: () => { if (!R.note(1, 72 + pick([0, 5, 9, 12]), .4)) return false; S.pop(1.5); return true; },
+    leaf: (i = 0) => { if (!R.note(1, 72 + PENTA[i % 6], .3)) return false; S.cloth(); return true; },
     lamp: (i) => R.note(1, 65 + PENTA[i % 13], .5), stitch: (k, m = 0) => R.note(m, near(k), .34),
     house: (i, first) => { if (!R.note(5, F - 5 + PENTA[i % 11], .5)) return false; if (first) { R.note(0, F + 12 + PENTA[i % 5], .22, ac.currentTime + .1); R.note(0, F + 12 + PENTA[i % 5 + 2], .18, ac.currentTime + .2); } return true; },
     boat: (i) => { if (!R.note(1, i ? 72 : 69, .5)) return false; R.note(1, i ? 77 : 74, .42, ac.currentTime + .22); return true; },
