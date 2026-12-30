@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>空飛ぶ図書館と姫</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f6ead2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 9C12 5 6 5 2 7v18c4-2 10-2 14 2 4-4 10-4 14-2V7c-4-2-10-2-14 2z' fill='%23c08a3a'/%3E%3C/svg%3E">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f6ead2;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity 1.2s}
+body.on canvas{opacity:1}
+#load{position:fixed;inset:0;display:grid;place-items:center;transition:opacity .9s;pointer-events:none}
+body.on #load{opacity:0}
+#load svg{width:min(26vw,220px);overflow:visible}
+#load .p{transform-origin:100px 60px;animation:f 1.5s ease-in-out infinite}
+#load .p2{animation-delay:.18s;opacity:.7}#load .p3{animation-delay:.36s;opacity:.45}
+@keyframes f{0%{transform:scaleX(1)}50%{transform:scaleX(-.96)}100%{transform:scaleX(-.96);opacity:0}}
+#bar{stroke-dasharray:260;stroke-dashoffset:260;transition:stroke-dashoffset .4s}
+</style>
+</head>
+<body>
+<div id="load" aria-hidden="true"><svg viewBox="0 0 200 150"><path d="M100 60C80 44 44 44 20 54v68c24-10 60-10 80 6 20-16 56-16 80-6V54c-24-10-60-10-80 6z" fill="#7a3b2a"/><path d="M100 58C82 44 48 44 26 52v64c22-8 56-8 74 6 18-14 52-14 74-6V52c-22-8-56-8-74 6z" fill="#fff6e2"/><path class="p" d="M100 58c18-14 52-14 74-6v64c-22-8-56-8-74 6z" fill="#fbeccc"/><path class="p p2" d="M100 58c18-14 52-14 74-6v64c-22-8-56-8-74 6z" fill="#f6e2ba"/><path class="p p3" d="M100 58c18-14 52-14 74-6v64c-22-8-56-8-74 6z" fill="#f0d8a8"/><path id="bar" d="M20 140C60 148 140 148 180 140" fill="none" stroke="#d79a3c" stroke-width="5" stroke-linecap="round"/></svg></div>
+<canvas id="c" aria-label="空飛ぶ図書館と姫"></canvas>
+<script type="module" src="game.js"></script>
+</body>
+</html>

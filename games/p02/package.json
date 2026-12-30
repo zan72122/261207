@@ -1,1 +1,11 @@
-{ "type": "module", "private": true, "name": "p02-flying-library" }
+{
+  "name": "p02-flying-library",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "serve": "node tools/serve.mjs dist 8092"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

@@ -68,10 +68,12 @@ def archivolt(ac, op, r, sgn, prof, trim, foot=0.0):
     S = pts[:, None, 0] + nn[:, None, 0] * prof[None, :, 0]; Y = pts[:, None, 1] + nn[:, None, 1] * prof[None, :, 0]
     P = onwall(ac, S, Y, r + sgn * prof[None, :, 1]); n = max(1, round(L[-1] / 2.0))
     UV = np.stack(np.broadcast_arrays(L[:, None] / L[-1] * n, lerp(lo + .004, hi - .004, c)[None]), -1)
-    return grid(P, UV, flip=sgn > 0)
+    g = grid(P, UV, flip=sgn > 0); rad = g.pos * np.array([1, 0, 1], np.float32); w = np.einsum('ij,ij->i', norm(rad), g.nrm).mean() * sgn
+    if w < 0: g.tri = g.tri[:, ::-1].copy(); g.nrm = -g.nrm
+    return g
 
 
-def leaf_shape(w, h, curl, cup=.25, nu=6, nv=8):
+def leaf_shape(w, h, curl, cup=.25, nu=4, nv=6):
     """柱頭の葉。根元が原点、+Y へ伸び +Z へ反る"""
     u = np.linspace(-1, 1, nu + 1); t = np.linspace(0, 1, nv + 1); U, T = np.meshgrid(u, t, indexing='ij')
     wid = w * (np.sin(np.pi * np.clip(T * .86 + .14, 0, 1)) ** .7) * (1 - .10 * np.abs(np.sin(T * np.pi * 3.5)))
@@ -80,53 +82,54 @@ def leaf_shape(w, h, curl, cup=.25, nu=6, nv=8):
 
 
 def column(h, r=.25, n=36, flutes=18, cap=.5, base=.3, mat_tint=STONE, simple=False):
-    """基壇つきの溝彫り円柱と葉の柱頭。原点は床"""
-    ps = []
+    """基壇つきの溝彫り円柱と葉の柱頭。原点は床。simple は遠い上の階用"""
+    ps = []; N = 16 if simple else 28
     b = r * 1.0
     prof = [(b * 1.62, 0), (b * 1.62, base * .30), (b * 1.60, base * .32)]
-    ps += [('trim', lathe([(b * 1.62, 0), (b * 1.62, base * .34)], n=4 if False else 32, uv=(2, [.86, .90])))]
-    ps += [('trim', lathe([(b * 1.62, base * .34), (b * 1.30, base * .36)], n=32, uv=(2, [.90, .92])))]
-    t = np.linspace(-np.pi / 2, np.pi / 2, 7); ps.append(('trim', lathe(np.stack([b * 1.30 + np.cos(t) * base * .12, base * (.48 + .12 * np.sin(t))], 1), n=32, uv=(2, np.linspace(.72, .76, 7)))))
-    ps.append(('trim', lathe([(b * 1.30, base * .60), (b * 1.13, base * .66), (b * 1.10, base * .74), (b * 1.16, base * .80)], n=32, uv=(2, np.linspace(.76, .80, 4)))))
-    ps.append(('trim', lathe(np.stack([b * 1.12 + np.cos(t) * base * .07, base * (.86 + .07 * np.sin(t))], 1), n=32, uv=(2, np.linspace(.72, .76, 7)))))
+    ps += [('trim', lathe([(b * 1.62, 0), (b * 1.62, base * .34)], n=N, uv=(2, [.86, .90])))]
+    ps += [('trim', lathe([(b * 1.62, base * .34), (b * 1.30, base * .36)], n=N, uv=(2, [.90, .92])))]
+    t = np.linspace(-np.pi / 2, np.pi / 2, 7); ps.append(('trim', lathe(np.stack([b * 1.30 + np.cos(t) * base * .12, base * (.48 + .12 * np.sin(t))], 1), n=N, uv=(2, np.linspace(.72, .76, 7)))))
+    ps.append(('trim', lathe([(b * 1.30, base * .60), (b * 1.13, base * .66), (b * 1.10, base * .74), (b * 1.16, base * .80)], n=N, uv=(2, np.linspace(.76, .80, 4)))))
+    ps.append(('trim', lathe(np.stack([b * 1.12 + np.cos(t) * base * .07, base * (.86 + .07 * np.sin(t))], 1), n=N, uv=(2, np.linspace(.72, .76, 7)))))
     y0, y1 = base * .94, h - cap
-    m = flutes * 4; A = np.linspace(0, TAU, m + 1); Y = np.concatenate([[y0, y0 + .05], np.linspace(y0 + .12, y1 - .12, 9), [y1 - .05, y1]])
+    m = flutes * (2 if simple else 4); A = np.linspace(0, TAU, m + 1); Y = np.concatenate([[y0, y0 + .05], np.linspace(y0 + .12, y1 - .12, 3 if simple else 6), [y1 - .05, y1]])
     f = np.abs(np.sin(A * flutes / 2)) ** .7; fade = np.ones(len(Y)); fade[[0, 1, -1, -2]] = 0
     R = lerp(r, r * .86, ((Y - y0) / (y1 - y0)) ** 1.6)[None] * (1 - .075 * (1 - f)[:, None] * 0 - .085 * f[:, None] * fade[None])
     P = polar(A[:, None], R, Y[None]); ps.append(('trim', grid(P, np.stack(np.broadcast_arrays(A[:, None] / TAU * 1.0, .72 + .26 * ((Y[None] * .35) % 1.0) * 0 + np.linspace(.71, .99, len(Y))[None]), -1))))
     # 柱頭
-    rt = r * .86; ps.append(('trim', lathe(np.stack([rt + np.cos(t) * .022, y1 + .02 + .022 * np.sin(t)], 1), n=32, uv=(2, np.linspace(.0, .07, 7)))))
-    q = np.linspace(0, 1, 8); ps.append(('trim', lathe(np.stack([rt * (1.0 + .55 * q ** 2.6), y1 + .03 + (cap - .11) * q], 1), n=32, uv=(1, np.linspace(.72, .86, 8)))))
+    rt = r * .86; ps.append(('trim', lathe(np.stack([rt + np.cos(t) * .022, y1 + .02 + .022 * np.sin(t)], 1), n=N, uv=(2, np.linspace(.0, .07, 7)))))
+    q = np.linspace(0, 1, 8); ps.append(('trim', lathe(np.stack([rt * (1.0 + .55 * q ** 2.6), y1 + .03 + (cap - .11) * q], 1), n=N, uv=(1, np.linspace(.72, .86, 8)))))
     lv = []
     for tier, (cnt, hh, ww, y, off, out) in enumerate([(8, cap * .46, r * .40, y1 + .035, 0, rt + .004), (8, cap * .76, r * .42, y1 + .04, .5, rt + .012)]):
         X, Yy, Z = leaf_shape(ww, hh, 1.0)
         g = grid(np.stack([X, Yy, Z], -1), np.stack([X * .3 + .5, .72 + .2 * Yy / hh], -1), flip=False)
         bk = g.copy(); bk.tri = bk.tri[:, ::-1]; bk.nrm = -bk.nrm; bk.pos = bk.pos - g.nrm * .004
         for i in range(cnt):
-            for s in (g, bk): lv.append(s.copy().move(0, y, out).turn((i + off) / cnt * TAU))
+            for s in ((g,) if simple else (g, bk)): lv.append(s.copy().move(0, y, out).turn((i + off) / cnt * TAU))
     # 四隅の渦
     for i in range(4):
-        a = np.linspace(0, TAU * 1.35, 26); rr = .052 * (1 - a / a[-1] * .8); c = np.stack([np.zeros_like(a), np.sin(a - .4) * rr, np.cos(a - .4) * rr], 1)
+        a = np.linspace(0, TAU * 1.35, 16); rr = .052 * (1 - a / a[-1] * .8); c = np.stack([np.zeros_like(a), np.sin(a - .4) * rr, np.cos(a - .4) * rr], 1)
         stem = np.stack([np.zeros(8), np.linspace(-cap * .5, 0, 8), np.linspace(-.12, 0, 8) ** 1], 1)
-        p = tube(np.concatenate([stem + c[0], c[1:]]), np.concatenate([np.linspace(.010, .017, 8), np.linspace(.017, .008, 25)]), n=7, uv=(.3, .1)); p.uv[:, 1] = p.uv[:, 1] % .2 + .74
+        p = tube(np.concatenate([stem + c[0], c[1:]]), np.concatenate([np.linspace(.010, .017, 8), np.linspace(.017, .008, 15)]), n=5, uv=(.3, .1)); p.uv[:, 1] = p.uv[:, 1] % .2 + .74
         lv.append(p.move(0, h - .10, rt * 1.62 + .03).turn((i + .5) / 4 * TAU))
     ps.append(('trim', join(lv)))
     ab = rbox(rt * 3.0, .062, rt * 3.0, .012); ab.uv = ab.uv * .1 + np.array([0, .8]); ab.move(0, h - .031, 0); ps.append(('trim', ab))
     out = join([p for _, p in ps]); out.tint(mat_tint); return out
 
 
-def baluster(h=.62, r=.055, n=10):
-    p = np.array([(1.0, 0), (1.0, .06), (.55, .09), (.50, .13), (.95, .30), (1.0, .38), (.80, .52), (.42, .72), (.40, .80), (.70, .84), (.70, .88), (.45, .90), (.95, .94), (.95, 1.0)]) * np.array([r, h])
-    g = lathe(p, n=n, uv=(.3, np.linspace(.72, .98, len(p)))); return g
+def baluster(h=.62, r=.055, n=8, lod=0):
+    p = np.array([(1.0, 0), (1.0, .06), (.55, .09), (.50, .13), (.95, .30), (1.0, .38), (.80, .52), (.42, .72), (.40, .80), (.70, .84), (.70, .88), (.45, .90), (.95, .94), (.95, 1.0)])
+    if lod: p = p[[1, 2, 4, 6, 8, 10, 12]]
+    p = p * np.array([r, h]); g = lathe(p, n=6 if lod else n, uv=(.3, np.linspace(.72, .98, len(p)))); return g
 
 
-def balustrade(sc, r, y, a0, a1, h=.72, step=.27, group=None, light='vl'):
+def balustrade(sc, r, y, a0, a1, h=.72, step=.27, group=None, light='vl', lod=0, seg=.5):
     L = r * abs(a1 - a0); n = max(1, round(L / step)); A = (np.arange(n) + .5) / n * (a1 - a0) + a0
-    b = baluster(h - .17); al = [b.copy().move(0, y + .08, r).turn(a) for a in A]; sc.add(join(al), 'trim', light, group)
-    m = max(6, int(L / .5)); 
+    b = baluster(h - .17, lod=lod); al = [b.copy().move(0, y + .08, r).turn(a) for a in A]; sc.add(join(al), 'trim', light, group)
+    m = max(6, int(L / seg))
     for prof, vr in (([(-.10, 0), (-.10, .08), (-.085, .085), (.085, .085), (.10, .08), (.10, 0)], (.72, .80)), ([(-.09, h - .09), (-.115, h - .07), (-.115, h - .02), (-.09, h), (.09, h), (.115, h - .02), (.115, h - .07), (.09, h - .09), (-.09, h - .09)], (.80, .95))):
         P = polar(np.linspace(a0, a1, m + 1)[:, None], r + np.array(prof)[None, :, 0], y + np.array(prof)[None, :, 1])
-        c = np.linspace(vr[0], vr[1], len(prof)); g = grid(P, np.stack(np.broadcast_arrays(np.linspace(0, L / 2, m + 1)[:, None], c[None]), -1), flip=False); hard(g); sc.add(g, 'trim', light, group)
+        c = np.linspace(vr[0], vr[1], len(prof)); g = grid(P, np.stack(np.broadcast_arrays(np.linspace(0, L / 2, m + 1)[:, None], c[None]), -1), flip=False); pr = np.array(prof); orient(g, np.broadcast_to(polar(np.linspace(a0, a1, m + 1)[:, None], r + 0 * pr[None, :, 0], y + pr[:, 1].mean()), P.shape)); hard(g); sc.add(g, 'trim', light, group)
 
 
 def hard(p, ang=40):
@@ -176,14 +179,14 @@ def earclip(P):
 
 
 # ---- 木 -----------------------------------------------------------------------------------------
-def grow_tree(seed, trunk, r0, gens=3, spread=.7, up=.35, n0=6, length=2.6, leaf_every=.16, leaf_from=2, clear=None, bark_tile=(1.0, .45), flare=1.6, ratio=.62):
+def grow_tree(seed, trunk, r0, gens=3, spread=.7, up=.35, n0=6, length=2.6, leaf_every=.16, leaf_from=2, clear=None, bark_tile=(1.0, .45), flare=1.6, ratio=.62, ns=28, decay=None, bn=None):
     """trunk: 幹の道 (n,3)。戻り値 = (幹と枝の Patch, 葉の置き場 [(x,y,z, 向き, 大きさ)])"""
     r = np.random.default_rng(seed); parts, leaves, tips = [], [], []
-    trunk = np.asarray(trunk, float); m = len(trunk); t = np.linspace(0, 1, m)
-    rad = r0 * lerp(1, .42, t) * (1 + (flare - 1) * np.exp(-t * m * .55))
+    trunk = np.asarray(trunk, float); m = len(trunk); t = np.linspace(0, 1, m); dk = m * .55 if decay is None else decay
+    rad = r0 * lerp(1, .42, t) * (1 + (flare - 1) * np.exp(-t * dk))
     # 幹：根張りの凹凸をつける
-    ns = 28; a = np.linspace(0, TAU, ns + 1); P = np.zeros((ns + 1, m, 3)); T = norm(np.gradient(trunk, axis=0)); S = norm(np.cross(T, [0, 0, 1.0])); U = np.cross(S, T)
-    lob = 1 + .22 * np.exp(-t * m * .5)[None] * np.cos(a * 5 + seed)[:, None] + .05 * np.cos(a * 3 + 1)[:, None] + .04 * np.sin(a[:, None] * 2 + t[None] * 6)
+    a = np.linspace(0, TAU, ns + 1); P = np.zeros((ns + 1, m, 3)); T = norm(np.gradient(trunk, axis=0)); S = norm(np.cross(T, [0, 0, 1.0])); U = np.cross(S, T)
+    lob = 1 + .22 * np.exp(-t * dk * .9)[None] * np.cos(a * 5 + seed)[:, None] + .05 * np.cos(a * 3 + 1)[:, None] + .04 * np.sin(a[:, None] * 2 + t[None] * 6)
     lob[-1] = lob[0]
     P = trunk[None] + (S[None] * np.cos(a)[:, None, None] + U[None] * np.sin(a)[:, None, None]) * (rad[None] * lob)[..., None]
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(trunk, axis=0), axis=1))])

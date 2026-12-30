@@ -17,6 +17,9 @@ def scenes():
     try:
         import islands; islands.build(sc, nav)
     except ImportError: pass
+    for p in sc.patches:   # 面の表裏を法線に合わせる
+        a, b, c = p.pos[p.tri[:, 0]], p.pos[p.tri[:, 1]], p.pos[p.tri[:, 2]]; w = np.einsum('ij,ij->i', np.cross(b - a, c - a), p.nrm[p.tri].mean(1)) < 0
+        if w.any(): p.tri = p.tri.copy(); p.tri[w] = p.tri[w][:, ::-1]
     nav.finish(); return sc, nav
 
 
@@ -30,13 +33,13 @@ def build(work):
     P, N, L, A, K, V = [], [], [], [], [], []; vb = 0; pts = []; off = []
     for p in sc.patches:
         T = p.tri; P.append(p.pos[T].reshape(-1, 9)); N.append(p.nrm[T].reshape(-1, 9)); lm = p.light == 'lm'
-        L.append(p.luv[T].reshape(-1, 6) if lm else np.full((len(T), 6), -1.0)); lum = p.col[T].mean((1, 2)); A.append(np.clip(ALB.get(p.mat, .3) * lum, 0, .8)); K.append(np.full(len(T), dict(glass=1, lampglass=2, water=2).get(p.mat, 0)))
+        L.append(p.luv[T].reshape(-1, 6) if lm else np.full((len(T), 6), -1.0)); lum = p.col[T].mean((1, 2)); A.append(np.clip(ALB.get(p.mat, .3) * lum, 0, .8)); K.append(np.full(len(T), dict(glass=1, lampglass=2, water=2, fall=2, moon=2).get(p.mat, 0)))
         if lm: V.append(np.zeros((len(T), 3))); off.append(-1)
         else: V.append(T + vb); off.append(vb); vb += len(p.pos); pts.append(np.concatenate([p.pos, p.nrm], 1))
     extra = {}
     def probes(name, pos, nrm):
         nonlocal vb; pos = np.asarray(pos, float); nrm = np.broadcast_to(np.asarray(nrm, float), pos.shape); extra[name] = (vb, len(pos)); vb += len(pos); pts.append(np.concatenate([pos, nrm], 1))
-    for name in ('books', 'loose_books'):
+    for name in [k for k in sc.inst if 'books' in k]:
         b = sc.inst[name]; f = np.stack([np.sin(b[:, 3]), 0 * b[:, 0] + .35, np.cos(b[:, 3])], 1); probes(name, b[:, :3] + f * (b[:, 7:8] / 2 + .03), norm(f))
     X, Z, Y = probe_grid(sc, nav); q = np.stack([X, Y, Z], -1).reshape(-1, 3)
     for i, n in enumerate(((0, 1, 0), (.94, .33, 0), (-.47, .33, .81), (-.47, .33, -.81))): probes(f'grid{i}', q, n)

@@ -37,13 +37,13 @@ fn main() {
     eprintln!("noise {:.1?}", t0.elapsed());
     let field = |x: f32, z: f32, s: u32| -> f32 { let mut r = 0.0; let mut am = 0.5; let mut f = 1.0; for o in 0..5 { r += am * perlin([x * f + 3.1, o as f32 * 7.7 + s as f32, z * f + 1.7], 4096, s + o); am *= 0.5; f *= 2.03; } r };
     // tops of the clouds over a plan of the country, metres; the library floats at 0
-    let top = |x: f32, z: f32| -> f32 { let d = x.hypot(z); let lump = field(x / 700.0, z / 700.0, 40); let tower = ss(0.10, 0.52, field(x / 2300.0, z / 2300.0, 60) + 0.20 * lump + 0.05); let far = ss(500.0, 1700.0, d) * (1.0 - 0.45 * ss(5000.0, 9000.0, d)); -95.0 + 95.0 * lump + 640.0 * tower * tower * far };
-    let density = |p: V, tp: f32, cheap: bool| -> f32 { let low = -330.0; if p[1] > tp || p[1] < low { return 0.0; } let hh = ((p[1] - low) / (tp - low)).clamp(0.0, 1.0); let shape = ss(0.0, 0.10, hh) * (1.0 - hh.powf(2.2)); let b = base.at([p[0] / 520.0, p[1] / 430.0, p[2] / 520.0]); let c = 1.0 - 0.80 * shape; let mut d = ((b - c * 0.72) / (1.0 - c * 0.72)).clamp(0.0, 1.0) * shape.sqrt(); if !cheap && d > 0.0 { let e = fine.at([p[0] / 92.0, p[1] / 92.0, p[2] / 92.0]) * 0.65 + fine.at([p[0] / 31.0, p[1] / 31.0 + 0.3, p[2] / 31.0]) * 0.35; d = ((d - (1.0 - e) * 0.30) / 0.70).max(0.0); } d };
+    let top = |x: f32, z: f32| -> f32 { let d = x.hypot(z); let lump = field(x / 900.0, z / 900.0, 40); let mid = field(x / 330.0 + 9.0, z / 330.0, 47); let tower = ss(0.02, 0.50, field(x / 1700.0, z / 1700.0, 61) + 0.24 * lump + 0.03); let far = ss(380.0, 1500.0, d) * (1.0 - 0.50 * ss(4500.0, 9000.0, d)); -118.0 + 175.0 * lump + 46.0 * mid * (1.0 - 0.6 * ss(1500.0, 4000.0, d)) + 700.0 * tower.powf(1.7) * far };
+    let density = |p: V, tp: f32, cheap: bool| -> f32 { let low = -330.0; if p[1] > tp || p[1] < low { return 0.0; } let hh = ((p[1] - low) / (tp - low)).clamp(0.0, 1.0); let shape = ss(0.0, 0.10, hh) * (1.0 - hh.powf(3.6)); let b = base.at([p[0] / 690.0, p[1] / 540.0, p[2] / 690.0]); let c = 1.0 - 0.80 * shape; let mut d = ((b - c * 0.72) / (1.0 - c * 0.72)).clamp(0.0, 1.0) * shape.sqrt(); if !cheap && d > 0.0 { let e = fine.at([p[0] / 118.0, p[1] / 118.0, p[2] / 118.0]) * 0.62 + fine.at([p[0] / 37.0, p[1] / 37.0 + 0.3, p[2] / 37.0]) * 0.38; d = ((d - (1.0 - e) * 0.34) / 0.66).max(0.0); } d };
     let sa = norm([60f32.to_radians().sin() * 0.968, 0.25, 60f32.to_radians().cos() * 0.968]); let sb = norm([-(50f32.to_radians().sin()) * 0.67, 0.743, 50f32.to_radians().cos() * 0.67]);
     let sigma = 0.052f32;
     let lit = |p: V, l: V| -> f32 { let mut od = 0.0; let mut s = 9.0; let mut q = p; for _ in 0..6 { q = add(q, mul(l, s)); od += density(q, top(q[0], q[2]), true) * s; s *= 1.75; } od * sigma };
     let phase = |c: f32, od: f32| -> f32 { let mut r = 0.0; let (mut e, mut am, mut g) = (1.0f32, 1.0f32, 1.0f32); for _ in 0..4 { r += am * (-od * e).exp() * (0.72 * hg(c, 0.72 * g) + 0.28 * hg(c, -0.22 * g)); e *= 0.36; am *= 0.60; g *= 0.55; } r * 4.0 * PI * 0.42 };
-    let mut sky = vec![[0.0f32; 6]; w * h]; let nt = std::thread::available_parallelism().map_or(4, |x| x.get()); let rows = std::sync::atomic::AtomicUsize::new(0); let ptr = sky.as_mut_ptr() as usize;
+    let h = if std::env::var("PUFF").is_ok() { 0 } else { h }; let mut sky = vec![[0.0f32; 6]; w * h]; let nt = std::thread::available_parallelism().map_or(4, |x| x.get()); let rows = std::sync::atomic::AtomicUsize::new(0); let ptr = sky.as_mut_ptr() as usize;
     std::thread::scope(|s| { for _ in 0..nt { s.spawn(|| loop { let y = rows.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if y >= h { break; }
         // SAFETY: each row index is handed to one thread only.
         let row = unsafe { std::slice::from_raw_parts_mut((ptr as *mut [f32; 6]).add(y * w), w) };
@@ -52,7 +52,7 @@ fn main() {
             let lon = (x as f32 + 0.5) / w as f32 * TAU; let d = [lon.sin() * lat.cos(), lat.sin(), lon.cos() * lat.cos()]; let (ca, cb) = (dot(d, sa), dot(d, sb)); let jit = hf(hash(x as i32, y as i32, 0, 5));
             let (mut tr, mut r, mut g, mut b, mut under) = (1.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32); let mut t = 90.0 + 30.0 * jit; let mut quiet = 0;
             while t < 11000.0 && tr > 0.01 {
-                let p = mul(d, t); if p[1] > 560.0 || p[1] < -335.0 { if (d[1] >= 0.0 && p[1] > 560.0) || (d[1] < 0.0 && p[1] < -335.0) { break; } }
+                let p = mul(d, t); if p[1] > 640.0 || p[1] < -335.0 { if (d[1] >= 0.0 && p[1] > 640.0) || (d[1] < 0.0 && p[1] < -335.0) { break; } }
                 let tp = top(p[0], p[2]); let st = (3.5 + t * 0.0115).min(95.0); let dn = density(p, tp, false);
                 if dn <= 0.0 { quiet += 1; t += st * if quiet > 4 { 2.1 } else { 1.0 }; continue; } quiet = 0;
                 let ext = dn * sigma * 1.15; let a = 1.0 - (-ext * st).exp(); let (oa, ob) = (lit(p, sa), lit(p, sb)); let powder = 1.0 - 0.55 * (-dn * 7.0).exp();
@@ -69,10 +69,15 @@ fn main() {
     let mut f0 = Vec::with_capacity(w * h * 3); let mut f1 = Vec::with_capacity(w * h * 3); for c in &sky { f0.extend([e(c[0]), e(c[1]), q(c[2])]); f1.extend([e(c[3]), e(c[4]), q(c[5])]); }
     let raw = |name: &str, d: &[u8]| std::fs::write(format!("{out}/{name}.raw"), d).expect("write"); raw("sky0", &f0); raw("sky1", &f1);
     // --- single clouds
-    let n = 512usize; let mut puff = vec![[0.0f32; 4]; n * n * 4]; let rows = std::sync::atomic::AtomicUsize::new(0); let ptr = puff.as_mut_ptr() as usize;
+    let n = a.get(4).map_or(512usize, |s| s.parse().unwrap()); let mut puff = vec![[0.0f32; 4]; n * n * 4]; let rows = std::sync::atomic::AtomicUsize::new(0); let ptr = puff.as_mut_ptr() as usize;
     std::thread::scope(|s| { for _ in 0..nt { s.spawn(|| loop { let y = rows.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if y >= n { break; }
-        for c in 0..4usize { let mut balls: Vec<(V, f32)> = Vec::new(); for i in 0..13 { let r = |k: u32| hf(hash(i, c as i32, 0, 100 + k)); let u = r(1) * 2.0 - 1.0; balls.push(([u * 0.62, -0.26 + (1.0 - u * u) * 0.36 * r(2), (r(3) - 0.5) * 0.45], 0.15 + 0.17 * r(4) * (1.0 - 0.5 * u.abs()))); }
-            let dens = |p: V, cheap: bool| -> f32 { let mut m = 0.0f32; for (q, r) in &balls { let d = sub(p, *q); let d = [d[0], d[1] * 1.12, d[2]]; m += (-(dot(d, d) / (r * r)) * 1.5).exp(); } let m = m.min(1.4) * ss(-0.48, -0.26, p[1]); if m < 0.08 { return 0.0; } let o = c as f32 * 0.31; let b = base.at([p[0] * 0.42 + o, p[1] * 0.42 + 0.2, p[2] * 0.42 + o]); let mut d = (m - 0.30 - (1.0 - b) * 0.42).max(0.0) * 1.5; if !cheap && d > 0.0 { let e = fine.at([p[0] * 1.7 + o, p[1] * 1.7, p[2] * 1.7]) * 0.6 + fine.at([p[0] * 4.6, p[1] * 4.6 + o, p[2] * 4.6]) * 0.4; d = (d - (1.0 - e) * 0.42).max(0.0) * 1.3; } d.min(1.0) };
+        for c in 0..4usize { let mut balls: Vec<(V, f32)> = Vec::new(); for i in 0..26 { let r = |k: u32| hf(hash(i, c as i32, 0, 100 + k)); let u = r(1) * 2.0 - 1.0; let up = r(2); balls.push(([u * 0.66, -0.27 + (1.0 - u * u).powf(1.3) * (0.30 + 0.22 * ((c * 7 + 3) as f32).sin()) * up, (r(3) - 0.5) * 0.46 * (1.0 - 0.5 * up)], (0.19 - 0.09 * up) * (0.7 + 0.6 * r(4)) * (1.0 - 0.45 * u.abs()))); }
+            let dens = |p: V, cheap: bool| -> f32 {
+                let mut m = 0.0f32; for (q, r) in &balls { let d = sub(p, *q); let r = r * 2.0; m = m.max(1.0 - dot(d, d) / (r * r)); } if m <= 0.0 { return 0.0; }
+                let env = m.sqrt() * ss(-0.42, -0.27, p[1] + 0.025 * (p[0] * 11.0 + c as f32).sin()); let o = c as f32 * 0.31;
+                let b = base.at([p[0] * 0.80 + o, p[1] * 0.80 + 0.2, p[2] * 0.80 + o]) * 0.62 + fine.at([p[0] * 0.95 + o, p[1] * 0.95, p[2] * 0.95]) * 0.38;
+                let c0 = 1.0 - env * 0.86; let mut d = ((b - c0 * 0.86) / (1.0 - c0 * 0.86)).max(0.0) * 1.8;
+                if !cheap && d > 0.0 { let e = fine.at([p[0] * 2.6 + o, p[1] * 2.6, p[2] * 2.6]) * 0.6 + fine.at([p[0] * 6.1, p[1] * 6.1 + o, p[2] * 6.1]) * 0.4; d = (d - (1.0 - e) * 0.40).max(0.0) * 1.7; } d.min(1.0) };
             let (ll, lr) = (norm([-0.75, 0.55, 0.30]), norm([0.75, 0.55, 0.30])); let sg = 17.0f32; let shade = |p: V, l: V| -> f32 { let mut od = 0.0; let mut s = 0.022; let mut q = p; for _ in 0..6 { q = add(q, mul(l, s)); od += dens(q, true) * s; s *= 1.6; } od * sg };
             for x in 0..n { let px = (x as f32 + 0.5) / n as f32 * 2.0 - 1.0; let py = 1.0 - (y as f32 + 0.5) / n as f32 * 2.0; let (mut tr, mut r, mut g, mut b) = (1.0f32, 0.0f32, 0.0f32, 0.0f32); let st = 0.016; let mut z = 0.62 - st * hf(hash(x as i32, y as i32, c as i32, 9)); let edge = ss(1.0, 0.86, px.abs()) * ss(1.0, 0.86, py.abs());
                 while z > -0.62 && tr > 0.01 { let p = [px, py * 0.9, z]; let d = dens(p, false) * edge; if d > 0.0 { let a = 1.0 - (-d * sg * st).exp(); let w = |od: f32| (-od).exp() * 0.9 + 0.42 * (-od * 0.32).exp() + 0.18 * (-od * 0.1).exp(); let k = tr * a; r += k * w(shade(p, ll)); b += k * w(shade(p, lr)); g += k * (0.42 + 0.58 * ss(-0.45, 0.42, p[1])); tr *= 1.0 - a; } z -= st; }

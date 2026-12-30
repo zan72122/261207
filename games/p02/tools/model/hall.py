@@ -58,7 +58,7 @@ def shell(sc):
     # 内側の梁と回廊
     for p in (band(8.86, 4.42, 8.80, 4.60, 'plain', inside=True), band(8.80, 4.60, 8.76, 4.94, 'vine', inside=True), band(8.76, 4.94, 8.58, 5.08, 'dentil', inside=True), band(8.58, 5.08, 8.06, 5.20, 'ogee', inside=True, curve=-.05), band(8.06, 5.20, 8.00, 5.42, 'balls', inside=True)):
         sc.add(p, 'trim', 'lm', density=.8)
-    sc.add(ring(8.0, 9.02, 5.42, n=72), 'flags', 'lm', density=.4)
+    sc.add(ring(8.0, 9.02, 5.42, n=72), 'flags', 'lm', density=.4); g = ring(8.78, 9.10, 4.43, n=72, rows=1); sc.add(orient(g, (0, 9, 0)), 'trim', 'vl')
     # 梁を受ける持ち送り
     q = np.linspace(0, 1, 9); prof = [(0, 0), (.62, 0), (.62, -.10)] + [(.62 - .50 * t - .10 * np.sin(t * np.pi * 2), -.10 - .52 * t) for t in q] + [(0, -.66)]
     c = extrude(np.array(prof)[::-1], .16, .012, 2.0); c.uv = c.uv * .35 + np.array([0, .74]); c.turn(-np.pi / 2); c.pos[:, 2] *= 1
@@ -68,14 +68,14 @@ def shell(sc):
         else: a = (k // 2) * BAY + BAY / 2 + .165
         q = c.copy(); q.turn(np.pi); q.move(0, 5.08, 8.84); q.turn(a); sc.add(q, 'trim', 'vl')
     # 柱
-    col = column(4.42, .24); up = column(3.95, .13, base=.18, cap=.34, flutes=12)
+    col = column(4.42, .24); up = column(3.95, .13, base=.18, cap=.34, flutes=12, simple=True)
     for k in range(12):
         a = (k + .5) * BAY
         sc.add(col.copy().move(0, 0, 8.70).turn(a), 'trim'); sc.add(up.copy().move(0, 5.42, 8.82).turn(a), 'trim')
     # 窓の上の帯
-    for p in (band(8.98, 9.32, 8.92, 9.62, 'roses', inside=True), band(8.92, 9.62, 8.74, 9.74, 'dentil', inside=True), band(8.74, 9.74, 8.60, 9.86, 'ogee', inside=True, curve=-.03), band(8.60, 9.86, 8.96, 9.90, 'plain', inside=True)):
+    for p in (band(9.03, 9.26, 8.92, 9.62, 'roses', inside=True), band(8.92, 9.62, 8.74, 9.74, 'dentil', inside=True), band(8.74, 9.74, 8.60, 9.86, 'ogee', inside=True, curve=-.03), band(8.60, 9.86, 8.96, 9.90, 'plain', inside=True)):
         sc.add(p, 'trim', 'lm', density=.6)
-    balustrade(sc, 8.14, 5.42, 0, TAU, h=.78, step=.27)
+    balustrade(sc, 8.14, 5.42, 0, TAU, h=.78, step=.28, lod=1, seg=.8)
 
 
 def dome_prof(t, r0=9.0, r1=3.0, y0=9.88, h=4.9):
@@ -235,7 +235,7 @@ def outside(sc, nav):
     for p in (band(10.24, 5.02, 10.36, 5.12, 'ogee'), band(10.36, 5.12, 10.36, 5.40, 'roses'), band(10.36, 5.40, 10.18, 5.50, 'plain'), band(10.24, 9.30, 10.30, 9.62, 'vine'), band(10.30, 9.62, 10.44, 9.80, 'dentil'), band(10.44, 9.80, 10.72, 10.02, 'ogee', curve=.04), band(10.72, 10.02, 10.72, 10.14, 'plain')):
         sc.add(p, 'trim', 'vl')
     sc.add(ring(9.85, 10.72, 10.14, rows=1), 'trim', 'vl')
-    balustrade(sc, 10.45, 10.14, 0, TAU, h=.70, step=.34)
+    balustrade(sc, 10.45, 10.14, 0, TAU, h=.70, step=.40, lod=1, seg=1.0)
     # テラスの手すり：橋（東・北・西）と南の庭は空ける
     gap = 1.25 / RT; S = .56
     for a0, a1 in ((S, np.pi / 2 - gap), (np.pi / 2 + gap, np.pi - gap), (np.pi + gap, np.pi * 1.5 - gap), (np.pi * 1.5 + gap, TAU - S)):
@@ -261,12 +261,12 @@ def outside(sc, nav):
 def underside(sc, radius, depth, seed, y0=-.5, cx=0, cz=0, cy=0, group=None, anchor=None, na=120, nt=26):
     """島の裏：地層のある逆さの山と、つららのように下がる岩"""
     A = np.linspace(0, TAU, na + 1); t = np.linspace(0, 1, nt); R0 = radius(A)
-    prof = np.where(t < .12, lerp(1.0, 1.045, t / .12), 1.045 * (1 - ((t - .12) / .88) ** 1.55) + .02)
+    prof = np.where(t < .12, lerp(1.0, 1.045, t / .12), 1.045 * (1 - (np.maximum(t - .12, 0) / .88) ** 1.55) + .02)
     R = R0[:, None] ** .999 * prof[None]; k = smooth(.25, 1, t)[None]; R = R * (1 - k) + (R0.mean() * prof[None]) * k
     P = np.stack([np.sin(A)[:, None] * R, y0 - depth * t[None] ** 1.05 + 0 * R, np.cos(A)[:, None] * R], -1)
     d = fbm3(P * .28 + seed, 5, seed)[..., None]; s = fbm3(P * np.array([.12, .9, .12]) + seed * 2, 4, seed + 5)[..., None]
     out = norm(P * np.array([1, .15, 1])); amp = smooth(0, .10, t)[None, :, None]; P = P + out * (d * 2.2 + s * 1.1) * amp; P[..., 1] += (d[..., 0] * 1.4 * amp[..., 0]); P[-1] = P[0]
-    g = grid(P, P[..., [0, 1]] / 4, flip=False); q = P.reshape(-1, 3)
+    g = orient(grid(P, P[..., [0, 1]] / 4, flip=False), (0, y0 - depth * .3, 0)); q = P.reshape(-1, 3)
     m = smooth(-.2, .5, g.nrm[:, 1]) * .8 + smooth(y0 - 1.6, y0, q[:, 1]) * .8; g.tint(lerp(np.array([1.0, .97, .93]), np.array([.55, .78, .36]), np.clip(m, 0, 1)[:, None]))
     r = np.random.default_rng(seed); ps = [(g, 'cliff')]
     for i in range(16):
@@ -313,7 +313,7 @@ def tree(sc, nav):
     c0 = np.stack([np.interp(Y, tr[:, 1], tr[:, 0]), 0 * Y, np.interp(Y, tr[:, 1], tr[:, 2])], 1)
     def rail(rr, yy): return polar(A, rr, Y + yy) + c0
     P = np.stack([rail(r0, 0), rail(lerp(r0, r1, .5), 0), rail(r1 - .012, 0), rail(r1, -.012), rail(r1, -.045), rail(r1 - .012, -.057), rail(r0, -.057)], 1); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(rail(r1, 0), axis=0), axis=1))])
-    g = grid(P, np.stack(np.broadcast_arrays(L[:, None] / 1.6, np.array([0, .26, .5, .515, .55, .565, .9])[None] / 1.6), -1), flip=True); sc.add(hard(g, 40), 'oak', 'vl')
+    g = grid(P, np.stack(np.broadcast_arrays(L[:, None] / 1.6, np.array([0, .26, .5, .515, .55, .565, .9])[None] / 1.6), -1), flip=True); orient(g, np.broadcast_to((polar(A, (r0 + r1) / 2, Y - .028) + c0)[:, None], P.shape)); sc.add(hard(g, 40), 'oak', 'vl')
     slots = []
     for i in range(n):
         t = (i + .5) / n; a = -t * turns * TAU + .30; yy = .98 + 2.95 * t; rr = np.interp(yy, Y, r1); c = np.array([np.interp(yy, tr[:, 1], tr[:, 0]), 0, np.interp(yy, tr[:, 1], tr[:, 2])])
@@ -416,7 +416,7 @@ def furniture(sc, nav):
     # 花台
     for i, k in enumerate((1, 5, 7, 11)):
         a = (k + .5 * (1 if k in (1, 7) else -1)) * BAY
-    garden_props(sc, nav)
+    garden_props(sc, nav); lawn(sc)
 
 
 def stack(sc, base, n, seed, yaw=0.0):
@@ -463,6 +463,22 @@ def garden_props(sc, nav):
     for s in (-1, 1):
         for a in (0, np.pi / 2, np.pi, np.pi * 1.5):
             c = polar(a + s * .205, 11.0); sc.add(urn.copy().move(c), 'trim'); nav.block_disk(c[0], c[2], .42); sc.inst.setdefault('urns', []).append((c[0], .78, c[2]))
+
+
+def lawn(sc):
+    r = np.random.default_rng(8); g, fl = [], []; beds = [(-.36, 19.6), (.34, 20.4), (-1.25, 14.0), (2.2, 13.95)]
+    while len(g) < 5200:
+        a = r.uniform(-np.pi, np.pi) if r.random() < .35 else r.normal() * .34; R1 = float(island_radius(a)); d = np.sqrt(r.uniform(13.25 ** 2, (R1 - .15) ** 2)); x, z = np.sin(a) * d, np.cos(a) * d
+        if z > 0 and abs(x) < 1.25 or np.hypot(x, z - 18.7) < 2.5: continue
+        if any(abs((a - k * np.pi / 2 + np.pi) % TAU - np.pi) < .12 for k in (1, 2, 3)): continue
+        if r.random() > .55 + .45 * smooth(1.6, 4, abs(x)): continue
+        g.append((x, .05 - .75 * max(0, ((d - 13.04) / (R1 - 13.04) - .90) / .10) ** 2, z, r.uniform(.45, 1.0), r.uniform(0, TAU), 0))
+    sc.inst['grass_base'] = np.array(g)
+    for b, (a, d) in enumerate(beds):
+        c = polar(a, d); k = 1.15 if d > 16 else .72
+        for i in range(24): q = .20 * np.sqrt(i + .5) * k; t = i * 2.39996; fl.append((c[0] + np.cos(t) * q, .05, c[2] + np.sin(t) * q, r.uniform(.8, 1.2), r.uniform(0, TAU), b + 7, i, r.uniform(0, 1)))
+        sc.touch(f'bed{b + 7}', 'flowers', c + v(0, .25, 0), r=.95 * k + .1, stand=c + (polar(a, -1.45) if d > 16 else polar(a, 12.2) - c), bed=b + 7)
+    sc.inst['flowers'] = np.array(fl)
 
 
 def lamps(sc):

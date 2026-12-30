@@ -123,6 +123,13 @@ def lathe_hard(prof, hard, **k):
     return [lathe(prof[a:b + 1], **k) for a, b in zip(cuts[:-1], cuts[1:]) if b > a]
 
 
+def orient(g, ref):
+    """ref（中身の点）から外へ向くように、必要なら裏返す"""
+    d = g.pos - np.broadcast_to(np.asarray(ref, np.float32), (len(g.pos), 3)) if np.ndim(ref) < 2 else g.pos - np.asarray(ref, np.float32).reshape(-1, 3)
+    if np.einsum('ij,ij->i', norm(d), g.nrm).mean() < 0: g.tri = g.tri[:, ::-1].copy(); g.nrm = -g.nrm
+    return g
+
+
 def frames(path, up=(0, 1, 0), closed=False):
     path = np.asarray(path, float)
     if closed: t = np.roll(path, -1, 0) - np.roll(path, 1, 0)
@@ -144,7 +151,8 @@ def sweep(prof, path, up=(0, 1, 0), closed=False, uv=None, flip=False, scale=Non
     c = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(prof, axis=0), axis=1))])
     ur, vr = uv or (1.0, 1.0)
     V = np.asarray(vr, float) if np.ndim(vr) else c * vr
-    return grid(P, np.stack(np.broadcast_arrays(L[:, None] * ur, V[None, :]), -1), flip=flip)
+    g = grid(P, np.stack(np.broadcast_arrays(L[:, None] * ur, V[None, :]), -1), flip=flip); c = path[:, None] + (s[:, None] * prof[:, :1].mean() + u[:, None] * prof[:, 1:2].mean()) * k[:, None, None]
+    return orient(g, np.broadcast_to(c, P.shape))
 
 
 def tube(path, r, n=8, uv=(1.0, 1.0), up=(0, 1, 0), cap=True):
@@ -159,7 +167,7 @@ def tube(path, r, n=8, uv=(1.0, 1.0), up=(0, 1, 0), cap=True):
     P = path[:, None] + (S[:, None] * np.cos(a)[None, :, None] + U[:, None] * np.sin(a)[None, :, None]) * r[:, None, None]
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
     g = grid(P, np.stack(np.broadcast_arrays(a[None] / TAU * uv[0], L[:, None] * uv[1]), -1), flip=True)
-    return g
+    return orient(g, np.broadcast_to(path[:, None], P.shape))
 
 
 def rbox(sx, sy, sz, b=0.008, uv='wood', seg=(1, 1, 1), tile=1.6):

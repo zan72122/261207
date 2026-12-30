@@ -696,6 +696,31 @@ fn brass() -> Sheet {
     s
 }
 
+/// Leather or woven cloth in a pale tint, dyed later by the game.
+fn stuff(m: Matter, size: f32) -> Sheet {
+    let n = 512usize;
+    let mut s = Sheet::new(n, n, size / n as f32);
+    let mut out = vec![([0.0f32; 3], 0.0f32, 0.0f32); n * n];
+    par_rows(&mut out, n, |y, row| {
+        for (x, o) in row.iter_mut().enumerate() {
+            // four copies folded together so that it repeats
+            let (u, v) = ((x as f32 + 0.5) / n as f32, (y as f32 + 0.5) / n as f32);
+            let at = |a: f32, b: f32| look(m, &At { p: [a * size, b * size, 0.01], n: [0.0, 0.0, 1.0], half: [9.0, 9.0, 0.01], seed: 5, px: size / n as f32, tint: Some([0.72; 3]), wear: 0.25, ..At::default() });
+            let (wx, wy) = (smooth(0.85, 1.0, u), smooth(0.85, 1.0, v));
+            let l = [at(u, v), at(u - 1.0, v), at(u, v - 1.0), at(u - 1.0, v - 1.0)];
+            let k = [(1.0 - wx) * (1.0 - wy), wx * (1.0 - wy), (1.0 - wx) * wy, wx * wy];
+            let f = |g: &dyn Fn(&mapsynth::solid::Look) -> f32| (0..4).map(|i| g(&l[i]) * k[i]).sum::<f32>();
+            *o = ([f(&|l| l.albedo[0]), f(&|l| l.albedo[1]), f(&|l| l.albedo[2])], f(&|l| l.height), f(&|l| l.rough));
+        }
+    });
+    for (i, o) in out.into_iter().enumerate() {
+        s.col[i] = o.0;
+        s.hgt[i] = o.1;
+        s.rough[i] = o.2.clamp(0.25, 0.95);
+    }
+    s
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let out = PathBuf::from(args.next().expect("matgen OUT [name ...]"));
@@ -708,7 +733,7 @@ fn main() {
         ("rug_a", || rug(Design::Medallion, [2.4, 3.6], 1, 1024)), ("rug_b", || rug(Design::Blossom, [1.5, 4.6], 4, 512)),
         ("rug_c", || rug(Design::Star, [2.0, 3.0], 2, 768)),
         ("dome_night", || gore(Style::Night, 2.1, 0.62, 7.6, 21, 512, 1536)), ("dome_gild", || gore(Style::Gilded, 2.1, 2.1, 3.2, 6, 1024, 1024)),
-        ("star_floor", star_floor), ("trim", trim), ("panel", panel), ("net", net), ("bindings", bindings), ("brass", brass),
+        ("star_floor", star_floor), ("trim", trim), ("panel", panel), ("net", net), ("bindings", bindings), ("brass", brass), ("leather", || stuff(Matter::Leather, 0.25)), ("linen", || stuff(Matter::Linen, 0.10)),
     ];
     for (name, make) in list {
         if want.is_empty() || want.iter().any(|w| w == name) {
