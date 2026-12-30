@@ -14,3 +14,6 @@ $RUN --out results/extra.jsonl --builds m09-eff10,m09-eff25,m09-eff50,m09-eff75 
 $RUN --out results/extra.jsonl --builds m09-anytap,m09,m01 --bots mash,curious --rate 1 --seeds 1-5
 # 5. 見逃す例：正しい物を押すと決まった一歩だけ進む「一本道」（種 1〜5）
 $RUN --out results/extra.jsonl --builds m01-story --seeds 1-5
+# 6. 誤って疑う例：間合いで遊ぶゲーム（c08）。追加検査の「時刻ずらし型」は、どこでも同じ版にも当てて比べる（種 1〜5）
+$RUN --out results/extra.jsonl --builds c08 --bots idle,mash,curious,shortest,twin,late --seeds 1-5
+$RUN --out results/extra.jsonl --builds m09-anytap --bots late --seeds 1-5

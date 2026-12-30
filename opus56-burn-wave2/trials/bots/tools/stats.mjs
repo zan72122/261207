@@ -11,8 +11,9 @@ export const METRICS = {
     { k: 'steps', name: '済ませた段階の数', kind: '段階' }, { k: 'snowmen', name: '完成した雪だるま', kind: '段階' }, { k: 'animals', name: '踊りに来た動物の延べ数', kind: '溜まる物' }, { k: 'deco', name: '付けた飾りの延べ数', kind: '溜まる物' },
     { k: 'crowd', name: '一度に集まった動物の最大数', kind: '連鎖' }, { k: 'size', name: 'いちばん大きい雪だるまの背丈', kind: '仕上がり' }, { k: 'firstParty', name: '最初に全員そろうまで（秒）', kind: '速さ', low: true },
   ],
+  c08: [{ k: 'pop', name: 'かぶが抜けるまで（秒）', kind: '段階', low: true }, { k: 'hits', name: '拍に合った回数', kind: '溜まる物' }, { k: 'best', name: '続けて拍に合った最長', kind: '連鎖' }],
 };
-export const BOT_NAMES = { idle: '放置型', mash: '連打型', curious: '好奇心型', shortest: '最短型', twin: 'ものまね型' };
+export const BOT_NAMES = { idle: '放置型', mash: '連打型', curious: '好奇心型', shortest: '最短型', twin: 'ものまね型', late: '時刻ずらし型' };
 
 export const load = f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
 const sorted = a => [...a].sort((x, y) => x - y);

@@ -20,11 +20,14 @@ export function judge(B, M, th = TH, pairs = { A: A_PAIRS, B: B_PAIRS }) {
   const top = L => L.length ? Math.max(...L.map(p => p.s)) : 1, touch = top(A), pick = top(S), lv = v => v >= th.ok ? 2 : v >= th.ng ? 1 : 0;
   return { A, B: S, touch: A.length ? touch : null, pick: S.length ? pick : null, total: Math.min(touch, pick), verdict: lv(touch) === 0 ? 'video' : lv(touch) === 2 && lv(pick) === 0 ? 'any' : lv(touch) + lv(pick) === 4 ? 'ok' : 'check' };
 }
+// 追加検査：「どこを触っても同じ」と出たときだけ見る。最短型と、押す時刻だけをでたらめに変えた時刻ずらし型を比べる（固定した基準 judge には入れていない）
+export const timing = (B, M) => B?.late?.length && B.shortest?.length ? score(B, M, ['shortest', 'late']).s : null;
+export const TIMING = t => t >= TH.ok ? '合格に改める（いつ触るかで結果が変わる）' : t < TH.ng ? '疑いのまま' : '要確認';
 // 段階0：同じ種で、放置型とほかのボットの最終状態の指紋が一致した回数（全部一致なら、入力は結果に届いていない）
 export function identical(R) { const by = {}; for (const r of R) (by[r.seed] ??= {})[r.bot] = r.print; let same = 0, all = 0; for (const s of Object.values(by)) if (s.idle) for (const [b, p] of Object.entries(s)) if (b !== 'idle') { all++; if (p === s.idle) same++; } return { same, all }; }
 export const at = (r, secs) => secs && secs < r.secs ? r.series.find(x => x.t === secs)?.m ?? r.series[secs - 1] : r.metrics;
 export function group(R, secs = 0) { const G = {}; for (const r of R) ((G[r.build] ??= {})[r.bot] ??= []).push(at(r, secs)); return G; }
-export const metricsOf = build => METRICS[build.split('-')[0]], BOTS = ['idle', 'mash', 'curious', 'shortest', 'twin'];
+export const metricsOf = build => METRICS[build.split('-')[0]], BOTS = ['idle', 'mash', 'curious', 'shortest', 'twin'], SHOW = [...BOTS, 'late'];
 export const short = b => BOT_NAMES[b].slice(0, -1);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -33,8 +36,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const G = group(R, +(o.secs || 0)), num = v => Math.abs(v) >= 100 ? v.toFixed(0) : (+v.toFixed(1)).toString(), list = o.builds ? o.builds.split(',') : Object.keys(G);
   console.log('| 版 | 判定 | 総合点 | 触る点 | 選ぶ点 | ' + [...A_PAIRS, ...B_PAIRS].map(([x, y]) => `${short(x)}×${short(y)}`).join(' | ') + ' | 放置と完全に同じ |\n|---|---' + '|---:'.repeat(9) + '|');
   for (const b of list) { const J = judge(G[b], metricsOf(b)), I = identical(R.filter(r => r.build === b)), p = [...J.A, ...J.B]; console.log(`| ${b} | ${LABEL[J.verdict]} | **${J.total.toFixed(2)}** | ${J.touch?.toFixed(2) ?? '-'} | ${J.pick?.toFixed(2) ?? '-'} | ` + [...A_PAIRS, ...B_PAIRS].map(q => p.find(z => z.pair.join() === q.join())?.s.toFixed(2) ?? '-').join(' | ') + ` | ${I.same}/${I.all}回 |`); }
+  for (const b of list) { const t = timing(G[b], metricsOf(b)); if (t !== null) console.log(`追加検査 ${b}：間合いの点（最短×時刻ずらし） ${t.toFixed(2)}${judge(G[b], metricsOf(b)).verdict === 'any' ? ' → ' + TIMING(t) : ''}`); }
   for (const build of list) {
-    const B = G[build], M = metricsOf(build), J = judge(B, M), have = BOTS.filter(b => B[b]), P = [...J.A, ...J.B];
+    const B = G[build], M = metricsOf(build), J = judge(B, M), have = SHOW.filter(b => B[b]), P = [...J.A, ...J.B];
     console.log(`\n### ${build}（各ボット ${have.map(b => B[b].length).join('・')} 回。中央値 [真ん中の半分の範囲]。右側は 差の大きさ D × 差の確かさ δ）\n`);
     console.log('| 指標 | ' + have.map(b => BOT_NAMES[b]).join(' | ') + ' | ' + P.map(p => p.pair.map(short).join('×')).join(' | ') + ' |'); console.log('|---' + '|---:'.repeat(have.length + P.length) + '|');
     M.forEach((m, i) => console.log(`| ${m.name} | ` + have.map(b => { const v = B[b].map(r => r[m.k]); return `${num(median(v))} [${num(quant(v, .25))}–${num(quant(v, .75))}]`; }).join(' | ') + ' | ' + P.map(p => { const c = p.cells[i], t = `${c.D.toFixed(2)} × ${c.d.toFixed(2)}`; return c.v >= TH.ok ? `**${t}**` : t; }).join(' | ') + ' |'));

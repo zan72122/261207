@@ -34,6 +34,14 @@
       for (;;) yield null;
     },
 
+    // 照合用（時刻ずらし型）：別のボットの手の動きを、場所・長さ・順番・回数はそのままに、押しはじめる時刻だけをでたらめに変えて再生する
+    *late(c) {
+      const S = []; let on = false, free = 0; for (const p of c.log) { if (p) { if (!on) S.push([]); S.at(-1).push(p); } else free++; on = !!p; }
+      const at = S.map(() => c.rnd() * Math.max(0, free - S.length)).sort((a, b) => a - b).map((v, i) => Math.floor(v) + i + 1); // 指を離している時間を、押すあいだへでたらめに配り直す（必ず1コマは離す）
+      let used = 0; for (let i = 0; i < S.length; i++) { for (; used < at[i]; used++) yield null; for (const p of S[i]) yield { x: p[0], y: p[1] }; }
+      for (;;) yield null;
+    },
+
     // 検算用：記録した手の動きをそのまま再生する
     *replay(c) { for (const p of c.log) yield p ? { x: p[0], y: p[1] } : null; for (;;) yield null; },
   };
