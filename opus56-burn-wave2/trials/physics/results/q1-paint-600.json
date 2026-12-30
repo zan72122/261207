@@ -1,0 +1,33 @@
+{
+ "info": {
+  "part": "paint 600",
+  "at": "2026-12-30 16:44 JST",
+  "sec": 2.26,
+  "draft": false,
+  "repeats": 0,
+  "loadBefore": [
+   1.06,
+   1.42,
+   2.53
+  ],
+  "loadAfter": [
+   1.05,
+   1.41,
+   2.52
+  ],
+  "busyCores": 1.4279,
+  "steal": 0,
+  "node": "v22.24.0",
+  "clock": 0.005,
+  "isolated": true,
+  "chromium": "159.0.8154.112",
+  "paint": {
+   "mean": 51.266,
+   "med": 50.225,
+   "p95": 62.135,
+   "max": 62.135
+  },
+  "dropped": 0
+ },
+ "cells": []
+}
