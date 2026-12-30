@@ -22,7 +22,7 @@ def pack():
     t=np.load(W+'/terrain.npz'); w=np.load(W+'/world.npz'); meta=json.load(open(W+'/parts.json')); lay=json.load(open(W+'/layout.json'))
     V=[t['V']];Vn=[t['V']];N=[t['N']];A=[t['alb']];LU=[t['UV2']];F=[t['F']];AT=[np.full(len(t['F']),1)];TR=[np.zeros(len(t['F']))];o=len(t['V'])
     pid=w['pid']; layer=np.array([m['layer'] for m in meta])[pid]; sh=np.array([m['shift'] or (0,0,0) for m in meta])[pid]; tr=np.array([m['trans'] for m in meta])
-    V.append(w['V']);Vn.append(w['V']+sh);N.append(w['N']);A.append(np.clip(MEAN[layer]*w['C'],.01,.9));LU.append(w['LU']);F.append(w['F']+o);AT.append(np.full(len(w['F']),2));TR.append(tr[pid[w['F'][:,0]]]);o+=len(w['V'])
+    V.append(w['V']);Vn.append(w['V']+sh);N.append(w['N']);A.append(np.clip(MEAN[layer]*w['C']*np.where(np.isin(layer,[6])[:,None],1.25,1.0),.01,.86));LU.append(w['LU']);F.append(w['F']+o);AT.append(np.full(len(w['F']),2));TR.append(tr[pid[w['F'][:,0]]]);o+=len(w['V'])
     q,n,c,d=leaf_quads(); k=len(q); V.append(q.reshape(-1,3));Vn.append(q.reshape(-1,3));N.append(np.repeat(n,4,0));A.append(np.repeat(c,4,0));LU.append(np.zeros((k*4,2)));i=np.arange(k)[:,None]*4+o; F.append(np.concatenate([i+np.array([[0,1,2]]),i+np.array([[0,2,3]])]));AT.append(np.zeros(2*k));TR.append(np.full(2*k,.40)); o+=4*k
     # 影だけ落とす小物（天球儀の輪）
     from geo import torus,tube,rx,rz,xf
@@ -31,7 +31,7 @@ def pack():
         for L,x in((V,p['V']),(Vn,p['V']),(N,p['N']),(A,np.full_like(p['V'],.4)),(LU,np.zeros((len(p['V']),2))),(F,p['F']+o),(AT,np.zeros(len(p['F']))),(TR,np.zeros(len(p['F'])))): L.append(x)
         o+=len(p['V'])
     V,Vn,N,A,LU,F,AT,TR=[np.concatenate(x) for x in(V,Vn,N,A,LU,F,AT,TR)]
-    pr=probes(); PR=np.concatenate([pr[k][0].reshape(-1,3) for k in('out','inn','gro')]); lamps=np.array([[x,y+1.39+(.05 if i in(0,3) else 0),z,[7,7.5,9.5,7,8.5,7,7,7][i]] for i,(x,y,z) in enumerate(lay['LAMPS'])],np.float32)
+    pr=probes(); PR=np.concatenate([pr[k][0].reshape(-1,3) for k in('out','inn','gro')]); lamps=np.array([[x,y+1.39+(.05 if i in(0,3) else 0),z,[7,7,4.6,7,4.2,6,7,7][i]] for i,(x,y,z) in enumerate(lay['LAMPS'])],np.float32)
     sw,shh=512,256; sk=[]
     for nme in('day','night'):
         a=np.fromfile(W+f'/sky_{nme}.f32',np.float32); hh=int(round((len(a)/3/2)**.5)); a=a.reshape(hh,hh*2,3); f=hh//shh; sk.append(a.reshape(shh,f,sw,f,3).mean((1,3)))
@@ -50,8 +50,8 @@ def aces(x): x=x*.8; return np.clip((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0,1)
 def cam(name,w,h,spp,p,yaw,pitch,fov,mask,which='dn',ed=1.0,en=2.4):
     from PIL import Image
     run('cam',W+f'/{name}.f32',w,h,spp,*p,yaw,pitch,fov,mask); a=np.fromfile(W+f'/{name}.f32',np.float32).reshape(h,w,9); LC=np.array([1.9,1.02,.38]); im=[]
-    if 'd' in which: im.append(aces(a[...,:3]*ed))
-    if 'n' in which: im.append(aces((a[...,3:6]+a[...,6:7]*LC)*en))
+    if 'd' in which: im.append(aces(a[...,:3]*float(os.environ.get('ED',ed))))
+    if 'n' in which: im.append(aces((a[...,3:6]+a[...,6:7]*LC)*float(os.environ.get('EN',en))))
     Image.fromarray((np.concatenate(im,1)**(1/2.2)*255).astype(np.uint8)).save(W+f'/{name}.jpg',quality=90)
 if __name__=='__main__':
     c=sys.argv[1]

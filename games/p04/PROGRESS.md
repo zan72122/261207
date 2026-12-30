@@ -8,3 +8,4 @@
 | 12:35 | WORLDVIEW.md を作成 |
 
 STATUS: IN PROGRESS
+- 13:10 静物の焼き付け一巡（昼夜2枚＋灯籠8層＋SHプローブ1980点）→ 実行側で初描画。昼・夕・夜・灯籠の合成が破綻なく出ることを確認。容量は焼き付け画像 計2.8MB＋世界6.6MB（世代1: checkpoints/g1_static.jpg）

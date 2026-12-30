@@ -161,9 +161,9 @@ def ico(sub=2):
         a,b,c=inv[:k]+n,inv[k:2*k]+n,inv[2*k:]+n; F=np.concatenate([np.stack([F[:,0],a,c],1),np.stack([F[:,1],b,a],1),np.stack([F[:,2],c,b],1),np.stack([a,b,c],1)])
     return V,F
 def sphere(r,sub=3,**k): V,F=ico(sub); return part(V*r,F,V,boxuv(V*r,V),k.pop('C',(1,1,1)),k.pop('layer',0),**k)
-def simplify(V,F,target):
+def simplify(V,F,target,agg=7):
     import fast_simplification as fs
-    v,f=fs.simplify(V.astype(np.float32),F.astype(np.int32),target_count=int(target)); return v.astype(float),f.astype(int)
+    v,f=fs.simplify(V.astype(np.float32),F.astype(np.int32),target_count=int(target),agg=agg); return v.astype(float),f.astype(int)
 def merge(ps):
     o=0;V=[];N=[];U=[];C=[];F=[]
     for p in ps: V.append(p['V']);N.append(p['N']);U.append(p['UV']);C.append(p['C']);F.append(p['F']+o);o+=len(p['V'])

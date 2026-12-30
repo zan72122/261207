@@ -9,7 +9,9 @@ MAT={m['name']:m for m in json.load(open(os.path.dirname(os.path.abspath(__file_
 T0=time.time()
 PARTS=[]   # 部品の一覧
 def add(p,region,**k):
-    q=dict(p); q['region']=region; q.setdefault('state',0); q.setdefault('dens',1.0); q.setdefault('two',0); q.setdefault('trans',0.0); q.update(k); PARTS.append(q); return q
+    q=dict(p); ext=np.ptp(p['V'],axis=0).max();
+    if ext<.30 and 'dens' not in k and not region.startswith('mv'): k['dens']=.6
+    q['region']=region; q.setdefault('state',0); q.setdefault('dens',1.0); q.setdefault('two',0); q.setdefault('trans',0.0); q.update(k); PARTS.append(q); return q
 # ================= 配置（実行側と共有） =================
 O=np.array([0,-17.0]); FLOOR=0.6; RI,RO=4.6,5.1; WALLTOP=4.0; DOME_Y=4.25; DR=5.15
 HILL=np.array([17.5,2.5]); GROT=np.array([-19.0,-5.5]); GAZ=np.array([-12.5,9.5]); GATE=np.array([0,17.0]); ARM=np.array([4.7,-2.6])
@@ -96,7 +98,7 @@ def flagpath(poly,wid,n0,region,seed):
             p=xf(p,None,(cc[0],y,cc[1])); p['V'][:,1]+=nx*(p['V'][:,0]-cc[0])+nzz*(p['V'][:,2]-cc[1]); add(p,region)
         s+=dl
 # ================= 天文台 =================
-DOOR=dict(a=0.0,w=1.8,h=1.72,sill=0.0); WINS=[dict(a=1.32,w=.95,h=.95,sill=1.0),dict(a=-1.32,w=.95,h=.95,sill=1.0),dict(a=2.55,w=.8,h=.85,sill=1.1),dict(a=-2.55,w=.8,h=.85,sill=1.1)]
+DOOR=dict(a=0.0,w=1.8,h=1.72,sill=0.0); WINS=[dict(a=1.02,w=1.2,h=1.15,sill=.95),dict(a=-1.02,w=1.2,h=1.15,sill=.95),dict(a=2.72,w=1.0,h=1.1,sill=1.05),dict(a=-2.72,w=1.0,h=1.1,sill=1.05)]
 OPEN=[DOOR]+WINS
 def halfw(o,y,grow=0):   # 床からの高さ y での開口の半幅（上は半円アーチ）
     r=o['w']/2+grow; y0=o['sill']; y1=o['sill']+o['h']
@@ -308,7 +310,7 @@ def interior():
     at(xf(part(V,F,np.tile([0,1.,0],(len(V),1)),uv,(1,1,1),LY['carpet']),None,(0,0,2.55)),dens=1.0)
     # 壁ぞいの書棚（奥の左右）
     BK=[(.42,.10,.10),(.10,.18,.34),(.12,.28,.20),(.48,.30,.12),(.30,.12,.26),(.52,.44,.30),(.14,.30,.36),(.36,.20,.12)]
-    for sgn,am in((-1,-1.98),(1,1.98)):
+    for sgn,am in((-1,-1.86),(1,1.86)):
         for k in range(3):
             a=am+(k-1)*.262; R=ry(a); base=np.array([(RI-.24)*sin(a),0,(RI-.24)*cos(a)]); bw=1.12; bh=2.05; dp=.34; rot=ry(a+pi)
             q=lambda p,**kk: at(xf(p,rot,base),**kk)
@@ -332,7 +334,7 @@ def interior():
                 if s_==2 and k==1:  # 小物：巻いた星図
                     for m in range(5): q(xf(tube([[0,0,-.13],[0,0,.13]],.035,9,LY['cloth'],np.array([.78,.68,.50])/.533),None,(.06+(m%3)*.075+(.037 if m>2 else 0),yy+.055+(.062 if m>2 else 0),.02)),dens=.7)
     # 机と腰かけ
-    a=2.95; R=ry(a+pi); b=np.array([(RI-.62)*sin(a),0,(RI-.62)*cos(a)]); q=lambda p,**kk: at(xf(p,R,b),**kk)
+    a=pi; R=ry(a+pi); b=np.array([(RI-.62)*sin(a),0,(RI-.62)*cos(a)]); q=lambda p,**kk: at(xf(p,R,b),**kk)
     q(xf(box((1.35,.05,.66),.014,LY['oak'],(.86,.78,.72),0),None,(0,.70,0)),dens=1.4); q(xf(box((1.22,.12,.56),.01,LY['oak'],(.72,.66,.6),0),None,(0,.62,0)))
     for sx in(-1,1):
         for sz in(-1,1): q(xf(lathe([(.035,0),(.045,.03),(.028,.07),(.040,.16),(.026,.24),(.034,.42),(.045,.52),(.045,.60)],10,LY['oak'],(.78,.7,.64)),None,(sx*.58,0,sz*.25)))
@@ -356,13 +358,13 @@ def grotto():
     def smin(a,b,k): h_=np.clip(.5+.5*(b-a)/k,0,1); return b*(1-h_)+a*h_-k*h_*(1-h_)
     s=ell((0,.6,0),(4.1,3.4,3.7)); 
     for c,r in[((-2.4,.4,2.0),(2.2,2.3,1.9)),((-2.2,.6,-2.0),(2.5,2.9,2.0)),((1.4,.2,2.9),(1.9,1.6,1.3)),((1.6,.4,-2.7),(2.0,2.0,1.5)),((-.4,2.9,-.8),(2.0,1.5,1.7)),((3.7,-.1,2.3),(1.2,1.1,1.1)),((3.9,-.1,-2.0),(1.3,1.4,1.1))]: s=smin(s,ell(c,r),.45)
-    nz=fbm(P*.55+7,4)*.42+ridged(P*np.array([.7,1.6,.7])+2,3)*.16
+    nz=fbm(P*.55+7,3)*.42+ridged(P*np.array([.7,1.6,.7])+2,2)*.15
     s=s+nz*.8
-    inn=smin(ell((-.55,.75,0),(2.35,2.15,2.15)),ell((2.8,.45,.35),(3.4,1.95,1.18)),.5)     # 広間と入口（東向き）
-    inn=smin(inn,ell((-.9,3.2,-.35),(.92,2.6,.80)),.35)                                      # 天窓
+    inn=smin(ell((-.55,.75,0),(2.35,2.15,2.15)),ell((2.8,.45,.35),(3.4,2.15,1.42)),.5)     # 広間と入口（東向き）
+    inn=smin(inn,ell((-.9,3.2,-.35),(1.30,2.6,1.12)),.35)                                      # 天窓
     s=np.maximum(s,-(inn+nz*.22))
     v,f,_,_=measure.marching_cubes(s,0,spacing=(h,)*3); v=v+lo; f=f[:,::-1]
-    v,f=simplify(v,f,17000); fn=fnorm(v,f)
+    v,f=simplify(v,f,24000,4); fn=fnorm(v,f)
     # 向きを密度の勾配で合わせる
     from scipy.interpolate import RegularGridInterpolator as RG
     I=RG(g,s,bounds_error=False,fill_value=9); c=v[f].mean(1); u=nrm(fn); fl=I(c+u*.06)<I(c-u*.06)
@@ -430,10 +432,10 @@ def tree(x,z,seed=5):
         segs.append((np.array(pts),np.array(rad),lev))
         if lev>=2: tips.extend(pts[2:]); 
         if lev<3:
-            k=[5,4,4][lev]
+            k=[6,5,4][lev]
             for j in range(k):
-                t=(.45+.55*(j+.7)/k) if lev==0 else (.25+.75*(j+.6)/k); i=int(min(t*n,n-1)); b=pts[i]+(pts[i+1]-pts[i])*(t*n-i); a=j*2.399+r.uniform(-.4,.4); side=nrm(np.array([cos(a),r.uniform(.05,.55),sin(a)])); nd=nrm(dd*.45+side*.9); grow(b,nd,L*r.uniform(.52,.68),rad[i]*r.uniform(.5,.62),lev+1,wind)
-    grow(np.array([x,y,z]),nrm(np.array([.12,1,-.05])),2.35,.25,0,1.0)
+                t=(.45+.55*(j+.7)/k) if lev==0 else (.25+.75*(j+.6)/k); i=int(min(t*n,n-1)); b=pts[i]+(pts[i+1]-pts[i])*(t*n-i); a=j*2.399+r.uniform(-.4,.4); side=nrm(np.array([cos(a),r.uniform(.10,.60),sin(a)])); nd=nrm(dd*.40+side*.95); grow(b,nd,L*r.uniform(.58,.74),rad[i]*r.uniform(.5,.62),lev+1,wind)
+    grow(np.array([x,y,z]),nrm(np.array([.12,1,-.05])),2.1,.27,0,1.0)
     for P,R,lev in segs:
         if lev==0: # 根張り
             nr=14; 
@@ -441,8 +443,8 @@ def tree(x,z,seed=5):
         else: add(tube(P,R,[14,8,6,4][lev],LY['bark'],(1,1,1),False),'hill',dens=[1,.8,.4,.25][lev])
     tips=np.array(tips); cen=tips.mean(0); cen[1]-=.5
     for t in tips:
-        for _ in range(17):
-            p=t+r.standard_normal(3)*np.array([.19,.15,.19]); n=nrm(nrm(p-cen)*.9+r.standard_normal(3)*.55+np.array([0,.25,0])); LEAVES.append((p,n,r.uniform(.055,.095),r.uniform(0,6.28),0,r.uniform(.75,1.2)))
+        for _ in range(9):
+            p=t+r.standard_normal(3)*np.array([.20,.15,.20]); n=nrm(nrm(p-cen)*.9+r.standard_normal(3)*.55+np.array([0,.25,0])); LEAVES.append((p,n,r.uniform(.070,.115),r.uniform(0,6.28),0,r.uniform(.75,1.2)))
 def hill():
     tx,tz=HILL[0]+.9,HILL[1]-1.3; tree(tx,tz)
     # 石の長椅子（西の空を向く）
@@ -533,7 +535,7 @@ def props():
     for q in st_: add(xf(q,None,(x,y+.03,z)),'mv_bucket')
     PIV['mv_bucket']=[x+.25,y+.03,z]
     # 宝箱：胴は固定、ふたは蝶番で開く
-    a=1.93+.62; a=1.02; c=np.array([O[0]+(RI-.46)*sin(a),FLOOR,O[1]+(RI-.46)*cos(a)]); R=ry(a+pi); w,h,d=.86,.40,.50
+    a=.50; c=np.array([O[0]+(RI-.46)*sin(a),FLOOR,O[1]+(RI-.46)*cos(a)]); R=ry(a+pi); w,h,d=.86,.40,.50
     a2=lambda p,r='obs_int',**k: add(xf(p,R,c),r,**k)
     for k in range(3): a2(xf(box((w,h/3-.004,d),.012,LY['oak'],tint((.80,.68,.60),.07),0),None,(0,.05+h/3*(k+.5),0)),dens=1.1)
     for sx in(-1,0,1): a2(xf(box((.05,h+.02,d+.016),.004,LY['brass'],(.7,.62,.55)),None,(sx*.36,.05+h/2,0)))

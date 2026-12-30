@@ -14,8 +14,8 @@ def run(density):
     for i,m in enumerate(meta):
         if nf[i]==0: continue
         a,b=vst[i],vst[i+1]; f=F[st[i]:st[i+1]]-a; at.add_mesh((V[a:b]*m['dens']).astype(np.float32),f.astype(np.uint32),N[a:b].astype(np.float32))
-    co=xatlas.ChartOptions(); co.max_iterations=1; co.normal_deviation_weight=1.6; co.max_cost=2.6; co.roundness_weight=.01
-    po=xatlas.PackOptions(); po.resolution=SIZE; po.padding=2; po.bilinear=True; po.create_image=False; po.texels_per_unit=density
+    co=xatlas.ChartOptions(); co.max_iterations=1; co.normal_deviation_weight=1.0; co.max_cost=4.0; co.roundness_weight=.01
+    po=xatlas.PackOptions(); po.resolution=SIZE; po.padding=1; po.bilinear=True; po.create_image=False; po.texels_per_unit=density
     at.generate(co,po); return at
 while True:
     at=run(density); print('密度',round(density,2),'枚数',at.atlas_count,'charts',at.chart_count,round(time.time()-t0,1),'s')
