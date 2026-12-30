@@ -1,0 +1,156 @@
+{
+ "before": {
+  "which": "before",
+  "画面": {
+   "width": 1366,
+   "height": 1024
+  },
+  "場面": [
+   {
+    "name": "駅で灯をともす",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "peaks": 5,
+     "構造物": 22,
+     "cloud_sea": 5,
+     "lamp": 2,
+     "princess": 1
+    }
+   },
+   {
+    "name": "列車が来る",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "構造物": 23,
+     "peaks": 4,
+     "cloud_sea": 8
+    }
+   },
+   {
+    "name": "旅・雲の上",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "構造物": 12,
+     "peaks": 3,
+     "star": 3,
+     "cloud_sea": 16,
+     "princess": 1
+    }
+   },
+   {
+    "name": "旅・町の上",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "star": 3,
+     "peaks": 6,
+     "構造物": 10,
+     "cloud_sea": 15,
+     "princess": 1
+    }
+   },
+   {
+    "name": "帰り着く",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "peaks": 12,
+     "構造物": 18,
+     "cloud_sea": 5
+    }
+   },
+   {
+    "name": "昼が過ぎる",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "peaks": 7,
+     "構造物": 26,
+     "cloud_sea": 1,
+     "princess": 1
+    }
+   }
+  ],
+  "errs": []
+ },
+ "after": {
+  "which": "after",
+  "画面": {
+   "width": 1366,
+   "height": 1024
+  },
+  "場面": [
+   {
+    "name": "駅で灯をともす",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "peaks": 5,
+     "構造物": 22,
+     "cloud_sea": 5,
+     "lamp": 2,
+     "princess": 1
+    }
+   },
+   {
+    "name": "列車が来る",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "構造物": 23,
+     "peaks": 4,
+     "cloud_sea": 8
+    }
+   },
+   {
+    "name": "旅・雲の上",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "構造物": 12,
+     "peaks": 3,
+     "star": 3,
+     "cloud_sea": 16,
+     "princess": 1
+    }
+   },
+   {
+    "name": "旅・町の上",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "star": 3,
+     "peaks": 6,
+     "構造物": 10,
+     "cloud_sea": 15,
+     "princess": 1
+    }
+   },
+   {
+    "name": "帰り着く",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "peaks": 12,
+     "構造物": 18,
+     "cloud_sea": 5
+    }
+   },
+   {
+    "name": "昼が過ぎる",
+    "n": 35,
+    "ok": 35,
+    "kinds": {
+     "peaks": 7,
+     "構造物": 26,
+     "cloud_sea": 1,
+     "princess": 1
+    }
+   }
+  ],
+  "errs": []
+ }
+}

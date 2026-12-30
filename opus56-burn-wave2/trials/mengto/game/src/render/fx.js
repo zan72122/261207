@@ -2,7 +2,7 @@
 import { clamp } from '../base/math.js'; import { gl, Program, buffer } from '../base/gl.js'; import { COMMON, SKY, LIGHT, VEIL } from './glsl.js';
 const MAXP = 900, FAR1ST = (a, b) => b.d - a.d;
 export class Fx {
-  constructor(lights, skip) { this.L = lights.filter((l) => !skip.has(l[7])); this.P = []; this.n = 0; this.max = MAXP; this.alt = 0; this.dl = []; this.data = new Float32Array(MAXP * 12); }
+  constructor(lights, skip) { this.L = lights.filter((l) => !skip.has(l[7])); this.P = []; this.n = 0; this.max = MAXP; this.dl = []; this.data = new Float32Array(MAXP * 12); }
   init() {
     const n = this.L.length, a = new Float32Array(n * 8); this.L.forEach((l, i) => a.set([l[0], l[1], l[2], l[6], l[3], l[4], l[5], l[7]], i * 8)); const b = buffer(a); this.lv = gl.createVertexArray(); gl.bindVertexArray(this.lv); gl.bindBuffer(gl.ARRAY_BUFFER, b); for (let k = 0; k < 2; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 32, k * 16); gl.vertexAttribDivisor(k, 1); }
     this.pb = buffer(this.data.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); this.pv = gl.createVertexArray(); gl.bindVertexArray(this.pv); gl.bindBuffer(gl.ARRAY_BUFFER, this.pb); for (let k = 0; k < 3; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 48, k * 16); gl.vertexAttribDivisor(k, 1); } gl.bindVertexArray(null);
@@ -23,8 +23,8 @@ export class Fx {
       float an=atan(q.x,q.y);float k=.44+.30*cos(an*5.);float s=smoothstep(k+.05,k-.05,r*1.25);float g=s*(1.5+1.2*exp(-r*r*5.))+exp(-r*r*4.)*.35*(1.-r);vec3 c=mix(vC.rgb*vC.rgb,vec3(1.,.93,.80),s*exp(-r*r*7.)*.75)*g*min(vC.a,1.6)*1.7;c=sqrt(c/(1.+c));o=vec4(c,s*.80*min(vC.a,1.));}`);
   }
   // 粒を1つ生む: {p,v,life,size,grow,col,a,kind,rot,spin,drag,g,asp,sun}
-  // 〔O10・O14〕軽い画質では、飾りの煙（deco）だけを1つおきに省く。触った返事の粒は減らさない
-  emit(o) { if (o.deco && this.max < MAXP && (this.alt ^= 1)) return; if (this.P.length >= this.max - 60) { if (o.must) this.P.shift(); else return; } this.P.push({ t: 0, v: [0, 0, 0], life: 1, size: 0.1, grow: 0, a: 1, kind: 0, rot: 0, spin: 0, drag: 0, g: 0, asp: 1, sun: 1, ...o }); }
+  // 〔O10・O14〕上限に近づいたら、飾りの煙（deco）から先に譲る。触った返事の粒は、煙が残っているかぎり必ず出る
+  emit(o) { if (this.P.length >= this.max - 60) { if (o.deco) return; let i = 0; while (i < this.P.length && !this.P[i].deco) i++; if (i < this.P.length) this.P.splice(i, 1); else if (o.must) this.P.shift(); else return; } this.P.push({ t: 0, v: [0, 0, 0], life: 1, size: 0.1, grow: 0, a: 1, kind: 0, rot: 0, spin: 0, drag: 0, g: 0, asp: 1, sun: 1, ...o }); }
   update(dt, wind) { const P = this.P; let w = 0; for (const p of P) { p.t += dt; if (p.t >= p.life) continue; const k = Math.exp(-p.drag * dt); p.v[0] = p.v[0] * k + wind[0] * (1 - k) * (p.wind ?? 1); p.v[1] = p.v[1] * k - p.g * dt; p.v[2] = p.v[2] * k + wind[1] * (1 - k) * (p.wind ?? 1); p.p[0] += p.v[0] * dt; p.p[1] += p.v[1] * dt; p.p[2] += p.v[2] * dt; p.rot += p.spin * dt; if (p.ax) { const x = p.v[0] * p.ax[0] + p.v[1] * p.ax[1] + p.v[2] * p.ax[2]; p.asp = x < 0 ? -1 : 1; p.rot = Math.atan2(p.v[1] * p.asp, x * p.asp); } if (p.sway) p.p[0] += Math.sin(p.t * 3 + p.rot) * p.sway * dt; P[w++] = p; } P.length = w; }
   draw(tex, eye, extra) {
     gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); this.pl.use(tex); gl.bindVertexArray(this.lv); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.L.length);
