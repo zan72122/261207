@@ -1,0 +1,197 @@
+{
+ "walls": [
+  {
+   "wall": 1,
+   "samples": 360,
+   "hiddenFixed": 0,
+   "hiddenAuto": 0,
+   "pitchP50": 32.09,
+   "pitchP90": 32.09,
+   "steepShare": 0.014,
+   "camYp95": 3.28,
+   "camYmax": 5.01,
+   "floorVisible": 0.971
+  },
+  {
+   "wall": 1.55,
+   "samples": 360,
+   "hiddenFixed": 0.025,
+   "hiddenAuto": 0,
+   "pitchP50": 32.09,
+   "pitchP90": 32.3,
+   "steepShare": 0.053,
+   "camYp95": 4.42,
+   "camYmax": 5.01,
+   "floorVisible": 0.962
+  },
+  {
+   "wall": 2.6,
+   "samples": 360,
+   "hiddenFixed": 0.119,
+   "hiddenAuto": 0,
+   "pitchP50": 32.09,
+   "pitchP90": 64.18,
+   "steepShare": 0.128,
+   "camYp95": 5.01,
+   "camYmax": 5.2,
+   "floorVisible": 0.955
+  },
+  {
+   "wall": 4,
+   "samples": 360,
+   "hiddenFixed": 0.242,
+   "hiddenAuto": 0.008,
+   "pitchP50": 32.09,
+   "pitchP90": 64.18,
+   "steepShare": 0.292,
+   "camYp95": 5.02,
+   "camYmax": 5.24,
+   "floorVisible": 0.949
+  }
+ ],
+ "light": [
+  {
+   "stage": 0,
+   "seed": 1,
+   "full": {
+    "p5": 0.316,
+    "p50": 0.473,
+    "p95": 0.674
+   },
+   "noCanopy": {
+    "p5": 0.316,
+    "p50": 0.473,
+    "p95": 0.674
+   },
+   "canopyShare": 0,
+   "noDapple": {
+    "p5": 0.322,
+    "p50": 0.517,
+    "p95": 0.753
+   },
+   "noGlow": {
+    "p5": 0.275,
+    "p50": 0.416,
+    "p95": 0.616
+   },
+   "glowShare": 0.657,
+   "noFog": {
+    "p5": 0.246,
+    "p50": 0.391,
+    "p95": 0.675
+   },
+   "up": {
+    "p5": 0.328,
+    "p50": 0.547,
+    "p95": 0.695
+   },
+   "upNoCanopy": {
+    "p5": 0.328,
+    "p50": 0.548,
+    "p95": 0.706
+   },
+   "canopyShareUp": 0.078,
+   "genMs": 67.39999999990687
+  },
+  {
+   "stage": 1,
+   "seed": 5,
+   "full": {
+    "p5": 0.291,
+    "p50": 0.413,
+    "p95": 0.73
+   },
+   "noCanopy": {
+    "p5": 0.291,
+    "p50": 0.413,
+    "p95": 0.73
+   },
+   "canopyShare": 0,
+   "noDapple": {
+    "p5": 0.303,
+    "p50": 0.454,
+    "p95": 0.763
+   },
+   "noGlow": {
+    "p5": 0.257,
+    "p50": 0.35,
+    "p95": 0.594
+   },
+   "glowShare": 0.728,
+   "noFog": {
+    "p5": 0.221,
+    "p50": 0.369,
+    "p95": 0.741
+   },
+   "up": {
+    "p5": 0.317,
+    "p50": 0.472,
+    "p95": 0.736
+   },
+   "upNoCanopy": {
+    "p5": 0.317,
+    "p50": 0.491,
+    "p95": 0.736
+   },
+   "canopyShareUp": 0.14,
+   "genMs": 91.39999999990687
+  },
+  {
+   "stage": 2,
+   "seed": 3,
+   "full": {
+    "p5": 0.296,
+    "p50": 0.472,
+    "p95": 0.74
+   },
+   "noCanopy": {
+    "p5": 0.296,
+    "p50": 0.472,
+    "p95": 0.74
+   },
+   "canopyShare": 0,
+   "noDapple": {
+    "p5": 0.297,
+    "p50": 0.486,
+    "p95": 0.747
+   },
+   "noGlow": {
+    "p5": 0.268,
+    "p50": 0.425,
+    "p95": 0.681
+   },
+   "glowShare": 0.662,
+   "noFog": {
+    "p5": 0.199,
+    "p50": 0.379,
+    "p95": 0.749
+   },
+   "up": {
+    "p5": 0.31,
+    "p50": 0.552,
+    "p95": 0.769
+   },
+   "upNoCanopy": {
+    "p5": 0.31,
+    "p50": 0.56,
+    "p95": 0.769
+   },
+   "canopyShareUp": 0.102,
+   "genMs": 94.10000000009313
+  }
+ ],
+ "gen": {
+  "x1": {
+   "verifyP50": 0.11,
+   "verifyP95": 0.46,
+   "makeP50": 16.9,
+   "makeMax": 26.2
+  },
+  "x4": {
+   "verifyP50": 0.78,
+   "verifyP95": 1.59,
+   "makeP50": 53.2,
+   "makeMax": 101
+  }
+ }
+}

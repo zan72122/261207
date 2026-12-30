@@ -1,0 +1,432 @@
+{
+ "note": "意味マップ。things の counts は固定した種での個数で、tools/check_semantics.mjs が実物を数えて照合する。rule は別の種でも成り立つ決まり。",
+ "seeds": {
+  "dusk": 1,
+  "moon": 5,
+  "dawn": 3,
+  "plaza": 4
+ },
+ "things": [
+  {
+   "id": "ground",
+   "name": "土手と道",
+   "means": "CAの盤面そのもの。0=歩ける道、1=苔の土手",
+   "src": "src/world/ground.js",
+   "rule": "=1"
+  },
+  {
+   "id": "water",
+   "name": "浅い水たまり",
+   "means": "もうひとつのCA。歩くと波紋が出る。月夜・夜明け前・広場だけ",
+   "src": "src/world/ground.js",
+   "rule": "dusk=0, ほか=1"
+  },
+  {
+   "id": "glowmoss",
+   "name": "光る苔",
+   "means": "遊びの中のCA。たまる物その1。迷った所の目印になる",
+   "src": "src/game/glow.js",
+   "rule": "=1"
+  },
+  {
+   "id": "mushroom.big",
+   "name": "大きなキノコ",
+   "means": "目的の物。起こすと苔の光が広がり、大きな木の花あかりがひとつともる",
+   "src": "src/world/shroom.js",
+   "rule": "=STAGES.big"
+  },
+  {
+   "id": "mushroom.sibling",
+   "name": "よりそうキノコ",
+   "means": "大きなキノコの足もとの子ども。親といっしょに開く",
+   "src": "src/world/shroom.js",
+   "rule": "大きなキノコがあれば1以上"
+  },
+  {
+   "id": "mushroom.small",
+   "name": "小さなキノコ",
+   "means": "連鎖の中つぎ。光がとどくと自分も開いて光を先へ送る",
+   "src": "src/world/shroom.js",
+   "rule": "=board.small"
+  },
+  {
+   "id": "hide",
+   "name": "かくれしげみ",
+   "means": "動物が入っている。光がとどくとゆれて顔を出す",
+   "src": "src/game/level.js",
+   "rule": "=board.animals"
+  },
+  {
+   "id": "animal.*",
+   "name": "動物",
+   "means": "たまる物その2。仲間になって列になり、広場に住む",
+   "src": "src/actors/",
+   "rule": "段階ごとの3種が1ぴきずつ"
+  },
+  {
+   "id": "girl",
+   "name": "主人公",
+   "means": "茜のマントとランタンの子",
+   "src": "src/actors/",
+   "rule": "=1"
+  },
+  {
+   "id": "lantern",
+   "name": "ランタン",
+   "means": "手もとの明かり。いつもまわりは見える",
+   "src": "src/world/shroom.js",
+   "rule": "=1"
+  },
+  {
+   "id": "guide",
+   "name": "案内のほたる",
+   "means": "迷っていそうなとき、次の光る所まで道をなぞって飛ぶ",
+   "src": "src/main.js",
+   "rule": "=1"
+  },
+  {
+   "id": "greattree",
+   "name": "大きな木",
+   "means": "ゴール。うろが開くと次の時刻の森へ",
+   "src": "src/world/shroom.js",
+   "rule": "=1"
+  },
+  {
+   "id": "lampflower",
+   "name": "花あかり",
+   "means": "あといくつ起こせばよいかを、数字なしで見せる",
+   "src": "src/world/shroom.js",
+   "rule": "=大きなキノコ（広場は5）"
+  },
+  {
+   "id": "treeleaf",
+   "name": "大きな木の葉",
+   "means": "大きな木のしげり",
+   "src": "src/world/shroom.js"
+  },
+  {
+   "id": "flower",
+   "name": "つぼみと花",
+   "means": "苔の光がとどいた所でひらく。通った跡が花の道になる",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "tree",
+   "name": "森の木",
+   "means": "土手の上だけに立つ。道はふさがない",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "canopy",
+   "name": "天井の枝葉",
+   "means": "見上げたときの天井。ふつうの見下ろしでは写らない",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "bush",
+   "name": "しげみ",
+   "means": "土手をやわらかく見せる",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "fern",
+   "name": "シダ",
+   "means": "土手のきわ",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "grass",
+   "name": "草",
+   "means": "道の土が出ていない所",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "reed",
+   "name": "ヨシ",
+   "means": "水ぎわの目印。水のある段階だけ",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "lilypad",
+   "name": "ハスの葉",
+   "means": "水の上。水のある段階だけ",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "clover",
+   "name": "クローバー",
+   "means": "日なたの道",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "leaflitter",
+   "name": "落ち葉",
+   "means": "よく通られた道",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "rock",
+   "name": "岩",
+   "means": "土手のきわ",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "root",
+   "name": "木の根",
+   "means": "木から道のほうへのびる",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "ivy",
+   "name": "ツタ",
+   "means": "土手の縁からたれる",
+   "src": "src/world/flora.js"
+  },
+  {
+   "id": "lightshaft",
+   "name": "光の筋",
+   "means": "開けた所の目印",
+   "src": "src/world/sky.js"
+  },
+  {
+   "id": "mote",
+   "name": "ただよう光の粒",
+   "means": "空気の厚み",
+   "src": "src/world/sky.js"
+  },
+  {
+   "id": "spore",
+   "name": "胞子の光",
+   "means": "起きた・進んだ・仲間になった、の返事",
+   "src": "src/game/sparks.js"
+  }
+ ],
+ "acts": [
+  {
+   "id": "tap.ground",
+   "name": "地面をタップ",
+   "means": "そこへ歩く",
+   "src": "src/main.js tap"
+  },
+  {
+   "id": "tap.big",
+   "name": "大きなキノコをタップ",
+   "means": "歩いて行って起こす",
+   "src": "src/main.js wakeBig"
+  },
+  {
+   "id": "tap.small",
+   "name": "小さなキノコをタップ",
+   "means": "起こす。光は小さめ",
+   "src": "src/main.js wakeSmall"
+  },
+  {
+   "id": "tap.animal",
+   "name": "かくれしげみをタップ",
+   "means": "むかえに行く",
+   "src": "src/main.js join"
+  },
+  {
+   "id": "tap.friend",
+   "name": "仲間をタップ",
+   "means": "なでる。続けてさわるとそこへ歩く",
+   "src": "src/main.js tap"
+  },
+  {
+   "id": "tap.tree",
+   "name": "大きな木をタップ",
+   "means": "開いていれば次の森へ。まだなら、ともっていない花あかりがまたたく",
+   "src": "src/main.js through"
+  },
+  {
+   "id": "drag",
+   "name": "ドラッグ",
+   "means": "見まわす。見上げることもできる",
+   "src": "src/main.js drag"
+  }
+ ],
+ "sounds": [
+  {
+   "id": "step",
+   "name": "足音",
+   "means": "土と水で音が変わる",
+   "src": "src/game/audio.js"
+  },
+  {
+   "id": "wake",
+   "name": "めざめ",
+   "means": "大きなキノコが開く",
+   "src": "src/game/audio.js"
+  },
+  {
+   "id": "pop",
+   "name": "ぽん",
+   "means": "小さなキノコが開く。連鎖で音が上がる",
+   "src": "src/game/audio.js"
+  },
+  {
+   "id": "bud",
+   "name": "ちりん",
+   "means": "花がひらく、ほたるが来る",
+   "src": "src/game/audio.js"
+  },
+  {
+   "id": "rustle",
+   "name": "がさがさ",
+   "means": "かくれしげみに誰かいる",
+   "src": "src/game/audio.js"
+  },
+  {
+   "id": "voice",
+   "name": "鳴き声",
+   "means": "9種の声",
+   "src": "src/game/audio.js"
+  },
+  {
+   "id": "join",
+   "name": "なかま",
+   "means": "列に加わる",
+   "src": "src/game/audio.js"
+  },
+  {
+   "id": "gate",
+   "name": "うろ",
+   "means": "うろが開く、くぐる",
+   "src": "src/game/audio.js"
+  },
+  {
+   "id": "tap",
+   "name": "こつ",
+   "means": "さわった返事",
+   "src": "src/game/audio.js"
+  }
+ ],
+ "counts": {
+  "dusk": {
+   "spore": 1,
+   "lantern": 1,
+   "tree": 251,
+   "canopy": 495,
+   "bush": 743,
+   "fern": 93,
+   "grass": 4303,
+   "clover": 139,
+   "leaflitter": 36,
+   "rock": 12,
+   "root": 33,
+   "ivy": 28,
+   "flower": 639,
+   "lightshaft": 13,
+   "mote": 340,
+   "mushroom.big": 3,
+   "mushroom.sibling": 9,
+   "mushroom.small": 9,
+   "greattree": 1,
+   "lampflower": 3,
+   "treeleaf": 27,
+   "hide": 3,
+   "ground": 1,
+   "animal.rabbit": 1,
+   "animal.squirrel": 1,
+   "animal.hedgehog": 1,
+   "girl": 1,
+   "glowmoss": 1,
+   "guide": 1
+  },
+  "moon": {
+   "spore": 1,
+   "lantern": 1,
+   "tree": 292,
+   "canopy": 596,
+   "bush": 876,
+   "fern": 127,
+   "grass": 4793,
+   "reed": 78,
+   "clover": 86,
+   "leaflitter": 35,
+   "lilypad": 30,
+   "rock": 14,
+   "root": 23,
+   "ivy": 23,
+   "flower": 619,
+   "lightshaft": 13,
+   "mote": 340,
+   "mushroom.big": 4,
+   "mushroom.sibling": 12,
+   "mushroom.small": 12,
+   "greattree": 1,
+   "lampflower": 4,
+   "treeleaf": 29,
+   "hide": 3,
+   "ground": 1,
+   "water": 1,
+   "animal.frog": 1,
+   "animal.owl": 1,
+   "animal.fox": 1,
+   "girl": 1,
+   "glowmoss": 1,
+   "guide": 1
+  },
+  "dawn": {
+   "spore": 1,
+   "lantern": 1,
+   "tree": 335,
+   "canopy": 653,
+   "bush": 956,
+   "fern": 190,
+   "grass": 5920,
+   "reed": 204,
+   "clover": 126,
+   "leaflitter": 42,
+   "lilypad": 67,
+   "rock": 20,
+   "root": 55,
+   "ivy": 40,
+   "flower": 743,
+   "lightshaft": 13,
+   "mote": 340,
+   "mushroom.big": 5,
+   "mushroom.sibling": 15,
+   "mushroom.small": 20,
+   "greattree": 1,
+   "lampflower": 5,
+   "treeleaf": 31,
+   "hide": 3,
+   "ground": 1,
+   "water": 1,
+   "animal.bear": 1,
+   "animal.fawn": 1,
+   "animal.mouse": 1,
+   "girl": 1,
+   "glowmoss": 1,
+   "guide": 1
+  },
+  "plaza": {
+   "spore": 1,
+   "lantern": 1,
+   "tree": 249,
+   "canopy": 514,
+   "bush": 678,
+   "fern": 108,
+   "grass": 3828,
+   "reed": 131,
+   "clover": 164,
+   "leaflitter": 52,
+   "lilypad": 41,
+   "rock": 8,
+   "root": 41,
+   "ivy": 20,
+   "flower": 951,
+   "lightshaft": 9,
+   "mote": 340,
+   "greattree": 1,
+   "lampflower": 5,
+   "treeleaf": 31,
+   "ground": 1,
+   "water": 1,
+   "girl": 1,
+   "glowmoss": 1,
+   "guide": 1
+  }
+ }
+}
