@@ -1,0 +1,5 @@
+// 最後の成績。閾値を決めたときと違う乱数（1001〜）で、改良前・数字だけ変えた改良前・改良後を数える。node final.mjs <種> → results/final_<種>.json
+import fs from 'node:fs'; import path from 'node:path'; import { open, inject } from './lib.mjs';
+const seed = +process.argv[2], Js = [1, 0.5, 1.5, 2], PLAN = { before: [...Js.map((J) => ({ D: 11, T: 600, J })), { D: 24, T: 2000, J: 1 }], after: Js.map((J) => ({ J })) }, out = { seed, scenes: 10, n: 20, plan: PLAN };
+await Promise.all(['before', 'after'].map(async (w) => { const { b, p, errs } = await open(w, { seed: seed + 50 }); await inject(p); if (w === 'after') out.opt = await p.evaluate(() => __game.input.g.opt); const r = await p.evaluate((o) => __M.run(o), { seed, scenes: out.scenes, n: out.n, sets: PLAN[w] }); out[w] = r.out; out['s_' + w] = JSON.stringify(r.sig); if (errs.length) throw new Error(errs[0]); await b.close(); }));
+if (out.s_before !== out.s_after) throw new Error('改良前後で場面が違う'); delete out.s_before; delete out.s_after; fs.writeFileSync(path.join(import.meta.dirname, `results/final_${seed}.json`), JSON.stringify(out)); console.log(seed, JSON.stringify(out.opt)); process.exit(0);

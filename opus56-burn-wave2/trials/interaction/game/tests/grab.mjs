@@ -1,7 +1,7 @@
 // 物をつかむ：つむじ風が指についてくる／その間カメラは1ミリも動かない／離すとゆっくり追いかけ直す／どの切れ方でもカメラが戻る
 import { open, report, SEED } from './lib.mjs'; const R = report('つかむ'), { b, p, errs } = await open('?test=1', { viewport: { width: 1180, height: 820 } });
 const r = await p.evaluate(`(()=>{${SEED(4)}const a=window.__game,g=a.game,c=a.cam,I=a.input,r=a.rig,cv=document.getElementById('c'),W0=1180,H0=820,out={wisp:[],pr:[]};a.intro=1;
- const F=(t,x,y,id=5)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:id,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,bubbles:true,cancelable:true})),step=()=>{a.step(1/60);c.matrices(W0,H0)},run=(s)=>{for(let i=0;i<Math.round(s*60);i++){g.idle=0;step()}};
+ /* 早送りしても指の時刻がずれないよう、時計を遊びの時間に合わせる */performance.now=()=>1e6+a.time*1000;const F=(t,x,y,id=5)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:id,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,bubbles:true,cancelable:true})),step=()=>{a.step(1/60);c.matrices(W0,H0)},run=(s)=>{for(let i=0;i<Math.round(s*60);i++){g.idle=0;step()}};
  const scr=(q)=>{const s=c.project(q);return s&&[s[0]*W0,s[1]*H0]};
  const setup=(k)=>{I.g.reset();for(const f of g.F){f.st=0;f.fill=f.promised=0;f.ring=f.cl=-9}g.opened=0;a.camAuto=0;c.ck=0;c.cine=null;r.place(-20+k*4,-30+(k%3)*3,k);g.goal=null;g.act=null;a.daily.cancel();g.phase='play';g.pt=0;c.pan=[0,0];c.follow=1;c.yaw=c.tyaw=k*1.3;c.pitch=c.tpitch=.32;c.dist=c.tdist=8;run(1.2);for(const q of g.wisps)if(Math.hypot(q.x-r.p[0],q.z-r.p[2])<9){q.x=q.ax=30;q.z=q.az=30}const y=c.yaw,w=g.addWisp([r.p[0]-Math.sin(y)*4+Math.cos(y)*3,r.p[2]-Math.cos(y)*4-Math.sin(y)*3]);step();return w};
  const eye=()=>[...c.eye,...c.tgt];const diff=(u,v)=>Math.hypot(...u.map((q,i)=>q-v[i]));

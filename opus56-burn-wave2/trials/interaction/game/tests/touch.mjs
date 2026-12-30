@@ -1,7 +1,7 @@
 // 触れたときの構図：始まりのドラッグで姫が豆粒のままにならない／山場は軽い触れで崩れず、見回しも大樹のまわりで続く
 import { open, report, SEED } from './lib.mjs'; const R = report('触れたときの構図'), { b, p, errs } = await open();
 const r = await p.evaluate(`(()=>{${SEED(5)}const a=window.__game,c=a.cam,I=a.input,cv=document.getElementById('c'),W=a.W;Object.defineProperty(cv,'clientWidth',{value:1180});Object.defineProperty(cv,'clientHeight',{value:820});
- const F=(t,x,y)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:y,bubbles:true,cancelable:true})),run=(s)=>{for(let i=0;i<Math.round(s*30);i++)a.step(1/30)};
+ /* 早送りしても指の時刻がずれないよう、時計を遊びの時間に合わせる */performance.now=()=>1e6+a.time*1000;const F=(t,x,y)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:y,bubbles:true,cancelable:true})),run=(s)=>{for(let i=0;i<Math.round(s*30);i++)a.step(1/30)};
  const tall=()=>{c.matrices(1180,820);const q=a.rig.p,u=c.project([q[0],q[1],q[2]]),v=c.project([q[0],q[1]+1.62,q[2]]);return u&&v?Math.abs(u[1]-v[1]):0};
  const seen=()=>{c.matrices(1180,820);const y0=a.TR.y0,q=c.project([0,y0+13,0]);return !!q&&q[0]>-.05&&q[0]<1.05&&q[1]>-.05&&q[1]<1.05};
  const out={};const drag=(dx,dy,n=8)=>{F('pointerdown',500,400);for(let i=1;i<=n;i++){F('pointermove',500+dx*i/n,400+dy*i/n);a.step(1/30)}F('pointerup',500+dx,400+dy)};
