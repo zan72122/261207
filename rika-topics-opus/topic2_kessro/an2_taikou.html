@@ -20,7 +20,6 @@
 <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
 <defs>
   <path id="cloud" d="M-74 0C-96 -1 -94 -37 -59 -33C-49 -72 -4 -76 16 -47C36 -58 57 -41 57 -29C89 -32 95 -1 72 0Z"/>
-  <clipPath id="inCloth"><path id="clothEdge"/></clipPath>
 </defs>
 <rect width="960" height="540" fill="#BDEDE2"/>
 <g fill="#E4FBF4">
@@ -128,7 +127,7 @@
   <path id="cloth" fill="#FFFDF4"/>
   <path id="band0" fill="#FFB84D"/>
   <path id="band1" fill="#FFB84D"/>
-  <g id="wet" fill="#A5D6FA" clip-path="url(#inCloth)"></g>
+  <g id="wet" fill="#A5D6FA"></g>
 </g>
 <g id="towelKids"></g>
 <use id="gripL" href="#princess-aL"/><use id="gripR" href="#princess-aR"/>
@@ -217,8 +216,6 @@ function hand(side, { x, y, s, lean = 0, L = [0, 0], R = [0, 0] }) {
 }
 
 const duration = 29.5;
-// the nearest speed that fits a whole number of swings into the loop, so the seam does not jump
-const W = w => TAU * Math.round(w * duration / TAU) / duration;
 const girl = rig(get("princess"));
 const WATER = "#2B96EE", CUP = [786, 394], S = 1.22;
 const RIBBON = ["#F2396C", "#FF8A1F", "#8449D8", "#0E9E68", "#FFC400", "#FF6FB0", "#12479E", "#A9402A"];
@@ -239,7 +236,6 @@ function waterKid(i) {
   make("ellipse", { cx: -6.4, rx: 2.3, ry: 4 }, eyes);
   make("ellipse", { cx: 6.4, rx: 2.3, ry: 4 }, eyes);
   const mouth = make("path", { fill: "none", stroke: "#632D32", "stroke-width": 1.9, "stroke-linecap": "round" }, face);
-  if (i < 0) return { el, body, face, eyes, mouth };             // water that was in the air already: no ribbon
   const bow = make("g", { fill: RIBBON[i], transform: "translate(11.5 -17) rotate(28)" }, el);
   make("path", { d: "M0 0C-6 -9 -15 -9 -14 -1S-7 8 0 0C6 -9 15 -9 14 -1S7 8 0 0Z" }, bow);
   make("circle", { r: 4.2 }, bow);
@@ -258,17 +254,6 @@ const kids = [
 ].map((k, i) => ({ ...k, i, go: 2.3 + .72 * i, fly: 7.4 + .25 * (i % 3), ...waterKid(i) }));
 kids.forEach(k => { k.damp = make("ellipse", { cx: k.slot[0], cy: k.slot[1] }, get("wet")); });
 
-// one of these waits on the cup, two float about; there is always more water in the air
-const extra = [0, 1, 2, 3].map(() => waterKid(-1));
-const EXTRA = [-14, -174];
-function dress(k, x, y, a, s, tip, solid, color, eye, grin) {
-  put(k.el, x, y, a, s);
-  k.body.setAttribute("d", blob(23, tip));
-  k.body.setAttribute("fill", color); k.body.setAttribute("fill-opacity", solid.toFixed(3));
-  k.eyes.setAttribute("transform", `translate(0 -3) scale(1 ${eye.toFixed(3)})`);
-  k.mouth.setAttribute("d", `M-4.6 5.6Q0 ${(5.6 + 5.6 * grin).toFixed(2)} 4.6 5.6`);
-}
-
 function along(P, u) {
   const n = P.length - 1, i = Math.min(n - 1, Math.floor(u * n)), f = u * n - i;
   const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(n, i + 2)];
@@ -277,7 +262,7 @@ function along(P, u) {
 function soft(cx, cy, rx, ry, t, n, amp) {
   const P = [];
   for (let i = 0; i < n; i++) {
-    const a = TAU * i / n, k = 1 + amp * Math.sin(t * W(1.1) + i * 2.4);
+    const a = TAU * i / n, k = 1 + amp * Math.sin(t * 1.1 + i * 2.4);
     P.push([cx + rx * k * Math.cos(a), cy + ry * k * Math.sin(a)]);
   }
   const m = i => { const p = P[i % n], q = P[(i + 1) % n]; return ((p[0] + q[0]) / 2).toFixed(1) + " " + ((p[1] + q[1]) / 2).toFixed(1); };
@@ -307,7 +292,7 @@ function draw(t) {
   get("sun").setAttribute("r", 54 + 7 * beam + 2.5 * Math.sin(t * 2.2) * beam);
   get("chill0").setAttribute("d", soft(CUP[0], CUP[1] - 118, 176, 196, t + 4, 14, .04));
   get("chill1").setAttribute("d", soft(CUP[0], CUP[1] - 108, 134, 154, t + 1, 13, .045));
-  put(get("ice"), 0, 2 * Math.sin(t * W(1.5)));
+  put(get("ice"), 0, 2 * Math.sin(t * 1.5));
 
   // the princess: feels the towel, finds the cup, wipes it, hangs the towel again
   const x = keys(t, [[0, 372], [5.4, 372], [6.9, 318], [15.3, 318], [15.9, 318], [17.6, 318], [20, 618], [23.5, 618], [25.9, 318], [27.3, 318], [28.8, 372], [29.5, 372]]);
@@ -325,15 +310,15 @@ function draw(t) {
   const rub = hold(t, 20.9, 21.2, 22.4, 22.7);
   const body = {
     x, y: 168 - hop, s: S,
-    L: [6 + 2.5 * Math.sin(t * W(1.5)) + 72 * feel + 84 * grab + 84 * hang - 4 * carry + 26 * oh * (1 - feel), 6 * feel + 10 * grab + 10 * hang + 26 * carry],
-    R: [6 + 2.5 * Math.sin(t * W(1.5) + 1) - 4 * carry + 66 * wipe + 5 * Math.sin(t * 7) * rub + 34 * hold(t, 14.2, 14.8, 15.8, 16.4), 26 * carry + 16 * wipe],
+    L: [6 + 2.5 * Math.sin(t * 1.5) + 72 * feel + 84 * grab + 84 * hang - 4 * carry + 26 * oh * (1 - feel), 6 * feel + 10 * grab + 10 * hang + 26 * carry],
+    R: [6 + 2.5 * Math.sin(t * 1.5 + 1) - 4 * carry + 66 * wipe + 5 * Math.sin(t * 7) * rub + 34 * hold(t, 14.2, 14.8, 15.8, 16.4), 26 * carry + 16 * wipe],
   };
   pose(girl, {
     ...body, stride,
     tilt: keys(t, [[0, -3], [1.8, -5], [5, 3], [7.4, -6], [8.6, 5], [9.6, 5], [11, -4], [13, -4], [14.4, 7], [16, 4], [17, -5], [18, 0], [20.4, 6], [21.4, 3], [22, 7], [23, 3], [25.9, -5], [27.1, -6], [28.8, -3], [29.5, -3]]),
     look: keys(t, [[0, -6], [7.6, -6], [8.3, 0], [9.4, 4], [10.4, 3], [11.4, -5], [13.2, -5], [14.2, 6], [15.8, 6], [16.4, -6], [17.4, -5], [18.2, 6], [23, 6], [24, -4], [29.5, -6]]),
     down: keys(t, [[0, 2], [2, 1], [7, 3], [8, -4], [10.2, -5], [11.6, 0], [14.2, 1], [18, 2], [23, 3], [25.9, 0], [29.5, 2]]),
-    eyes: blink(t, 1.4, 4.4, 8.9, 12.3, 15.3, 17.9, 21.8, 24.6, 27.7), brow: 5 * oh + 2 * joy, mouth: Math.min(1, oh), smile: joy, breath: Math.sin(t * W(1.9)),
+    eyes: blink(t, 1.4, 4.4, 8.9, 12.3, 15.3, 17.9, 21.8, 24.6, 27.7), brow: 5 * oh + 2 * joy, mouth: Math.min(1, oh), smile: joy, breath: Math.sin(t * 1.9),
   });
   // while she handles the towel, the arm that holds it is drawn once more in front of the cloth
   const holding = t > 16.6 && t < 27.4;
@@ -347,12 +332,11 @@ function draw(t) {
   const [tx, ty, taken, over] = towelAt(t, x, body.y);
   const rubX = 9 * Math.sin(t * 7) * rub;
   const fold = mix(1, .5, taken * (1 - over)), wide = mix(1, .9, taken * (1 - over));
-  const sway = (1 - taken) * (2 + 3 * step(t, 7, 9)) * Math.sin(t * W(1.6));
+  const sway = (1 - taken) * (2 + 3 * step(t, 7, 9)) * Math.sin(t * 1.6);
   put(get("towel"), tx + rubX, ty);
-  const HW = 80 * wide, H = 200 * fold;
-  const edge = (y, g) => `${(y / 200 * fold * sway * 1.4 + g * HW).toFixed(1)}`;
-  const outline = `M${edge(0, -1)} 8Q${edge(0, -1)} 0 ${(-HW + 8).toFixed(1)} 0H${(HW - 8).toFixed(1)}Q${HW} 0 ${HW} 8L${edge(200, 1)} ${H - 8}Q${edge(200, .97)} ${H} ${edge(200, .86)} ${H}H${edge(200, -.86)}Q${edge(200, -.97)} ${H} ${edge(200, -1)} ${H - 8}Z`;
-  get("cloth").setAttribute("d", outline); get("clothEdge").setAttribute("d", outline);
+  const W = 80 * wide, H = 200 * fold;
+  const edge = (y, g) => `${(y / 200 * fold * sway * 1.4 + g * W).toFixed(1)}`;
+  get("cloth").setAttribute("d", `M${edge(0, -1)} 8Q${edge(0, -1)} 0 ${(-W + 8).toFixed(1)} 0H${(W - 8).toFixed(1)}Q${W} 0 ${W} 8L${edge(200, 1)} ${H - 8}Q${edge(200, .97)} ${H} ${edge(200, .86)} ${H}H${edge(200, -.86)}Q${edge(200, -.97)} ${H} ${edge(200, -1)} ${H - 8}Z`);
   [[20, 0], [176, 1]].forEach(([y, i]) => get("band" + i).setAttribute("d", `M${edge(y, -1)} ${y * fold}H${edge(y, 1)}V${(y + 12) * fold}H${edge(y, -1)}Z`));
 
   // water children
@@ -390,33 +374,16 @@ function draw(t) {
       s *= 1 + .1 * bump(t, end + .1, end + .9);
       into(k, t > rest ? "cupKids" : "airKids");
     }
-    dress(k, px, py, a, s, tip, solid, color, eye, grin);
+    put(k.el, px, py, a, s);
+    k.body.setAttribute("d", blob(23, tip));
+    k.body.setAttribute("fill", color); k.body.setAttribute("fill-opacity", solid.toFixed(3));
+    k.eyes.setAttribute("transform", `translate(0 -3) scale(1 ${eye.toFixed(3)})`);
+    k.mouth.setAttribute("d", `M-4.6 5.6Q0 ${(5.6 + 5.6 * grin).toFixed(2)} 4.6 5.6`);
     const damp = t < k.wiped ? 1 - step(t, T - .1, T + 1.1) : soak;
     k.damp.setAttribute("rx", 37 * damp * wide); k.damp.setAttribute("ry", 35 * damp * fold);
     const moved = t > k.wiped ? 1 - settle : 0;
     k.damp.setAttribute("cx", mix(k.slot[0] * wide + k.slot[1] / 200 * sway * 1.4, site[0] - tx - rubX, moved)); k.damp.setAttribute("cy", mix(k.slot[1] * fold, site[1] - ty, moved));
   }
-  // the water that was in the air from the start
-  const spot = [CUP[0] + EXTRA[0], CUP[1] + EXTRA[1]], wipedAt = 21.05;
-  const float = (n, x, y) => [x + 16 * Math.sin(t * W(.9) + n) + 7 * Math.sin(t * W(1.9)), y + 13 * Math.cos(t * W(1.2) + 2 * n)];
-  const thinAir = (k, x, y, n) => dress(k, x, y, 10 * Math.sin(t * W(1.7) + n), 1.12, 0, .2, "#FFFFFF", blink(t, 3.1 + n, 11.4 + n, 19 + n), 1);
-  // on the cup since the last round, then wiped away with the others
-  const [first, next, spare, third] = extra;
-  into(first, t < wipedAt ? "cupKids" : "towelKids");
-  const lost = step(t, wipedAt + .2, wipedAt + 1.3);
-  show(first.el, lost < 1);
-  dress(first, mix(spot[0], tx, lost), mix(spot[1], ty + 100, lost), 0, .86 * (1 - lost), 1 - step(t, wipedAt, wipedAt + .4), 1, WATER, .16, .8);
-  // floats about until the cup is dry again, then becomes its next drop
-  const home = float(1, 560, 176), fly = step(t, 23.9, 26.9), chilly = step(t, 25.5, 26.7);
-  into(next, t > 27.6 ? "cupKids" : "airKids");
-  if (fly > 0) dress(next, mix(home[0], spot[0], fly) + 1.6 * Math.sin(t * 26) * hold(t, 25.7, 26, 26.7, 27.1), mix(home[1], spot[1], fly) - 50 * Math.sin(Math.PI * fly), 0, mix(1.12, .86, chilly), step(t, 26.8, 27.8),
-    mix(.2, 1, chilly), tint("#FFFFFF", WATER, chilly), mix(1, .16, step(t, 27, 27.8)), mix(1, .8, chilly));
-  else thinAir(next, ...home, 1);
-  // and another one drifts in to float in its place
-  const come = step(t, 25.4, 29.2), place = float(1, 560, 176);
-  into(spare, "airKids"); show(spare.el, come > 0);
-  thinAir(spare, place[0] + 40 * (1 - come), place[1] - 230 * (1 - come), 1);
-  into(third, "airKids"); thinAir(third, ...float(2.6, 912, 60), 2.6);
 }
 
 // ---- clock: starts by itself, loops, and waits while the page is hidden ----
