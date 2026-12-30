@@ -69,7 +69,11 @@ float a=vA;float fallw=steep*smoothstep(.55,3.3,sp);
  {float rim=near*flat_*smoothstep(.030+.05*pat,.006,th)*smoothstep(.0,.005,th);colr=mix(colr,fo*1.12,rim*smoothstep(.34,.66,pat*.6+f2.b*.4)*.9);}/* where the water meets her feet and hem: a thin bright line of small bubbles */
  // a falling sheet moves while the shutter is open: its rim is only partly covered and frays into threads
  {float g=abs(dot(normalize(vN),v));float fr=fl;float cv=smoothstep(.0,.95,g*1.05+(st-.5)*1.1);fa*=mix(1.,cv,fr*.92);float lg=steep*smoothstep(.5,.7,vP.z)*(1.-fr)*smoothstep(2.9,2.6,vP.z);fa*=mix(1.,smoothstep(.02,.70,g*.9+(st-.5)*.7),lg*.85);}
- float edge=smoothstep(0.,.018,th);fa*=max(edge,m*.6);fa*=mix(1.,.05+.30*smoothstep(.40,.90,m),aer);/* below the first metre the threads (drops.js) carry the picture, the surface is only their body */{float rg=smoothstep(.42,.60,vP.z)*smoothstep(1.85,1.55,vP.z)*step(vP.x,.72)*smoothstep(1.2,1.5,vP.y);float g=abs(dot(normalize(vN),v));fa*=mix(1.,.30*smoothstep(.42,.92,pat)*smoothstep(.10,.75,g),rg);float up_=steep*smoothstep(.10,.30,vP.z);fa*=mix(1.,smoothstep(.12,.85,g*.95+(st-.5)*.7),up_*.9);}/* the ledge: broken water, carried by the threads as well */if(fa<.02)discard;
+ float edge=smoothstep(0.,.018,th);fa*=max(edge,m*.6);
+#ifndef STANDIN
+fa*=mix(1.,.05+.30*smoothstep(.40,.90,m),aer);/* below the first metre the threads (drops.js) carry the picture, the surface is only their body */{float rg=smoothstep(.42,.60,vP.z)*smoothstep(1.85,1.55,vP.z)*step(vP.x,.72)*smoothstep(1.2,1.5,vP.y);float g=abs(dot(normalize(vN),v));fa*=mix(1.,.30*smoothstep(.42,.92,pat)*smoothstep(.10,.75,g),rg);float up_=steep*smoothstep(.10,.30,vP.z);fa*=mix(1.,smoothstep(.12,.85,g*.95+(st-.5)*.7),up_*.9);}
+#endif
+/* the ledge: broken water, carried by the threads as well */if(fa<.02)discard;
  if(!(colr.r+colr.g+colr.b<1e4))colr=fo;/* guards against a single bad pixel */if(!(colr.r+colr.g+colr.b<1e4))discard;o=vec4(max(colr,0.),fa);}
 `;
 export class WaterStream{
