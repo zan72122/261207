@@ -1,0 +1,697 @@
+{
+ "made": "node measure/playsim.mjs",
+ "seeds": 24,
+ "unit": "秒",
+ "rules": {
+  "WAKE": 3,
+  "LINES": [
+   12,
+   30,
+   50,
+   70
+  ],
+  "JAR": 90,
+  "LAMPS": 16,
+  "STARS": 24,
+  "JOIN": 6,
+  "WAVE": 6,
+  "CALM": 0.6,
+  "CAP": {
+   "jar": 3,
+   "lamp": 3,
+   "sky": 4
+  },
+  "LIFE": {
+   "jar": 0.9,
+   "lamp": 0.9,
+   "sky": 1.6
+  },
+  "FILL": 20,
+  "STROKE": 1.5,
+  "HOP": 0.17,
+  "GRACE": 4,
+  "LID": 0.9,
+  "SHOW": 2.8,
+  "CHEER": 3.5,
+  "CONCERT": 37,
+  "OPEN": 3,
+  "LINK": 2,
+  "FINALE": 15,
+  "HOME": 7,
+  "HINT": 4,
+  "HINT_ON": 4.5,
+  "HINT_GAP": 1.5,
+  "TEACH": 8,
+  "AUTO": 13,
+  "IDLE": 25
+ },
+ "kids": {
+  "futsu": {
+   "name": "普通の子（毎秒1.2回）",
+   "finished": "24/24",
+   "stuck": 0,
+   "total": {
+    "mid": 227.1,
+    "min": 210.6,
+    "max": 238.3
+   },
+   "inRange": 24,
+   "want": [
+    210,
+    330
+   ],
+   "stages": {
+    "asa": {
+     "mid": 42.4,
+     "min": 39.6,
+     "max": 46.2
+    },
+    "yugata": {
+     "mid": 130.4,
+     "min": 116.7,
+     "max": 140.5
+    },
+    "yoru": {
+     "mid": 32.4,
+     "min": 27.7,
+     "max": 37.7
+    },
+    "daidanen_kitaku": {
+     "mid": 22,
+     "min": 22,
+     "max": 22
+    }
+   },
+   "taps": {
+    "mid": 197,
+    "min": 180,
+    "max": 210
+   },
+   "autoJoin": {
+    "mid": 1,
+    "min": 0,
+    "max": 2
+   },
+   "chain": {
+    "count": [
+     1597,
+     1840,
+     26,
+     30,
+     33,
+     32,
+     50,
+     282
+    ],
+    "byStage": [
+     1.15,
+     1.54
+    ],
+    "longest": 7
+   },
+   "jarMax": 77,
+   "jarAtEvening": {
+    "mid": 72,
+    "min": 71,
+    "max": 77
+   },
+   "longestQuiet": 15,
+   "hints": {
+    "mid": 0,
+    "min": 0,
+    "max": 1
+   }
+  },
+  "yukkuri": {
+   "name": "ゆっくりの子（毎秒0.4回）",
+   "finished": "24/24",
+   "stuck": 0,
+   "total": {
+    "mid": 364.9,
+    "min": 342.6,
+    "max": 379.2
+   },
+   "inRange": 24,
+   "want": [
+    0,
+    540
+   ],
+   "stages": {
+    "asa": {
+     "mid": 80.1,
+     "min": 71.6,
+     "max": 89.9
+    },
+    "yugata": {
+     "mid": 201.9,
+     "min": 180.5,
+     "max": 217.1
+    },
+    "yoru": {
+     "mid": 61.9,
+     "min": 54.7,
+     "max": 68.5
+    },
+    "daidanen_kitaku": {
+     "mid": 22,
+     "min": 22,
+     "max": 22
+    }
+   },
+   "taps": {
+    "mid": 118,
+    "min": 102,
+    "max": 126
+   },
+   "autoJoin": {
+    "mid": 3,
+    "min": 1,
+    "max": 5
+   },
+   "chain": {
+    "count": [
+     720,
+     1081,
+     59,
+     50,
+     39,
+     46,
+     62,
+     391
+    ],
+    "byStage": [
+     1.82,
+     2.82
+    ],
+    "longest": 7
+   },
+   "jarMax": 77,
+   "jarAtEvening": {
+    "mid": 72,
+    "min": 70,
+    "max": 77
+   },
+   "longestQuiet": 15,
+   "hints": {
+    "mid": 8,
+    "min": 5,
+    "max": 13
+   }
+  },
+  "renda": {
+   "name": "連打の子（毎秒8回）",
+   "finished": "24/24",
+   "stuck": 0,
+   "total": {
+    "mid": 166.9,
+    "min": 157,
+    "max": 181.8
+   },
+   "inRange": 24,
+   "want": [
+    120,
+    540
+   ],
+   "stages": {
+    "asa": {
+     "mid": 29,
+     "min": 27.5,
+     "max": 30
+    },
+    "yugata": {
+     "mid": 99.4,
+     "min": 90.6,
+     "max": 115.5
+    },
+    "yoru": {
+     "mid": 15.5,
+     "min": 15.1,
+     "max": 17.6
+    },
+    "daidanen_kitaku": {
+     "mid": 22,
+     "min": 22,
+     "max": 22
+    }
+   },
+   "taps": {
+    "mid": 1193,
+    "min": 1107,
+    "max": 1323
+   },
+   "autoJoin": {
+    "mid": 3,
+    "min": 1,
+    "max": 7
+   },
+   "chain": {
+    "count": [
+     8242,
+     118,
+     48,
+     35,
+     39,
+     34,
+     31,
+     137
+    ],
+    "byStage": [
+     0.39,
+     0.24
+    ],
+    "longest": 7
+   },
+   "jarMax": 85,
+   "jarAtEvening": {
+    "mid": 82,
+    "min": 76,
+    "max": 85
+   },
+   "longestQuiet": 15,
+   "hints": {
+    "mid": 3,
+    "min": 0,
+    "max": 5
+   }
+  },
+  "hitotsu": {
+   "name": "1つだけ触り続ける子",
+   "finished": "24/24",
+   "stuck": 0,
+   "total": {
+    "mid": 234.4,
+    "min": 226.5,
+    "max": 259.8
+   },
+   "inRange": 24,
+   "want": [
+    0,
+    900
+   ],
+   "stages": {
+    "asa": {
+     "mid": 53.6,
+     "min": 49.4,
+     "max": 57.4
+    },
+    "yugata": {
+     "mid": 130.3,
+     "min": 129.4,
+     "max": 155.8
+    },
+    "yoru": {
+     "mid": 26.5,
+     "min": 23.6,
+     "max": 28.2
+    },
+    "daidanen_kitaku": {
+     "mid": 22,
+     "min": 22,
+     "max": 22
+    }
+   },
+   "taps": {
+    "mid": 282,
+    "min": 269,
+    "max": 304
+   },
+   "autoJoin": {
+    "mid": 8,
+    "min": 8,
+    "max": 8
+   },
+   "chain": {
+    "count": [
+     3702,
+     1787,
+     71,
+     31,
+     68,
+     43,
+     13,
+     138
+    ],
+    "byStage": [
+     0.44,
+     0.81
+    ],
+    "longest": 7
+   },
+   "jarMax": 79,
+   "jarAtEvening": {
+    "mid": 75,
+    "min": 73,
+    "max": 79
+   },
+   "longestQuiet": 15,
+   "hints": {
+    "mid": 9,
+    "min": 9,
+    "max": 9
+   }
+  },
+  "hikanai": {
+   "name": "ドラッグしない子",
+   "finished": "24/24",
+   "stuck": 0,
+   "total": {
+    "mid": 223.8,
+    "min": 216.5,
+    "max": 230.4
+   },
+   "inRange": 24,
+   "want": [
+    0,
+    540
+   ],
+   "stages": {
+    "asa": {
+     "mid": 41.9,
+     "min": 38.2,
+     "max": 43.9
+    },
+    "yugata": {
+     "mid": 133.1,
+     "min": 129.4,
+     "max": 137.2
+    },
+    "yoru": {
+     "mid": 26.9,
+     "min": 24.6,
+     "max": 31
+    },
+    "daidanen_kitaku": {
+     "mid": 22,
+     "min": 22,
+     "max": 22
+    }
+   },
+   "taps": {
+    "mid": 266,
+    "min": 260,
+    "max": 279
+   },
+   "autoJoin": {
+    "mid": 8,
+    "min": 8,
+    "max": 8
+   },
+   "chain": {
+    "count": [
+     2664,
+     2056,
+     53,
+     65,
+     55,
+     66,
+     35,
+     147
+    ],
+    "byStage": [
+     1.18,
+     0.96
+    ],
+    "longest": 7
+   },
+   "jarMax": 76,
+   "jarAtEvening": {
+    "mid": 72,
+    "min": 70,
+    "max": 76
+   },
+   "longestQuiet": 15,
+   "hints": {
+    "mid": 9,
+    "min": 9,
+    "max": 9
+   }
+  },
+  "aizu": {
+   "name": "合図が出た時だけ動く子",
+   "finished": "24/24",
+   "stuck": 0,
+   "total": {
+    "mid": 535.8,
+    "min": 532.8,
+    "max": 554.1
+   },
+   "inRange": 24,
+   "want": [
+    0,
+    1200
+   ],
+   "stages": {
+    "asa": {
+     "mid": 126.7,
+     "min": 126.7,
+     "max": 126.7
+    },
+    "yugata": {
+     "mid": 262.1,
+     "min": 259.1,
+     "max": 280.4
+    },
+    "yoru": {
+     "mid": 125,
+     "min": 121.3,
+     "max": 125
+    },
+    "daidanen_kitaku": {
+     "mid": 22,
+     "min": 22,
+     "max": 22
+    }
+   },
+   "taps": {
+    "mid": 82,
+    "min": 82,
+    "max": 84
+   },
+   "autoJoin": {
+    "mid": 1,
+    "min": 0,
+    "max": 3
+   },
+   "chain": {
+    "count": [
+     311,
+     636,
+     24,
+     48,
+     24,
+     65,
+     43,
+     395
+    ],
+    "byStage": [
+     2.04,
+     4.16
+    ],
+    "longest": 7
+   },
+   "jarMax": 70,
+   "jarAtEvening": {
+    "mid": 70,
+    "min": 70,
+    "max": 70
+   },
+   "longestQuiet": 38,
+   "hints": {
+    "mid": 82,
+    "min": 82,
+    "max": 84
+   }
+  },
+  "tochu": {
+   "name": "触っては40秒離れる子",
+   "finished": "24/24",
+   "stuck": 0,
+   "total": {
+    "mid": 450.5,
+    "min": 447.7,
+    "max": 508.8
+   },
+   "inRange": 24,
+   "want": [
+    0,
+    900
+   ],
+   "stages": {
+    "asa": {
+     "mid": 80.4,
+     "min": 78,
+     "max": 125.4
+    },
+    "yugata": {
+     "mid": 268.6,
+     "min": 228.9,
+     "max": 316.5
+    },
+    "yoru": {
+     "mid": 80.4,
+     "min": 73.4,
+     "max": 89.8
+    },
+    "daidanen_kitaku": {
+     "mid": 22,
+     "min": 22,
+     "max": 22
+    }
+   },
+   "taps": {
+    "mid": 146,
+    "min": 133,
+    "max": 167
+   },
+   "autoJoin": {
+    "mid": 3,
+    "min": 3,
+    "max": 7
+   },
+   "chain": {
+    "count": [
+     1365,
+     1362,
+     23,
+     31,
+     36,
+     33,
+     31,
+     230
+    ],
+    "byStage": [
+     1.22,
+     1.6
+    ],
+    "longest": 7
+   },
+   "jarMax": 78,
+   "jarAtEvening": {
+    "mid": 72,
+    "min": 71,
+    "max": 78
+   },
+   "longestQuiet": 42.5,
+   "hints": {
+    "mid": 45,
+    "min": 42,
+    "max": 53
+   }
+  },
+  "nanimo": {
+   "name": "何もしない子",
+   "finished": "0/24",
+   "stuck": 0,
+   "total": null,
+   "inRange": null,
+   "want": "1時間放っておいても、次の周へ進まない",
+   "stages": {
+    "asa": null,
+    "yugata": null,
+    "yoru": null,
+    "daidanen_kitaku": null
+   },
+   "taps": {
+    "mid": 0,
+    "min": 0,
+    "max": 0
+   },
+   "autoJoin": {
+    "mid": 0,
+    "min": 0,
+    "max": 0
+   },
+   "chain": {
+    "count": [
+     264,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "byStage": [
+     0,
+     null
+    ],
+    "longest": 0
+   },
+   "jarMax": 11,
+   "jarAtEvening": null,
+   "longestQuiet": 25,
+   "hints": {
+    "mid": 600,
+    "min": 600,
+    "max": 600
+   },
+   "after1h": {
+    "stage": 0,
+    "jar": {
+     "mid": 11,
+     "min": 11,
+     "max": 11
+    },
+    "events": {
+     "mid": 13,
+     "min": 13,
+     "max": 13
+    }
+   }
+  }
+ },
+ "stuck": 0,
+ "noLanded": {
+  "finished": "24/24",
+  "midTotal": 271.5
+ },
+ "tenRounds": {
+  "finished": [
+   10,
+   10,
+   10,
+   10,
+   10,
+   10
+  ],
+  "minutes": [
+   37.4,
+   37.4,
+   38,
+   38,
+   36.8,
+   37.5
+  ]
+ },
+ "sameSeedSameResult": "24/24",
+ "tick": {
+  "dt60": 226.1,
+  "dt20": 226.8,
+  "dt120": 226.3,
+  "sameEvents": "24/24"
+ },
+ "chaos": {
+  "inputs": 240000,
+  "broken": 0,
+  "examples": [],
+  "rounds": 120,
+  "seedsWithoutRound": 0
+ },
+ "checks": {
+  "fireworksAtOnce": 4,
+  "starsIn5sOfMashing": 12,
+  "firstHintAt": 4,
+  "hintOffOnTouch": true,
+  "hintAgainAfter": 6,
+  "outOrders": 6,
+  "lampsFullSecondsByToysOnStage": {
+   "0": 265.9,
+   "2": 185.9,
+   "4": 113.4,
+   "6": 73.4,
+   "8": 46.7
+  }
+ },
+ "seconds": 4
+}

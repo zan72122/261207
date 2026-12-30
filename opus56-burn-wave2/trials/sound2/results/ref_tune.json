@@ -1,0 +1,4702 @@
+{
+ "care": [
+  "線引きの力は弱い（録音だけの交差検証で約6割。cv を見よ）。1つの数字に合わせこまず、向きの目安にする",
+  "glass の本物は1〜2か所の短い録音（0.1〜0.2秒で切れている）。消える時間と雑音らしさは、録音の側の癖を含む",
+  "water の本物は録音の場の雑音や響きを含むので、「雑音らしさ」「広がり」は割り引いて見る",
+  "paper・rubber に録音が無い時は、行き先（synth_into）は正解の無い数字"
+ ],
+ "note": "調整用の録音だけ。検査用の録音の数字は入っていない。gap＝(作った音の中央値−本物の中央値)÷本物の幅。幅は四分位の幅/1.35（ただし全素材のばらつきの2割を下限）",
+ "made": "2026-12-30T07:16:45.074Z",
+ "judge": {
+  "kind": [
+   "lda",
+   0.3
+  ],
+  "tried": {
+   "lda 0.1": 0.592,
+   "lda 0.3": 0.599,
+   "lda 0.6": 0.552,
+   "knn 3": 0.573,
+   "knn 7": 0.573
+  },
+  "cv_ok": [
+   0.5988095238095238,
+   {
+    "wood": 0.111,
+    "metal": 0.786,
+    "water": 0.514,
+    "drum": 0.667,
+    "beans": 0.917
+   }
+  ],
+  "cv_confusion": {
+   "wood": {
+    "wood": 2,
+    "metal": 4,
+    "glass": 5,
+    "drum": 6,
+    "beans": 1
+   },
+   "metal": {
+    "wood": 4,
+    "metal": 25,
+    "water": 3,
+    "glass": 2
+   },
+   "water": {
+    "wood": 8,
+    "water": 31,
+    "glass": 3,
+    "drum": 16,
+    "beans": 3
+   },
+   "drum": {
+    "wood": 3,
+    "water": 5,
+    "drum": 20,
+    "beans": 2
+   },
+   "beans": {
+    "glass": 1,
+    "beans": 7
+   }
+  }
+ },
+ "synth_into": {
+  "wood": {
+   "wood": 22,
+   "water": 9,
+   "glass": 41
+  },
+  "metal": {
+   "metal": 72
+  },
+  "water": {
+   "metal": 5,
+   "glass": 8,
+   "drum": 53,
+   "beans": 6
+  },
+  "paper": {
+   "water": 46,
+   "beans": 10
+  },
+  "glass": {
+   "wood": 25,
+   "metal": 4,
+   "glass": 35
+  },
+  "drum": {
+   "drum": 64
+  },
+  "rubber": {
+   "water": 1,
+   "drum": 63
+  },
+  "beans": {
+   "beans": 56
+  }
+ },
+ "features": {
+  "atk": "立ち上がりの長さ",
+  "t20": "-20dBまで消える時間",
+  "t50": "音の力の半分が出るまで",
+  "t90": "力の9割が出るまで",
+  "decLow": "低い帯の消え方(全体比)",
+  "decMid": "中の帯の消え方(全体比)",
+  "decHigh": "高い帯の消え方(全体比)",
+  "cent": "明るさ(重心)",
+  "spread": "音の広がり",
+  "p15": "下の端の高さ",
+  "p85": "上の端の高さ",
+  "centMove": "頭は後より明るいか",
+  "flat0": "頭の雑音らしさ",
+  "flat1": "余韻の雑音らしさ",
+  "top1": "1本の音への集まり",
+  "top3": "3本の音への集まり",
+  "ratio2": "2番目の音の高さの比",
+  "harm": "整数倍の音の割合",
+  "slope": "高さの上がり下がり",
+  "start": "打った瞬間の上ずり",
+  "wob": "高さのゆれ",
+  "grain": "つぶの密度",
+  "crest": "つぶ立ち(山と平均の比)",
+  "rough": "音量のざらつき",
+  "cyc": "消えるまでに何回ふるえるか(材料のにぶさの逆)",
+  "b0": "60-250Hz",
+  "b1": "250-500Hz",
+  "b2": "500-1kHz",
+  "b3": "1-2kHz",
+  "b4": "2-4kHz",
+  "b5": "4-8kHz",
+  "b6": "8-16kHz"
+ },
+ "materials": {
+  "wood": {
+   "sources": [
+    "VCSL Claves",
+    "VCSL Slit Drum",
+    "VCSL Xylophone"
+   ],
+   "clips": 18,
+   "worst": [
+    "wob（高さのゆれ）-1.8",
+    "cyc（消えるまでに何回ふるえるか(材料のにぶさの逆)）-1.4",
+    "t20（-20dBまで消える時間）-1.1",
+    "top3（3本の音への集まり）-0.9",
+    "cent（明るさ(重心)）-0.5",
+    "slope（高さの上がり下がり）+0.5",
+    "crest（つぶ立ち(山と平均の比)）-0.5"
+   ],
+   "worst_other": [
+    "decLow（低い帯の消え方(全体比)）-4.8",
+    "atk（立ち上がりの長さ）-3.0",
+    "b3（1-2kHz）+1.3",
+    "decHigh（高い帯の消え方(全体比)）-1.1",
+    "t90（力の9割が出るまで）-1.0"
+   ],
+   "rows": [
+    {
+     "f": "wob",
+     "used": true,
+     "synth": [
+      0.175,
+      0.22,
+      0.261
+     ],
+     "real": [
+      0.855,
+      2.42,
+      2.55
+     ],
+     "gap": -1.75,
+     "by": {
+      "Claves": 1.41,
+      "Slit Drum": 1.58,
+      "Xylophone": 2.54
+     }
+    },
+    {
+     "f": "cyc",
+     "used": true,
+     "synth": [
+      1.531,
+      1.56,
+      1.592
+     ],
+     "real": [
+      1.736,
+      2.49,
+      2.607
+     ],
+     "gap": -1.44,
+     "by": {
+      "Claves": 2.48,
+      "Slit Drum": 1.59,
+      "Xylophone": 2.67
+     }
+    },
+    {
+     "f": "t20",
+     "used": true,
+     "synth": [
+      -1.364,
+      -1.195,
+      -1.089
+     ],
+     "real": [
+      -0.959,
+      -0.806,
+      -0.498
+     ],
+     "gap": -1.14,
+     "by": {
+      "Claves": -1.07,
+      "Slit Drum": -0.66,
+      "Xylophone": -0.33
+     }
+    },
+    {
+     "f": "top3",
+     "used": true,
+     "synth": [
+      0.734,
+      0.767,
+      0.792
+     ],
+     "real": [
+      0.789,
+      0.881,
+      0.952
+     ],
+     "gap": -0.94,
+     "by": {
+      "Claves": 0.8,
+      "Slit Drum": 0.87,
+      "Xylophone": 0.96
+     }
+    },
+    {
+     "f": "cent",
+     "used": true,
+     "synth": [
+      8.822,
+      9.322,
+      9.715
+     ],
+     "real": [
+      7.567,
+      10.852,
+      11.416
+     ],
+     "gap": -0.54,
+     "by": {
+      "Claves": 11.86,
+      "Slit Drum": 7.5,
+      "Xylophone": 10.42
+     }
+    },
+    {
+     "f": "slope",
+     "used": true,
+     "synth": [
+      -0.242,
+      -0.04,
+      0.059
+     ],
+     "real": [
+      -2.675,
+      -0.969,
+      -0.246
+     ],
+     "gap": 0.52,
+     "by": {
+      "Claves": -0.45,
+      "Slit Drum": -1.41,
+      "Xylophone": -2.44
+     }
+    },
+    {
+     "f": "crest",
+     "used": true,
+     "synth": [
+      2.279,
+      2.561,
+      2.991
+     ],
+     "real": [
+      2.358,
+      3.066,
+      3.813
+     ],
+     "gap": -0.47,
+     "by": {
+      "Claves": 2.29,
+      "Slit Drum": 3.53,
+      "Xylophone": 3.47
+     }
+    },
+    {
+     "f": "spread",
+     "used": true,
+     "synth": [
+      0.649,
+      0.702,
+      0.768
+     ],
+     "real": [
+      0.423,
+      0.632,
+      1.009
+     ],
+     "gap": 0.16,
+     "by": {
+      "Claves": 0.48,
+      "Slit Drum": 0.56,
+      "Xylophone": 1.22
+     }
+    },
+    {
+     "f": "flat0",
+     "used": true,
+     "synth": [
+      -28.452,
+      -26.744,
+      -25.049
+     ],
+     "real": [
+      -38.195,
+      -28.301,
+      -21.88
+     ],
+     "gap": 0.13,
+     "by": {
+      "Claves": -15.53,
+      "Slit Drum": -49.18,
+      "Xylophone": -27.59
+     }
+    },
+    {
+     "f": "flat1",
+     "used": true,
+     "synth": [
+      -33.574,
+      -28.836,
+      -25.054
+     ],
+     "real": [
+      -48.489,
+      -30.225,
+      -18.242
+     ],
+     "gap": 0.06,
+     "by": {
+      "Claves": -15.76,
+      "Slit Drum": -51.01,
+      "Xylophone": -33.47
+     }
+    },
+    {
+     "f": "decLow",
+     "used": false,
+     "synth": [
+      -0.521,
+      -0.327,
+      0.026
+     ],
+     "real": [
+      0.0,
+      0.009,
+      0.047
+     ],
+     "gap": -4.84,
+     "by": {
+      "Claves": 0.0,
+      "Slit Drum": 0.02,
+      "Xylophone": 0.05
+     }
+    },
+    {
+     "f": "atk",
+     "used": false,
+     "synth": [
+      0.248,
+      0.305,
+      0.373
+     ],
+     "real": [
+      0.69,
+      0.85,
+      0.934
+     ],
+     "gap": -3.02,
+     "by": {
+      "Claves": 0.65,
+      "Slit Drum": 0.89,
+      "Xylophone": 0.86
+     }
+    },
+    {
+     "f": "b3",
+     "used": false,
+     "synth": [
+      -12.29,
+      -10.302,
+      -8.536
+     ],
+     "real": [
+      -26.247,
+      -19.688,
+      -16.631
+     ],
+     "gap": 1.32,
+     "by": {
+      "Claves": -19.72,
+      "Slit Drum": -22.54,
+      "Xylophone": -21.17
+     }
+    },
+    {
+     "f": "decHigh",
+     "used": false,
+     "synth": [
+      -0.635,
+      -0.524,
+      -0.411
+     ],
+     "real": [
+      -0.666,
+      0.0,
+      0.001
+     ],
+     "gap": -1.06,
+     "by": {
+      "Claves": 0.0,
+      "Slit Drum": -0.19,
+      "Xylophone": -0.76
+     }
+    },
+    {
+     "f": "t90",
+     "used": false,
+     "synth": [
+      -1.591,
+      -1.492,
+      -1.349
+     ],
+     "real": [
+      -1.281,
+      -1.112,
+      -0.745
+     ],
+     "gap": -0.96,
+     "by": {
+      "Claves": -1.32,
+      "Slit Drum": -0.93,
+      "Xylophone": -0.5
+     }
+    },
+    {
+     "f": "b1",
+     "used": false,
+     "synth": [
+      -20.975,
+      -2.221,
+      -0.979
+     ],
+     "real": [
+      -40.0,
+      -21.326,
+      -11.32
+     ],
+     "gap": 0.9,
+     "by": {
+      "Claves": -40.0,
+      "Slit Drum": -16.58,
+      "Xylophone": -24.06
+     }
+    },
+    {
+     "f": "b4",
+     "used": false,
+     "synth": [
+      -18.852,
+      -15.816,
+      -12.656
+     ],
+     "real": [
+      -26.202,
+      -6.193,
+      -3.962
+     ],
+     "gap": -0.58,
+     "by": {
+      "Claves": -5.86,
+      "Slit Drum": -36.72,
+      "Xylophone": -3.53
+     }
+    },
+    {
+     "f": "b2",
+     "used": false,
+     "synth": [
+      -10.731,
+      -7.214,
+      -0.969
+     ],
+     "real": [
+      -36.709,
+      -17.583,
+      -11.337
+     ],
+     "gap": 0.55,
+     "by": {
+      "Claves": -40.0,
+      "Slit Drum": -13.22,
+      "Xylophone": -16.84
+     }
+    },
+    {
+     "f": "t50",
+     "used": false,
+     "synth": [
+      -2.064,
+      -1.962,
+      -1.87
+     ],
+     "real": [
+      -1.871,
+      -1.728,
+      -1.285
+     ],
+     "gap": -0.54,
+     "by": {
+      "Claves": -1.92,
+      "Slit Drum": -1.5,
+      "Xylophone": -1.29
+     }
+    },
+    {
+     "f": "p85",
+     "used": false,
+     "synth": [
+      9.615,
+      9.97,
+      10.563
+     ],
+     "real": [
+      8.236,
+      11.441,
+      12.309
+     ],
+     "gap": -0.49,
+     "by": {
+      "Claves": 12.42,
+      "Slit Drum": 7.61,
+      "Xylophone": 11.61
+     }
+    },
+    {
+     "f": "rough",
+     "used": false,
+     "synth": [
+      1.683,
+      2.128,
+      2.382
+     ],
+     "real": [
+      1.602,
+      2.679,
+      3.404
+     ],
+     "gap": -0.41,
+     "by": {
+      "Claves": 2.93,
+      "Slit Drum": 3.34,
+      "Xylophone": 1.29
+     }
+    },
+    {
+     "f": "b0",
+     "used": false,
+     "synth": [
+      -31.839,
+      -28.756,
+      -23.518
+     ],
+     "real": [
+      -40.0,
+      -40.0,
+      -0.773
+     ],
+     "gap": 0.39,
+     "by": {
+      "Claves": -40.0,
+      "Slit Drum": -0.37,
+      "Xylophone": -40.0
+     }
+    },
+    {
+     "f": "ratio2",
+     "used": false,
+     "synth": [
+      -0.053,
+      0.052,
+      0.052
+     ],
+     "real": [
+      -0.066,
+      0.755,
+      2.734
+     ],
+     "gap": -0.34,
+     "by": {
+      "Claves": -0.09,
+      "Slit Drum": 0.19,
+      "Xylophone": 2.76
+     }
+    },
+    {
+     "f": "decMid",
+     "used": false,
+     "synth": [
+      -0.345,
+      0.011,
+      0.015
+     ],
+     "real": [
+      -0.458,
+      -0.101,
+      0.078
+     ],
+     "gap": 0.28,
+     "by": {
+      "Claves": 0.01,
+      "Slit Drum": -0.61,
+      "Xylophone": 0.04
+     }
+    },
+    {
+     "f": "b6",
+     "used": false,
+     "synth": [
+      -27.343,
+      -25.963,
+      -25.009
+     ],
+     "real": [
+      -40.0,
+      -29.53,
+      -18.444
+     ],
+     "gap": 0.22,
+     "by": {
+      "Claves": -19.03,
+      "Slit Drum": -40.0,
+      "Xylophone": -29.4
+     }
+    },
+    {
+     "f": "start",
+     "used": false,
+     "synth": [
+      -0.002,
+      0.0,
+      0.002
+     ],
+     "real": [
+      0.006,
+      0.191,
+      3.009
+     ],
+     "gap": -0.09,
+     "by": {
+      "Claves": -0.0,
+      "Slit Drum": 0.35,
+      "Xylophone": 4.0
+     }
+    },
+    {
+     "f": "grain",
+     "used": false,
+     "synth": [
+      1.709,
+      1.917,
+      2.07
+     ],
+     "real": [
+      1.611,
+      1.953,
+      2.136
+     ],
+     "gap": -0.09,
+     "by": {
+      "Claves": 1.96,
+      "Slit Drum": 2.13,
+      "Xylophone": 1.46
+     }
+    },
+    {
+     "f": "centMove",
+     "used": false,
+     "synth": [
+      0.268,
+      0.314,
+      0.398
+     ],
+     "real": [
+      0.167,
+      0.35,
+      0.786
+     ],
+     "gap": -0.08,
+     "by": {
+      "Claves": 0.16,
+      "Slit Drum": 0.28,
+      "Xylophone": 1.22
+     }
+    },
+    {
+     "f": "top1",
+     "used": false,
+     "synth": [
+      0.621,
+      0.659,
+      0.69
+     ],
+     "real": [
+      0.257,
+      0.631,
+      0.741
+     ],
+     "gap": 0.08,
+     "by": {
+      "Claves": 0.54,
+      "Slit Drum": 0.71,
+      "Xylophone": 0.49
+     }
+    },
+    {
+     "f": "b5",
+     "used": false,
+     "synth": [
+      -24.497,
+      -21.961,
+      -20.539
+     ],
+     "real": [
+      -40.0,
+      -20.564,
+      -7.735
+     ],
+     "gap": -0.06,
+     "by": {
+      "Claves": -2.82,
+      "Slit Drum": -40.0,
+      "Xylophone": -19.41
+     }
+    },
+    {
+     "f": "p15",
+     "used": false,
+     "synth": [
+      8.505,
+      8.922,
+      9.338
+     ],
+     "real": [
+      7.274,
+      9.04,
+      11.19
+     ],
+     "gap": -0.04,
+     "by": {
+      "Claves": 11.2,
+      "Slit Drum": 7.09,
+      "Xylophone": 9.04
+     }
+    },
+    {
+     "f": "harm",
+     "used": false,
+     "synth": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "real": [
+      0.0,
+      0.0,
+      0.084
+     ],
+     "gap": 0.0,
+     "by": {
+      "Claves": 0.0,
+      "Slit Drum": 0.0,
+      "Xylophone": 0.62
+     }
+    }
+   ]
+  },
+  "metal": {
+   "sources": [
+    "VCSL Agogo Bells",
+    "VCSL Bell Tree",
+    "VCSL Finger Cymbals",
+    "VCSL Hand Bells, Nepalese",
+    "VCSL Hand Chimes",
+    "VCSL Tubular Glockenspiel",
+    "VCSL Vibraphone"
+   ],
+   "clips": 34,
+   "worst": [
+    "wob（高さのゆれ）-1.1",
+    "cent（明るさ(重心)）-0.9",
+    "top3（3本の音への集まり）+0.7",
+    "flat0（頭の雑音らしさ）-0.6",
+    "flat1（余韻の雑音らしさ）-0.6",
+    "cyc（消えるまでに何回ふるえるか(材料のにぶさの逆)）-0.3",
+    "t20（-20dBまで消える時間）-0.3"
+   ],
+   "worst_other": [
+    "b2（500-1kHz）+2.1",
+    "grain（つぶの密度）-1.0",
+    "p85（上の端の高さ）-0.9",
+    "top1（1本の音への集まり）+0.8",
+    "p15（下の端の高さ）-0.7"
+   ],
+   "rows": [
+    {
+     "f": "wob",
+     "used": true,
+     "synth": [
+      0.037,
+      0.054,
+      0.071
+     ],
+     "real": [
+      0.126,
+      2.03,
+      2.45
+     ],
+     "gap": -1.15,
+     "by": {
+      "Agogo Bells": 2.4,
+      "Bell Tree": 2.2,
+      "Finger Cymbals": 3.06,
+      "Hand Bells, Nepalese": 2.03,
+      "Hand Chimes": 0.1,
+      "Tubular Glockenspiel": 0.1,
+      "Vibraphone": 1.64
+     }
+    },
+    {
+     "f": "cent",
+     "used": true,
+     "synth": [
+      9.712,
+      10.29,
+      10.674
+     ],
+     "real": [
+      10.691,
+      11.434,
+      12.398
+     ],
+     "gap": -0.9,
+     "by": {
+      "Agogo Bells": 11.45,
+      "Bell Tree": 12.57,
+      "Finger Cymbals": 12.4,
+      "Hand Bells, Nepalese": 11.94,
+      "Hand Chimes": 9.2,
+      "Tubular Glockenspiel": 11.23,
+      "Vibraphone": 9.61
+     }
+    },
+    {
+     "f": "top3",
+     "used": true,
+     "synth": [
+      0.977,
+      0.979,
+      0.982
+     ],
+     "real": [
+      0.749,
+      0.847,
+      0.995
+     ],
+     "gap": 0.72,
+     "by": {
+      "Agogo Bells": 0.7,
+      "Bell Tree": 0.77,
+      "Finger Cymbals": 0.75,
+      "Hand Bells, Nepalese": 0.77,
+      "Hand Chimes": 1.0,
+      "Tubular Glockenspiel": 0.92,
+      "Vibraphone": 1.0
+     }
+    },
+    {
+     "f": "flat0",
+     "used": true,
+     "synth": [
+      -34.837,
+      -34.055,
+      -33.304
+     ],
+     "real": [
+      -29.804,
+      -26.276,
+      -12.886
+     ],
+     "gap": -0.62,
+     "by": {
+      "Agogo Bells": -12.1,
+      "Bell Tree": -26.48,
+      "Finger Cymbals": -4.41,
+      "Hand Bells, Nepalese": -26.9,
+      "Hand Chimes": -32.53,
+      "Tubular Glockenspiel": -26.4,
+      "Vibraphone": -40.43
+     }
+    },
+    {
+     "f": "flat1",
+     "used": true,
+     "synth": [
+      -43.116,
+      -42.288,
+      -41.682
+     ],
+     "real": [
+      -42.149,
+      -31.331,
+      -17.811
+     ],
+     "gap": -0.61,
+     "by": {
+      "Agogo Bells": -16.52,
+      "Bell Tree": -30.65,
+      "Finger Cymbals": -15.06,
+      "Hand Bells, Nepalese": -35.54,
+      "Hand Chimes": -50.78,
+      "Tubular Glockenspiel": -33.15,
+      "Vibraphone": -50.24
+     }
+    },
+    {
+     "f": "cyc",
+     "used": true,
+     "synth": [
+      2.797,
+      2.863,
+      2.928
+     ],
+     "real": [
+      2.806,
+      3.042,
+      3.507
+     ],
+     "gap": -0.34,
+     "by": {
+      "Agogo Bells": 2.64,
+      "Bell Tree": 3.58,
+      "Finger Cymbals": 3.89,
+      "Hand Bells, Nepalese": 3.04,
+      "Hand Chimes": 2.92,
+      "Tubular Glockenspiel": 3.02,
+      "Vibraphone": 2.75
+     }
+    },
+    {
+     "f": "t20",
+     "used": true,
+     "synth": [
+      -0.352,
+      -0.165,
+      -0.13
+     ],
+     "real": [
+      -0.573,
+      -0.009,
+      0.143
+     ],
+     "gap": -0.29,
+     "by": {
+      "Agogo Bells": -0.72,
+      "Bell Tree": -0.2,
+      "Finger Cymbals": 0.16,
+      "Hand Bells, Nepalese": -0.57,
+      "Hand Chimes": 0.14,
+      "Tubular Glockenspiel": -0.26,
+      "Vibraphone": 0.12
+     }
+    },
+    {
+     "f": "slope",
+     "used": true,
+     "synth": [
+      -0.003,
+      0.0,
+      0.006
+     ],
+     "real": [
+      -1.756,
+      -0.275,
+      0.001
+     ],
+     "gap": 0.21,
+     "by": {
+      "Agogo Bells": -0.34,
+      "Bell Tree": -0.91,
+      "Finger Cymbals": -1.76,
+      "Hand Bells, Nepalese": -1.07,
+      "Hand Chimes": -0.05,
+      "Tubular Glockenspiel": 0.0,
+      "Vibraphone": -0.48
+     }
+    },
+    {
+     "f": "crest",
+     "used": true,
+     "synth": [
+      1.621,
+      2.076,
+      2.26
+     ],
+     "real": [
+      1.602,
+      2.213,
+      2.923
+     ],
+     "gap": -0.14,
+     "by": {
+      "Agogo Bells": 2.32,
+      "Bell Tree": 1.75,
+      "Finger Cymbals": 2.73,
+      "Hand Bells, Nepalese": 1.65,
+      "Hand Chimes": 2.26,
+      "Tubular Glockenspiel": 2.99,
+      "Vibraphone": 2.41
+     }
+    },
+    {
+     "f": "spread",
+     "used": true,
+     "synth": [
+      0.579,
+      0.63,
+      0.69
+     ],
+     "real": [
+      0.332,
+      0.69,
+      1.031
+     ],
+     "gap": -0.12,
+     "by": {
+      "Agogo Bells": 1.17,
+      "Bell Tree": 0.57,
+      "Finger Cymbals": 1.03,
+      "Hand Bells, Nepalese": 0.69,
+      "Hand Chimes": 0.09,
+      "Tubular Glockenspiel": 0.44,
+      "Vibraphone": 0.39
+     }
+    },
+    {
+     "f": "b2",
+     "used": false,
+     "synth": [
+      -40.0,
+      -1.111,
+      -0.736
+     ],
+     "real": [
+      -39.18,
+      -31.034,
+      -19.673
+     ],
+     "gap": 2.07,
+     "by": {
+      "Agogo Bells": -19.29,
+      "Bell Tree": -40.0,
+      "Finger Cymbals": -31.03,
+      "Hand Bells, Nepalese": -36.66,
+      "Hand Chimes": -13.42,
+      "Tubular Glockenspiel": -29.22,
+      "Vibraphone": -38.46
+     }
+    },
+    {
+     "f": "grain",
+     "used": false,
+     "synth": [
+      0.0,
+      0.509,
+      0.659
+     ],
+     "real": [
+      0.718,
+      1.198,
+      1.661
+     ],
+     "gap": -0.99,
+     "by": {
+      "Agogo Bells": 1.46,
+      "Bell Tree": 0.37,
+      "Finger Cymbals": 1.66,
+      "Hand Bells, Nepalese": 0.84,
+      "Hand Chimes": 1.53,
+      "Tubular Glockenspiel": 1.15,
+      "Vibraphone": 0.62
+     }
+    },
+    {
+     "f": "p85",
+     "used": false,
+     "synth": [
+      10.207,
+      10.796,
+      11.41
+     ],
+     "real": [
+      10.702,
+      12.394,
+      13.085
+     ],
+     "gap": -0.91,
+     "by": {
+      "Agogo Bells": 12.71,
+      "Bell Tree": 13.14,
+      "Finger Cymbals": 13.39,
+      "Hand Bells, Nepalese": 12.39,
+      "Hand Chimes": 9.2,
+      "Tubular Glockenspiel": 11.47,
+      "Vibraphone": 9.49
+     }
+    },
+    {
+     "f": "top1",
+     "used": false,
+     "synth": [
+      0.797,
+      0.834,
+      0.864
+     ],
+     "real": [
+      0.36,
+      0.481,
+      0.948
+     ],
+     "gap": 0.81,
+     "by": {
+      "Agogo Bells": 0.38,
+      "Bell Tree": 0.45,
+      "Finger Cymbals": 0.4,
+      "Hand Bells, Nepalese": 0.36,
+      "Hand Chimes": 1.0,
+      "Tubular Glockenspiel": 0.83,
+      "Vibraphone": 0.96
+     }
+    },
+    {
+     "f": "p15",
+     "used": false,
+     "synth": [
+      9.525,
+      9.943,
+      10.363
+     ],
+     "real": [
+      9.535,
+      11.03,
+      11.603
+     ],
+     "gap": -0.71,
+     "by": {
+      "Agogo Bells": 10.15,
+      "Bell Tree": 12.08,
+      "Finger Cymbals": 11.6,
+      "Hand Bells, Nepalese": 11.33,
+      "Hand Chimes": 9.2,
+      "Tubular Glockenspiel": 11.07,
+      "Vibraphone": 8.49
+     }
+    },
+    {
+     "f": "b3",
+     "used": false,
+     "synth": [
+      -18.568,
+      -8.073,
+      -0.749
+     ],
+     "real": [
+      -32.338,
+      -20.159,
+      -9.486
+     ],
+     "gap": 0.71,
+     "by": {
+      "Agogo Bells": -3.82,
+      "Bell Tree": -18.23,
+      "Finger Cymbals": -32.34,
+      "Hand Bells, Nepalese": -11.04,
+      "Hand Chimes": -33.2,
+      "Tubular Glockenspiel": -15.95,
+      "Vibraphone": -27.4
+     }
+    },
+    {
+     "f": "b5",
+     "used": false,
+     "synth": [
+      -21.529,
+      -17.592,
+      -13.858
+     ],
+     "real": [
+      -27.782,
+      -6.327,
+      -5.043
+     ],
+     "gap": -0.67,
+     "by": {
+      "Agogo Bells": -5.5,
+      "Bell Tree": -2.39,
+      "Finger Cymbals": -5.31,
+      "Hand Bells, Nepalese": -3.61,
+      "Hand Chimes": -40.0,
+      "Tubular Glockenspiel": -11.77,
+      "Vibraphone": -34.13
+     }
+    },
+    {
+     "f": "t90",
+     "used": false,
+     "synth": [
+      -0.514,
+      -0.46,
+      -0.408
+     ],
+     "real": [
+      -0.777,
+      -0.174,
+      -0.131
+     ],
+     "gap": -0.6,
+     "by": {
+      "Agogo Bells": -1.01,
+      "Bell Tree": -0.52,
+      "Finger Cymbals": -0.13,
+      "Hand Bells, Nepalese": -0.78,
+      "Hand Chimes": -0.06,
+      "Tubular Glockenspiel": -0.48,
+      "Vibraphone": 0.03
+     }
+    },
+    {
+     "f": "atk",
+     "used": false,
+     "synth": [
+      0.31,
+      0.326,
+      0.347
+     ],
+     "real": [
+      0.213,
+      0.715,
+      1.178
+     ],
+     "gap": -0.54,
+     "by": {
+      "Agogo Bells": 0.49,
+      "Bell Tree": 0.29,
+      "Finger Cymbals": 1.18,
+      "Hand Bells, Nepalese": 0.83,
+      "Hand Chimes": 1.52,
+      "Tubular Glockenspiel": 0.0,
+      "Vibraphone": 0.88
+     }
+    },
+    {
+     "f": "b0",
+     "used": false,
+     "synth": [
+      -40.0,
+      -40.0,
+      -40.0
+     ],
+     "real": [
+      -40.0,
+      -35.919,
+      -29.715
+     ],
+     "gap": -0.54,
+     "by": {
+      "Agogo Bells": -40.0,
+      "Bell Tree": -34.38,
+      "Finger Cymbals": -18.94,
+      "Hand Bells, Nepalese": -35.49,
+      "Hand Chimes": -40.0,
+      "Tubular Glockenspiel": -36.3,
+      "Vibraphone": -39.34
+     }
+    },
+    {
+     "f": "t50",
+     "used": false,
+     "synth": [
+      -1.253,
+      -1.195,
+      -1.086
+     ],
+     "real": [
+      -1.378,
+      -0.908,
+      -0.526
+     ],
+     "gap": -0.45,
+     "by": {
+      "Agogo Bells": -1.62,
+      "Bell Tree": -1.19,
+      "Finger Cymbals": -0.91,
+      "Hand Bells, Nepalese": -1.38,
+      "Hand Chimes": -0.52,
+      "Tubular Glockenspiel": -1.06,
+      "Vibraphone": -0.37
+     }
+    },
+    {
+     "f": "decHigh",
+     "used": false,
+     "synth": [
+      -0.412,
+      -0.302,
+      -0.269
+     ],
+     "real": [
+      -0.542,
+      -0.126,
+      -0.006
+     ],
+     "gap": -0.44,
+     "by": {
+      "Agogo Bells": -0.25,
+      "Bell Tree": -0.01,
+      "Finger Cymbals": -0.13,
+      "Hand Bells, Nepalese": -0.09,
+      "Hand Chimes": -1.44,
+      "Tubular Glockenspiel": -0.08,
+      "Vibraphone": -0.46
+     }
+    },
+    {
+     "f": "rough",
+     "used": false,
+     "synth": [
+      0.269,
+      0.336,
+      0.389
+     ],
+     "real": [
+      0.462,
+      0.79,
+      1.848
+     ],
+     "gap": -0.44,
+     "by": {
+      "Agogo Bells": 1.38,
+      "Bell Tree": 0.47,
+      "Finger Cymbals": 1.85,
+      "Hand Bells, Nepalese": 0.66,
+      "Hand Chimes": 1.76,
+      "Tubular Glockenspiel": 0.52,
+      "Vibraphone": 0.83
+     }
+    },
+    {
+     "f": "ratio2",
+     "used": false,
+     "synth": [
+      1.463,
+      1.463,
+      1.464
+     ],
+     "real": [
+      0.399,
+      1.121,
+      1.583
+     ],
+     "gap": 0.39,
+     "by": {
+      "Agogo Bells": 2.26,
+      "Bell Tree": -0.12,
+      "Finger Cymbals": 1.12,
+      "Hand Bells, Nepalese": 0.92,
+      "Hand Chimes": 0.87,
+      "Tubular Glockenspiel": 0.83,
+      "Vibraphone": 2.5
+     }
+    },
+    {
+     "f": "b6",
+     "used": false,
+     "synth": [
+      -23.844,
+      -21.901,
+      -20.271
+     ],
+     "real": [
+      -40.0,
+      -15.5,
+      -8.176
+     ],
+     "gap": -0.27,
+     "by": {
+      "Agogo Bells": -10.85,
+      "Bell Tree": -4.91,
+      "Finger Cymbals": -5.39,
+      "Hand Bells, Nepalese": -15.5,
+      "Hand Chimes": -40.0,
+      "Tubular Glockenspiel": -27.86,
+      "Vibraphone": -40.0
+     }
+    },
+    {
+     "f": "decMid",
+     "used": false,
+     "synth": [
+      0.013,
+      0.02,
+      0.026
+     ],
+     "real": [
+      0.0,
+      0.053,
+      0.255
+     ],
+     "gap": -0.17,
+     "by": {
+      "Agogo Bells": 0.07,
+      "Bell Tree": 0.11,
+      "Finger Cymbals": 0.25,
+      "Hand Bells, Nepalese": 0.17,
+      "Hand Chimes": 0.0,
+      "Tubular Glockenspiel": 0.13,
+      "Vibraphone": -0.07
+     }
+    },
+    {
+     "f": "b1",
+     "used": false,
+     "synth": [
+      -40.0,
+      -40.0,
+      -37.991
+     ],
+     "real": [
+      -40.0,
+      -38.646,
+      -25.517
+     ],
+     "gap": -0.13,
+     "by": {
+      "Agogo Bells": -39.32,
+      "Bell Tree": -40.0,
+      "Finger Cymbals": -25.52,
+      "Hand Bells, Nepalese": -40.0,
+      "Hand Chimes": -37.57,
+      "Tubular Glockenspiel": -36.34,
+      "Vibraphone": -3.54
+     }
+    },
+    {
+     "f": "centMove",
+     "used": false,
+     "synth": [
+      0.172,
+      0.196,
+      0.234
+     ],
+     "real": [
+      0.034,
+      0.23,
+      0.524
+     ],
+     "gap": -0.09,
+     "by": {
+      "Agogo Bells": 0.87,
+      "Bell Tree": 0.34,
+      "Finger Cymbals": -5.63,
+      "Hand Bells, Nepalese": 0.33,
+      "Hand Chimes": 0.17,
+      "Tubular Glockenspiel": 0.18,
+      "Vibraphone": 0.44
+     }
+    },
+    {
+     "f": "b4",
+     "used": false,
+     "synth": [
+      -19.51,
+      -9.997,
+      -8.652
+     ],
+     "real": [
+      -26.872,
+      -11.504,
+      -3.985
+     ],
+     "gap": 0.09,
+     "by": {
+      "Agogo Bells": -14.81,
+      "Bell Tree": -13.65,
+      "Finger Cymbals": -3.98,
+      "Hand Bells, Nepalese": -6.62,
+      "Hand Chimes": -31.71,
+      "Tubular Glockenspiel": -1.36,
+      "Vibraphone": -22.06
+     }
+    },
+    {
+     "f": "harm",
+     "used": false,
+     "synth": [
+      0.013,
+      0.02,
+      0.031
+     ],
+     "real": [
+      0.0,
+      0.015,
+      0.103
+     ],
+     "gap": 0.07,
+     "by": {
+      "Agogo Bells": 0.3,
+      "Bell Tree": 0.05,
+      "Finger Cymbals": 0.0,
+      "Hand Bells, Nepalese": 0.04,
+      "Hand Chimes": 0.02,
+      "Tubular Glockenspiel": 0.0,
+      "Vibraphone": 0.01
+     }
+    },
+    {
+     "f": "decLow",
+     "used": false,
+     "synth": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "real": [
+      -0.0,
+      0.0,
+      0.323
+     ],
+     "gap": 0.0,
+     "by": {
+      "Agogo Bells": 0.0,
+      "Bell Tree": 0.44,
+      "Finger Cymbals": 0.27,
+      "Hand Bells, Nepalese": 0.0,
+      "Hand Chimes": 0.0,
+      "Tubular Glockenspiel": 0.26,
+      "Vibraphone": 0.0
+     }
+    },
+    {
+     "f": "start",
+     "used": false,
+     "synth": [
+      0.0,
+      0.001,
+      0.003
+     ],
+     "real": [
+      -0.035,
+      0.0,
+      0.142
+     ],
+     "gap": 0.0,
+     "by": {
+      "Agogo Bells": 0.07,
+      "Bell Tree": 0.82,
+      "Finger Cymbals": -4.0,
+      "Hand Bells, Nepalese": 0.01,
+      "Hand Chimes": 0.0,
+      "Tubular Glockenspiel": 0.0,
+      "Vibraphone": 0.0
+     }
+    }
+   ]
+  },
+  "water": {
+   "sources": [
+    "Dirt bubble",
+    "freesound Elfman-Rox",
+    "freesound Robinhood76",
+    "freesound arseniiv",
+    "freesound dobroide",
+    "freesound heifara",
+    "freesound iut_Paris8",
+    "freesound kMoon",
+    "freesound l3ardoc",
+    "freesound rafael45",
+    "freesound toiletrolltube",
+    "freesound vibe_crc"
+   ],
+   "clips": 61,
+   "worst": [
+    "flat0（頭の雑音らしさ）-1.6",
+    "crest（つぶ立ち(山と平均の比)）-1.3",
+    "flat1（余韻の雑音らしさ）-1.1",
+    "spread（音の広がり）-1.1",
+    "slope（高さの上がり下がり）+1.0",
+    "wob（高さのゆれ）-0.6",
+    "t20（-20dBまで消える時間）+0.6"
+   ],
+   "worst_other": [
+    "b1（250-500Hz）-1.8",
+    "b2（500-1kHz）+1.4",
+    "b6（8-16kHz）-1.3",
+    "grain（つぶの密度）-1.2",
+    "b5（4-8kHz）-1.1"
+   ],
+   "rows": [
+    {
+     "f": "flat0",
+     "used": true,
+     "synth": [
+      -36.854,
+      -31.607,
+      -26.934
+     ],
+     "real": [
+      -24.392,
+      -15.412,
+      -10.968
+     ],
+     "gap": -1.63,
+     "by": null
+    },
+    {
+     "f": "crest",
+     "used": true,
+     "synth": [
+      1.585,
+      1.897,
+      2.512
+     ],
+     "real": [
+      2.575,
+      3.478,
+      4.221
+     ],
+     "gap": -1.3,
+     "by": null
+    },
+    {
+     "f": "flat1",
+     "used": true,
+     "synth": [
+      -27.358,
+      -24.557,
+      -21.981
+     ],
+     "real": [
+      -23.413,
+      -13.044,
+      -9.194
+     ],
+     "gap": -1.09,
+     "by": null
+    },
+    {
+     "f": "spread",
+     "used": true,
+     "synth": [
+      0.231,
+      0.285,
+      0.33
+     ],
+     "real": [
+      0.6,
+      1.043,
+      1.558
+     ],
+     "gap": -1.07,
+     "by": null
+    },
+    {
+     "f": "slope",
+     "used": true,
+     "synth": [
+      1.983,
+      2.398,
+      2.863
+     ],
+     "real": [
+      -2.724,
+      -1.082,
+      2.15
+     ],
+     "gap": 0.96,
+     "by": null
+    },
+    {
+     "f": "wob",
+     "used": true,
+     "synth": [
+      1.864,
+      2.021,
+      2.248
+     ],
+     "real": [
+      1.817,
+      2.523,
+      2.899
+     ],
+     "gap": -0.63,
+     "by": null
+    },
+    {
+     "f": "t20",
+     "used": true,
+     "synth": [
+      -0.72,
+      -0.658,
+      -0.578
+     ],
+     "real": [
+      -1.4,
+      -1.021,
+      -0.569
+     ],
+     "gap": 0.59,
+     "by": null
+    },
+    {
+     "f": "cyc",
+     "used": true,
+     "synth": [
+      2.214,
+      2.312,
+      2.416
+     ],
+     "real": [
+      1.351,
+      2.082,
+      2.469
+     ],
+     "gap": 0.28,
+     "by": null
+    },
+    {
+     "f": "top3",
+     "used": true,
+     "synth": [
+      0.501,
+      0.549,
+      0.608
+     ],
+     "real": [
+      0.41,
+      0.493,
+      0.689
+     ],
+     "gap": 0.27,
+     "by": null
+    },
+    {
+     "f": "cent",
+     "used": true,
+     "synth": [
+      9.475,
+      9.886,
+      10.27
+     ],
+     "real": [
+      8.417,
+      9.58,
+      11.262
+     ],
+     "gap": 0.15,
+     "by": null
+    },
+    {
+     "f": "b1",
+     "used": false,
+     "synth": [
+      -35.077,
+      -34.236,
+      -26.827
+     ],
+     "real": [
+      -20.708,
+      -16.32,
+      -7.178
+     ],
+     "gap": -1.79,
+     "by": null
+    },
+    {
+     "f": "b2",
+     "used": false,
+     "synth": [
+      -14.056,
+      -2.704,
+      -0.877
+     ],
+     "real": [
+      -20.206,
+      -13.385,
+      -9.496
+     ],
+     "gap": 1.35,
+     "by": null
+    },
+    {
+     "f": "b6",
+     "used": false,
+     "synth": [
+      -39.967,
+      -36.895,
+      -35.105
+     ],
+     "real": [
+      -28.802,
+      -20.801,
+      -11.78
+     ],
+     "gap": -1.28,
+     "by": null
+    },
+    {
+     "f": "grain",
+     "used": false,
+     "synth": [
+      1.69,
+      1.841,
+      2.007
+     ],
+     "real": [
+      1.926,
+      2.013,
+      2.125
+     ],
+     "gap": -1.17,
+     "by": null
+    },
+    {
+     "f": "b5",
+     "used": false,
+     "synth": [
+      -34.717,
+      -31.323,
+      -29.726
+     ],
+     "real": [
+      -26.472,
+      -16.262,
+      -7.643
+     ],
+     "gap": -1.08,
+     "by": null
+    },
+    {
+     "f": "b0",
+     "used": false,
+     "synth": [
+      -40.0,
+      -40.0,
+      -38.71
+     ],
+     "real": [
+      -32.648,
+      -16.651,
+      -2.977
+     ],
+     "gap": -1.06,
+     "by": null
+    },
+    {
+     "f": "b4",
+     "used": false,
+     "synth": [
+      -32.764,
+      -27.069,
+      -17.264
+     ],
+     "real": [
+      -24.863,
+      -17.663,
+      -11.275
+     ],
+     "gap": -0.93,
+     "by": null
+    },
+    {
+     "f": "b3",
+     "used": false,
+     "synth": [
+      -15.61,
+      -4.635,
+      -0.608
+     ],
+     "real": [
+      -25.984,
+      -15.665,
+      -9.214
+     ],
+     "gap": 0.89,
+     "by": null
+    },
+    {
+     "f": "rough",
+     "used": false,
+     "synth": [
+      1.894,
+      2.424,
+      3.188
+     ],
+     "real": [
+      2.593,
+      3.026,
+      3.681
+     ],
+     "gap": -0.75,
+     "by": null
+    },
+    {
+     "f": "t90",
+     "used": false,
+     "synth": [
+      -0.865,
+      -0.787,
+      -0.681
+     ],
+     "real": [
+      -1.388,
+      -1.103,
+      -0.786
+     ],
+     "gap": 0.71,
+     "by": null
+    },
+    {
+     "f": "decHigh",
+     "used": false,
+     "synth": [
+      -0.225,
+      0.009,
+      0.126
+     ],
+     "real": [
+      -0.215,
+      -0.063,
+      0.011
+     ],
+     "gap": 0.43,
+     "by": null
+    },
+    {
+     "f": "t50",
+     "used": false,
+     "synth": [
+      -1.413,
+      -1.289,
+      -1.131
+     ],
+     "real": [
+      -1.771,
+      -1.504,
+      -1.05
+     ],
+     "gap": 0.4,
+     "by": null
+    },
+    {
+     "f": "start",
+     "used": false,
+     "synth": [
+      -1.38,
+      -0.926,
+      -0.63
+     ],
+     "real": [
+      -0.466,
+      0.001,
+      2.667
+     ],
+     "gap": -0.4,
+     "by": null
+    },
+    {
+     "f": "p15",
+     "used": false,
+     "synth": [
+      9.261,
+      9.61,
+      10.032
+     ],
+     "real": [
+      6.786,
+      8.557,
+      10.642
+     ],
+     "gap": 0.37,
+     "by": null
+    },
+    {
+     "f": "centMove",
+     "used": false,
+     "synth": [
+      -0.414,
+      -0.311,
+      -0.196
+     ],
+     "real": [
+      -0.245,
+      0.094,
+      1.229
+     ],
+     "gap": -0.37,
+     "by": null
+    },
+    {
+     "f": "p85",
+     "used": false,
+     "synth": [
+      9.713,
+      10.173,
+      10.642
+     ],
+     "real": [
+      9.115,
+      10.854,
+      12.566
+     ],
+     "gap": -0.27,
+     "by": null
+    },
+    {
+     "f": "decMid",
+     "used": false,
+     "synth": [
+      -0.003,
+      0.0,
+      0.0
+     ],
+     "real": [
+      -0.035,
+      0.018,
+      0.117
+     ],
+     "gap": -0.16,
+     "by": null
+    },
+    {
+     "f": "top1",
+     "used": false,
+     "synth": [
+      0.242,
+      0.297,
+      0.34
+     ],
+     "real": [
+      0.167,
+      0.265,
+      0.452
+     ],
+     "gap": 0.15,
+     "by": null
+    },
+    {
+     "f": "harm",
+     "used": false,
+     "synth": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "real": [
+      0.0,
+      0.025,
+      0.23
+     ],
+     "gap": -0.15,
+     "by": null
+    },
+    {
+     "f": "decLow",
+     "used": false,
+     "synth": [
+      -0.189,
+      0.0,
+      0.0
+     ],
+     "real": [
+      -0.028,
+      0.04,
+      0.457
+     ],
+     "gap": -0.11,
+     "by": null
+    },
+    {
+     "f": "ratio2",
+     "used": false,
+     "synth": [
+      -0.056,
+      0.061,
+      0.119
+     ],
+     "real": [
+      -0.148,
+      0.051,
+      0.154
+     ],
+     "gap": 0.04,
+     "by": null
+    },
+    {
+     "f": "atk",
+     "used": false,
+     "synth": [
+      0.57,
+      0.581,
+      0.589
+     ],
+     "real": [
+      0.242,
+      0.599,
+      1.067
+     ],
+     "gap": -0.03,
+     "by": null
+    }
+   ]
+  },
+  "paper": {
+   "sources": [],
+   "clips": 0,
+   "note": "照合できる録音が無い",
+   "rows": [
+    {
+     "f": "atk",
+     "used": false,
+     "synth": [
+      0.892,
+      1.081,
+      1.442
+     ]
+    },
+    {
+     "f": "t20",
+     "used": true,
+     "synth": [
+      -0.579,
+      -0.555,
+      -0.524
+     ]
+    },
+    {
+     "f": "t50",
+     "used": false,
+     "synth": [
+      -1.248,
+      -1.103,
+      -1.016
+     ]
+    },
+    {
+     "f": "t90",
+     "used": false,
+     "synth": [
+      -0.705,
+      -0.67,
+      -0.63
+     ]
+    },
+    {
+     "f": "decLow",
+     "used": false,
+     "synth": [
+      -0.65,
+      -0.563,
+      -0.447
+     ]
+    },
+    {
+     "f": "decMid",
+     "used": false,
+     "synth": [
+      -0.096,
+      -0.057,
+      -0.018
+     ]
+    },
+    {
+     "f": "decHigh",
+     "used": false,
+     "synth": [
+      0.002,
+      0.005,
+      0.016
+     ]
+    },
+    {
+     "f": "cent",
+     "used": true,
+     "synth": [
+      11.611,
+      11.773,
+      11.924
+     ]
+    },
+    {
+     "f": "spread",
+     "used": true,
+     "synth": [
+      1.317,
+      1.391,
+      1.451
+     ]
+    },
+    {
+     "f": "p15",
+     "used": false,
+     "synth": [
+      10.115,
+      10.441,
+      10.737
+     ]
+    },
+    {
+     "f": "p85",
+     "used": false,
+     "synth": [
+      12.96,
+      13.054,
+      13.147
+     ]
+    },
+    {
+     "f": "centMove",
+     "used": false,
+     "synth": [
+      -2.109,
+      -1.199,
+      -0.602
+     ]
+    },
+    {
+     "f": "flat0",
+     "used": true,
+     "synth": [
+      -5.441,
+      -3.906,
+      -3.385
+     ]
+    },
+    {
+     "f": "flat1",
+     "used": true,
+     "synth": [
+      -1.709,
+      -1.465,
+      -1.143
+     ]
+    },
+    {
+     "f": "top1",
+     "used": false,
+     "synth": [
+      0.023,
+      0.035,
+      0.043
+     ]
+    },
+    {
+     "f": "top3",
+     "used": true,
+     "synth": [
+      0.082,
+      0.096,
+      0.123
+     ]
+    },
+    {
+     "f": "ratio2",
+     "used": false,
+     "synth": [
+      -0.47,
+      0.167,
+      0.612
+     ]
+    },
+    {
+     "f": "harm",
+     "used": false,
+     "synth": [
+      0.0,
+      0.157,
+      0.275
+     ]
+    },
+    {
+     "f": "slope",
+     "used": true,
+     "synth": [
+      1.78,
+      2.433,
+      2.744
+     ]
+    },
+    {
+     "f": "start",
+     "used": false,
+     "synth": [
+      -4.0,
+      -4.0,
+      -3.123
+     ]
+    },
+    {
+     "f": "wob",
+     "used": true,
+     "synth": [
+      3.263,
+      3.327,
+      3.378
+     ]
+    },
+    {
+     "f": "grain",
+     "used": false,
+     "synth": [
+      2.22,
+      2.242,
+      2.264
+     ]
+    },
+    {
+     "f": "crest",
+     "used": true,
+     "synth": [
+      2.539,
+      2.787,
+      2.937
+     ]
+    },
+    {
+     "f": "rough",
+     "used": false,
+     "synth": [
+      5.463,
+      5.855,
+      6.176
+     ]
+    },
+    {
+     "f": "cyc",
+     "used": true,
+     "synth": [
+      2.924,
+      2.995,
+      3.037
+     ]
+    },
+    {
+     "f": "b0",
+     "used": false,
+     "synth": [
+      -18.197,
+      -17.201,
+      -16.147
+     ]
+    },
+    {
+     "f": "b1",
+     "used": false,
+     "synth": [
+      -15.448,
+      -14.61,
+      -13.905
+     ]
+    },
+    {
+     "f": "b2",
+     "used": false,
+     "synth": [
+      -13.313,
+      -12.629,
+      -11.365
+     ]
+    },
+    {
+     "f": "b3",
+     "used": false,
+     "synth": [
+      -10.801,
+      -9.923,
+      -8.928
+     ]
+    },
+    {
+     "f": "b4",
+     "used": false,
+     "synth": [
+      -6.693,
+      -6.174,
+      -5.589
+     ]
+    },
+    {
+     "f": "b5",
+     "used": false,
+     "synth": [
+      -5.039,
+      -4.511,
+      -4.124
+     ]
+    },
+    {
+     "f": "b6",
+     "used": false,
+     "synth": [
+      -8.298,
+      -7.494,
+      -6.83
+     ]
+    }
+   ]
+  },
+  "glass": {
+   "sources": [
+    "Dirt bottle"
+   ],
+   "clips": 13,
+   "worst": [
+    "flat0（頭の雑音らしさ）-6.0",
+    "flat1（余韻の雑音らしさ）-4.4",
+    "spread（音の広がり）+3.8",
+    "cent（明るさ(重心)）-3.0",
+    "top3（3本の音への集まり）+1.9",
+    "t20（-20dBまで消える時間）+1.8",
+    "crest（つぶ立ち(山と平均の比)）-1.1"
+   ],
+   "worst_other": [
+    "grain（つぶの密度）-6.3",
+    "ratio2（2番目の音の高さの比）+5.3",
+    "b3（1-2kHz）+5.1",
+    "b5（4-8kHz）-4.0",
+    "p15（下の端の高さ）-3.4"
+   ],
+   "rows": [
+    {
+     "f": "flat0",
+     "used": true,
+     "synth": [
+      -35.917,
+      -35.43,
+      -34.749
+     ],
+     "real": [
+      -19.243,
+      -16.939,
+      -15.088
+     ],
+     "gap": -6.01,
+     "by": {
+      "bottle": -16.94
+     }
+    },
+    {
+     "f": "flat1",
+     "used": true,
+     "synth": [
+      -37.402,
+      -36.672,
+      -35.667
+     ],
+     "real": [
+      -20.816,
+      -16.879,
+      -14.764
+     ],
+     "gap": -4.42,
+     "by": {
+      "bottle": -16.88
+     }
+    },
+    {
+     "f": "spread",
+     "used": true,
+     "synth": [
+      0.717,
+      0.75,
+      0.78
+     ],
+     "real": [
+      0.334,
+      0.402,
+      0.459
+     ],
+     "gap": 3.76,
+     "by": {
+      "bottle": 0.4
+     }
+    },
+    {
+     "f": "cent",
+     "used": true,
+     "synth": [
+      10.545,
+      10.946,
+      11.313
+     ],
+     "real": [
+      12.075,
+      12.176,
+      12.26
+     ],
+     "gap": -3.01,
+     "by": {
+      "bottle": 12.18
+     }
+    },
+    {
+     "f": "top3",
+     "used": true,
+     "synth": [
+      0.939,
+      0.946,
+      0.951
+     ],
+     "real": [
+      0.529,
+      0.586,
+      0.784
+     ],
+     "gap": 1.91,
+     "by": {
+      "bottle": 0.59
+     }
+    },
+    {
+     "f": "t20",
+     "used": true,
+     "synth": [
+      -0.932,
+      -0.885,
+      -0.772
+     ],
+     "real": [
+      -1.305,
+      -1.211,
+      -1.057
+     ],
+     "gap": 1.77,
+     "by": {
+      "bottle": -1.21
+     }
+    },
+    {
+     "f": "crest",
+     "used": true,
+     "synth": [
+      1.328,
+      1.437,
+      1.845
+     ],
+     "real": [
+      1.806,
+      2.155,
+      2.688
+     ],
+     "gap": -1.1,
+     "by": {
+      "bottle": 2.15
+     }
+    },
+    {
+     "f": "wob",
+     "used": true,
+     "synth": [
+      0.031,
+      0.038,
+      0.048
+     ],
+     "real": [
+      0.106,
+      0.554,
+      1.793
+     ],
+     "gap": -0.41,
+     "by": {
+      "bottle": 0.55
+     }
+    },
+    {
+     "f": "slope",
+     "used": true,
+     "synth": [
+      -0.001,
+      0.007,
+      0.018
+     ],
+     "real": [
+      -0.121,
+      0.121,
+      0.931
+     ],
+     "gap": -0.15,
+     "by": {
+      "bottle": 0.12
+     }
+    },
+    {
+     "f": "cyc",
+     "used": true,
+     "synth": [
+      2.401,
+      2.441,
+      2.476
+     ],
+     "real": [
+      2.378,
+      2.432,
+      2.634
+     ],
+     "gap": 0.05,
+     "by": {
+      "bottle": 2.43
+     }
+    },
+    {
+     "f": "grain",
+     "used": false,
+     "synth": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "real": [
+      1.703,
+      2.045,
+      2.138
+     ],
+     "gap": -6.35,
+     "by": {
+      "bottle": 2.04
+     }
+    },
+    {
+     "f": "ratio2",
+     "used": false,
+     "synth": [
+      1.214,
+      1.214,
+      1.214
+     ],
+     "real": [
+      0.053,
+      0.077,
+      0.234
+     ],
+     "gap": 5.26,
+     "by": {
+      "bottle": 0.08
+     }
+    },
+    {
+     "f": "b3",
+     "used": false,
+     "synth": [
+      -17.198,
+      -2.092,
+      -1.571
+     ],
+     "real": [
+      -24.554,
+      -21.785,
+      -19.301
+     ],
+     "gap": 5.06,
+     "by": {
+      "bottle": -21.78
+     }
+    },
+    {
+     "f": "b5",
+     "used": false,
+     "synth": [
+      -14.9,
+      -12.446,
+      -6.436
+     ],
+     "real": [
+      -1.256,
+      -0.886,
+      -0.502
+     ],
+     "gap": -3.99,
+     "by": {
+      "bottle": -0.89
+     }
+    },
+    {
+     "f": "p15",
+     "used": false,
+     "synth": [
+      10.131,
+      10.445,
+      10.821
+     ],
+     "real": [
+      11.743,
+      11.908,
+      12.111
+     ],
+     "gap": -3.38,
+     "by": {
+      "bottle": 11.91
+     }
+    },
+    {
+     "f": "b1",
+     "used": false,
+     "synth": [
+      -40.0,
+      -40.0,
+      -40.0
+     ],
+     "real": [
+      -33.443,
+      -31.336,
+      -29.612
+     ],
+     "gap": -3.05,
+     "by": {
+      "bottle": -31.34
+     }
+    },
+    {
+     "f": "decHigh",
+     "used": false,
+     "synth": [
+      -0.257,
+      -0.215,
+      -0.148
+     ],
+     "real": [
+      -0.004,
+      -0.0,
+      0.0
+     ],
+     "gap": -2.72,
+     "by": {
+      "bottle": -0.0
+     }
+    },
+    {
+     "f": "b6",
+     "used": false,
+     "synth": [
+      -17.264,
+      -15.637,
+      -13.667
+     ],
+     "real": [
+      -26.044,
+      -22.914,
+      -21.727
+     ],
+     "gap": 2.28,
+     "by": {
+      "bottle": -22.91
+     }
+    },
+    {
+     "f": "rough",
+     "used": false,
+     "synth": [
+      0.343,
+      0.431,
+      0.514
+     ],
+     "real": [
+      2.373,
+      2.799,
+      3.795
+     ],
+     "gap": -2.25,
+     "by": {
+      "bottle": 2.8
+     }
+    },
+    {
+     "f": "b2",
+     "used": false,
+     "synth": [
+      -40.0,
+      -36.798,
+      -21.935
+     ],
+     "real": [
+      -29.825,
+      -25.026,
+      -22.293
+     ],
+     "gap": -2.11,
+     "by": {
+      "bottle": -25.03
+     }
+    },
+    {
+     "f": "centMove",
+     "used": false,
+     "synth": [
+      0.367,
+      0.394,
+      0.469
+     ],
+     "real": [
+      -0.059,
+      0.003,
+      0.037
+     ],
+     "gap": 1.67,
+     "by": {
+      "bottle": 0.0
+     }
+    },
+    {
+     "f": "p85",
+     "used": false,
+     "synth": [
+      11.35,
+      11.664,
+      12.039
+     ],
+     "real": [
+      12.31,
+      12.331,
+      12.464
+     ],
+     "gap": -1.64,
+     "by": {
+      "bottle": 12.33
+     }
+    },
+    {
+     "f": "top1",
+     "used": false,
+     "synth": [
+      0.62,
+      0.657,
+      0.698
+     ],
+     "real": [
+      0.281,
+      0.351,
+      0.633
+     ],
+     "gap": 1.17,
+     "by": {
+      "bottle": 0.35
+     }
+    },
+    {
+     "f": "t90",
+     "used": false,
+     "synth": [
+      -1.205,
+      -1.134,
+      -1.056
+     ],
+     "real": [
+      -1.543,
+      -1.395,
+      -1.206
+     ],
+     "gap": 1.05,
+     "by": {
+      "bottle": -1.4
+     }
+    },
+    {
+     "f": "atk",
+     "used": false,
+     "synth": [
+      0.248,
+      0.253,
+      0.269
+     ],
+     "real": [
+      0.08,
+      0.169,
+      0.213
+     ],
+     "gap": 0.85,
+     "by": {
+      "bottle": 0.17
+     }
+    },
+    {
+     "f": "b0",
+     "used": false,
+     "synth": [
+      -40.0,
+      -40.0,
+      -40.0
+     ],
+     "real": [
+      -37.956,
+      -36.096,
+      -31.695
+     ],
+     "gap": -0.84,
+     "by": {
+      "bottle": -36.1
+     }
+    },
+    {
+     "f": "b4",
+     "used": false,
+     "synth": [
+      -10.046,
+      -5.886,
+      -5.333
+     ],
+     "real": [
+      -11.174,
+      -7.828,
+      -6.327
+     ],
+     "gap": 0.54,
+     "by": {
+      "bottle": -7.83
+     }
+    },
+    {
+     "f": "t50",
+     "used": false,
+     "synth": [
+      -1.738,
+      -1.672,
+      -1.585
+     ],
+     "real": [
+      -2.339,
+      -1.977,
+      -1.457
+     ],
+     "gap": 0.47,
+     "by": {
+      "bottle": -1.98
+     }
+    },
+    {
+     "f": "decMid",
+     "used": false,
+     "synth": [
+      0.043,
+      0.058,
+      0.067
+     ],
+     "real": [
+      -0.556,
+      0.036,
+      0.196
+     ],
+     "gap": 0.04,
+     "by": {
+      "bottle": 0.04
+     }
+    },
+    {
+     "f": "decLow",
+     "used": false,
+     "synth": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "real": [
+      0.0,
+      0.0,
+      0.127
+     ],
+     "gap": 0.0,
+     "by": {
+      "bottle": 0.0
+     }
+    },
+    {
+     "f": "harm",
+     "used": false,
+     "synth": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "real": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "gap": 0.0,
+     "by": {
+      "bottle": 0.0
+     }
+    },
+    {
+     "f": "start",
+     "used": false,
+     "synth": [
+      -0.001,
+      -0.0,
+      0.0
+     ],
+     "real": [
+      -0.022,
+      -0.001,
+      0.017
+     ],
+     "gap": 0.0,
+     "by": {
+      "bottle": -0.0
+     }
+    }
+   ]
+  },
+  "drum": {
+   "sources": [
+    "VCSL Bongos",
+    "VCSL Darbuka",
+    "VCSL Legacy Toms",
+    "VCSL Tom 1",
+    "VCSL Tom 2"
+   ],
+   "clips": 30,
+   "worst": [
+    "top3（3本の音への集まり）-1.2",
+    "cyc（消えるまでに何回ふるえるか(材料のにぶさの逆)）-1.0",
+    "slope（高さの上がり下がり）-1.0",
+    "wob（高さのゆれ）-0.8",
+    "cent（明るさ(重心)）+0.6",
+    "flat0（頭の雑音らしさ）+0.5",
+    "t20（-20dBまで消える時間）-0.4"
+   ],
+   "worst_other": [
+    "atk（立ち上がりの長さ）-1.4",
+    "centMove（頭は後より明るいか）+1.1",
+    "b4（2-4kHz）+0.9",
+    "rough（音量のざらつき）-0.8",
+    "b2（500-1kHz）+0.8"
+   ],
+   "rows": [
+    {
+     "f": "top3",
+     "used": true,
+     "synth": [
+      0.337,
+      0.388,
+      0.466
+     ],
+     "real": [
+      0.465,
+      0.645,
+      0.753
+     ],
+     "gap": -1.2,
+     "by": {
+      "Bongos": 0.73,
+      "Darbuka": 0.54,
+      "Legacy Toms": 0.69,
+      "Tom 1": 0.55,
+      "Tom 2": 0.58
+     }
+    },
+    {
+     "f": "cyc",
+     "used": true,
+     "synth": [
+      1.587,
+      1.63,
+      1.657
+     ],
+     "real": [
+      1.714,
+      1.759,
+      1.843
+     ],
+     "gap": -1.02,
+     "by": {
+      "Bongos": 1.59,
+      "Darbuka": 1.75,
+      "Legacy Toms": 1.73,
+      "Tom 1": 1.85,
+      "Tom 2": 1.78
+     }
+    },
+    {
+     "f": "slope",
+     "used": true,
+     "synth": [
+      -2.264,
+      -2.106,
+      -1.94
+     ],
+     "real": [
+      -2.053,
+      -0.724,
+      -0.102
+     ],
+     "gap": -0.96,
+     "by": {
+      "Bongos": 0.77,
+      "Darbuka": -2.38,
+      "Legacy Toms": -0.6,
+      "Tom 1": -1.97,
+      "Tom 2": -1.12
+     }
+    },
+    {
+     "f": "wob",
+     "used": true,
+     "synth": [
+      1.563,
+      1.619,
+      1.765
+     ],
+     "real": [
+      1.397,
+      2.449,
+      2.766
+     ],
+     "gap": -0.82,
+     "by": {
+      "Bongos": 2.32,
+      "Darbuka": 2.49,
+      "Legacy Toms": 2.79,
+      "Tom 1": 2.5,
+      "Tom 2": 1.63
+     }
+    },
+    {
+     "f": "cent",
+     "used": true,
+     "synth": [
+      8.063,
+      8.48,
+      8.819
+     ],
+     "real": [
+      7.292,
+      7.728,
+      9.139
+     ],
+     "gap": 0.55,
+     "by": {
+      "Bongos": 8.29,
+      "Darbuka": 9.21,
+      "Legacy Toms": 7.5,
+      "Tom 1": 7.59,
+      "Tom 2": 7.32
+     }
+    },
+    {
+     "f": "flat0",
+     "used": true,
+     "synth": [
+      -29.764,
+      -28.689,
+      -28.092
+     ],
+     "real": [
+      -38.218,
+      -34.03,
+      -22.986
+     ],
+     "gap": 0.47,
+     "by": {
+      "Bongos": -37.63,
+      "Darbuka": -26.93,
+      "Legacy Toms": -34.0,
+      "Tom 1": -32.49,
+      "Tom 2": -26.28
+     }
+    },
+    {
+     "f": "t20",
+     "used": true,
+     "synth": [
+      -0.998,
+      -0.905,
+      -0.842
+     ],
+     "real": [
+      -0.914,
+      -0.745,
+      -0.406
+     ],
+     "gap": -0.43,
+     "by": {
+      "Bongos": -0.88,
+      "Darbuka": -0.94,
+      "Legacy Toms": -0.5,
+      "Tom 1": -0.44,
+      "Tom 2": -0.42
+     }
+    },
+    {
+     "f": "flat1",
+     "used": true,
+     "synth": [
+      -40.925,
+      -39.615,
+      -37.58
+     ],
+     "real": [
+      -40.38,
+      -35.989,
+      -24.349
+     ],
+     "gap": -0.31,
+     "by": {
+      "Bongos": -38.56,
+      "Darbuka": -27.79,
+      "Legacy Toms": -34.63,
+      "Tom 1": -34.6,
+      "Tom 2": -30.22
+     }
+    },
+    {
+     "f": "spread",
+     "used": true,
+     "synth": [
+      0.692,
+      0.727,
+      0.784
+     ],
+     "real": [
+      0.556,
+      0.79,
+      0.942
+     ],
+     "gap": -0.22,
+     "by": {
+      "Bongos": 0.38,
+      "Darbuka": 0.75,
+      "Legacy Toms": 0.8,
+      "Tom 1": 0.84,
+      "Tom 2": 0.93
+     }
+    },
+    {
+     "f": "crest",
+     "used": true,
+     "synth": [
+      2.734,
+      3.051,
+      3.322
+     ],
+     "real": [
+      2.452,
+      2.979,
+      3.729
+     ],
+     "gap": 0.08,
+     "by": {
+      "Bongos": 2.45,
+      "Darbuka": 2.43,
+      "Legacy Toms": 3.16,
+      "Tom 1": 3.62,
+      "Tom 2": 3.09
+     }
+    },
+    {
+     "f": "atk",
+     "used": false,
+     "synth": [
+      0.146,
+      0.222,
+      0.741
+     ],
+     "real": [
+      0.446,
+      0.583,
+      0.803
+     ],
+     "gap": -1.37,
+     "by": {
+      "Bongos": 0.78,
+      "Darbuka": 0.61,
+      "Legacy Toms": 0.79,
+      "Tom 1": 0.43,
+      "Tom 2": 0.49
+     }
+    },
+    {
+     "f": "centMove",
+     "used": false,
+     "synth": [
+      0.49,
+      0.583,
+      0.638
+     ],
+     "real": [
+      -0.092,
+      0.069,
+      0.524
+     ],
+     "gap": 1.13,
+     "by": {
+      "Bongos": -0.21,
+      "Darbuka": 0.31,
+      "Legacy Toms": 0.26,
+      "Tom 1": -0.15,
+      "Tom 2": 0.56
+     }
+    },
+    {
+     "f": "b4",
+     "used": false,
+     "synth": [
+      -20.885,
+      -19.914,
+      -19.127
+     ],
+     "real": [
+      -32.421,
+      -29.766,
+      -17.673
+     ],
+     "gap": 0.9,
+     "by": {
+      "Bongos": -31.11,
+      "Darbuka": -17.43,
+      "Legacy Toms": -31.09,
+      "Tom 1": -27.8,
+      "Tom 2": -25.66
+     }
+    },
+    {
+     "f": "rough",
+     "used": false,
+     "synth": [
+      2.623,
+      2.735,
+      3.222
+     ],
+     "real": [
+      2.628,
+      3.173,
+      3.398
+     ],
+     "gap": -0.77,
+     "by": {
+      "Bongos": 3.35,
+      "Darbuka": 2.68,
+      "Legacy Toms": 2.99,
+      "Tom 1": 3.3,
+      "Tom 2": 3.04
+     }
+    },
+    {
+     "f": "b2",
+     "used": false,
+     "synth": [
+      -12.619,
+      -9.132,
+      -5.826
+     ],
+     "real": [
+      -16.662,
+      -13.745,
+      -8.463
+     ],
+     "gap": 0.76,
+     "by": {
+      "Bongos": -12.72,
+      "Darbuka": -7.66,
+      "Legacy Toms": -15.05,
+      "Tom 1": -13.62,
+      "Tom 2": -14.01
+     }
+    },
+    {
+     "f": "b1",
+     "used": false,
+     "synth": [
+      -4.774,
+      -3.22,
+      -2.056
+     ],
+     "real": [
+      -12.1,
+      -7.035,
+      -4.809
+     ],
+     "gap": 0.71,
+     "by": {
+      "Bongos": -0.76,
+      "Darbuka": -11.41,
+      "Legacy Toms": -6.12,
+      "Tom 1": -7.18,
+      "Tom 2": -11.56
+     }
+    },
+    {
+     "f": "start",
+     "used": false,
+     "synth": [
+      0.933,
+      1.092,
+      1.249
+     ],
+     "real": [
+      0.027,
+      0.486,
+      1.2
+     ],
+     "gap": 0.7,
+     "by": {
+      "Bongos": -0.04,
+      "Darbuka": 2.04,
+      "Legacy Toms": 1.14,
+      "Tom 1": 0.68,
+      "Tom 2": 0.38
+     }
+    },
+    {
+     "f": "top1",
+     "used": false,
+     "synth": [
+      0.156,
+      0.172,
+      0.202
+     ],
+     "real": [
+      0.218,
+      0.36,
+      0.619
+     ],
+     "gap": -0.63,
+     "by": {
+      "Bongos": 0.54,
+      "Darbuka": 0.22,
+      "Legacy Toms": 0.37,
+      "Tom 1": 0.31,
+      "Tom 2": 0.46
+     }
+    },
+    {
+     "f": "p15",
+     "used": false,
+     "synth": [
+      7.43,
+      7.824,
+      8.234
+     ],
+     "real": [
+      6.72,
+      7.157,
+      8.19
+     ],
+     "gap": 0.61,
+     "by": {
+      "Bongos": 8.06,
+      "Darbuka": 7.62,
+      "Legacy Toms": 6.68,
+      "Tom 1": 6.77,
+      "Tom 2": 6.53
+     }
+    },
+    {
+     "f": "ratio2",
+     "used": false,
+     "synth": [
+      -0.091,
+      0.061,
+      0.194
+     ],
+     "real": [
+      0.122,
+      0.697,
+      1.585
+     ],
+     "gap": -0.59,
+     "by": {
+      "Bongos": 0.1,
+      "Darbuka": 1.18,
+      "Legacy Toms": 1.04,
+      "Tom 1": 0.47,
+      "Tom 2": 2.04
+     }
+    },
+    {
+     "f": "p85",
+     "used": false,
+     "synth": [
+      8.698,
+      9.08,
+      9.46
+     ],
+     "real": [
+      8.143,
+      8.463,
+      9.583
+     ],
+     "gap": 0.58,
+     "by": {
+      "Bongos": 8.52,
+      "Darbuka": 10.03,
+      "Legacy Toms": 8.16,
+      "Tom 1": 8.51,
+      "Tom 2": 8.45
+     }
+    },
+    {
+     "f": "b3",
+     "used": false,
+     "synth": [
+      -15.86,
+      -14.771,
+      -12.129
+     ],
+     "real": [
+      -26.011,
+      -21.262,
+      -10.78
+     ],
+     "gap": 0.58,
+     "by": {
+      "Bongos": -21.71,
+      "Darbuka": -8.2,
+      "Legacy Toms": -23.71,
+      "Tom 1": -20.06,
+      "Tom 2": -24.09
+     }
+    },
+    {
+     "f": "decMid",
+     "used": false,
+     "synth": [
+      -0.462,
+      -0.305,
+      -0.172
+     ],
+     "real": [
+      -0.393,
+      -0.104,
+      0.093
+     ],
+     "gap": -0.56,
+     "by": {
+      "Bongos": 0.3,
+      "Darbuka": -0.33,
+      "Legacy Toms": -0.09,
+      "Tom 1": -0.4,
+      "Tom 2": -0.3
+     }
+    },
+    {
+     "f": "b5",
+     "used": false,
+     "synth": [
+      -31.785,
+      -30.916,
+      -30.069
+     ],
+     "real": [
+      -39.257,
+      -35.66,
+      -26.211
+     ],
+     "gap": 0.49,
+     "by": {
+      "Bongos": -34.66,
+      "Darbuka": -27.8,
+      "Legacy Toms": -37.95,
+      "Tom 1": -35.41,
+      "Tom 2": -33.11
+     }
+    },
+    {
+     "f": "t90",
+     "used": false,
+     "synth": [
+      -1.304,
+      -1.212,
+      -1.125
+     ],
+     "real": [
+      -1.256,
+      -1.012,
+      -0.639
+     ],
+     "gap": -0.44,
+     "by": {
+      "Bongos": -1.25,
+      "Darbuka": -1.17,
+      "Legacy Toms": -0.78,
+      "Tom 1": -0.68,
+      "Tom 2": -0.68
+     }
+    },
+    {
+     "f": "decHigh",
+     "used": false,
+     "synth": [
+      -0.685,
+      -0.539,
+      -0.5
+     ],
+     "real": [
+      -0.733,
+      -0.315,
+      -0.037
+     ],
+     "gap": -0.43,
+     "by": {
+      "Bongos": -0.35,
+      "Darbuka": -0.31,
+      "Legacy Toms": -0.31,
+      "Tom 1": -0.4,
+      "Tom 2": -0.19
+     }
+    },
+    {
+     "f": "b0",
+     "used": false,
+     "synth": [
+      -18.062,
+      -5.945,
+      -2.453
+     ],
+     "real": [
+      -11.008,
+      -3.596,
+      -1.119
+     ],
+     "gap": -0.32,
+     "by": {
+      "Bongos": -10.97,
+      "Darbuka": -6.57,
+      "Legacy Toms": -1.64,
+      "Tom 1": -1.99,
+      "Tom 2": -1.56
+     }
+    },
+    {
+     "f": "decLow",
+     "used": false,
+     "synth": [
+      0.039,
+      0.058,
+      0.115
+     ],
+     "real": [
+      -0.001,
+      0.009,
+      0.236
+     ],
+     "gap": 0.28,
+     "by": {
+      "Bongos": -0.11,
+      "Darbuka": 0.25,
+      "Legacy Toms": 0.0,
+      "Tom 1": 0.04,
+      "Tom 2": 0.02
+     }
+    },
+    {
+     "f": "t50",
+     "used": false,
+     "synth": [
+      -1.821,
+      -1.723,
+      -1.657
+     ],
+     "real": [
+      -1.779,
+      -1.672,
+      -1.33
+     ],
+     "gap": -0.15,
+     "by": {
+      "Bongos": -1.77,
+      "Darbuka": -1.57,
+      "Legacy Toms": -1.36,
+      "Tom 1": -1.64,
+      "Tom 2": -1.45
+     }
+    },
+    {
+     "f": "grain",
+     "used": false,
+     "synth": [
+      2.117,
+      2.193,
+      2.282
+     ],
+     "real": [
+      2.078,
+      2.176,
+      2.232
+     ],
+     "gap": 0.15,
+     "by": {
+      "Bongos": 2.25,
+      "Darbuka": 2.15,
+      "Legacy Toms": 2.16,
+      "Tom 1": 2.18,
+      "Tom 2": 2.16
+     }
+    },
+    {
+     "f": "harm",
+     "used": false,
+     "synth": [
+      0.0,
+      0.0,
+      0.221
+     ],
+     "real": [
+      0.0,
+      0.0,
+      0.13
+     ],
+     "gap": 0.0,
+     "by": {
+      "Bongos": 0.0,
+      "Darbuka": 0.07,
+      "Legacy Toms": 0.12,
+      "Tom 1": 0.0,
+      "Tom 2": 0.0
+     }
+    },
+    {
+     "f": "b6",
+     "used": false,
+     "synth": [
+      -40.0,
+      -40.0,
+      -40.0
+     ],
+     "real": [
+      -40.0,
+      -40.0,
+      -35.768
+     ],
+     "gap": 0.0,
+     "by": {
+      "Bongos": -40.0,
+      "Darbuka": -37.71,
+      "Legacy Toms": -40.0,
+      "Tom 1": -40.0,
+      "Tom 2": -38.07
+     }
+    }
+   ]
+  },
+  "rubber": {
+   "sources": [],
+   "clips": 0,
+   "note": "照合できる録音が無い",
+   "rows": [
+    {
+     "f": "atk",
+     "used": false,
+     "synth": [
+      0.65,
+      0.733,
+      0.831
+     ]
+    },
+    {
+     "f": "t20",
+     "used": true,
+     "synth": [
+      -0.589,
+      -0.529,
+      -0.466
+     ]
+    },
+    {
+     "f": "t50",
+     "used": false,
+     "synth": [
+      -1.386,
+      -1.324,
+      -1.248
+     ]
+    },
+    {
+     "f": "t90",
+     "used": false,
+     "synth": [
+      -0.871,
+      -0.804,
+      -0.741
+     ]
+    },
+    {
+     "f": "decLow",
+     "used": false,
+     "synth": [
+      -0.05,
+      -0.017,
+      -0.008
+     ]
+    },
+    {
+     "f": "decMid",
+     "used": false,
+     "synth": [
+      0.007,
+      0.024,
+      0.034
+     ]
+    },
+    {
+     "f": "decHigh",
+     "used": false,
+     "synth": [
+      -0.4,
+      -0.296,
+      -0.015
+     ]
+    },
+    {
+     "f": "cent",
+     "used": true,
+     "synth": [
+      8.677,
+      9.043,
+      9.403
+     ]
+    },
+    {
+     "f": "spread",
+     "used": true,
+     "synth": [
+      1.052,
+      1.057,
+      1.063
+     ]
+    },
+    {
+     "f": "p15",
+     "used": false,
+     "synth": [
+      7.51,
+      7.859,
+      8.181
+     ]
+    },
+    {
+     "f": "p85",
+     "used": false,
+     "synth": [
+      9.797,
+      10.182,
+      10.545
+     ]
+    },
+    {
+     "f": "centMove",
+     "used": false,
+     "synth": [
+      -0.458,
+      -0.415,
+      -0.372
+     ]
+    },
+    {
+     "f": "flat0",
+     "used": true,
+     "synth": [
+      -51.552,
+      -46.19,
+      -40.101
+     ]
+    },
+    {
+     "f": "flat1",
+     "used": true,
+     "synth": [
+      -35.359,
+      -29.888,
+      -24.388
+     ]
+    },
+    {
+     "f": "top1",
+     "used": false,
+     "synth": [
+      0.083,
+      0.112,
+      0.155
+     ]
+    },
+    {
+     "f": "top3",
+     "used": true,
+     "synth": [
+      0.218,
+      0.254,
+      0.314
+     ]
+    },
+    {
+     "f": "ratio2",
+     "used": false,
+     "synth": [
+      -0.135,
+      0.065,
+      0.105
+     ]
+    },
+    {
+     "f": "harm",
+     "used": false,
+     "synth": [
+      0.0,
+      0.0,
+      0.166
+     ]
+    },
+    {
+     "f": "slope",
+     "used": true,
+     "synth": [
+      2.341,
+      2.521,
+      2.612
+     ]
+    },
+    {
+     "f": "start",
+     "used": false,
+     "synth": [
+      -1.898,
+      -1.811,
+      -1.737
+     ]
+    },
+    {
+     "f": "wob",
+     "used": true,
+     "synth": [
+      2.754,
+      2.805,
+      2.85
+     ]
+    },
+    {
+     "f": "grain",
+     "used": false,
+     "synth": [
+      2.372,
+      2.466,
+      2.499
+     ]
+    },
+    {
+     "f": "crest",
+     "used": true,
+     "synth": [
+      2.191,
+      2.396,
+      3.009
+     ]
+    },
+    {
+     "f": "rough",
+     "used": false,
+     "synth": [
+      4.615,
+      4.998,
+      5.252
+     ]
+    },
+    {
+     "f": "cyc",
+     "used": true,
+     "synth": [
+      2.124,
+      2.2,
+      2.247
+     ]
+    },
+    {
+     "f": "b0",
+     "used": false,
+     "synth": [
+      -14.188,
+      -6.722,
+      -4.141
+     ]
+    },
+    {
+     "f": "b1",
+     "used": false,
+     "synth": [
+      -7.076,
+      -5.4,
+      -4.605
+     ]
+    },
+    {
+     "f": "b2",
+     "used": false,
+     "synth": [
+      -6.381,
+      -5.251,
+      -4.874
+     ]
+    },
+    {
+     "f": "b3",
+     "used": false,
+     "synth": [
+      -10.076,
+      -7.962,
+      -5.712
+     ]
+    },
+    {
+     "f": "b4",
+     "used": false,
+     "synth": [
+      -19.637,
+      -13.809,
+      -11.159
+     ]
+    },
+    {
+     "f": "b5",
+     "used": false,
+     "synth": [
+      -40.0,
+      -36.341,
+      -27.359
+     ]
+    },
+    {
+     "f": "b6",
+     "used": false,
+     "synth": [
+      -40.0,
+      -40.0,
+      -40.0
+     ]
+    }
+   ]
+  },
+  "beans": {
+   "sources": [
+    "VCSL Cabasa",
+    "VCSL Shaker, Large"
+   ],
+   "clips": 8,
+   "worst": [
+    "crest（つぶ立ち(山と平均の比)）+4.2",
+    "slope（高さの上がり下がり）+2.1",
+    "top3（3本の音への集まり）-1.3",
+    "flat0（頭の雑音らしさ）+0.8",
+    "t20（-20dBまで消える時間）+0.7",
+    "spread（音の広がり）+0.5",
+    "flat1（余韻の雑音らしさ）+0.5"
+   ],
+   "worst_other": [
+    "rough（音量のざらつき）+16.6",
+    "grain（つぶの密度）+4.7",
+    "b2（500-1kHz）+1.8",
+    "top1（1本の音への集まり）-1.8",
+    "t50（音の力の半分が出るまで）+1.6"
+   ],
+   "rows": [
+    {
+     "f": "crest",
+     "used": true,
+     "synth": [
+      2.331,
+      2.48,
+      2.559
+     ],
+     "real": [
+      1.444,
+      1.6,
+      1.72
+     ],
+     "gap": 4.2,
+     "by": {
+      "Cabasa": 1.66,
+      "Shaker, Large": 1.5
+     }
+    },
+    {
+     "f": "slope",
+     "used": true,
+     "synth": [
+      -1.604,
+      -0.846,
+      0.587
+     ],
+     "real": [
+      -2.862,
+      -2.81,
+      -1.618
+     ],
+     "gap": 2.13,
+     "by": {
+      "Cabasa": -2.84,
+      "Shaker, Large": -1.54
+     }
+    },
+    {
+     "f": "top3",
+     "used": true,
+     "synth": [
+      0.211,
+      0.224,
+      0.251
+     ],
+     "real": [
+      0.274,
+      0.385,
+      0.439
+     ],
+     "gap": -1.32,
+     "by": {
+      "Cabasa": 0.36,
+      "Shaker, Large": 0.39
+     }
+    },
+    {
+     "f": "flat0",
+     "used": true,
+     "synth": [
+      -5.181,
+      -4.781,
+      -4.361
+     ],
+     "real": [
+      -8.666,
+      -7.539,
+      -4.288
+     ],
+     "gap": 0.85,
+     "by": {
+      "Cabasa": -4.17,
+      "Shaker, Large": -8.45
+     }
+    },
+    {
+     "f": "t20",
+     "used": true,
+     "synth": [
+      -1.226,
+      -1.127,
+      -0.793
+     ],
+     "real": [
+      -1.421,
+      -1.413,
+      -0.889
+     ],
+     "gap": 0.73,
+     "by": {
+      "Cabasa": -1.42,
+      "Shaker, Large": -0.88
+     }
+    },
+    {
+     "f": "spread",
+     "used": true,
+     "synth": [
+      0.574,
+      0.596,
+      0.623
+     ],
+     "real": [
+      0.451,
+      0.499,
+      0.701
+     ],
+     "gap": 0.52,
+     "by": {
+      "Cabasa": 0.77,
+      "Shaker, Large": 0.45
+     }
+    },
+    {
+     "f": "flat1",
+     "used": true,
+     "synth": [
+      -3.817,
+      -3.654,
+      -3.433
+     ],
+     "real": [
+      -7.354,
+      -5.787,
+      -1.617
+     ],
+     "gap": 0.5,
+     "by": {
+      "Cabasa": -1.55,
+      "Shaker, Large": -7.3
+     }
+    },
+    {
+     "f": "cyc",
+     "used": true,
+     "synth": [
+      2.551,
+      2.654,
+      2.961
+     ],
+     "real": [
+      2.557,
+      2.567,
+      2.836
+     ],
+     "gap": 0.42,
+     "by": {
+      "Cabasa": 2.56,
+      "Shaker, Large": 2.84
+     }
+    },
+    {
+     "f": "wob",
+     "used": true,
+     "synth": [
+      2.252,
+      2.426,
+      2.513
+     ],
+     "real": [
+      2.008,
+      2.255,
+      2.726
+     ],
+     "gap": 0.32,
+     "by": {
+      "Cabasa": 2.89,
+      "Shaker, Large": 2.06
+     }
+    },
+    {
+     "f": "cent",
+     "used": true,
+     "synth": [
+      12.426,
+      12.51,
+      12.583
+     ],
+     "real": [
+      12.351,
+      12.531,
+      13.186
+     ],
+     "gap": -0.03,
+     "by": {
+      "Cabasa": 13.22,
+      "Shaker, Large": 12.37
+     }
+    },
+    {
+     "f": "rough",
+     "used": false,
+     "synth": [
+      5.772,
+      6.085,
+      6.32
+     ],
+     "real": [
+      2.223,
+      2.348,
+      2.513
+     ],
+     "gap": 16.64,
+     "by": {
+      "Cabasa": 2.37,
+      "Shaker, Large": 2.4
+     }
+    },
+    {
+     "f": "grain",
+     "used": false,
+     "synth": [
+      2.337,
+      2.371,
+      2.395
+     ],
+     "real": [
+      1.885,
+      1.906,
+      1.974
+     ],
+     "gap": 4.69,
+     "by": {
+      "Cabasa": 1.9,
+      "Shaker, Large": 1.99
+     }
+    },
+    {
+     "f": "b2",
+     "used": false,
+     "synth": [
+      -26.632,
+      -25.343,
+      -23.617
+     ],
+     "real": [
+      -40.0,
+      -39.108,
+      -29.607
+     ],
+     "gap": 1.79,
+     "by": {
+      "Cabasa": -29.39,
+      "Shaker, Large": -40.0
+     }
+    },
+    {
+     "f": "top1",
+     "used": false,
+     "synth": [
+      0.073,
+      0.081,
+      0.097
+     ],
+     "real": [
+      0.123,
+      0.18,
+      0.199
+     ],
+     "gap": -1.76,
+     "by": {
+      "Cabasa": 0.15,
+      "Shaker, Large": 0.2
+     }
+    },
+    {
+     "f": "t50",
+     "used": false,
+     "synth": [
+      -0.989,
+      -0.958,
+      -0.924
+     ],
+     "real": [
+      -2.179,
+      -2.172,
+      -1.153
+     ],
+     "gap": 1.6,
+     "by": {
+      "Cabasa": -2.18,
+      "Shaker, Large": -1.13
+     }
+    },
+    {
+     "f": "t90",
+     "used": false,
+     "synth": [
+      -0.849,
+      -0.823,
+      -0.8
+     ],
+     "real": [
+      -1.697,
+      -1.673,
+      -0.936
+     ],
+     "gap": 1.51,
+     "by": {
+      "Cabasa": -1.69,
+      "Shaker, Large": -0.91
+     }
+    },
+    {
+     "f": "b5",
+     "used": false,
+     "synth": [
+      -2.132,
+      -1.882,
+      -1.723
+     ],
+     "real": [
+      -9.01,
+      -8.79,
+      -1.372
+     ],
+     "gap": 1.22,
+     "by": {
+      "Cabasa": -8.9,
+      "Shaker, Large": -1.29
+     }
+    },
+    {
+     "f": "decMid",
+     "used": false,
+     "synth": [
+      -0.045,
+      -0.022,
+      -0.007
+     ],
+     "real": [
+      0.023,
+      0.155,
+      0.234
+     ],
+     "gap": -1.13,
+     "by": {
+      "Cabasa": 0.24,
+      "Shaker, Large": 0.02
+     }
+    },
+    {
+     "f": "b1",
+     "used": false,
+     "synth": [
+      -35.772,
+      -34.436,
+      -33.334
+     ],
+     "real": [
+      -40.0,
+      -40.0,
+      -31.649
+     ],
+     "gap": 0.9,
+     "by": {
+      "Cabasa": -27.66,
+      "Shaker, Large": -40.0
+     }
+    },
+    {
+     "f": "b0",
+     "used": false,
+     "synth": [
+      -38.421,
+      -37.272,
+      -35.865
+     ],
+     "real": [
+      -40.0,
+      -40.0,
+      -40.0
+     ],
+     "gap": 0.89,
+     "by": {
+      "Cabasa": -39.27,
+      "Shaker, Large": -40.0
+     }
+    },
+    {
+     "f": "ratio2",
+     "used": false,
+     "synth": [
+      -0.181,
+      0.113,
+      0.32
+     ],
+     "real": [
+      -0.448,
+      -0.1,
+      -0.087
+     ],
+     "gap": 0.8,
+     "by": {
+      "Cabasa": 0.14,
+      "Shaker, Large": -0.28
+     }
+    },
+    {
+     "f": "atk",
+     "used": false,
+     "synth": [
+      0.348,
+      1.041,
+      1.22
+     ],
+     "real": [
+      0.438,
+      0.476,
+      1.525
+     ],
+     "gap": 0.7,
+     "by": {
+      "Cabasa": 0.46,
+      "Shaker, Large": 1.54
+     }
+    },
+    {
+     "f": "start",
+     "used": false,
+     "synth": [
+      -0.728,
+      0.08,
+      0.51
+     ],
+     "real": [
+      -0.226,
+      -0.179,
+      0.314
+     ],
+     "gap": 0.65,
+     "by": {
+      "Cabasa": 0.1,
+      "Shaker, Large": -0.08
+     }
+    },
+    {
+     "f": "b3",
+     "used": false,
+     "synth": [
+      -20.093,
+      -18.862,
+      -17.711
+     ],
+     "real": [
+      -24.176,
+      -22.2,
+      -16.817
+     ],
+     "gap": 0.61,
+     "by": {
+      "Cabasa": -16.18,
+      "Shaker, Large": -24.03
+     }
+    },
+    {
+     "f": "b4",
+     "used": false,
+     "synth": [
+      -10.362,
+      -8.922,
+      -7.739
+     ],
+     "real": [
+      -13.165,
+      -10.899,
+      -8.786
+     ],
+     "gap": 0.61,
+     "by": {
+      "Cabasa": -12.03,
+      "Shaker, Large": -8.64
+     }
+    },
+    {
+     "f": "centMove",
+     "used": false,
+     "synth": [
+      -0.247,
+      -0.063,
+      0.071
+     ],
+     "real": [
+      -0.056,
+      0.097,
+      0.322
+     ],
+     "gap": -0.57,
+     "by": {
+      "Cabasa": 0.38,
+      "Shaker, Large": -0.05
+     }
+    },
+    {
+     "f": "p15",
+     "used": false,
+     "synth": [
+      11.849,
+      11.988,
+      12.082
+     ],
+     "real": [
+      11.99,
+      12.124,
+      12.362
+     ],
+     "gap": -0.31,
+     "by": {
+      "Cabasa": 12.49,
+      "Shaker, Large": 12.0
+     }
+    },
+    {
+     "f": "p85",
+     "used": false,
+     "synth": [
+      12.954,
+      13.054,
+      13.139
+     ],
+     "real": [
+      12.785,
+      13.02,
+      13.783
+     ],
+     "gap": 0.05,
+     "by": {
+      "Cabasa": 13.81,
+      "Shaker, Large": 12.8
+     }
+    },
+    {
+     "f": "b6",
+     "used": false,
+     "synth": [
+      -8.404,
+      -7.144,
+      -6.017
+     ],
+     "real": [
+      -10.015,
+      -7.399,
+      -1.195
+     ],
+     "gap": 0.04,
+     "by": {
+      "Cabasa": -1.09,
+      "Shaker, Large": -9.64
+     }
+    },
+    {
+     "f": "decHigh",
+     "used": false,
+     "synth": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "real": [
+      0.0,
+      0.002,
+      0.018
+     ],
+     "gap": -0.03,
+     "by": {
+      "Cabasa": 0.03,
+      "Shaker, Large": 0.0
+     }
+    },
+    {
+     "f": "decLow",
+     "used": false,
+     "synth": [
+      -0.032,
+      0.0,
+      0.002
+     ],
+     "real": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "gap": 0.0,
+     "by": {
+      "Cabasa": 0.19,
+      "Shaker, Large": 0.0
+     }
+    },
+    {
+     "f": "harm",
+     "used": false,
+     "synth": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "real": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "gap": 0.0,
+     "by": {
+      "Cabasa": 0.25,
+      "Shaker, Large": 0.0
+     }
+    }
+   ]
+  }
+ }
+}

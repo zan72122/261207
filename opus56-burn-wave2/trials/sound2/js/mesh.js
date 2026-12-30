@@ -96,7 +96,7 @@ function Mesh() {
     /** ここまでに置いた from 番目以降の点を動かす。法線は面から作り直す */
     warp(f, from = 0) {
       for (let i = from; i < pos.length / 3; i++) { const q = f([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], i); pos[i * 3] = q[0]; pos[i * 3 + 1] = q[1]; pos[i * 3 + 2] = q[2]; }
-      const acc = new Map(), key = i => `${pos[i * 3].toFixed(4)},${pos[i * 3 + 1].toFixed(4)},${pos[i * 3 + 2].toFixed(4)}`, use = new Set();
+      const acc = new Map(), key = i => [0, 1, 2].map(j => Math.round(pos[i * 3 + j] * 1e4) + 0).join(), use = new Set();
       for (let k = 0; k < idx.length; k += 3) {
         const t = [idx[k], idx[k + 1], idx[k + 2]]; if (t[0] < from) continue; const [a, b, c] = t.map(i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]), u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]);
         const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const i of t) { const s = key(i), o = acc.get(s) || [0, 0, 0]; acc.set(s, o.map((v, j) => v + n[j])); use.add(i); }

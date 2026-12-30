@@ -78,15 +78,16 @@ var Snd = (() => {
         lfo = ctx.createOscillator(); const dep = ctx.createGain(), u = r.in(.85, 1.15);
         lfo.frequency.setValueAtTime(m.wob[0] * u, t); lfo.frequency.exponentialRampToValueAtTime(m.wob[1] * u, t + .5);
         env(dep.gain, t, m.wob[2] * r.in(.8, 1.2), .012, m.wob[3]); lfo.connect(dep); lfo.start(t); srcs.push(lfo); lfo.depth = dep;
+        if (m.wob[4] && to !== out) { const mouth = node('Gain', { gain: m.wob[4] }); dep.connect(mouth); mouth.connect(to.detune); }   // 高さのゆれに合わせて、口も開け閉めする
       }
       m.modes.forEach(([ratio, lv], i) => {
         const fi = f * ratio * tune; if (fi > 15000) return;
         const tau = damp / (Math.PI * fi * m.loss + 1 / m.ring), a = lv * (.55 + .45 * Math.abs(Math.sin(Math.PI * (i + 1) * spot)) / .9) * .3;
         for (const dir of m.split && i < 2 ? [-1, 1] : [0]) {
-          const osc = ctx.createOscillator(), e = ctx.createGain(), fk = fi + dir * m.split * .5 * (1 + i * .8) || fi;
+          const osc = node('Oscillator', { type: m.wave || 'sine' }), e = ctx.createGain(), fk = fi + dir * m.split * .5 * (1 + i * .8) || fi;
           if (m.bend) { osc.frequency.setValueAtTime(fk * m.bend[0], t); osc.frequency.setTargetAtTime(fk, t, m.bend[1]); } else osc.frequency.value = fk;
           if (lfo) lfo.depth.connect(osc.detune);
-          env(e.gain, t, dir ? a * (dir < 0 ? .62 : .5) : a, m.atk, tau);
+          env(e.gain, t, dir ? a * (dir < 0 ? .8 : .32) : a, m.atk, tau);
           osc.connect(e); e.connect(to); osc.start(t); osc.stop(t + m.atk + tau * 7.5); srcs.push(osc);
         }
         end = Math.max(end, t + tau * 7.5); parts.push({ f: fi, a: a * v, tau });
@@ -96,7 +97,7 @@ var Snd = (() => {
     if (m.bub) {
       const b = m.bub, n = Math.round(r.in(b.n[0], b.n[1])); let at = t;
       for (let k = 0; k < n; k++) {
-        const fk = f * tune * (k ? Math.pow(2, r.in(-b.spread, b.spread)) : 1), tau = b.tau * damp * Math.pow(700 / fk, .4) * r.in(.8, 1.3);
+        const fk = f * tune * (k ? Math.pow(2, r.in(...b.spread)) : 1), tau = b.tau * damp * Math.pow(700 / fk, .4) * r.in(.8, 1.3);
         const osc = ctx.createOscillator(), e = ctx.createGain(), a = .34 * (k ? r.in(.3, .85) : 1);
         osc.frequency.setValueAtTime(fk, at); osc.frequency.exponentialRampToValueAtTime(fk * b.rise * r.in(.85, 1.2), at + tau * 3.2);
         env(e.gain, at, a, .004, tau); osc.connect(e); e.connect(out); osc.start(at); osc.stop(at + tau * 8); srcs.push(osc);
@@ -111,8 +112,8 @@ var Snd = (() => {
       const ts = Array.from({ length: n }, () => r()).sort((a, b) => a - b);
       let last = 0;
       for (const u of ts) {
-        const at = Math.max(last + .0012, u * span), h = u < q.hump ? u / q.hump : (1 - u) / (1 - q.hump);
-        const a = q.lv * (.12 + .88 * h) * Math.pow(r(), q.pow);
+        const at = Math.max(last + .0012, u * span), j = Math.max(1, q.shape.findIndex(p => p[0] >= u)), [x0, y0] = q.shape[j - 1], [x1, y1] = q.shape[j], h = y0 + (y1 - y0) * (u - x0) / (x1 - x0);
+        const a = q.lv * h * Math.pow(r(), q.pow);
         bp.frequency.setValueAtTime(q.f[0] * Math.pow(q.f[1] / q.f[0], r()) * tilt, t + at);
         e.gain.setValueAtTime(a * .15, t + at); e.gain.linearRampToValueAtTime(a, t + at + .0008); e.gain.setTargetAtTime(0, t + at + .0008, q.len); last = at;
       }

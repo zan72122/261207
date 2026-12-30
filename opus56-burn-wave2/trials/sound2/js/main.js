@@ -11,10 +11,11 @@
   const view = document.getElementById('view'), round0 = (() => { try { return +localStorage.otoRound || 0; } catch (e) { return 0; } })();
 
   let R, toys, up = {}, T = 0, cam = { ...CAM[0] }, round = Q.has('round') ? +Q.get('round') : round0, later = [], hint = null;
-  let W = { day: 0, open: 0, rise: 0, spin: 0, lid: 0, lidTo: 0, shake: 0, boxZ: -2.7, full: 0, link: 0, beat: 0, lamps: Array(16).fill(0), lampOn: Array(16).fill(0), stars: Array(24).fill(0), starOn: Array(24).fill(0), pads: Array(8).fill(0), stickers: round };
+  let W = { day: 0, open: 0, rise: 0, spin: 0, lid: 0, lidTo: 0, shake: 0, boxZ: -2.7, full: 0, link: 0, beat: 0, charge: 0, lamps: Array(16).fill(0), lampOn: Array(16).fill(0), lampHit: Array(16).fill(0), stars: Array(24).fill(0), starOn: Array(24).fill(0), pads: Array(8).fill(0), stickers: round };
+  let nextBeat = 0, beats = 0;
+  const ripe = id => R.stage === 1 ? toys[id].pad != null : R.stage === 0 && toys[id].wakeTo > 0;   // いっせいにはねられる子
   const after = (s, f) => later.push({ t: T + s, f });
-  /** 音は、鳴らせる時だけ。鳴らせなくても遊びは止めない */
-  const cue = (k, ...a) => { if (Start.ready) try { Cue[k](...a); } catch (e) { console.error(k, e); } };
+  const cue = (k, ...a) => Start.cue(k, ...a);                               // 鳴らせない間の音は捨てる。遊びは止めない
   const pan = x => clamp(x / 6, -.7, .7), top = t => [t.x, t.y + Toy.all[t.id].h * .95, t.z + .1];
 
   function newRound() {
@@ -42,7 +43,7 @@
       // 触った子 → 起きている仲間の頭を順にはねる → 行き先。はねるたびに粒が1つ分かれて、行き先へ飛ぶ
       const c = COL[e.from], land = (from, id, k) => {
         if (e.to === 'jar') { const m = Jar.mouth; Fx.hop(from, m, COL[id], .5, () => { Jar.drop({ x: m[0] + (rnd() - .5) * .5, y: m[1] + .15, z: m[2] + (rnd() - .5) * .5, c: COL[id], vx: (rnd() - .5), vy: -1.5, vz: (rnd() - .5) }); R.landed(id); }); }
-        else if (e.to === 'lamp') Fx.hop(from, k || e.i == null ? Room.lamp(Math.floor(rnd() * 16)) : Room.lamp(e.i), COL[id], .55, () => R.landed(id));
+        else if (e.to === 'lamp') { const p = Room.lamp(e.i); Fx.hop(from, p, COL[id], .5 + .02 * Math.abs(from[0] - p[0]), () => { W.lampHit[e.i] = 1; R.landed(id); }); }
         else R.landed(id);
       };
       let at = top(toys[e.from]), who = e.from; const step = .17;
@@ -57,17 +58,19 @@
     wake(e) { const t = toys[e.id]; t.wakeTo = 1; cue('wake', e.id); knock(t, .9); Fx.puff(top(t), COL[e.id], 18); Fx.ring([t.x, .06, t.z], COL[e.id], 1.5); hop(t, [t.x, 0, t.z], .45, .7); },
     goal() { cue('goal'); W.full = 1; W.shake = .6; },
     stage(e) {
-      if (e.n === 1) { W.lidTo = 0; after(.3, () => { for (const id of IDS) hop(toys[id], waitAt(id), .7, 1.4); }); }
-      if (e.n === 2) { cue('night'); }
+      Input.release();
+      if (e.n === 1) { W.lidTo = 0; after(.3, () => { for (const id of IDS) if (!toys[id].drag && toys[id].pad == null) hop(toys[id], waitAt(id), .7, 1.4); }); }
+      if (e.n === 2) { cue('night'); Band.gain = .5; }
     },
-    join(e) { const t = toys[e.id]; t.pad = e.pad; t.drag = null; hop(t, () => Stage.pad(e.pad, W.spin, W.rise), .28, .5, () => { knock(t, .9); const p = [t.x, t.y + .05, t.z]; Fx.ring(p, COL[e.id], 1.4); }); cue('join', e.id); if (Start.ready) { if (!Band.on) Band.start(Snd.ctx.currentTime, round * 31 + 5); Band.join(e.id); } },
+    join(e) { const t = toys[e.id]; t.pad = e.pad; t.drag = null; hop(t, () => Stage.pad(e.pad, W.spin, W.rise), .28, .5, () => { knock(t, .9); const p = [t.x, t.y + .05, t.z]; Fx.ring(p, COL[e.id], 1.4); }); cue('join', e.id); if (Start.ready) { if (!Band.on) { Band.gain = 1; Band.start(Snd.ctx.currentTime, round * 31 + 5); } Band.join(e.id); } },
     leave(e) { const t = toys[e.id]; t.pad = null; Band.leave(e.id); if (!t.drag) hop(t, waitAt(e.id), .5, 1); },
     lamp(e) { W.lampOn[e.i] = 1; cue('lamp', e.i); const p = Room.lamp(e.i); Fx.puff(p, [1, .85, .5], 8); },
     star(e) { W.starOn[e.i] = 1; cue('star', e.i); Fx.puff(Night.star(e.i, round), [1, .95, .7], 6); },
     finale() {
-      W.linkTo = 1; if (Start.ready) { cue('finale'); Band.finale && Band.finale(Snd.ctx.currentTime); }
-      after(.5, () => { const l = Jar.burst(); Fx.beads ? Fx.beads(l) : l.slice(0, 40).forEach(b => Fx.puff([b.x, b.y, b.z], b.c, 3)); });
-      IDS.forEach((id, i) => { for (let k = 0; k < 4; k++) after(1 + i * .16 + k * 1.25, () => knock(toys[id], 1)); if (i < 6) after(1.2 + i * .5, () => { const p = Night.star(i * 4, round); Fx.rocket(top(toys[id]), [p[0] * .8, p[1] + .3, p[2] + .5], COL[id], id, () => cue('burst', id, pan(p[0]))); }); });
+      W.linkTo = 1; Band.gain = 1; cue('finale');
+      after(.5, () => Fx.beads(Jar.burst()));
+      for (let n = 0; n < 14; n++) { const id = IDS[n % 8]; after(1.4 + n * .8 + (n % 3) * .12, () => { const p = Night.star(n * 5 % 24, round); knock(toys[id], 1); Fx.rocket(top(toys[id]), [p[0] * .8, p[1] + .3, p[2] + .5], COL[id], id, () => cue('burst', id, pan(p[0]))); }); }
+      IDS.forEach((id, i) => { for (let k = 0; k < 5; k++) after(1 + i * .16 + k * 2.4, () => hop(toys[id], () => Stage.pad(toys[id].pad ?? i, W.spin, W.rise), .5, .8, () => knock(toys[id], .8))); });
     },
     home() {
       cue('home'); Band.stop(); W.lidTo = 1; W.linkTo = 0; W.starOn.fill(0); W.lampOn.fill(0); W.down = 1;
@@ -90,7 +93,7 @@
   const floorAt = (x, y, h) => { const r = GL.ray(x, y), k = (h - r.o[1]) / r.d[1]; return [clamp(r.o[0] + r.d[0] * k, -5, 5), clamp(r.o[2] + r.d[2] * k, -4, 4)]; };
   const near = (p, x, y, r) => { const a = GL.project(p); return Math.hypot(a[0] - x, a[1] - y) < r; };
   const hands = {
-    pick, first() { Start.arm({ seed: round * 101 + 7 }); },
+    pick, first() { },
     tap(id) { const t = toys[id]; if (!t.show) return; knock(t); t.hot = 1; Fx.ring([t.x, t.y + .08, t.z], COL[id], 1); Start.tap(id, { pan: pan(t.x) }); R.tap(id); },
     sky(x, y, head) {
       if (W.open > .6) { const r = GL.ray(x, y), k = (-8.6 - r.o[2]) / r.d[2], p = [r.o[0] + r.d[0] * k, r.o[1] + r.d[1] * k, -8.6]; if (p[1] > 1.2) { cue('stroke', x / GL.size[0]); Fx.trail(p, [1, .9, .6]); R.sky(); return; } }
@@ -100,7 +103,7 @@
       else if (near([JAR[0], 1.1, JAR[2]], x, y, 90)) { W.full = Math.max(W.full, .5); cue('bead', Jar.count, .6); }
       else { const f = floorAt(x, y, .02); Fx.puff([f[0], .1, f[1]], [1, .95, .8], 6); }
     },
-    grab(id) { const t = toys[id]; if (R.stage !== 1 || !t.show || t.hop) return false; t.drag = { x: t.x, z: t.z }; t.was = t.pad; return true; },
+    grab(id) { const t = toys[id]; if (R.stage !== 1 || !t.show || t.hop) return false; t.drag = { x: t.x, z: t.z }; R.grab(id); return true; },
     move(id, x, y) { const t = toys[id]; if (!t.drag) return; const f = floorAt(x, y + 24, .9); t.drag.x = f[0]; t.drag.z = f[1]; },
     drop(id) {
       const t = toys[id]; if (!t.drag) return; t.drag = null; let pad = null;
@@ -116,12 +119,16 @@
     T += dt; R.tick(dt); pump();
     for (const l of later.filter(l => l.t <= T)) l.f(); later = later.filter(l => l.t > T);
     const to = (k, v, s) => { W[k] += (v - W[k]) * (1 - Math.exp(-dt * s)); }, st = W.down ? 0 : R.stage;
-    to('day', st, .9); to('open', st === 2 ? 1 : 0, 1.1); to('rise', st >= 1 ? 1 : 0, 2); to('boxZ', st >= 1 ? -3.7 : -2.7, 2); to('lid', W.lidTo, 9); to('shake', 0, 2.2); to('full', 0, 1.2); to('link', W.linkTo || 0, .8); to('beat', 0, 6);
+    to('day', st + (st === 1 ? .55 * R.concert : 0), .9); to('open', st === 2 ? 1 : 0, 1.1); to('rise', st >= 1 ? 1 : 0, 2); to('boxZ', st >= 1 ? -3.7 : -2.7, 2); to('lid', W.lidTo, 9); to('shake', 0, 2.2); to('full', 0, 1.2); to('link', W.linkTo || 0, .8); to('beat', 0, 6);
     W.spin += dt * .12 * W.rise;
-    for (let i = 0; i < 16; i++) W.lamps[i] += (W.lampOn[i] - W.lamps[i]) * (1 - Math.exp(-dt * 6)); for (let i = 0; i < 24; i++) W.stars[i] += (W.starOn[i] - W.stars[i]) * (1 - Math.exp(-dt * 5));
+    // 灯る前の電球も、ビーズが入るたびに少しずつ明るくする。進んでいることが見えるように
+    for (let i = 0; i < 16; i++) { const v = W.lampOn[i] || (st === 1 && i === R.lamps ? .08 + .55 * R.lampFill : 0); W.lampHit[i] *= Math.exp(-dt * 6); W.lamps[i] += (Math.min(1, v + W.lampHit[i] * .35) - W.lamps[i]) * (1 - Math.exp(-dt * 9)); }
+    for (let i = 0; i < 24; i++) W.stars[i] += (W.starOn[i] - W.stars[i]) * (1 - Math.exp(-dt * 5));
     const dragging = IDS.some(id => toys[id].drag);
     for (let i = 0; i < 8; i++) { const free = !IDS.some(id => toys[id].pad === i); W.pads[i] += ((R.stage === 1 && free ? (dragging ? 1 : .45) : 0) - W.pads[i]) * (1 - Math.exp(-dt * 6)); }
-    if (Start.ready && Band.on) { const n = Snd.ctx.currentTime; Band.update(n); for (const e of Band.take(n)) { if (e.mat) knock(toys[e.mat], .3 + .5 * e.v); if (e.bar != null) W.beat = 1; } }
+    if (Start.ready && Band.on) { const n = Snd.ctx.currentTime; Band.update(n); for (const e of Band.take(n)) { if (e.mat) { const t = toys[e.mat]; Band.pan[e.mat] = pan(t.x); knock(t, .3 + .5 * e.v); if (R.concert && e.v > .5) Fx.puff(top(t), COL[e.mat], 2); } if (e.bar != null) W.beat = 1; } }
+    else if (st === 1 && T > nextBeat) { nextBeat = T + .3; const on = IDS.filter(id => toys[id].pad != null); if (on.length) knock(toys[on[++beats % on.length]], .6); if (beats % 8 === 0) W.beat = 1; }   // 音が出せない時も、おどりは続ける
+    to('charge', R.charge >= 1 && !R.busy && IDS.filter(ripe).length > 1 ? 1 : 0, 5);
     for (const id of IDS) {
       const t = toys[id]; t.s += (t.show - t.s) * (1 - Math.exp(-dt * 8));
       const n = Math.max(1, Math.ceil(dt / .012)); for (let k = 0; k < n; k++) { const h = dt / n; t.hv += (-190 * t.hit - 8.5 * t.hv) * h; t.hit = clamp(t.hit + t.hv * h, -1, 1.1); }
@@ -145,17 +152,20 @@
     if (W.rise > .01) Stage.draw({ t: T, rise: W.rise, spin: W.spin, pads: W.pads, beat: W.beat });
     for (const id of IDS) {
       const t = toys[id]; if (t.s < .02 && !t.show) continue;
-      const at = M4.trs(t.x, t.y, t.z, 0, t.yaw + (t.x > 0 ? -.05 : .05) * Math.abs(t.x), 0, .12 + .88 * t.s), st = { t: T + t.seed, hit: t.hit, awake: t.awake, blink: t.blink, beat: t.beat, hot: t.hot * .6 + t.beat * .15, seed: t.seed };
+      const at = M4.trs(t.x, t.y, t.z, 0, t.yaw + (t.x > 0 ? -.05 : .05) * Math.abs(t.x), 0, .12 + .88 * t.s), st = { t: T + t.seed, hit: t.hit, awake: t.awake, blink: t.blink, beat: t.beat, hot: Math.min(1, t.hot * .6 + t.beat * .15 + (ripe(id) ? W.charge * (.2 + .14 * Math.sin(T * 5)) : 0)), seed: t.seed };
       for (const [part, m, o] of Toy.all[id].pose(st)) GL.draw(up[id][part], M4.mul(at, m), o);
     }
     Jar.draw({ t: T, goal: R.goalRatio, full: W.full, pos: JAR }); Fx.draw(); GL.end();
     if (hint) pointAt();
   }
   function pointAt() {
-    const at = id => { const t = toys[id], p = GL.project([t.x, t.y + Toy.all[id].h * .6, t.z]); return p; };
-    if (hint.kind === 'tap' && hint.id) Hint.tap(...at(hint.id).slice(0, 2));
-    else if (hint.kind === 'drag' && hint.id) { let i = W.pads.findIndex((_, i) => !IDS.some(id => toys[id].pad === i)); const a = at(hint.id), b = GL.project(Stage.pad(Math.max(0, i), 0, W.rise)); Hint.drag(a[0], a[1], b[0], b[1]); }
-    else if (hint.kind === 'sky') { const [w, h] = GL.size; Hint.sky(w * .3, h * .3, w * .7, h * .26); }
+    const at = (id, k) => { const t = toys[id]; return GL.project([t.x + Toy.all[id].r * .35, t.y + Toy.all[id].h * k, t.z]); };   // 顔をかくさないよう、右下を指す
+    if (hint.kind === 'tap') { const a = at(hint.id, .3); Hint.tap(a[0], a[1]); }
+    else if (hint.kind === 'drag') {
+      const free = i => !IDS.some(id => toys[id].pad === i), t = toys[hint.id], far = i => { const p = Stage.pad(i, W.spin, 1); return Math.hypot(p[0] - t.x, p[2] - t.z); };
+      if (hint.pad == null || !free(hint.pad)) hint.pad = [0, 1, 2, 3, 4, 5, 6, 7].filter(free).sort((a, b) => far(a) - far(b))[0];
+      if (hint.pad == null) return; const a = at(hint.id, .4), b = GL.project(Stage.pad(hint.pad, W.spin, W.rise)); Hint.drag(a[0], a[1], b[0], b[1]);
+    } else { const [w, h] = GL.size; Hint.sky(w * .3, h * .3, w * .7, h * .26); }
   }
 
   /* ---- 重い時は、画質を下げて動きを守る ---- */
@@ -172,7 +182,7 @@
   for (const m of [Room, Stage, Night, Jar]) m.build(); if (Fx.build) Fx.build();
   Jar.onLand = (v, n) => cue('bead', n, .6, v);
   newRound(); Input.attach(view, hands);
-  const hide = () => document.hidden ? Start.sleep() : Start.wake(); document.addEventListener('visibilitychange', hide);
+  Start.arm({ seed: round * 101 + 7 }); Touch.chord = d => Band.snap(d);                 // 合奏の間は、触った音を和音へ寄せる
   window.Game = { get R() { return R; }, get toys() { return toys; }, get W() { return W; }, get T() { return T; }, get round() { return round; }, step, draw, hands, ON, IDS };
   if (!Q.has('hold')) requestAnimationFrame(loop); document.title = 'おとの おもちゃばこ';
 })();

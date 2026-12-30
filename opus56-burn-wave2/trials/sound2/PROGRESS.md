@@ -52,17 +52,27 @@ STATUS: IN PROGRESS
 | A02 | おもちゃ：木・金属 | `js/toys/wood.js` `metal.js` | |
 | A03 | おもちゃ：水・ガラス | `js/toys/water.js` `glass.js` | |
 | A04 | おもちゃ：紙・太鼓 | `js/toys/paper.js` `drum.js` | |
-| A05 | おもちゃ：ゴム・豆 | `js/toys/rubber.js` `beans.js` | |
+| A05 | おもちゃ：ゴム・豆 | `js/toys/rubber.js` `beans.js` | 16:09 合格（絵を目視） |
 | A06 | 部屋とおもちゃ箱、電球かざり、シール | `js/scene/room.js` | |
 | A07 | 回る舞台と、夜空・星の絵 | `js/scene/stage.js` `night.js` | |
 | A08 | ガラスびんの粒の山と、花火・光の粒 | `js/scene/jar.js` `fx.js` | |
-| A09 | 遊びの決まり（段階・連鎖・蓄積）と、5歳児の模擬プレイ | `js/rules.js` `measure/playsim.mjs` `results/playsim.json` | |
-| A10 | 指の受け取り（複数の指・てのひら・すべり）と、手の合図 | `js/input.js` `js/hint.js` `measure/input.mjs` `results/input.json` | |
+| A09 | 遊びの決まり（段階・連鎖・蓄積）と、5歳児の模擬プレイ | `js/rules.js` `measure/playsim.mjs` `results/playsim.json` | 16:18 合格（8つの遊び方×24種で行き詰まり0。引き継ぎを main.js へ反映） |
+| A10 | 指の受け取り（複数の指・てのひら・すべり）と、手の合図 | `js/input.js` `js/hint.js` `measure/input.mjs` `results/input.json` | 16:17 合格（39/39） |
 | A11 | 問い1：本物の録音との照らし合わせ（作る側とは独立） | `measure/ref/` `results/likeness.json` | |
 | A12 | 問い1：素材の表の調整、音量そろえ、パラメータ表 | `js/snd/material.js` `measure/calibrate.mjs` `measure/inspect.mjs` `PARAMS.md` | |
 | A13 | 問い2：連打の比較（plinkfx 方式の写し・抑制なし・自作・部品抜き） | `measure/mash.mjs` `measure/policies.js` `results/mash.json` | |
 | A14 | 問い3：容量・生成時間・1回の手間・最初の音の出方 | `js/snd/start.js` `measure/size.mjs` `cost.mjs` `unlock.mjs` と結果 | |
+| A16 | 人の耳で確かめるページ（素材当てクイズ、連打の目隠し比べ）。A05 の後を受けて 16:10 起動 | `listen.html` `measure/listen.mjs` `results/listen.json` | |
 | A15 | 合奏の曲と、出来事の音 | `js/snd/band.js` `js/snd/cues.js` `measure/band.mjs` `results/band.json` | |
 
 ## 記録のつづき
 - 16:07 本体：設計書 DESIGN.md、組み込み役 js/main.js、index.html を書き終えた。touch.js は8素材×20連打を書き出して、割れ・計算の破綻がないことを確認。音階の端で低い段へ飛ぶ動きを、折り返しに直した
+- 16:09 A05（ゴム・豆）を検収、合格。報告された mesh.js の継ぎ目の不具合（-0 と 0 が別扱いで正面に線が出る）を直した
+- 16:16 通し起動に成功（朝の画面、エラー0）
+- 16:18 A09（決まり）・A10（指）を検収し、つなぎ込んだ：灯る前の電球が少しずつ明るくなる、次の一触りで全員にはねる時に仲間が光る、合奏で空が暮れる、大団円を長くする、合図の手が顔をかくさない位置を指す、触った音を合奏の和音へ寄せる
+
+## サブエージェントの担当（第2陣）
+| 番号 | 担当 | 成果物 | 検収 |
+|---|---|---|---|
+| B01 | 本物の指入力で1周を通す検査（5つの遊び方）。16:17 起動 | `measure/play.mjs` `results/play.json` | |
+| B02 | 1ファイル版（dist）とアイコン、元の版との一致の検査。16:18 起動 | `tools/build.mjs` `tools/check-dist.mjs` `dist/` `icon/` `results/dist.json` | |

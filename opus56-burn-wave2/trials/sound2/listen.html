@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>おとの 聞きくらべ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--ink:#3a2a1f;--soft:#7a6350;--line:#e6d5bf;--go:#0f7a6c;--card:#fff;--bg:#fff7ea}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:19px/1.6 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Yu Gothic UI",Meiryo,"IPAGothic",sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid #2f7fd6;outline-offset:2px}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:12px max(24px,env(safe-area-inset-left));background:#ffe9c4;border-bottom:3px solid #f3cf94}
+nav{display:flex;flex-wrap:wrap;gap:10px;flex:1}
+nav button{padding:9px 20px;border:3px solid transparent;border-radius:16px;background:#fff8;font-size:20px;font-weight:700}
+nav button[aria-selected=true]{background:#fff;border-color:var(--ink)}
+.vol{display:flex;align-items:center;gap:12px;font-weight:700;white-space:nowrap}
+.vol input{width:190px;height:34px;accent-color:var(--go)}
+#warn{flex-basis:100%;margin:0;font-weight:700;color:#a3271a}
+main{max-width:1240px;margin:0 auto;padding:20px 24px 40px}
+h2{margin:0 0 4px;font-size:29px;line-height:1.4}
+h3{margin:0;font-size:22px;line-height:1.4}
+p{margin:0 0 12px}
+.lead{font-size:21px}
+.note{color:var(--soft);font-size:17px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px 22px}
+.big{padding:16px 34px;border:0;border-radius:20px;background:var(--go);color:#fff;font-size:25px;font-weight:700}
+.sub{padding:10px 20px;border:2px solid var(--line);border-radius:16px;background:#fff;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+.dot{display:inline-block;width:1.15em;height:1.15em;border-radius:50%;border:2px solid #0003;vertical-align:-.2em;margin-right:.35em;flex:none}
+.play{position:relative;overflow:hidden}
+.play.on::after{content:"";position:absolute;left:0;bottom:0;height:8px;width:100%;background:#ffb63d;transform-origin:left;animation:run var(--d,3s) linear both}
+@keyframes run{from{transform:scaleX(0)}}
+.start{text-align:center;padding:44px 24px;margin-top:16px}
+.start .big{margin:10px 0 18px;font-size:30px;padding:22px 54px}
+.steps{display:flex;gap:7px;margin:10px 0 18px}
+.steps i{flex:1;height:12px;border-radius:6px;background:#efdfc8}
+.steps i.done{background:#c79a5e}.steps i.now{background:var(--go)}
+.ask{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+.ask h2{flex:1;margin:0}
+.ans{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ans button{display:flex;align-items:center;justify-content:center;gap:.2em;min-height:min(178px,22vh);border:3px solid var(--line);border-radius:26px;background:#fff;font-size:34px;font-weight:700}
+.ans button:active{background:#ffefd2;border-color:var(--ink)}
+.ans.wait button{opacity:.45;pointer-events:none}
+.foot{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;margin-top:14px;align-items:start}
+.score{font-size:52px;font-weight:700;line-height:1.2}
+table{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}
+th{font-size:17px;font-weight:700;padding:2px 0;white-space:nowrap}
+th.r{text-align:left;width:112px}
+td{height:44px;text-align:center;border-radius:10px;background:#faf1e3;font-size:21px;font-weight:700}
+td.ok{background:#bfe8d6}td.no{background:#ffc9a8}td.z{color:#cbb59a;font-weight:400}
+.miss{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
+.miss button{width:100%;text-align:left}
+textarea{width:100%;height:150px;margin-top:10px;padding:12px;border:2px solid var(--line);border-radius:14px;background:#fffdf8;color:inherit;font:16px/1.5 inherit;font-family:inherit}
+.mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:16px;margin-top:12px}
+.mats .card{padding:16px 16px 12px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.three button{padding:13px 0;border:2px solid var(--line);border-radius:14px;background:#fff3dc;font-weight:700;font-size:19px;white-space:nowrap}
+dl{margin:0;font-size:16.5px;line-height:1.5}
+dl div{display:flex;gap:8px;border-top:1px dashed var(--line);padding:3px 0}
+dt{flex:none;width:5.2em;color:var(--soft)}dd{margin:0}
+.scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:12px 0 18px}
+.scenes .card{padding:18px 16px}
+.row{margin-top:14px;padding-top:14px;border-top:2px dashed var(--line)}
+.row .play{width:100%;padding:13px 16px;border:0;border-radius:16px;background:var(--go);color:#fff;font-size:23px;font-weight:700}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.pick button{padding:9px 0;border:2px solid var(--line);border-radius:14px;background:#fff;font-size:18px;font-weight:700;white-space:nowrap}
+.pick button[aria-pressed=true].good{background:#bfe8d6;border-color:var(--go)}
+.pick button[aria-pressed=true].bad{background:#ffd3b8;border-color:#c4622b}
+.who{margin:8px 0 0;font-weight:700;text-align:center}
+.tally{font-size:22px;font-weight:700}
+@media(max-width:900px){.scenes,.two{grid-template-columns:1fr}.ans{grid-template-columns:1fr 1fr}.ans button{min-height:110px}}
+</style>
+</head>
+<body>
+<header>
+  <nav role="tablist">
+    <button role="tab" data-tab="quiz">1 なんの音クイズ</button>
+    <button role="tab" data-tab="mats">2 素材の聞き比べ</button>
+    <button role="tab" data-tab="mash">3 連打の聞き比べ</button>
+  </nav>
+  <label class="vol">音量 <input id="vol" type="range" min="0" max="100" value="55" aria-label="音量"></label>
+  <p id="warn" role="status" hidden></p>
+</header>
+<main>
+  <section id="quiz"></section>
+  <section id="mats" hidden></section>
+  <section id="mash" hidden></section>
+</main>
+<script src="js/snd/material.js"></script>
+<script src="js/snd/core.js"></script>
+<script src="js/snd/touch.js"></script>
+<script>
+var Listen = (() => {
+  'use strict';
+  const SR = 48000, $ = s => document.querySelector(s), esc = s => String(s).replace(/[<&"]/g, c => `&#${c.charCodeAt(0)};`);
+  const NAME = { wood: '木', metal: '金属', glass: 'ガラス', water: '水', paper: '紙', drum: '太鼓', rubber: 'ゴム', beans: '豆' };
+  const COL = { wood: '#d9a066', metal: '#f2c14e', glass: '#f2a7c3', water: '#56b8e6', paper: '#f4efe4', drum: '#e4483f', rubber: '#5cc16f', beans: '#f08a3c' };
+  const MATS = Object.keys(NAME), dot = m => `<span class="dot" style="background:${COL[m]}"></span>`;
+  const rnd = (a, b) => a + (b - a) * Math.random(), int = n => Math.floor(Math.random() * n), seedOf = () => 1 + int(1e6);
+  const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // どの数字の表を聞いた結果なのかを、あとで照らし合わせるための短い印
+  const VER = (() => { let h = 2166136261; for (const c of JSON.stringify([MATERIAL, Touch.CFG])) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(16).padStart(8, '0'); })();
+
+  /* ---- 音を書き出す。ゲームと同じ Snd の出口（響き→丸める曲線）を通す ----
+   * 先に書き出してから鳴らすので、古い機械でも音が途切れず、3つの方式を同じ条件で比べられる */
+  function render(dur, play, seed = 7) {
+    const c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil(dur * SR), SR), last = c.createGain();
+    last.gain.setValueAtTime(1, dur - .25); last.gain.linearRampToValueAtTime(0, dur - .01); last.connect(c.destination);
+    Snd.build(c, last, { seed }); Snd.scale(0); play();
+    return c.startRendering();
+  }
+  const one = q => render(3, () => Snd.strike({ mat: q.mat, t: .03, f: Snd.freq(q.deg), deg: q.deg, v: q.v, seed: q.seed }));
+  const rmsDb = (b, to) => { let s = 0, n = Math.min(b.length, Math.floor(to * SR)); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); for (let i = 0; i < n; i++) s += d[i] * d[i]; } return 10 * Math.log10(s / (2 * n) + 1e-12); };
+
+  /* ---- 鳴らす ---- */
+  let ctx = null, out, meter, cur = null, turn = 0;
+  const gain = () => ($('#vol').value / 100) ** 2;                           // 2乗にすると、つまみの動きと聞こえ方が合う
+  function unlock() {                                                        // iPad は指を離した時（click）にだけ音を許す。必ずその場で呼ぶ
+    if (!ctx) {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 古い版にはない */ }
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      out = ctx.createGain(); out.gain.value = gain(); meter = ctx.createAnalyser(); meter.fftSize = 2048; out.connect(meter); meter.connect(ctx.destination);
+    }
+    if (ctx.state !== 'running') { const p = ctx.resume(); if (p) p.catch(() => {}); }
+  }
+  function stop() {
+    turn++; if (!cur) return; const { s, g, el } = cur, t = ctx.currentTime; cur = null; el.classList.remove('on');
+    if (s) { g.gain.setTargetAtTime(0, t, .012); try { s.stop(t + .08); } catch (e) { /* もう止まっている */ } }
+  }
+  async function play(making, el) {
+    unlock(); stop(); const my = turn, me = cur = { el };
+    const b = await making; if (my !== turn) return false;
+    const s = me.s = ctx.createBufferSource(), g = me.g = ctx.createGain(), t0 = ctx.currentTime; s.buffer = b; s.connect(g); g.connect(out); s.start();
+    el.style.setProperty('--d', b.duration + 's'); el.classList.add('on'); s.onended = () => { if (my === turn) stop(); };
+    // iPad では「鳴っている」と言いながら時計が止まることがある。黙って待たせない
+    setTimeout(() => { const stuck = ctx.currentTime === t0; $('#warn').hidden = !stuck; if (stuck) { $('#warn').textContent = '音が始まりません。もう一度ボタンを押してください。'; if (my === turn) stop(); ctx.suspend().catch(() => {}); } }, 900);
+    return true;
+  }
+  const toggle = (making, el) => cur && cur.el === el ? stop() : play(making(), el);
+
+  /* ---- 1 なんの音クイズ ---- */
+  let quiz = null, peeked = false;
+  const peek = () => { peeked = true; if (quiz && !quiz.done) quiz.peeked = true; };   // 名前つきで音を聞いたあとの成績は、分けて読めるようにする
+  const nq = 16;
+  function quizHome() {
+    $('#quiz').innerHTML = `<h2>なんの音クイズ</h2><p class="lead">音を聞いて、何をたたいた（鳴らした）音かを当てます。</p>
+      <div class="card start"><p class="lead">ぜんぶで ${nq}問。2分くらいです。<br>答えは8つ。合っていたかは、さいごにまとめて出ます。</p>
+      <button class="big" id="go">はじめる</button><p class="note">音の高さと強さは、毎回変わります。まよったら、近いと思う物をえらんでください。<br>「素材の聞き比べ」は、クイズのあとに見るのがおすすめです。</p></div>`;
+    $('#go').onclick = () => { quizNew(); quizShow(); };
+  }
+  function quizNew() {
+    const list = shuffle([...MATS, ...MATS]).map(mat => { const [lo, n] = MATERIAL[mat].walk; return { mat, deg: lo + int(n), v: rnd(.5, 1), seed: seedOf(), again: 0, ans: null }; });
+    quiz = { list, i: 0, done: false, peeked, at: new Date() };
+  }
+  const soundOf = q => q.buf ||= one(q);
+  function quizShow() {
+    $('#quiz').innerHTML = `<div class="steps">${quiz.list.map(() => '<i></i>').join('')}</div>
+      <div class="ask"><h2><span id="no"></span> なんの音？</h2><button class="big play" id="again">もう一度 聞く</button></div>
+      <div class="ans">${MATS.map(m => `<button data-ans="${m}">${dot(m)}${NAME[m]}</button>`).join('')}</div>
+      <div class="foot"><button class="sub" id="back">1つ もどって直す</button></div>`;
+    $('#again').onclick = () => { quiz.list[quiz.i].again++; play(soundOf(quiz.list[quiz.i]), $('#again')); };
+    $('#back').onclick = () => { if (!quiz.i) return; quiz.i--; quiz.list[quiz.i].ans = null; quizAsk(); };
+    for (const b of document.querySelectorAll('[data-ans]')) b.onclick = () => answer(b.dataset.ans);
+    quizAsk();
+  }
+  let ready = false;
+  function quizAsk(gap = 0) {
+    unlock(); stop(); ready = false; const { list, i } = quiz, my = quiz;
+    $('#no').textContent = `${i + 1} / ${nq}`; $('#back').disabled = !i; $('.ans').classList.add('wait');
+    document.querySelectorAll('.steps i').forEach((e, k) => e.className = k < i ? 'done' : k === i ? 'now' : '');
+    if (list[i + 1]) soundOf(list[i]).then(() => soundOf(list[i + 1]));      // 次の音も先に作っておく
+    setTimeout(async () => { if (quiz !== my || quiz.i !== i || quiz.done || !$('#again')) return; if (!$('#quiz').hidden) await play(soundOf(list[i]), $('#again')); if ($('.ans')) $('.ans').classList.remove('wait'); ready = true; }, gap);
+  }
+  function answer(m) {
+    if (!ready || quiz.done) return; ready = false; quiz.list[quiz.i].ans = m; unlock();
+    if (++quiz.i < nq) return quizAsk(450);
+    stop(); quiz.done = true; quizResult();
+  }
+  /** 当たった数と、「鳴った素材→答えた素材」の数え上げ */
+  function tally(list) {
+    const t = {}; for (const a of MATS) { t[a] = {}; for (const b of MATS) t[a][b] = 0; }
+    let ok = 0; for (const q of list) { t[q.mat][q.ans]++; if (q.mat === q.ans) ok++; }
+    const miss = []; for (const a of MATS) for (const b of MATS) if (a !== b && t[a][b]) miss.push({ from: a, to: b, n: t[a][b] });
+    return { ok, all: list.length, rate: ok / list.length, table: t, miss: miss.sort((x, y) => y.n - x.n) };
+  }
+  function quizResult() {
+    const r = tally(quiz.list), wrong = quiz.list.filter(q => q.mat !== q.ans);
+    $('#quiz').innerHTML = `<h2>けっか</h2><div class="two"><div class="card">
+        <div class="score">${r.all}問中 ${r.ok}問 正解（${Math.round(r.rate * 100)}%）</div>
+        <p class="note">でたらめに答えると、2問くらい当たります。</p>
+        <table aria-label="答えの表"><tr><th class="r">鳴った音</th>${MATS.map(m => `<th>${NAME[m]}</th>`).join('')}</tr>
+        ${MATS.map(a => `<tr><th class="r">${dot(a)}${NAME[a]}</th>${MATS.map(b => { const n = r.table[a][b]; return `<td class="${n ? a === b ? 'ok' : 'no' : 'z'}">${n || '・'}</td>`; }).join('')}</tr>`).join('')}</table>
+        <p class="note">横に見ます。みどり＝正解、オレンジ＝その素材とまちがえた回数。</p></div>
+      <div class="card"><h3>${wrong.length ? 'まちがえた音（押すと聞けます）' : 'まちがいは ありません'}</h3>
+        <ul class="miss">${wrong.map((q, k) => `<li><button class="sub play" data-miss="${k}">${dot(q.mat)}${NAME[q.mat]}　→　答え：${NAME[q.ans]}</button></li>`).join('')}</ul></div></div>
+      <div class="foot"><button class="big" data-copy>結果を文字でコピー</button><button class="sub" id="re">もう一回 やる</button><button class="sub" data-go="mats">素材の聞き比べへ</button><button class="sub" data-go="mash">連打の聞き比べへ</button></div>
+      <textarea readonly aria-label="結果の文字"></textarea>`;
+    for (const b of document.querySelectorAll('[data-miss]')) b.onclick = () => toggle(() => soundOf(wrong[b.dataset.miss]), b);
+    $('#re').onclick = () => { quizNew(); quizShow(); }; wire($('#quiz'));
+  }
+
+  /* ---- 2 素材の聞き比べ ---- */
+  const hz = f => f < 1000 ? Math.round(f) + 'Hz' : (f / 1000).toFixed(1) + 'kHz', sec = s => s < .095 ? Math.round(s * 1000) + 'ミリ秒' : s.toFixed(1) + '秒';
+  const KIND = { lowpass: '低い音だけ', highpass: '高い音だけ', bandpass: '中ほどの音' };
+  function facts(mat) {
+    const m = MATERIAL[mat], [lo, n] = m.walk, mid = lo + (n - 1 >> 1), f = Snd.freq(mid), out = [];
+    if (m.modes || m.bub) out.push(['高さ', `${hz(Snd.freq(lo))}〜${hz(Snd.freq(lo + n - 1))}`]);
+    if (m.modes) { out.push(['音の束', m.modes.map(x => x[0]).join(' : ')], ['にぶさ', `${m.loss}`], ['消えるまで', `約${sec(6.9 / (Math.PI * f * m.loss + 1 / m.ring))}（まん中）`]); }
+    if (m.split) out.push(['うなり', `1秒に ${m.split}回`]);
+    if (m.bend) out.push(['鳴り始め', `高さ ${m.bend[0]}倍から`]);
+    if (m.wob) out.push(['びよん', `1秒に ${m.wob[0]}→${m.wob[1]}回 ゆれる`]);
+    if (m.bub) out.push(['あわ', `${m.bub.n.join('〜')}個、高さが ${m.bub.rise}倍へ上がる`]);
+    if (m.grain) out.push(['つぶ', `${m.grain.n.join('〜')}個を ${m.grain.span}秒に`], ['つぶの高さ', m.grain.f.map(hz).join('〜')]);
+    if (m.hit) out.push(['ぶつかる音', `${KIND[m.hit[0]]} ${hz(m.hit[1])}`]);
+    if (m.cal) out.push(['音量そろえ', `${m.cal > 0 ? '+' : ''}${m.cal}dB`]);
+    return out;
+  }
+  function matsShow() {
+    $('#mats').innerHTML = `<h2>素材の聞き比べ</h2><p class="lead">低い・まん中・高い音を聞けます。数字は、音を作っている表の中身です。</p><div class="mats">${MATS.map(m => `<div class="card"><h3>${dot(m)}${NAME[m]}</h3>
+      <div class="three">${['低い', 'まん中', '高い'].map((s, k) => `<button class="play" data-mat="${m}" data-k="${k}">${s}</button>`).join('')}</div>
+      <dl>${facts(m).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div>`).join('')}</div>
+      <p class="note" style="margin-top:14px">同じボタンでも、押すたびに少しだけ違う音になります（ゲームと同じ）。録音は使っていません。</p>`;
+    for (const b of document.querySelectorAll('[data-mat]')) b.onclick = () => {
+      const [lo, n] = MATERIAL[b.dataset.mat].walk; peek();
+      toggle(() => one({ mat: b.dataset.mat, deg: lo + [0, n - 1 >> 1, n - 1][b.dataset.k], v: .85, seed: seedOf() }), b);
+    };
+  }
+
+  /* ---- 3 連打の聞き比べ ---- */
+  const REP = ['wood', 'metal', 'water', 'drum'], PAN = { wood: -.36, metal: -.12, water: .12, drum: .36, glass: -.25, paper: 0, rubber: .25, beans: -.41 };
+  const SCENE = [
+    { ja: '1つを、指1本で', sub: '1秒に10回・3秒', fingers: 1, rate: 10, dur: 3, one: true },
+    { ja: '1つを、指3本で', sub: '1秒に24回・3秒', fingers: 3, rate: 8, dur: 3, one: true },
+    { ja: '8つを、あちこち', sub: '1秒に12回・4秒', fingers: 3, rate: 4, dur: 4, one: false },
+  ];
+  const WAY = {
+    none: { ja: '抑制なし', ex: '触った数だけ、そのまま鳴らす' },
+    plink: { ja: 'plinkfx 方式', ex: '同じ音は4つまで。5つ目で、いちばん古い音を消す' },
+    touch: { ja: 'この試行', ex: '音階を歩き、続けるほど短く・やわらかく・小さくする' },
+  };
+  /** 人の指らしく、間隔を少しゆらす */
+  function gesture(sc, mat) {
+    const all = [], bell = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.15;
+    for (let k = 0; k < sc.fingers; k++) { let t = .05 + Math.random() / sc.rate, last = null; while (t < sc.dur) { let m = mat; if (!m) do m = MATS[int(8)]; while (m === last); all.push({ t, mat: last = m, pan: mat ? 0 : PAN[m] }); t += Math.max(.045, (1 + .13 * bell()) / sc.rate); } }
+    return all.sort((a, b) => a.t - b.t);
+  }
+  const home = m => MATERIAL[m].walk[2];
+  /** plinkfx 方式の写し：30ミリ秒の間・同じ音は4つまで・最古を約10ミリ秒で消す・録り直し4種（直前と同じ物は使わない）。
+   *  「録り直し」は種を固定した同じ音で代え、高さのゆらぎは ±0.4半音まで。数値は measure/policies.js と同じ */
+  function plinkWay() {
+    const st = {};
+    return q => {
+      const s = st[q.mat] ||= { t: -9, on: [], last: -1, take: [0, 1, 2, 3].map(k => ({ seed: 9001 + k, up: k ? 2 ** (rnd(-.4, .4) / 12) : 1, damp: k ? rnd(.94, 1.06) : 1, soft: k ? rnd(0, .12) : 0 })) };
+      if (q.t - s.t < .03) return; s.t = q.t; s.on = s.on.filter(h => h.end > q.t);
+      while (s.on.length >= 4) Snd.fade(s.on.shift(), q.t, .0025);
+      const k = s.last = s.last < 0 ? int(4) : (s.last + 1 + int(3)) % 4, c = s.take[k];
+      s.on.push(Snd.strike({ mat: q.mat, t: q.t, f: Snd.freq(home(q.mat)) * c.up, deg: home(q.mat), v: 1, pan: q.pan, prio: 3, seed: c.seed, damp: c.damp, soft: c.soft }));
+    };
+  }
+  const MAKE = {
+    none: () => q => Snd.strike({ mat: q.mat, t: q.t, f: Snd.freq(home(q.mat)), deg: home(q.mat), v: 1, pan: q.pan, prio: 3 }),
+    plink: plinkWay,
+    touch: () => { Touch.reset(); return q => Touch.tap(q.mat, { now: q.t, v: 1, pan: q.pan }); },
+  };
+  const mashed = (sc, way) => render(sc.def.dur + 1.6, () => { const f = MAKE[way](); for (const q of sc.taps) f(q); }, sc.seed);
+
+  let mash = null, line = Promise.resolve();
+  function mashNew() {
+    const m2 = shuffle(REP);
+    mash = { open: false, sc: SCENE.map((def, i) => { const mat = def.one ? m2[i] : null; return { def, mat, taps: gesture(def, mat), seed: seedOf(), order: shuffle(Object.keys(WAY)), buf: {}, db: {}, heard: {}, best: null, bad: {} }; }) };
+  }
+  const mashBuf = (sc, w) => sc.buf[w] ||= mashed(sc, w).then(b => { sc.db[w] = rmsDb(b, sc.def.dur); return b; });
+  /** 押してから待たせないよう、裏で1つずつ作る */
+  function mashAhead() { const my = mash; for (const sc of my.sc) for (const w of sc.order) line = line.then(() => my === mash && mashBuf(sc, w)); return line; }
+  function mashShow() {
+    $('#mash').innerHTML = `<h2>連打の聞き比べ</h2><p class="lead">A・B・C は、指の動きがまったく同じで、連打の受け止め方だけが違います。3つとも聞いて、いちばん聞きやすい物を1つえらんでください。</p>
+      <div class="scenes">${mash.sc.map((sc, i) => `<div class="card"><h3>${sc.def.ja}</h3><div class="note">${sc.mat ? NAME[sc.mat] + '・' : ''}${sc.def.sub}</div>
+      ${sc.order.map((w, k) => `<div class="row"><button class="play" data-s="${i}" data-k="${k}">${'ABC'[k]} を聞く</button><div class="pick"><button class="good" data-good="${i},${k}">聞きやすい</button><button class="bad" data-bad="${i},${k}">聞きにくい</button></div><p class="who" data-who="${i},${k}" hidden></p></div>`).join('')}</div>`).join('')}</div>
+      <div class="foot"><button class="big" id="open">種明かし</button><span class="note" id="need"></span></div>
+      <div class="card" id="told" hidden style="margin-top:14px"></div>`;
+    for (const b of document.querySelectorAll('[data-s]')) b.onclick = () => { const sc = mash.sc[b.dataset.s], w = sc.order[b.dataset.k]; if (sc.mat) peek(); toggle(() => { sc.heard[w] = true; return mashBuf(sc, w); }, b); mashMark(); };
+    for (const b of document.querySelectorAll('[data-good]')) b.onclick = () => { const [i, k] = b.dataset.good.split(','), sc = mash.sc[i], w = sc.order[k]; sc.best = sc.best === w ? null : w; delete sc.bad[w]; mashMark(); };
+    for (const b of document.querySelectorAll('[data-bad]')) b.onclick = () => { const [i, k] = b.dataset.bad.split(','), sc = mash.sc[i], w = sc.order[k]; if (sc.bad[w]) delete sc.bad[w]; else { sc.bad[w] = true; if (sc.best === w) sc.best = null; } mashMark(); };
+    $('#open').onclick = () => { mash.open = true; mashMark(); $('#told').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+    mashMark(); mashAhead();
+  }
+  const votes = () => { const n = {}; for (const w in WAY) n[w] = mash.sc.filter(s => s.best === w).length; return n; };
+  function mashMark() {
+    const { sc, open } = mash;
+    // 3つとも聞くまで選べない。種明かしのあとは変えられない（あとから合わせられないように）
+    const full = s => s.order.every(w => s.heard[w]);
+    for (const b of document.querySelectorAll('[data-good],[data-bad]')) { const good = 'good' in b.dataset, [i, k] = (good ? b.dataset.good : b.dataset.bad).split(','), s = sc[i], w = s.order[k]; b.disabled = open || !full(s); b.setAttribute('aria-pressed', String(good ? s.best === w : !!s.bad[w])); if (open && b.getAttribute('aria-pressed') === 'true') b.disabled = false, b.style.pointerEvents = 'none'; }
+    const left = sc.filter(s => !s.best).length; $('#open').disabled = open || !!left; $('#open').hidden = open;
+    $('#need').hidden = open; $('#need').textContent = left ? `あと ${left}つ、「聞きやすい」をえらぶと押せます。「聞きにくい」は、あればで大丈夫です。` : 'どれがどの方式だったかが出ます。';
+    if (!open || !$('#told').hidden) return;
+    for (const p of document.querySelectorAll('[data-who]')) { const [i, k] = p.dataset.who.split(','); p.textContent = WAY[sc[i].order[k]].ja; p.hidden = false; }
+    const n = votes();
+    $('#told').innerHTML = `<h3>えらんだ数</h3><p class="tally">${Object.keys(WAY).map(w => `${WAY[w].ja} ${n[w]}回`).join('　／　')}</p>
+      <dl>${Object.values(WAY).map(w => `<div><dt style="width:8em">${w.ja}</dt><dd>${w.ex}</dd></div>`).join('')}</dl>
+      <p class="note">3回だけなので、めやすです。音量のつまみと出口は同じです。音の大きさの違いも、方式の違いとしてそのまま残しています。</p>
+      <div class="foot"><button class="big" data-copy>結果を文字でコピー</button><button class="sub" id="mix">順番をまぜて、もう一回</button></div><textarea readonly aria-label="結果の文字"></textarea>`;
+    $('#told').hidden = false; $('#mix').onclick = () => { stop(); mashNew(); mashShow(); scrollTo(0, 0); }; wire($('#told'));
+  }
+
+  /* ---- 結果を文字にする ---- */
+  function report() {
+    const l = ['【おとの 聞きくらべ 結果】', `${new Date().toLocaleString('ja-JP')}　音の表の印 ${VER}`];
+    if (quiz && quiz.done) {
+      const r = tally(quiz.list);
+      l.push('', `■ なんの音クイズ：${r.all}問中 ${r.ok}問 正解（${Math.round(r.rate * 100)}%）${quiz.peeked ? '　※名前つきの音を先に聞いた' : ''}`, `素材ごと：${MATS.map(m => `${NAME[m]} ${r.table[m][m]}/2`).join('、')}`,
+        r.miss.length ? `まちがい：${r.miss.map(x => `${NAME[x.from]}→${NAME[x.to]} ${x.n}回`).join('、')}` : 'まちがい：なし',
+        `くわしく（鳴った音→答え、段、強さ、聞き直し）：${quiz.list.map((q, i) => `${i + 1}.${NAME[q.mat]}→${NAME[q.ans]} 段${q.deg} ${q.v.toFixed(2)} ${q.again}回`).join('／')}`);
+    }
+    if (mash && mash.open) {
+      l.push('', '■ 連打の聞き比べ（目隠し）', ...mash.sc.map((s, i) => `${i + 1}) ${s.def.ja}（${s.mat ? NAME[s.mat] + '・' : ''}${s.def.sub}）　聞きやすい：${WAY[s.best].ja}　聞きにくい：${Object.keys(s.bad).map(w => WAY[w].ja).join('・') || 'なし'}　音の大きさ：${Object.keys(WAY).map(w => `${WAY[w].ja} ${s.db[w] == null ? '?' : s.db[w].toFixed(1)}dB`).join('、')}`));
+    }
+    return l.join('\n');
+  }
+  function wire(box) {
+    const area = box.querySelector('textarea'), btn = box.querySelector('[data-copy]'); area.value = report();
+    btn.onclick = async () => {
+      area.value = report(); let ok = false;
+      try { await navigator.clipboard.writeText(area.value); ok = true; } catch (e) { area.focus(); area.select(); try { ok = document.execCommand('copy'); } catch (e2) { /* 下の文字を手で写してもらう */ } }
+      btn.textContent = ok ? 'コピーしました' : '下の文字を長押しで写してください'; setTimeout(() => btn.textContent = '結果を文字でコピー', 2500);
+    };
+    for (const b of box.querySelectorAll('[data-go]')) b.onclick = () => tab(b.dataset.go);
+  }
+
+  /* ---- 切り替え ---- */
+  function tab(id) {
+    const was = document.querySelector('[role=tab][aria-selected=true]'); if (was && was.dataset.tab === id) return;
+    stop(); for (const b of document.querySelectorAll('[role=tab]')) { b.setAttribute('aria-selected', String(b.dataset.tab === id)); $('#' + b.dataset.tab).hidden = b.dataset.tab !== id; }
+    scrollTo(0, 0); if (id === 'mash' && !mash) { mashNew(); mashShow(); }
+  }
+  for (const b of document.querySelectorAll('[role=tab]')) b.onclick = () => tab(b.dataset.tab);
+  $('#vol').oninput = () => { if (out) out.gain.setTargetAtTime(gain(), ctx.currentTime, .02); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  Snd.scale(0); quizHome(); matsShow(); tab('quiz');
+
+  /* 検査用ののぞき窓。画面には出さない */
+  return {
+    get quiz() { return quiz; }, get mash() { return mash; }, get ctx() { return ctx; }, tally, report, one, mashBuf, MATS, NAME, WAY, VER,
+    /** いま実際に出口を通っている音の大きさ */
+    now() { if (!meter) return 0; const d = new Float32Array(2048); meter.getFloatTimeDomainData(d); return Math.max(...d.map(Math.abs)); },
+  };
+})();
+</script>
+</body>
+</html>

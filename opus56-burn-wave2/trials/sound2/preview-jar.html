@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>びんと花火の確認</title><style>html,body{margin:0;height:100%;background:#cfd8dc}canvas{width:100%;height:100%;display:block}</style><canvas id="c"></canvas>
+<script src="js/mesh.js"></script><script src="js/gl.js"></script><script src="js/scene/jar.js"></script><script src="js/scene/fx.js"></script>
+<script>
+/* ?n=30&goal=.4&full=0&day=0 びん ／ &burst=.5 飛び出して0.5秒後 ／ &hop=.5 ／ ?rocket=wood&age=.6 または ?rocket=all ／ &wide=1 本番のカメラ ／ &was=.13&goal=.33&rise=.3 輪が次の線へ上がる途中 ／ &live=1 動かす ／ &day=2 夜 */
+const Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? +Q.get(k) : d, IDS = ['wood', 'metal', 'water', 'paper', 'glass', 'drum', 'rubber', 'beans'], COL = ['#d9a066', '#f2c14e', '#56b8e6', '#f4efe4', '#f2a7c3', '#e4483f', '#5cc16f', '#f08a3c'].map(hex);
+GL.init(c); Jar.build(); Fx.build(); const floor = GL.mesh(Mesh().mat({ color: '#e8d3b0', rough: .8, pat: 5 }).disc(14).build()), wall = GL.mesh(Mesh().mat({ color: '#cfe3d6', rough: .9 }).move(0, 4, -5).box(26, 9, .1, .02).build());
+const day = num('day', Q.has('rocket') ? 2 : 0), rk = Q.get('rocket'), n = num('n', 0), pos = [4.1, 0, -1.7]; let T = num('t', 1);
+for (let i = 0; i < n; i++) { Jar.drop({ c: COL[i * 5 % 8], vy: -1.5 }); for (let k = 0; k < 6; k++) Jar.step(1 / 60); } if (!Q.has('fresh')) for (let i = 0; i < 150; i++) Jar.step(1 / 60);
+const go = s => { for (; s > 0; s -= 1 / 60) { Jar.step(1 / 60); Fx.step(1 / 60); } };
+const frame = t => {
+  const k = rk || Q.has('wide');
+  GL.begin(rk ? { eye: [0, 5.2, 13.2], at: [0, num("aty", 2.6), -.2], fov: .56, day, time: t } : k ? { eye: [0, 6.6, 12.6], at: [0, 1.15, -.2], fov: .5, day, time: t } : { eye: [4.1 - .8, 2.9, 5.2], at: [4.1, num('ay', 1.25), -1.7], fov: num('fov', .5), day, time: t });
+  GL.draw(floor, M4.id()); if (!rk) GL.draw(wall, M4.id()); if (!rk || Q.has('n')) Jar.draw({ t, goal: num('goal', 0), full: num('full', 0), pos }); Fx.draw(); GL.end();
+};
+const fire = () => { if (rk === 'all') IDS.forEach((m, i) => { const x = (i % 4 - 1.5) * 3.7, y = i < 4 ? 8 : 3.6; Fx.rocket([x, y - 2, -8], [x, y, -8.6], COL[i], m); }); else if (rk) Fx.rocket([num('fx', 1), 1.2, 0], [0, 5.4, -8.6], COL[IDS.indexOf(rk)], rk); };
+const hop = () => { [[-3.6, 1.2, 2.3, 0], [0, 1.2, .15, 2], [2.5, 1.2, .15, 6]].forEach(([x, y, z, k], i) => Fx.hop([x, y, z], Jar.mouth, COL[k], .5 + i * .12, () => { const m = Jar.mouth; Jar.drop({ x: m[0], y: m[1], z: m[2], c: COL[k] }); })); Fx.puff([0, 1.2, .15], COL[2], 14); Fx.ring([0, .06, .15], COL[2], 1.3); };
+if (Q.has('live')) { let last = 0, w = 0; const loop = x => { const dt = Math.min(.1, (x - last) / 1000); last = x; T += dt; if ((w -= dt) < 0) { w = 3; rk ? fire() : hop(); } Jar.step(dt); Fx.step(dt); frame(T); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+else {
+  if (rk) { fire(); let g = 0; while (Fx.busy && g++ < 200) Fx.step(1 / 60); go(num('age', .6)); } if (Q.has('hop')) { hop(); go(.5 * num('hop', .5)); } if (Q.has('burst')) { Fx.beads(Jar.burst()); go(num('burst', .4)); }
+  if (Q.has('up')) { Fx.clear(); fire(); go(num('up', .5)); } if (Q.has('trail')) for (let i = 0; i < 24; i++) { const a = i / 23; Fx.trail([-3 + a * 6, 5 + Math.sin(a * 5) * 1.4, -8.6], [1, .9, .6]); Fx.step(.025); }
+  if (Q.has('rise')) { GL.begin({ eye: [0, 5, 9], at: [0, 0, 0], fov: .5, day }); Jar.draw({ goal: num('was', .13), pos }); Jar.draw({ goal: num('goal', .33), pos }); GL.end(); go(num('rise', .3)); }
+  frame(T); frame(T); document.title = 'ready'; window.used = Fx.used;
+}
+</script>

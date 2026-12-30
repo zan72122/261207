@@ -1,0 +1,103 @@
+{
+ "rule": "決め方：素材ごとに名前の順にならべ、1つおきに 調整用→検査用。選り好みの余地を残さない。後から来た物も同じ決め方で続きに足す",
+ "sides": {
+  "wood": {
+   "VCSL Claves": "tune",
+   "VCSL Marimba": "test",
+   "VCSL Slit Drum": "tune",
+   "VCSL Woodblock": "test",
+   "VCSL Xylophone": "tune",
+   "VCSL Balafon": "test"
+  },
+  "metal": {
+   "VCSL Agogo Bells": "tune",
+   "VCSL Cowbells": "test",
+   "VCSL Finger Cymbals": "tune",
+   "VCSL Glockenspiel": "test",
+   "VCSL Hand Bells, Nepalese": "tune",
+   "VCSL Triangles": "test",
+   "VCSL Vibraphone": "tune",
+   "VCSL Anvil": "test",
+   "VCSL Bell Tree": "tune",
+   "VCSL Brake Drum": "test",
+   "VCSL Hand Chimes": "tune",
+   "VCSL Tubular Bells 1": "test",
+   "VCSL Tubular Glockenspiel": "tune"
+  },
+  "water": {
+   "Dirt bubble": "tune",
+   "freesound Adam_N": "test",
+   "freesound Elfman-Rox": "tune",
+   "freesound Millavsb": "test",
+   "freesound Robinhood76": "tune",
+   "freesound alienistcog": "test",
+   "freesound arseniiv": "tune",
+   "freesound cpttatosa": "test",
+   "freesound dobroide": "tune",
+   "freesound doxent": "test",
+   "freesound heifara": "tune",
+   "freesound hybu": "test",
+   "freesound iut_Paris8": "tune",
+   "freesound jorickhoofd": "test",
+   "freesound kMoon": "tune",
+   "freesound kijjaz": "test",
+   "freesound l3ardoc": "tune",
+   "freesound mich3d": "test",
+   "freesound rafael45": "tune",
+   "freesound reinsamba": "test",
+   "freesound toiletrolltube": "tune",
+   "freesound ultradust": "test",
+   "freesound vibe_crc": "tune",
+   "freesound willstepp": "test"
+  },
+  "paper": {},
+  "glass": {
+   "Dirt bottle": "tune",
+   "Dirt glasstap": "test"
+  },
+  "drum": {
+   "VCSL Bongos": "tune",
+   "VCSL Conga": "test",
+   "VCSL Darbuka": "tune",
+   "VCSL Frame Drum": "test",
+   "VCSL Tom 1": "tune",
+   "VCSL Bass Drum 1": "test",
+   "VCSL Legacy Toms": "tune",
+   "VCSL Timpani 1": "test",
+   "VCSL Tom 2": "tune"
+  },
+  "rubber": {},
+  "beans": {
+   "VCSL Cabasa": "tune",
+   "VCSL Shaker - Legacy": "test",
+   "VCSL Shaker, Large": "tune",
+   "VCSL Shaker, Small": "test"
+  }
+ },
+ "judge": {
+  "kind": [
+   "lda",
+   0.3
+  ],
+  "use": [
+   "t20",
+   "cyc",
+   "cent",
+   "spread",
+   "flat0",
+   "flat1",
+   "top3",
+   "slope",
+   "wob",
+   "crest"
+  ],
+  "why": "調整用の録音だけの交差検証で一番良かった物。検査用を見る前に固定",
+  "tried": {
+   "lda 0.1": 0.592,
+   "lda 0.3": 0.599,
+   "lda 0.6": 0.552,
+   "knn 3": 0.573,
+   "knn 7": 0.573
+  }
+ }
+}

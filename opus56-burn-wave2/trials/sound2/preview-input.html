@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>指と手の合図の確認</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#cfd8dc}canvas{width:100%;height:100%;display:block}</style><canvas id="c"></canvas>
+<script src="js/input.js"></script><script src="js/hint.js"></script>
+<script>
+/* 触ってみる：そのまま開く。?grab=1 夕方（つかめる）、?hint=tap|drag|sky 手の合図、?night=1 夜の色
+ * ?strip=tap|drag|sky 動きのコマを1枚に並べる（静止画用） */
+const Q = new URLSearchParams(location.search), C = c.getContext('2d'), IDS = ['wood', 'metal', 'water', 'paper', 'glass', 'drum', 'rubber', 'beans'], COL = ['#d9a066', '#f2c14e', '#56b8e6', '#f4efe4', '#f2a7c3', '#e4483f', '#5cc16f', '#f08a3c'];
+const T = IDS.map((id, i) => ({ id, c: COL[i], x: i < 4 ? 240 + i * 238 : i < 7 ? 340 + (i - 4) * 257 : 215, y: i < 4 ? 610 : i < 7 ? 420 : 290, r: 62, hit: 0 })), LOG = [], DOTS = [];
+const log = (...a) => { LOG.push([Math.round(performance.now()), ...a.map(v => typeof v === 'number' ? Math.round(v) : v)]); };
+const get = id => T.find(t => t.id === id); let grabOn = Q.has('grab'), off = [0, 0];
+Input.attach(c, {
+  pick: (x, y) => { let b = null, m = 1e9; for (const t of T) { const d = Math.hypot(x - t.x, y - t.y); if (d < t.r && d < m) { m = d; b = t.id; } } return b; },
+  tap(id, x, y) { log('tap', id, x, y); get(id).hit = 1; }, sky(x, y, top) { log('sky', x, y, top); DOTS.push([x, y, 1]); },
+  grab(id, x, y) { log('grab', id, x, y); const t = get(id); if (grabOn) off = [t.x - x, t.y - y]; return grabOn; },
+  move(id, x, y) { log('move', id, x, y); if (!Q.has('fixed')) Object.assign(get(id), { x: x + off[0], y: y + off[1] }); }, drop(id, x, y) { log('drop', id, x, y); }, first() { log('first'); },
+});
+function draw() {
+  const W = c.clientWidth, H = c.clientHeight, night = Q.has('night'), d = Math.min(2, devicePixelRatio); if (c.width !== W * d) { c.width = W * d; c.height = H * d; } C.setTransform(d, 0, 0, d, 0, 0);
+  const g = C.createLinearGradient(0, 0, 0, H); g.addColorStop(0, night ? '#1a2250' : '#f6e6cc'); g.addColorStop(1, night ? '#3b3a72' : '#e2bd8c'); C.fillStyle = g; C.fillRect(0, 0, W, H);
+  for (const t of T) { C.save(); C.translate(t.x, t.y); C.scale(1 + t.hit * .15, 1 - t.hit * .15); C.fillStyle = t.c; C.beginPath(); C.arc(0, 0, t.r, 0, 7); C.fill(); C.fillStyle = 'rgba(255,255,255,.45)'; C.beginPath(); C.arc(-t.r * .3, -t.r * .35, t.r * .25, 0, 7); C.fill(); C.restore(); t.hit *= .88; }
+  for (const p of DOTS) { C.globalAlpha = p[2]; C.fillStyle = '#ffd35a'; C.beginPath(); C.arc(p[0], p[1], 9, 0, 7); C.fill(); p[2] *= .96; } C.globalAlpha = 1; while (DOTS.length && DOTS[0][2] < .02) DOTS.shift();
+}
+const A = { tap: [get('water').x, get('water').y], drag: [215, 290, 720, 430], sky: [260, 260, 900, 200] }, h = Q.get('hint');
+if (Q.has('strip')) { // 1コマずつ写しを取り、縮めて並べる
+  const k = Q.get('strip'), pts = k === 'tap' ? (Q.get('at') || A.tap.join()).split(',').map(Number) : A[k], AT = { tap: [.25, .48, .6, .8, .98, 1.15], drag: [.2, .52, .9, 1.35, 1.95, 2.25], sky: [.2, .48, 1, 1.6, 2.2, 2.7] }[k];
+  Hint.auto = false; Hint[k](...pts); draw(); const pic = c.toDataURL(), S = 1 / 3; let t = 0; document.body.style.background = '#fff'; c.style.visibility = 'hidden';
+  for (let i = 0; i < 6; i++) { while (t < AT[i] + (Q.has('second') ? { tap: 2, drag: 3.1, sky: 3.6 }[k] : 0)) { Hint.step(.01); t += .01; } const f = document.createElement('div'); f.style.cssText = `position:fixed;left:${(i % 3) * innerWidth * S}px;top:${(i / 3 | 0) * innerHeight * S}px;width:${innerWidth}px;height:${innerHeight}px;transform-origin:0 0;transform:scale(${S * .985});overflow:hidden;background:url(${pic}) 0 0/100% 100%`; const n = Hint.root.cloneNode(true); n.style.position = 'absolute'; f.append(n); document.body.append(f); }
+  Hint.root.style.visibility = 'hidden'; document.title = 'ready';
+} else { let n0 = performance.now(); (function loop(n) { draw(); if (h && LOG.every(l => l[1] === 'first')) Hint[h](...A[h]); else Hint.off(); if (n - n0 > (+Q.get('wait') || 600)) document.title = 'ready'; requestAnimationFrame(loop); })(n0); }
+</script>

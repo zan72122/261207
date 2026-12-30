@@ -1,0 +1,20 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas id="c"></canvas>
+<script src="js/mesh.js"></script><script src="js/gl.js"></script><script src="js/scene/room.js"></script><script src="js/scene/night.js"></script>
+<script>
+// 部屋の確認。?day=1&open=0&lamps=1&lid=1&stickers=6&round=0&shake=0&boxZ=-2.7&t=1&fov=.5&props=1&spin=1&night=1（夜空も描く）
+const Q = new URLSearchParams(location.search), n = (k, d) => Q.has(k) ? +Q.get(k) : d;
+try {
+  GL.init(document.getElementById('c')); const t0 = performance.now(); Room.build(); const ms = performance.now() - t0;
+  let calls = 0, sparks = 0, balls = 0; for (const [k, f] of [['draw', () => calls++], ['spark', () => sparks++], ['ball', () => balls++]]) { const o = GL[k]; GL[k] = (...a) => { f(); return o(...a); }; }
+  const dummy = Q.has('props') && GL.mesh(Mesh().mat({ color: '#ffffff', rough: .3 }).lathe([[0, 0], [.5, 0], [.58, .2], [.55, .7], [.35, 1.05], [0, 1.15]], 30).build());
+  const C = ['#d9a066', '#f2c14e', '#56b8e6', '#f4efe4', '#f2a7c3', '#e4483f', '#5cc16f', '#f08a3c'], P = [[-3.6, 2.3], [-1.2, 2.3], [1.2, 2.3], [3.6, 2.3], [-2.5, .15], [0, .15], [2.5, .15], [-4.1, -1.7]];
+  const frame = t => {
+    GL.begin({ eye: [n('ex', 0), n('ey', 6.6), n('ez', 12.6)], at: [n('ax', 0), n('ay', 1.15), n('az', -.2)], fov: n('fov', .5), day: n('day', 0), time: t }); calls = sparks = balls = 0;
+    if (Q.has('night') && window.Night) { if (!frame.n) { Night.build(); frame.n = 1; } Night.draw({ t, open: n('open', 0), stars: Array(24).fill(1), link: 1, round: n('round', 0) }); } calls = sparks = balls = 0;
+    Room.draw({ t, day: n('day', 0), open: n('open', 0), lamps: Array.from({ length: 16 }, (_, i) => i < n('on', 16) ? n('lamps', 0) : 0), lid: n('lid', 0), shake: n('shake', 0), boxZ: n('boxZ', -2.7), round: n('round', 0), stickers: n('stickers', 0), rug: 1 });
+    window.info = { calls, sparks, balls, ms: Math.round(ms) }; if (dummy) P.forEach((p, i) => GL.draw(dummy, M4.trs(p[0], 0, p[1]), { tint: hex(C[i]) })); GL.end();
+  };
+  if (Q.has('spin')) { const f = ms => { frame(ms / 1000); requestAnimationFrame(f); }; requestAnimationFrame(f); } else frame(n('t', 1));
+  window.info.lampPx = Array.from({ length: 16 }, (_, i) => GL.project(Room.lamp(i)).slice(0, 2).map(Math.round)); document.title = 'ready';
+} catch (e) { console.error(e); document.title = 'ready'; }
+</script>

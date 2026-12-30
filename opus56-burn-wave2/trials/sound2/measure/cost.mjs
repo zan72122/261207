@@ -1,0 +1,64 @@
+/* 時間：tools/slot.sh --alone node measure/cost.mjs
+ * 起動の準備・1回鳴らす手間・触った時の手間・いちばん重い場面・先に波形へ焼く方式との比べ。主な処理の速さを4分の1に落とした時も測る。
+ * 合格の線（この検証機で、落とさない時）：起動時の音の準備 100ms 以内／1回鳴らす手間は95%が 4ms 以内
+ * 注意：CDP の速さ落としは JavaScript の側だけに効く。音を計算する裏の処理には効かないので、そちらは掛け算で見積もる */
+import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { open, ROOT } from '../tools/lib.mjs';
+const SND = ['material', 'core', 'touch', 'band', 'cues', 'start'], round = (o, n = 2) => typeof o === 'number' ? +o.toFixed(n) : Array.isArray(o) ? o.map(x => round(x, n)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, round(v, n)])) : o;
+const o = await open('preview.html'), load0 = os.loadavg()[0];
+// 時計の刻みを 0.1ms から 0.005ms に細かくするため、よそから切り離したページとして配る
+await o.ctx.route('**/cost.html', r => r.fulfill({ contentType: 'text/html', headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }, body: `<!doctype html><meta charset=utf-8>${SND.map(f => `<script src="js/snd/${f}.js"></script>`).join('')}` }));
+const TOOLS = () => { window.MATS = Object.keys(MATERIAL); window.sum = a => { a = a.slice().sort((x, y) => x - y); return { '中央値': a[a.length >> 1], '95%': a[Math.floor(a.length * .95)], '最悪': a[a.length - 1], '回数': a.length }; }; window.T = f => { const a = performance.now(); f(); return performance.now() - a; }; window.zz = ms => new Promise(k => setTimeout(k, ms)); };
+async function page(slow) { const p = await o.ctx.newPage(); p.on('pageerror', e => o.errors.push(String(e.stack || e))); await p.goto(o.url + 'cost.html'); await p.evaluate(TOOLS); const c = await o.ctx.newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: slow }); return p; }
+
+/* 起動：毎回まっさらのページで。最初の1音は、プログラムがまだ温まっていないので別に見る */
+async function boot(slow) {
+  const all = []; for (let i = 0; i < 12; i++) { const p = await page(slow); all.push(await p.evaluate(async i => { let c; const ctx = T(() => { c = new AudioContext({ latencyHint: 'interactive' }); }), build = T(() => Snd.build(c, null, { seed: 3 })), band = T(() => Band.compose(3)), first = T(() => Touch.tap(MATS[i % MATS.length], { pan: 0 })); return { ctx, build, band, first, sum: ctx + build + band + first }; }, i)); await p.close(); }
+  const S = a => { a = a.sort((x, y) => x - y); return { '中央値': a[a.length >> 1], '最悪': a.at(-1) }; }, g = k => S(all.map(x => x[k]));
+  return { 'AudioContext を作る': g('ctx'), '音の土台の準備 Snd.build': g('build'), '作曲 Band.compose': g('band'), '最初の1音（温まる前）': g('first'), '全部': g('sum') };
+}
+/* 1回鳴らす手間。実時間で鳴らしながら、素材を回して測る */
+const strike = p => p.evaluate(async () => {
+  const c = new AudioContext(); Snd.build(c); await c.resume(); const r = {}, src = {}, all = []; for (const m of MATS) { r[m] = []; src[m] = 0; }
+  for (let i = 0; i < 100; i++) for (const m of MATS) { const [lo, len] = MATERIAL[m].walk, d = lo + i % len, f = Snd.freq(d); let h; const t = T(() => { h = Snd.strike({ mat: m, t: c.currentTime + .004, f, deg: d, pan: .1, soft: i % 2 * .2 }); }); if (i > 1) { r[m].push(t); all.push(t); } src[m] = Math.max(src[m], h.n); if (Snd.live.length > 24) Snd.prune(c.currentTime); await zz(4); }
+  // 比べる相手：先に焼いた波形を再生するだけ
+  const buf = c.createBuffer(1, 24000, 48000), play = []; for (let i = 0; i < 300; i++) { play.push(T(() => { const s = c.createBufferSource(), g = c.createGain(), q = c.createStereoPanner(); s.buffer = buf; g.gain.value = .001; q.pan.value = .1; s.connect(g).connect(q).connect(Snd.tapOut); s.start(c.currentTime + .004); })); await zz(4); }
+  await c.close(); return { '全部まとめて': sum(all), '素材ごと': Object.fromEntries(MATS.map(m => [m, { ...sum(r[m]), '音源の数': src[m] }])), '比べる相手：焼いた波形を再生するだけ': sum(play) };
+});
+/* 触った時の手間。空いている時と、合奏の中で3本指が毎秒8回ずつ（合わせて24回）たたく時 */
+const tap = p => p.evaluate(async () => {
+  const c = new AudioContext(); Snd.build(c); await c.resume(); const idle = [], busy = [], upd = [], cue = []; let peak = 0;
+  for (let i = 0; i < 160; i++) { for (const h of Snd.live) if (!h.gone) Snd.fade(h, c.currentTime, .003); Snd.prune(c.currentTime + 1); Touch.reset(); await zz(45); idle.push(T(() => Touch.tap(MATS[i % 8]))); }
+  Band.start(c.currentTime, 5); for (const m of MATS) Band.join(m); const r = Snd.stream(7, 'x'), t0 = performance.now(), D = 14000; let next = 0, n = 0;
+  while (performance.now() - t0 < D) { upd.push(T(() => { Band.update(c.currentTime); Band.take(c.currentTime); })); const e = performance.now() - t0; if (e > next) { next += 1000 / 24; const m = MATS[Math.floor(r() * 8)]; const t = T(() => { Touch.tap(m, { pan: 0 }); }); busy.push(t); if (n++ % 3 === 0) cue.push(T(() => { Touch.echo && Touch.echo(MATS[n % 8], 2); Cue.bead(n, 0); })); peak = Math.max(peak, Snd.sources(c.currentTime)); } await zz(12); }
+  const tot = [...busy, ...upd, ...cue].reduce((a, b) => a + b, 0); Band.stop(); await c.close();
+  return { '空いている時': sum(idle), '混んでいる時（合奏＋毎秒24回）': sum(busy), '合奏の1コマぶん': sum(upd), 'はねた音とびんの音': sum(cue), 'JavaScript の割合(%)': tot / D * 100, '音源の最大': peak };
+});
+/* 裏の計算：20秒の場面を、実時間の何倍で書き出せるか。本番と同じように、50ミリ秒ごとに止めて予約する */
+const render = p => p.evaluate(async () => {
+  const SEC = 20, SR = 48000, out = {};
+  const go = async (name, plan) => { const c = new OfflineAudioContext(2, SR * SEC, SR); Snd.build(c, null, { seed: 3 }); Touch.reset(); let js = 0, peak = 0; const step = plan(c);
+    for (let q = 0; q < SEC * 20; q++) c.suspend(q / 20).then(() => { js += T(() => step(q / 20)); peak = Math.max(peak, Snd.live.reduce((a, h) => a + (h.end > q / 20 ? h.n : 0), 0)); c.resume(); });
+    const a = performance.now(); await c.startRendering(); const ms = performance.now() - a - js; Band.stop(); out[name] = { '書き出し(ms)': ms, '実時間の何倍': SEC * 1000 / ms, '1コアに占める割合(%)': ms / SEC / 10, '音源の最大': peak }; };
+  const band = () => { Band.start(0, 5); for (const m of MATS) Band.join(m); }, taps = (r, q, f) => { for (let i = 0; i < 24; i++) if (Math.floor((q * 20) * 24 / 20) + i < Math.floor((q * 20 + 1) * 24 / 20)) f(MATS[Math.floor(r() * 8)]); };
+  await go('何も鳴らさない（残響だけ）', () => () => {});
+  await go('合奏だけ（8人）', () => { band(); return t => Band.update(t); });
+  await go('合奏＋3本指の連打（毎秒24回）', () => { band(); const r = Snd.stream(7, 'x'); let n = 0; return t => { Band.update(t); taps(r, t, m => { Touch.tap(m); if (n++ % 3 === 0) { if (Touch.echo) Touch.echo(MATS[n % 8], 2); Cue.bead(n, 0); } }); }; });
+  await go('同じ連打を、抑えずに全部鳴らした時', () => { band(); const r = Snd.stream(7, 'x'); return t => { Band.update(t); taps(r, t, m => { const d = MATERIAL[m].walk[2]; Snd.strike({ mat: m, t, f: Snd.freq(d), deg: d, prio: 3 }); }); }; });
+  return out;
+});
+/* 先に波形へ焼く方式（plinkfx と先行試行の考え方）にしたら。同じ音を1つずつ焼く */
+const bake = p => p.evaluate(async () => {
+  const SR = 48000, r = {}; for (const [name, takes, all] of [['素材×音階の段×録り直し3つ', 3, true], ['素材ごとに1つずつ', 1, false]]) {
+    let n = 0, bytes = 0, worst = 0; const t0 = performance.now();
+    for (const m of MATS) { const [lo, len, home] = MATERIAL[m].walk; for (let d = lo; d < lo + len; d++) if (all || d === home) for (let k = 0; k < takes; k++) {
+      const a = performance.now(); let c = new OfflineAudioContext(1, 1, SR); Snd.build(c, null, { wet: 0 }); const end = Snd.strike({ mat: m, t: 0, f: Snd.freq(d), deg: d, seed: k * 97 + d + 1 }).end;
+      c = new OfflineAudioContext(1, Math.ceil(Math.min(end, 4) * SR), SR); Snd.build(c, c.createGain(), { wet: 0 }); const g = c.createGain(); g.connect(c.destination); Snd.strike({ mat: m, t: 0, f: Snd.freq(d), deg: d, seed: k * 97 + d + 1, out: g }); const b = await c.startRendering(); n++; bytes += b.length * 4; worst = Math.max(worst, performance.now() - a); } }
+    r[name] = { '波形の数': n, '焼く時間(秒)': (performance.now() - t0) / 1000, '1つの最悪(ms)': worst, 'メモリ(MB)': bytes / 1048576 }; }
+  r['今回の方式で持つ波形（雑音と残響）'] = { 'メモリ(MB)': (Math.floor(SR * 1.5) + 2 * Math.floor(SR * .85)) * 4 / 1048576 }; return r;
+});
+const run = async slow => { const r = { '起動の準備(ms)': await boot(slow) }; for (const [k, f] of [['1回鳴らす手間 Snd.strike(ms)', strike], ['触った時の手間 Touch.tap(ms)', tap]]) { const p = await page(slow); r[k] = await f(p); await p.close(); } return r; };
+const x1 = await run(1); let p = await page(1); const heavy = await render(p); await p.close(); p = await page(1); const baked = await bake(p); await p.close(); const x4 = await run(4);
+const b = x1['起動の準備(ms)'], s = x1['1回鳴らす手間 Snd.strike(ms)']['全部まとめて'], out = round({ '測った時刻': new Date().toISOString(), '機械': `${os.cpus()[0].model} ${os.cpus().length}コア（ほかの作業と共有）。始めの混みぐあい ${load0.toFixed(1)}／終わり ${os.loadavg()[0].toFixed(1)}`,
+  '合否': { '起動時の準備 100ms 以内（最悪の回で見る）': [b['全部']['最悪'], b['全部']['最悪'] <= 100 ? '合格' : '不合格'], '1回鳴らす手間の95%が 4ms 以内': [s['95%'], s['95%'] <= 4 ? '合格' : '不合格'], '触った時の手間の95%（混んでいる時）': [x1['触った時の手間 Touch.tap(ms)']['混んでいる時（合奏＋毎秒24回）']['95%'], x1['触った時の手間 Touch.tap(ms)']['混んでいる時（合奏＋毎秒24回）']['95%'] <= 4 ? '合格' : '不合格'] },
+  'そのままの速さ': x1, '4分の1の速さ': x4, '裏の計算（20秒の場面）': heavy, '先に波形へ焼く方式にしたら': baked, 'エラー': o.errors });
+fs.writeFileSync(path.join(ROOT, 'results/cost.json'), JSON.stringify(out, null, 1)); console.log(JSON.stringify(out, null, 1)); await o.close();
