@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>変奏の聴き比べ — もりの おんがくかい</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #eceff3; --card: #fbfcfd; --ink: #2b2542; --sub: #5f5a78; --line: #cfd3de; --soft: #e3e6ee;
+  --moss: #2f6a55; --moss-ink: #ffffff; --moss-soft: #d8e9e1; --dusk: #6a4f9c; --dusk-soft: #e6def3; --was: #b3b7c8;
+  --body: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", sans-serif;
+  --head: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 var(--body); font-variant-numeric: tabular-nums; }
+main, header { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+header { padding-top: 24px; }
+h1, h2, h3 { font-family: var(--head); font-weight: 600; line-height: 1.4; text-wrap: balance; margin: 0; }
+h1 { font-size: 26px; } h2 { font-size: 21px; } h3 { font-size: 16px; }
+p { margin: 0; max-width: 46em; } .sub { color: var(--sub); font-size: 14px; }
+nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 24px; background: var(--soft); color: var(--ink); text-decoration: none; }
+section { background: var(--card); border-radius: 18px; padding: 22px 24px 24px; margin: 20px 0; scroll-margin-top: 12px; }
+section > h2 + p { margin: 4px 0 16px; }
+
+button { font: inherit; color: var(--ink); background: var(--soft); border: 0; border-radius: 12px; min-height: 48px; padding: 6px 16px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:active { transform: translateY(1px); } button:disabled { opacity: .42; cursor: default; }
+:focus-visible { outline: 3px solid var(--dusk); outline-offset: 2px; }
+button.main { background: var(--moss); color: var(--moss-ink); font-weight: 600; }
+button.quiet { background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
+@media (hover: hover) { button:not(:disabled):hover, nav a:hover { filter: brightness(.96); } }
+
+/* 1 聴き比べ */
+.compare { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(0, 8fr); gap: 28px; align-items: start; }
+.set { display: grid; gap: 16px; }
+.field > .top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.field b { font-weight: 600; } .field output { font-size: 20px; font-weight: 600; font-family: var(--head); }
+.step { display: grid; grid-template-columns: 52px 1fr 52px; gap: 12px; align-items: center; }
+.step button { padding: 0; font-size: 22px; line-height: 1; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; touch-action: pan-y; }
+input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--line); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -12px; border-radius: 50%; background: var(--moss); border: 3px solid var(--card); box-shadow: 0 1px 4px #2b254255; }
+input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--line); }
+input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--moss); border: 3px solid var(--card); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--soft); border-radius: 12px; padding: 4px; }
+.seg button { padding: 4px 2px; font-size: 15px; line-height: 1.3; min-height: 48px; border-radius: 9px; white-space: nowrap; }
+.seg button[aria-pressed=true] { background: var(--card); box-shadow: 0 1px 3px #2b254233; font-weight: 600; }
+.play { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .play button { min-height: 56px; } .play .wide { grid-column: 1 / -1; min-height: 48px; }
+.zoo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.zoo button { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 14px; line-height: 1.25; text-align: left; background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--sub); }
+.zoo button[aria-pressed=true] { background: var(--soft); box-shadow: none; color: var(--ink); }
+.dot { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1.5px #2b254240; transition: transform .25s; }
+button[aria-pressed=false] .dot { background: none; } .dot.hit { transform: scale(1.5); transition: none; }
+
+.now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 12px; } .now h3 { font-size: 19px; }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.fig { background: var(--paper); border-radius: 12px; padding: 8px 12px 6px; } .fig svg { display: block; width: 100%; height: 74px; }
+.fig .cap { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; } .fig .cap span:last-child { font-weight: 600; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--sub); margin: 6px 0 14px; } .key i { display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: 2px; }
+.bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 6px 0 14px; }
+.bars span { text-align: center; background: var(--paper); border-radius: 7px; padding: 3px 0; font-size: 14px; } .bars span.on { background: var(--moss); color: var(--moss-ink); }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.tags li { background: var(--paper); border-radius: 8px; padding: 3px 10px; font-size: 14px; } .tags li small { color: var(--sub); font-size: 13px; margin-right: 6px; } .tags li.diff { background: var(--dusk-soft); }
+
+/* 2 耳のテスト */
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.quiz { display: grid; gap: 16px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.clip { background: var(--paper); border-radius: 14px; padding: 14px 18px 16px; } .clip.on { background: var(--moss-soft); }
+.clip .meter { height: 10px; border-radius: 5px; background: var(--line); margin-top: 8px; overflow: hidden; } .clip .meter i { display: block; height: 100%; width: 100%; background: var(--moss); transform-origin: 0 50%; transform: scaleX(0); }
+.answer { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .answer button { min-height: 84px; font-size: 20px; font-family: var(--head); font-weight: 600; background: var(--dusk-soft); }
+.scroll { overflow-x: auto; } table { border-collapse: separate; border-spacing: 4px; width: 100%; font-size: 15px; } th { font-weight: 600; text-align: left; padding: 4px 8px; white-space: nowrap; } td { padding: 8px 10px; background: var(--paper); border-radius: 7px; } td.num, th.num { text-align: center; }
+.verdict { font-size: 18px; font-family: var(--head); font-weight: 600; margin: 4px 0 2px; }
+textarea { width: 100%; height: 150px; font: 13px/1.5 ui-monospace, Menlo, monospace; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; }
+details summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; } details td button { min-height: 44px; font-size: 14px; padding: 4px 12px; }
+.result { display: grid; gap: 14px; } [hidden] { display: none !important; }
+
+/* 3 音の見本 */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .card { background: var(--paper); border-radius: 14px; padding: 12px 14px; }
+.card .who { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; line-height: 1.35; } .card .row { gap: 8px; } .card .row button { flex: 1; padding: 4px 6px; background: var(--card); }
+.sfx { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } h3.gap { margin-top: 22px; margin-bottom: 8px; }
+footer { max-width: 1200px; margin: 0 auto; padding: 0 24px 40px; }
+@media (max-width: 860px) { .compare { grid-template-columns: 1fr; } .cards { grid-template-columns: 1fr 1fr; } main, header { padding: 0 14px; } section { padding: 18px 16px; } }
+@media (max-width: 560px) { .cards, .figs { grid-template-columns: 1fr; } .answer button { font-size: 17px; } .seg button { font-size: 13px; } .compare { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .dot { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>何周目まで「同じ曲の続き」に聞こえるか</h1>
+  <p>1周は16小節です。周が変わるたびに、曲は自動で変奏されます。</p>
+  <nav><a href="#compare">1　聴き比べ</a><a href="#test">2　耳のテスト（15問）</a><a href="#samples">3　音の見本</a></nav>
+</header>
+<main>
+<section id="compare">
+  <h2>1　聴き比べ</h2>
+  <p class="sub">鳴らしたまま、強さ・周・動物を変えられます。</p>
+  <div class="compare">
+    <div class="set">
+      <div class="field"><div class="top"><b>変奏の強さ</b></div><div class="seg" id="level"></div></div>
+      <div class="field"><div class="top"><b>周</b><output id="passOut"></output></div><div class="step"><button data-step="pass,-1" aria-label="前の周">−</button><input type="range" id="pass" min="1" max="32" aria-label="周"><button data-step="pass,1" aria-label="次の周">＋</button></div></div>
+      <div class="play"><button id="playFirst">1周目を鳴らす</button><button id="playPass" class="main"></button><button id="stop" class="wide quiet">止める</button></div>
+      <div class="field"><div class="top"><b>1周が終わったら</b></div><div class="seg" id="after"><button data-v="on">次の周へ進む</button><button data-v="loop">同じ周をくり返す</button></div></div>
+      <div class="field"><div class="top"><b>曲</b><output id="seedOut"></output></div><div class="step"><button data-step="seed,-1" aria-label="前の曲">−</button><input type="range" id="seed" min="1" max="24" aria-label="曲"><button data-step="seed,1" aria-label="次の曲">＋</button></div></div>
+      <div class="field"><div class="top"><b>動物</b><output id="zooOut"></output></div><div class="step" style="grid-template-columns:52px 1fr 52px;margin-bottom:8px"><button data-step="zoo,-1" aria-label="動物を減らす">−</button><input type="range" id="zooN" min="1" max="9" aria-label="動物の数"><button data-step="zoo,1" aria-label="動物を増やす">＋</button></div><div class="zoo" id="zoo"></div></div>
+    </div>
+    <div class="view" id="view">
+      <div class="now"><h3 id="nowName"></h3><span class="sub" id="nowState"></span></div>
+      <h3>主題の形（1周に4回出る）</h3>
+      <div class="figs" id="figs" style="margin-top:6px"></div>
+      <div class="key"><span><i style="background:var(--was)"></i>1周目の主題</span><span><i style="background:var(--moss)"></i>この周の旋律</span></div>
+      <h3>和音（1マス1小節）</h3>
+      <div class="bars" id="bars"></div>
+      <h3>この周の計画</h3>
+      <ul class="tags" id="tags"></ul>
+      <div class="key" style="margin-top:10px"><span><i style="background:var(--dusk-soft);height:14px;vertical-align:-2px"></i>1周目とちがう所</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="test">
+  <h2>2　耳のテスト</h2>
+  <p class="sub">ある曲の1周目を聴いたあと、もう1つ聴きます。それが「同じ曲の何周目か」か「ほかの曲」かを答えてください。2つ目は伴奏の型・速さ・調をそろえてあるので、手がかりは旋律と和音だけです。</p>
+  <div id="intro" class="quiz">
+    <div style="max-width:560px"><b>1つの長さ</b><div class="seg" id="bars8" style="margin-top:4px"><button data-v="8">8小節（6〜10分）</button><button data-v="4">4小節（3〜5分）</button></div></div>
+    <div class="row"><button class="main" id="begin" style="min-height:60px;padding:0 32px">15問を始める</button><span class="sub">2つ目が鳴り始めたら、途中でも答えられます。</span></div>
+  </div>
+  <div id="quiz" class="quiz" hidden>
+    <div class="row" style="justify-content:space-between"><h3 id="qNo"></h3><span class="sub" id="qHint" aria-live="polite"></span></div>
+    <div class="pair"><div class="clip" id="clipA"><b>はじめの曲（1周目）</b><div class="meter"><i></i></div></div><div class="clip" id="clipB"><b>つぎの曲</b><div class="meter"><i></i></div></div></div>
+    <div class="answer"><button id="ansSame">同じ曲の続き</button><button id="ansOther">ちがう曲</button></div>
+    <div class="row"><button class="quiet" id="again">はじめから聴きなおす</button><button class="quiet" id="skip">つぎの曲へ進む</button><button class="quiet" id="quit" style="margin-left:auto">ここで終えて結果を見る</button></div>
+  </div>
+  <div id="result" class="result" hidden></div>
+</section>
+
+<section id="samples">
+  <h2>3　音の見本</h2>
+  <p class="sub">「さわる」はゲームで動物をさわった時の音です。続けて押すと主題の歌になります。</p>
+  <div class="cards" id="cards"></div>
+  <h3 class="gap">効果音</h3><div class="sfx" id="sfx"></div>
+</section>
+</main>
+<footer class="sub">音が出ない時は、端末の消音モードと音量を確かめてください。答えはこの画面の中だけに残り、ページを閉じると消えます。</footer>
+
+<script src="game/js/compose.js"></script>
+<script src="game/js/tone.js"></script>
+<script src="game/js/music.js"></script>
+<script>
+'use strict';
+(() => {
+const $ = s => document.querySelector(s), el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const PARTS = Compose.PARTS, LEVELS = Compose.LEVEL.map(l => l.name);
+const ANIMAL = { mari: ['うさぎ', 'もっきん', '#ff9db0'], bass: ['くま', 'コントラバス', '#ffb060'], drum: ['たぬき', 'はらつづみ', '#ffd45e'], harp: ['しか', '角のハープ', '#ffe9a8'], acc: ['かえる', 'アコーディオン', '#a6e36a'], shake: ['りす', 'マラカス', '#ff8f5a'], oca: ['ふくろう', 'オカリナ', '#8fc8ff'], vln: ['きつね', 'ヴァイオリン', '#ff7a6a'], glock: ['はりねずみ', 'トライアングル', '#d0a6ff'] };
+const DEVN = { state: 'そのまま', up: '1段上げる', down: '1段下げる', lift: '2段上げる', turn: '飾りをつける', head: '頭だけを2回', broad: '2倍に伸ばす', mirror: '上下を逆に', back: '後ろから' };
+const TYPE = {
+  pad: ['和音', { hold: 'のばす', chop: '裏できざむ', break: '1音ずつ' }], bass: ['低音', { fifth: '5度の行き来', walk: '歩く', long: '長くのばす', bounce: 'はずむ' }],
+  drum: ['たいこ', { soft: 'しずか', ponpoko: 'ぽんぽこ', half: 'ゆったり', march: '行進', skip: 'スキップ' }], arp: ['ハープ', { up: '山の形', alberti: 'ゆれる', down: '谷の形', wide: '広く', gentle: 'まばら', roll: '駆け上がる', fall: '駆け下りる' }],
+  shake: ['マラカス', { eight: '8分', off: '裏打ち', gallop: 'ギャロップ', sixteen: '16分' }], glock: ['トライアングル', { end: '4小節ごと', echo: '歌をなぞる', star: '2小節ごと' }]
+};
+const SFXN = { pop: 'ぽん', lift: '持ち上げる', drop: '置く', rustle: 'しげみ', whoosh: '風', boing: 'はずむ', wood: '木', moon: '月', star: '星' };
+const KEYN = ['ハ', '変ニ', 'ニ', '変ホ', 'ホ', 'ヘ', '嬰ヘ', 'ト', '変イ', 'イ', '変ロ', 'ロ'], CHN = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const MINOR = Compose.CHORD.map(c => Compose.mod(c[1] - c[0], 12) === 3);
+
+// ---- 演奏：ゲームと同じ Music をそのまま使う。Music には途中の周から始める窓口がないので、読み込んだ曲の pass を包んで周の番号をずらす ----
+let job = null, jobId = 0;
+const running = () => new Promise(ok => { Music.unlock(); Music.mute('air', !air); const t0 = performance.now(), f = () => Music.ctx && Music.ctx.state === 'running' ? ok(true) : performance.now() - t0 > 4000 ? ok(false) : setTimeout(f, 15); f(); });
+function setHere(list) { const want = new Set(list); for (const p of PARTS) if (want.has(p) !== Music.here.has(p)) Music.join(p, want.has(p)); }
+function hush() {
+  jobId++; job = null; pend = null; Music.stop(); const d = Music.desk; if (!d) return; const now = Music.clock();
+  for (const v of d.live || []) try { v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, .02); v.s.stop(now + .12); v.end = Math.min(v.end, now + .12); } catch { }
+}
+// o＝{ seed, level, n:0から数えた周, parts, loop:()=>真偽, clip:鳴らす長さ（16分音符）, over, bpm, silent, end:()=>{}, who }
+async function play(o) {
+  hush(); const id = jobId; if (!await running() || id !== jobId) return false;
+  setHere(o.parts); Music.load(o.seed, o.level); const s = Music.song, raw = s.pass;
+  s.pass = (k, opt = {}) => { const p = raw(o.loop && o.loop() ? o.n : o.n + k, { ...opt, over: { ...opt.over, ...o.over } }); if (o.clip) p.ev = p.ev.filter(e => e.t < o.clip); if (o.silent) p.ev = []; return p; };
+  if (o.bpm) s.bpm = o.bpm;
+  Music.start(); if (o.silent) { Music.stop(); return true; }
+  job = o; if (o.show) o.show(Music.cur); return true;
+}
+
+// ---- 1 聴き比べ ----
+const sel = { seed: 1, level: 2, pass: 2, after: 'on', here: new Set(PARTS.slice(0, 5)) }; let pend = null, shown = null, base = null, barEls = [], heads = [];
+const cmp = () => job && job.who === 'compare';
+const range = { seed: [1, 24], pass: [1, 32], zoo: [1, 9] };
+LEVELS.forEach((n, i) => { const b = el('button', '', n); b.dataset.v = i; $('#level').append(b); });
+for (const p of PARTS) { const [n, i, c] = ANIMAL[p], b = el('button', '', `<span class="dot" style="--c:${c}"></span><span>${n}<br><small>${i}</small></span>`); b.dataset.p = p; $('#zoo').append(b); }
+const dots = Object.fromEntries([...$('#zoo').children].map(b => [b.dataset.p, b.querySelector('.dot')]));
+function paint() {
+  for (const b of $('#level').children) b.setAttribute('aria-pressed', +b.dataset.v === sel.level);
+  for (const b of $('#after').children) b.setAttribute('aria-pressed', b.dataset.v === sel.after);
+  for (const b of $('#zoo').children) b.setAttribute('aria-pressed', sel.here.has(b.dataset.p));
+  $('#pass').value = sel.pass; $('#passOut').textContent = sel.pass + '周目'; $('#seed').value = sel.seed; $('#seedOut').textContent = sel.seed + '番';
+  $('#zooN').value = sel.here.size; $('#zooOut').textContent = sel.here.size + '匹'; $('#playPass').textContent = sel.pass + '周目を鳴らす';
+}
+const draw1 = d => 58 - (d + 2) * 5.4;
+function shape(notes, color, w) { let s = '', prev = null; for (const n of notes) { const x = n.t * 10 + 4, y = draw1(n.d), e = (n.t + n.n) * 10 - 5; if (prev) s += `<path d="M${prev[0]} ${prev[1]}L${x} ${y}" stroke="${color}" stroke-width="1.5" opacity=".6"/>`; s += `<path d="M${x} ${y}H${Math.max(x + 1, e)}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`; prev = [e, y]; } return s; }
+function preview() { const s = Compose.song(sel.seed, sel.level); show(s.pass(sel.pass - 1, { here: sel.here }), s, false); }
+function show(cur, song, live) {
+  shown = cur; base = song; const p = cur.plan, one = song.plan(0), M = song.motif;
+  $('#nowName').textContent = `曲${song.seed}・${LEVELS[song.level]}・${cur.n + 1}周目`; $('#nowState').textContent = live ? '鳴っています' : '止まっています';
+  const where = ['1〜2小節', '5〜6小節', '9〜10小節', '13〜14小節'], devs = [...p.a, ...p.b], figs = $('#figs'); figs.innerHTML = ''; heads = [];
+  devs.forEach((d, i) => { const at = [0, 64, 128, 192][i], notes = cur.line.filter(n => n.t >= at && n.t < at + 32).map(n => ({ ...n, t: n.t - at })); const f = el('div', 'fig', `<svg viewBox="0 0 320 74" preserveAspectRatio="none" role="img" aria-label="${where[i]}の旋律の形"><g fill="none">${shape(M, 'var(--was)', 9)}${shape(notes, 'var(--moss)', 4)}</g><path d="M0 0V74" stroke="var(--dusk)" stroke-width="2" visibility="hidden"/></svg><div class="cap"><span>${where[i]}</span><span>${DEVN[d] || d}</span></div>`); figs.append(f); heads.push(f.querySelector('svg > path')); });
+  const bars = $('#bars'); bars.innerHTML = ''; barEls = cur.chords.map(c => { const b = el('span', '', CHN[Compose.mod(cur.key + Compose.CHORD[c][0], 12)] + (MINOR[c] ? 'm' : '')); bars.append(b); return b; });
+  const tags = [], tag = (k, v, diff) => tags.push(`<li class="${diff ? 'diff' : ''}"><small>${k}</small>${v}</li>`);
+  tag('調', KEYN[Compose.mod(cur.key, 12)] + '長調', p.key !== one.key);
+  const same = JSON.stringify(cur.chords) === JSON.stringify([...one.A, ...one.B]); tag('和音の並び', same ? '1周目と同じ' : '別の並び', !same);
+  const moved = cur.theme.length !== M.length || cur.theme.some((n, i) => n.t !== M[i].t || n.d !== M[i].d || n.n !== M[i].n); tag('主題の音', moved ? '書きかわった' : '1周目と同じ', moved);
+  tag('歌い手', cur.singer.map(s => ANIMAL[s][0]).join(' → '), cur.singer[1] !== 'mari');
+  for (const k in TYPE) { const part = { pad: 'acc', arp: 'harp' }[k] || k; if (cur.ev.some(e => e.p === part) || !live && sel.here.has(part)) tag(TYPE[k][0], TYPE[k][1][p[k]] || p[k], p[k] !== one[k]); }
+  $('#tags').innerHTML = tags.join('');
+}
+function compareAt(pass) {
+  leave();
+  play({ who: 'compare', seed: sel.seed, level: sel.level, n: pass - 1, parts: [...sel.here], loop: () => sel.after === 'loop', show: cur => show(cur, Music.song, true) })
+    .then(ok => { if (ok === false && !job) $('#nowState').textContent = '音を始められませんでした。もう一度押してください'; });
+}
+const change = () => { paint(); if (cmp()) compareAt(sel.pass); else preview(); };
+Music.onPass = (n, cur, T) => { if (cmp()) pend = { cur, T }; };
+$('#level').onclick = e => { const b = e.target.closest('button'); if (b) { sel.level = +b.dataset.v; change(); } };
+$('#after').onclick = e => { const b = e.target.closest('button'); if (b) { sel.after = b.dataset.v; paint(); } };
+$('#playFirst').onclick = () => compareAt(1); $('#playPass').onclick = () => compareAt(sel.pass);
+$('#stop').onclick = () => { if (cmp()) { hush(); $('#nowState').textContent = '止まっています'; clearHead(); } };
+const crowd = () => { paint(); if (cmp()) { setHere(sel.here); show(pend ? shown : Music.cur, Music.song, true); } else preview(); };
+function setZoo(n) { for (const p of [...PARTS].reverse()) if (sel.here.size > n && p !== 'mari') sel.here.delete(p); for (const p of PARTS) if (sel.here.size < n) sel.here.add(p); crowd(); }
+$('#zoo').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.p === 'mari') return; sel.here.has(b.dataset.p) ? sel.here.delete(b.dataset.p) : sel.here.add(b.dataset.p); crowd(); };
+$('#zooN').oninput = e => setZoo(+e.target.value);
+for (const k of ['pass', 'seed']) { $('#' + k).oninput = e => { sel[k] = +e.target.value; paint(); if (!cmp()) preview(); }; $('#' + k).onchange = change; }
+document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { const [k, d] = b.dataset.step.split(','), now = k === 'zoo' ? sel.here.size : sel[k], v = Compose.clamp(now + +d, ...range[k]); if (v === now) return; if (k === 'zoo') setZoo(v); else { sel[k] = v; change(); } });
+function clearHead() { barEls.forEach(b => b.classList.remove('on')); heads.forEach(h => h.setAttribute('visibility', 'hidden')); }
+let lastBar = -1;
+function follow() {
+  if (!cmp()) return; if (pend && Music.clock() >= pend.T) { const c = pend.cur; pend = null; show(c.n === Music.cur.n ? Music.cur : c, Music.song, true); lastBar = -1; }
+  const t = pend ? 255 : Math.min(255, Music.beat() * 4), bar = t / 16 | 0; if (bar !== lastBar || !barEls[bar].classList.contains('on')) { barEls.forEach((b, i) => b.classList.toggle('on', i === bar)); lastBar = bar; }
+  heads.forEach((h, i) => { const x = (t - i * 64) * 10, on = x >= 0 && x < 320; h.setAttribute('visibility', on ? 'visible' : 'hidden'); if (on) h.setAttribute('transform', `translate(${x.toFixed(1)} 0)`); });
+}
+
+// ---- 2 耳のテスト ----
+// 16の組（強さ4×周4）を、強さと周がかたよらない順に並べ、1回に10組ずつ出す。残り5問は「ほかの曲」。2回やると全部の組がうまる
+const WEEKS = [3, 6, 11, 24], TESTPARTS = PARTS.slice(0, 5), CELLS = []; for (let k = 0; k < 4; k++) for (let l = 0; l < 4; l++) CELLS.push([l + 1, WEEKS[(l + k) % 4]]);
+let bars = 8, cellAt = 0, lureAt = 0, rounds = 0, done = [], test = null;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
+function deal() {
+  const seeds = shuffle(Array.from({ length: 24 }, (_, i) => i + 1)), Q = [];
+  for (let i = 0; i < 10; i++) { const [level, week] = CELLS[cellAt++ % 16]; Q.push({ kind: 'same', level, week }); }
+  for (let i = 0; i < 5; i++) { const k = lureAt++; Q.push({ kind: 'other', level: k % 4 + 1, week: WEEKS[(k * 3 + 1 + (k / 4 | 0)) % 4] }); }
+  Q.forEach((q, i) => { q.seedA = seeds[i]; q.seedB = q.seedA; if (q.kind === 'other') { const a = Compose.song(q.seedA, q.level), all = seeds.filter(s => s !== q.seedA), near = all.filter(s => Compose.song(s, q.level).swing === a.swing); const from = near.length ? near : all; q.seedB = from[Math.random() * from.length | 0]; } });
+  return shuffle(Q);
+}
+const common = () => ({ parts: TESTPARTS, clip: bars * 16 });
+const clipA = q => ({ ...common(), seed: q.seedA, level: q.level, n: 0 });
+function clipB(q) {
+  if (q.kind === 'same') return { ...common(), seed: q.seedA, level: q.level, n: q.week - 1 };
+  // ほかの曲の1周目。伴奏の型・調・速さは「同じ曲の◯周目」が出た場合とそろえ、旋律と和音のほかに手がかりを残さない
+  const a = Compose.song(q.seedA, q.level), b = Compose.song(q.seedB, q.level), p = a.plan(q.week - 1), over = { key: a.root + p.key - b.root, home: p.home }; for (const k in Compose.GEAR) over[k] = p[k];
+  return { ...common(), seed: q.seedB, level: q.level, n: 0, over, bpm: a.bpm };
+}
+const meter = (id, k, on) => { $(id).classList.toggle('on', !!on); $(id + ' .meter i').style.transform = `scaleX(${k})`; };
+$('#bars8').onclick = e => { const b = e.target.closest('button'); if (b) { bars = +b.dataset.v; paintBars(); } };
+const paintBars = () => { for (const b of $('#bars8').children) b.setAttribute('aria-pressed', +b.dataset.v === bars); };
+function begin() { rounds++; test = { Q: deal(), i: 0, stage: '', t: 0, replays: 0 }; $('#intro').hidden = true; $('#result').hidden = true; $('#quiz').hidden = false; $('#quiz').scrollIntoView({ block: 'center' }); ask(); }
+function ask() { const T = test; T.replays = 0; T.heardB = 0; $('#qNo').textContent = `第${T.i + 1}問（全${T.Q.length}問）`; stage('A'); }
+async function stage(s) {
+  const T = test; if (!T) return; T.stage = 'wait' + s; const q = T.Q[T.i]; if (s === 'A') { meter('#clipA', 0); meter('#clipB', 0); T.heardB = 0; } else meter('#clipA', 1);
+  buttons(); $('#qHint').textContent = s === 'A' ? 'はじめの曲を聴いてください' : 'つぎの曲です。分かったら答えてください'; const my = T.mark = {}; hush();
+  await new Promise(r => setTimeout(r, s === 'A' ? 500 : 900)); if (test !== T || T.mark !== my) return;
+  const ok = await play({ ...(s === 'A' ? clipA(q) : clipB(q)), who: 'test' }); if (test !== T || T.mark !== my) return;
+  if (!ok) { $('#qHint').textContent = '音が止まっています。「はじめから聴きなおす」を押してください'; buttons(); return; }
+  T.stage = s; if (s === 'B') { T.heardB = 1; T.t = performance.now(); } buttons();
+}
+function buttons() { const T = test; $('#ansSame').disabled = $('#ansOther').disabled = !T || !T.heardB; $('#skip').disabled = !T || T.stage !== 'A'; }
+function quizFrame() {
+  const T = test; if (!T || (T.stage !== 'A' && T.stage !== 'B') || !job || job.who !== 'test') return; const k = Math.min(1, Music.beat() / (bars * 4)); meter('#clip' + T.stage, k, true);
+  if (k >= 1) { if (T.stage === 'A') stage('B'); else { Music.stop(); job = null; T.stage = 'rest'; meter('#clipB', 1); $('#qHint').textContent = '答えを選んでください'; } }
+}
+function answer(a) {
+  const T = test; if (!T || !T.heardB) return; const q = T.Q[T.i]; done.push({ round: rounds, no: T.i + 1, level: q.level, pass: q.week, kind: q.kind, songA: q.seedA, songB: q.seedB, answer: a, correct: a === q.kind, seconds: +((performance.now() - T.t) / 1000).toFixed(1), replays: T.replays, bars }); T.mark = {}; hush();
+  if (++T.i >= T.Q.length) finish(); else ask();
+}
+$('#begin').onclick = begin; $('#ansSame').onclick = () => answer('same'); $('#ansOther').onclick = () => answer('other');
+$('#again').onclick = () => { if (test) { test.replays++; Music.unlock(); stage('A'); } }; $('#skip').onclick = () => { if (test && test.stage === 'A') stage('B'); }; $('#quit').onclick = finish;
+function leave() { if (!test) return; hush(); finish(true); } // 耳のテストの途中で、ほかの音を鳴らした時
+function finish(keep) { test = null; if (keep !== true) hush(); $('#quiz').hidden = true; if (!done.length) { $('#intro').hidden = false; return; } report(); if (keep !== true) $('#result').scrollIntoView({ block: 'start' }); }
+
+function tally() {
+  const sameAt = (l, w) => done.filter(d => d.kind === 'same' && d.level === l && d.pass === w), rate = a => ({ asked: a.length, correct: a.filter(d => d.correct).length }), table = [1, 2, 3, 4].map(level => {
+    const by = WEEKS.map(w => ({ pass: w, ...rate(sameAt(level, w)) })), asked = by.filter(b => b.asked); let until = 0, broke = 0; for (const b of asked) { if (b.correct / b.asked >= .5) until = b.pass; else { broke = b.pass; break; } }
+    return { level, name: LEVELS[level], byPass: by, otherSong: rate(done.filter(d => d.kind === 'other' && d.level === level)), feltSameUntil: asked.length ? until : null, firstFeltDifferent: broke || null };
+  });
+  return { table, otherSong: rate(done.filter(d => d.kind === 'other')), same: rate(done.filter(d => d.kind === 'same')) };
+}
+const felt = r => r.feltSameUntil === null ? 'まだ聴いていません' : !r.firstFeltDifferent ? `${r.feltSameUntil}周目まで（聴いた範囲すべて）` : r.feltSameUntil ? `${r.feltSameUntil}周目まで（${r.firstFeltDifferent}周目で「ちがう」）` : `${r.firstFeltDifferent}周目で、もう「ちがう」`;
+function report() {
+  const R = tally(), box = $('#result'), cell = c => c.asked ? `<td class="num" style="background:color-mix(in srgb, #8cc3ab ${Math.round(c.correct / c.asked * 100)}%, var(--paper))">${Math.round(c.correct / c.asked * 100)}%<br><small>${c.correct}/${c.asked}</small></td>` : '<td class="num">—</td>';
+  const o = R.otherSong, holes = R.table.some(r => r.byPass.some(b => !b.asked)), shaky = o.asked && o.correct / o.asked < .6;
+  const json = JSON.stringify({ from: 'listen.html', question: '何周目まで同じ曲の続きと感じるか', pass: '1から数えた周', feltSameUntil: 'その周までの「同じ曲の続き」の答えが半分以上', animals: TESTPARTS.length, rounds, answered: done.length, summary: R, trials: done }, null, 1);
+  box.hidden = false; box.innerHTML = `<h3>結果（${done.length}問）</h3>
+  <div>${R.table.filter(r => r.feltSameUntil !== null).map(r => `<p class="verdict">${r.name}：${felt(r)}</p>`).join('')}</div>
+  <div class="scroll"><table><thead><tr><th>変奏の強さ</th>${WEEKS.map(w => `<th class="num">${w}周目</th>`).join('')}<th class="num">ほかの曲</th></tr></thead><tbody>${R.table.map(r => `<tr><th>${r.name}</th>${r.byPass.map(cell).join('')}${cell(r.otherSong)}</tr>`).join('')}</tbody></table></div>
+  <p class="sub">数字は正解率です。周の列は「同じ曲の続き」、右端は「ちがう曲」と答えた割合です。${shaky ? '<b>ほかの曲にも「同じ」と答えた数が多いので、この回の「同じ」は当てになりません。</b>' : ''}${holes ? 'もう一度やると、空いた欄がうまります。' : ''}</p>
+  <div class="row"><button class="main" id="more">もう15問つづける</button><button id="copy">結果をコピー</button><span class="sub" id="copied" aria-live="polite"></span></div>
+  <textarea id="json" readonly aria-label="結果のJSON"></textarea>
+  <details><summary>1問ずつ聴きなおす</summary><div class="scroll"><table><thead><tr><th>問</th><th>強さ</th><th>つぎの曲の正体</th><th>答え</th><th></th></tr></thead><tbody>${done.map((d, i) => `<tr><td class="num">${i + 1}</td><td>${LEVELS[d.level]}</td><td>${d.kind === 'same' ? `曲${d.songA}の${d.pass}周目` : `ほかの曲（曲${d.songB}）`}</td><td>${d.answer === 'same' ? '同じ曲の続き' : 'ちがう曲'}　${d.correct ? '正解' : 'はずれ'}</td><td><div class="row"><button data-re="${i},A">はじめの曲</button><button data-re="${i},B">つぎの曲</button></div></td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:8px"><button class="quiet" id="reStop">止める</button></div></details>`;
+  $('#json').value = json; $('#more').onclick = begin; $('#reStop').onclick = () => hush();
+  $('#copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(json); ok = true; } catch { const t = $('#json'); t.focus(); t.setSelectionRange(0, json.length); try { ok = document.execCommand('copy'); } catch { } } $('#copied').textContent = ok ? 'コピーしました' : '下の枠の文字を選んでコピーしてください'; };
+  box.querySelectorAll('[data-re]').forEach(b => b.onclick = () => { const [i, s] = b.dataset.re.split(','), d = done[i], q = { ...d, week: d.pass, seedA: d.songA, seedB: d.songB }; idleView(); play({ ...(s === 'A' ? clipA(q) : clipB(q)), clip: d.bars * 16, who: 'review' }); });
+}
+const idleView = () => { if (cmp()) { $('#nowState').textContent = '止まっています'; clearHead(); } };
+
+// ---- 3 音の見本 ----
+let air = false;
+// 曲が鳴っていない時は、音を出さずに曲だけ読み込んで、主題と調を Music に知らせておく
+const ready = async () => { if (cmp()) { Music.unlock(); return true; } return play({ seed: sel.seed, level: sel.level, n: 0, parts: [...sel.here], silent: true }); };
+for (const p of PARTS) {
+  const [n, i, c] = ANIMAL[p], card = el('div', 'card', `<div class="who"><span class="dot" style="--c:${c}"></span><span><b>${n}</b>　<span class="sub">${i}</span></span></div><div class="row"><button>さわる</button><button>主題</button><button>声</button></div>`), [one, all, cry] = card.querySelectorAll('button'); let tap = 0, at = 0;
+  one.onclick = async () => { leave(); if (!Music.cur || cmp() ? !await ready() : (Music.unlock(), 0)) return; const now = performance.now(); if (now - at > 2400) tap = 0; at = now; Music.sing(p, tap++, Music.clock() + .01); };
+  all.onclick = async () => { leave(); idleView(); hush(); if (!await ready()) return; const t = Music.clock() + .06; Music.cur.theme.forEach((q, k) => Music.sing(p, k, t + q.t * Music.spt)); };
+  cry.onclick = async () => { leave(); if (await running()) Music.fx('v_' + p); };
+  $('#cards').append(card);
+}
+for (const id of Object.keys(Tone.SFX)) if (!id.startsWith('v_') && id !== 'air') { const b = el('button', '', SFXN[id] || id); b.onclick = async () => { leave(); if (await running()) Music.fx(id); }; $('#sfx').append(b); }
+{ const b = el('button', 'quiet', '夜の空気を流す'); b.setAttribute('aria-pressed', false); b.onclick = async () => { air = !air; b.textContent = air ? '夜の空気を止める' : '夜の空気を流す'; b.setAttribute('aria-pressed', air); await running(); }; $('#sfx').append(b); }
+
+// ---- 時計 ----
+const flash = {}; const heard = e => { if (cmp() && dots[e.p]) { dots[e.p].classList.add('hit'); flash[e.p] = performance.now() + 90; } };
+setInterval(() => { Music.tick(); if (document.hidden) return; quizFrame(); if (job && job.who === 'review' && Music.beat() * 4 >= job.clip) { Music.stop(); job = null; } }, 50);
+document.addEventListener('click', e => { if (e.target.closest('button')) { Music.unlock(); Music.mute('air', !air); } }, true); // iPad では、指を離した瞬間でないと音を始められない
+(function loop() { requestAnimationFrame(loop); Music.tick(); Music.heard(heard); for (const p in flash) if (performance.now() > flash[p]) { dots[p].classList.remove('hit'); delete flash[p]; } quizFrame(); follow(); })();
+document.addEventListener('visibilitychange', () => { if (document.hidden) Music.sleep(); else Music.wake(); });
+(function bake() { if (Music.bakeSlice(10)) setTimeout(bake, 12); })(); // 波形は、開いた直後から少しずつ作っておく
+paint(); paintBars(); preview();
+globalThis.Listen = { get test() { return test; }, get done() { return done; }, get job() { return job; }, sel };
+})();
+</script>
+</body>
+</html>

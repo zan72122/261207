@@ -1,0 +1,1228 @@
+{
+ "question": "周ごとの自動変奏は、何周目まで「同じ曲の続き」か",
+ "composeSha256": "9515a5e805e5c09caa1c987f2092e02634430ca0aeb00104614ddec602fb7736",
+ "toneSha256": "19467516fc5f7300425a3f7d7a8c24d6cb384631482cd003f66ca73c7cf8d8c4",
+ "measuredAt": "2026/12/30 16:09:21 JST",
+ "seconds": 12.7,
+ "conditions": {
+  "songs": 8,
+  "cycles": 6,
+  "seeds": [
+   9001,
+   9038,
+   9075,
+   9112,
+   9149,
+   9186,
+   9223,
+   9260
+  ],
+  "secondSeeds": [
+   59001,
+   59102,
+   59203,
+   59304,
+   59405,
+   59506,
+   59607,
+   59708
+  ],
+  "parts": 9,
+  "reverb": false,
+  "sampleRate": 16000,
+  "desk": {
+   "mari": 0.9,
+   "bass": 0.95,
+   "drum": 0.72,
+   "harp": 0.62,
+   "acc": 0.6,
+   "shake": 0.95,
+   "oca": 0.62,
+   "vln": 0.72,
+   "glock": 0.5
+  },
+  "deskFrom": "music.js の DESK",
+  "rendered": 552,
+  "threads": 3
+ },
+ "lines": {
+  "closeListening": 0.028,
+  "backgroundDb": 0.693
+ },
+ "marks": {
+  "もとの1周目": {
+   "theme": 0.958,
+   "sound": 1,
+   "noteDiff": 0,
+   "toneDiff": 0,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   }
+  },
+  "ゆらぎだけ": {
+   "theme": 0.958,
+   "sound": 0.984,
+   "noteDiff": 0.026,
+   "toneDiff": 0.574,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "strict": 100
+  },
+  "旋律を2小節だけ差し替え": {
+   "theme": 0.952,
+   "sound": 0.974,
+   "noteDiff": 0.028,
+   "toneDiff": 0.421,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "strict": 100
+  },
+  "旋律を8小節差し替え": {
+   "theme": 0.458,
+   "sound": 0.893,
+   "noteDiff": 0.118,
+   "toneDiff": 0.877,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "strict": 75
+  },
+  "旋律を全部差し替え（伴奏は同じ）": {
+   "theme": 0.475,
+   "sound": 0.789,
+   "noteDiff": 0.225,
+   "toneDiff": 1.259,
+   "same": {
+    "a": 12.5,
+    "b": 100,
+    "ab": 62.5
+   },
+   "strict": 62.5
+  },
+  "和音だけ変更（旋律は同じ）": {
+   "theme": 0.958,
+   "sound": 0.814,
+   "noteDiff": 0.211,
+   "toneDiff": 4.455,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "strict": 100
+  },
+  "型を1つ変更:pad": {
+   "theme": 0.958,
+   "sound": 0.985,
+   "noteDiff": 0.025,
+   "toneDiff": 0.693,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "strict": 100
+  },
+  "型を1つ変更:bass": {
+   "theme": 0.958,
+   "sound": 0.914,
+   "noteDiff": 0.1,
+   "toneDiff": 1.545,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "strict": 100
+  },
+  "型を1つ変更:drum": {
+   "theme": 0.958,
+   "sound": 0.982,
+   "noteDiff": 0.049,
+   "toneDiff": 0.701,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "strict": 100
+  },
+  "型を1つ変更:arp": {
+   "theme": 0.958,
+   "sound": 0.988,
+   "noteDiff": 0.027,
+   "toneDiff": 0.537,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "strict": 100
+  },
+  "型を1つ変更:lead": {
+   "theme": 0.958,
+   "sound": 0.956,
+   "noteDiff": 0.063,
+   "toneDiff": 1.108,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "strict": 100
+  },
+  "型を1つ変更:shake": {
+   "theme": 0.958,
+   "sound": 0.999,
+   "noteDiff": 0.002,
+   "toneDiff": 0.209,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "strict": 100
+  },
+  "型を1つ変更:glock": {
+   "theme": 0.958,
+   "sound": 0.999,
+   "noteDiff": 0.001,
+   "toneDiff": 0.234,
+   "same": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "strict": 100
+  },
+  "まったく別の曲": {
+   "theme": 0.492,
+   "sound": 0.585,
+   "noteDiff": 0.457,
+   "toneDiff": 6.282,
+   "strict": 5.4
+  }
+ },
+ "levels": [
+  {
+   "level": 0,
+   "name": "くりかえし",
+   "table": [
+    {
+     "n": 2,
+     "theme": 100,
+     "sound": 100,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.958,
+     "soundScore": 0.995
+    },
+    {
+     "n": 3,
+     "theme": 100,
+     "sound": 100,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.958,
+     "soundScore": 1
+    },
+    {
+     "n": 5,
+     "theme": 100,
+     "sound": 100,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.958,
+     "soundScore": 1
+    }
+   ],
+   "to10": {
+    "a": 100,
+    "b": 100,
+    "ab": 100,
+    "strict": 100
+   },
+   "all": {
+    "a": 100,
+    "b": 100,
+    "ab": 100,
+    "strict": 100,
+    "chain": 100
+   },
+   "firstMiss": {
+    "theme": {
+     "median": null,
+     "earliest": null,
+     "earliestSong": null,
+     "never": 8,
+     "perSong": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    "sound": {
+     "median": null,
+     "earliest": null,
+     "earliestSong": null,
+     "never": 8,
+     "perSong": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    "both": {
+     "median": null,
+     "earliest": null,
+     "earliestSong": null,
+     "never": 8,
+     "perSong": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    }
+   },
+   "collapse": {
+    "note": "前後の周とならした割合が、はじめて 95% と 50% を切る周（null＝最後まで切らない）",
+    "both95": null,
+    "both50": null,
+    "theme95": null,
+    "theme50": null,
+    "sound95": null,
+    "sound50": null
+   },
+   "perCycle": {
+    "theme": [
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "sound": [
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "both": [
+     100,
+     100,
+     100,
+     100,
+     100
+    ]
+   },
+   "fromPrevious": {
+    "noteDiff": 0.006,
+    "toneDiffDb": 0.197,
+    "noteVsOtherSongPct": 1,
+    "sameVague": 100
+   },
+   "repeats": {
+    "closeListening": 100,
+    "background": 100,
+    "firstClose": {
+     "median": 2,
+     "earliest": 2
+    },
+    "firstBackground": {
+     "median": 2,
+     "earliest": 2
+    }
+   }
+  },
+  {
+   "level": 1,
+   "name": "よわい",
+   "table": [
+    {
+     "n": 2,
+     "theme": 100,
+     "sound": 100,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.958,
+     "soundScore": 0.892
+    },
+    {
+     "n": 3,
+     "theme": 100,
+     "sound": 100,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.958,
+     "soundScore": 0.877
+    },
+    {
+     "n": 5,
+     "theme": 100,
+     "sound": 100,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.958,
+     "soundScore": 0.895
+    }
+   ],
+   "to10": {
+    "a": 100,
+    "b": 100,
+    "ab": 100,
+    "strict": 100
+   },
+   "all": {
+    "a": 100,
+    "b": 100,
+    "ab": 100,
+    "strict": 100,
+    "chain": 100
+   },
+   "firstMiss": {
+    "theme": {
+     "median": null,
+     "earliest": null,
+     "earliestSong": null,
+     "never": 8,
+     "perSong": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    "sound": {
+     "median": null,
+     "earliest": null,
+     "earliestSong": null,
+     "never": 8,
+     "perSong": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    "both": {
+     "median": null,
+     "earliest": null,
+     "earliestSong": null,
+     "never": 8,
+     "perSong": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    }
+   },
+   "collapse": {
+    "note": "前後の周とならした割合が、はじめて 95% と 50% を切る周（null＝最後まで切らない）",
+    "both95": null,
+    "both50": null,
+    "theme95": null,
+    "theme50": null,
+    "sound95": null,
+    "sound50": null
+   },
+   "perCycle": {
+    "theme": [
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "sound": [
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "both": [
+     100,
+     100,
+     100,
+     100,
+     100
+    ]
+   },
+   "fromPrevious": {
+    "noteDiff": 0.136,
+    "toneDiffDb": 1.126,
+    "noteVsOtherSongPct": 30,
+    "sameVague": 0
+   },
+   "repeats": {
+    "closeListening": 0,
+    "background": 0,
+    "firstClose": {
+     "median": null,
+     "earliest": null
+    },
+    "firstBackground": {
+     "median": null,
+     "earliest": null
+    }
+   }
+  },
+  {
+   "level": 2,
+   "name": "ほどよい",
+   "table": [
+    {
+     "n": 2,
+     "theme": 100,
+     "sound": 100,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.958,
+     "soundScore": 0.824
+    },
+    {
+     "n": 3,
+     "theme": 100,
+     "sound": 100,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.958,
+     "soundScore": 0.825
+    },
+    {
+     "n": 5,
+     "theme": 100,
+     "sound": 100,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.958,
+     "soundScore": 0.827
+    }
+   ],
+   "to10": {
+    "a": 100,
+    "b": 100,
+    "ab": 100,
+    "strict": 100
+   },
+   "all": {
+    "a": 100,
+    "b": 100,
+    "ab": 100,
+    "strict": 100,
+    "chain": 100
+   },
+   "firstMiss": {
+    "theme": {
+     "median": null,
+     "earliest": null,
+     "earliestSong": null,
+     "never": 8,
+     "perSong": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    "sound": {
+     "median": null,
+     "earliest": null,
+     "earliestSong": null,
+     "never": 8,
+     "perSong": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    "both": {
+     "median": null,
+     "earliest": null,
+     "earliestSong": null,
+     "never": 8,
+     "perSong": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    }
+   },
+   "collapse": {
+    "note": "前後の周とならした割合が、はじめて 95% と 50% を切る周（null＝最後まで切らない）",
+    "both95": null,
+    "both50": null,
+    "theme95": null,
+    "theme50": null,
+    "sound95": null,
+    "sound50": null
+   },
+   "perCycle": {
+    "theme": [
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "sound": [
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "both": [
+     100,
+     100,
+     100,
+     100,
+     100
+    ]
+   },
+   "fromPrevious": {
+    "noteDiff": 0.261,
+    "toneDiffDb": 3.528,
+    "noteVsOtherSongPct": 57,
+    "sameVague": 0
+   },
+   "repeats": {
+    "closeListening": 0,
+    "background": 0,
+    "firstClose": {
+     "median": null,
+     "earliest": null
+    },
+    "firstBackground": {
+     "median": null,
+     "earliest": null
+    }
+   }
+  },
+  {
+   "level": 3,
+   "name": "つよい",
+   "table": [
+    {
+     "n": 2,
+     "theme": 100,
+     "sound": 0,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.891,
+     "soundScore": 0.537
+    },
+    {
+     "n": 3,
+     "theme": 100,
+     "sound": 12.5,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.843,
+     "soundScore": 0.515
+    },
+    {
+     "n": 5,
+     "theme": 100,
+     "sound": 0,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.876,
+     "soundScore": 0.551
+    }
+   ],
+   "to10": {
+    "a": 100,
+    "b": 15,
+    "ab": 100,
+    "strict": 100
+   },
+   "all": {
+    "a": 100,
+    "b": 15,
+    "ab": 100,
+    "strict": 100,
+    "chain": 100
+   },
+   "firstMiss": {
+    "theme": {
+     "median": null,
+     "earliest": null,
+     "earliestSong": null,
+     "never": 8,
+     "perSong": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    "sound": {
+     "median": 2,
+     "earliest": 2,
+     "earliestSong": 9001,
+     "never": 0,
+     "perSong": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "both": {
+     "median": null,
+     "earliest": null,
+     "earliestSong": null,
+     "never": 8,
+     "perSong": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    }
+   },
+   "collapse": {
+    "note": "前後の周とならした割合が、はじめて 95% と 50% を切る周（null＝最後まで切らない）",
+    "both95": null,
+    "both50": null,
+    "theme95": null,
+    "theme50": null,
+    "sound95": 2,
+    "sound50": 2
+   },
+   "perCycle": {
+    "theme": [
+     100,
+     100,
+     100,
+     100,
+     100
+    ],
+    "sound": [
+     0,
+     12.5,
+     25,
+     0,
+     37.5
+    ],
+    "both": [
+     100,
+     100,
+     100,
+     100,
+     100
+    ]
+   },
+   "fromPrevious": {
+    "noteDiff": 0.513,
+    "toneDiffDb": 5.574,
+    "noteVsOtherSongPct": 112,
+    "sameVague": 0
+   },
+   "repeats": {
+    "closeListening": 0,
+    "background": 0,
+    "firstClose": {
+     "median": null,
+     "earliest": null
+    },
+    "firstBackground": {
+     "median": null,
+     "earliest": null
+    }
+   }
+  },
+  {
+   "level": 4,
+   "name": "ながれる",
+   "table": [
+    {
+     "n": 2,
+     "theme": 100,
+     "sound": 0,
+     "both": 100,
+     "strict": 100,
+     "chain": 100,
+     "themeScore": 0.81,
+     "soundScore": 0.524
+    },
+    {
+     "n": 3,
+     "theme": 87.5,
+     "sound": 12.5,
+     "both": 37.5,
+     "strict": 50,
+     "chain": 100,
+     "themeScore": 0.628,
+     "soundScore": 0.512
+    },
+    {
+     "n": 5,
+     "theme": 62.5,
+     "sound": 0,
+     "both": 37.5,
+     "strict": 37.5,
+     "chain": 100,
+     "themeScore": 0.564,
+     "soundScore": 0.513
+    }
+   ],
+   "to10": {
+    "a": 75,
+    "b": 12.5,
+    "ab": 55,
+    "strict": 57.5
+   },
+   "all": {
+    "a": 75,
+    "b": 12.5,
+    "ab": 55,
+    "strict": 57.5,
+    "chain": 97.5
+   },
+   "firstMiss": {
+    "theme": {
+     "median": 5,
+     "earliest": 3,
+     "earliestSong": 9149,
+     "never": 2,
+     "perSong": [
+      4,
+      null,
+      5,
+      4,
+      3,
+      6,
+      5,
+      null
+     ]
+    },
+    "sound": {
+     "median": 2,
+     "earliest": 2,
+     "earliestSong": 9001,
+     "never": 0,
+     "perSong": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "both": {
+     "median": 3,
+     "earliest": 3,
+     "earliestSong": 9001,
+     "never": 1,
+     "perSong": [
+      3,
+      4,
+      3,
+      3,
+      3,
+      4,
+      3,
+      null
+     ]
+    }
+   },
+   "collapse": {
+    "note": "前後の周とならした割合が、はじめて 95% と 50% を切る周（null＝最後まで切らない）",
+    "both95": 2,
+    "both50": 4,
+    "theme95": 2,
+    "theme50": null,
+    "sound95": 2,
+    "sound50": 2
+   },
+   "perCycle": {
+    "theme": [
+     100,
+     87.5,
+     75,
+     62.5,
+     50
+    ],
+    "sound": [
+     0,
+     12.5,
+     25,
+     0,
+     25
+    ],
+    "both": [
+     100,
+     37.5,
+     50,
+     37.5,
+     50
+    ]
+   },
+   "fromPrevious": {
+    "noteDiff": 0.538,
+    "toneDiffDb": 5.687,
+    "noteVsOtherSongPct": 118,
+    "sameVague": 0
+   },
+   "repeats": {
+    "closeListening": 0,
+    "background": 0,
+    "firstClose": {
+     "median": null,
+     "earliest": null
+    },
+    "firstBackground": {
+     "median": null,
+     "earliest": null
+    }
+   }
+  }
+ ],
+ "why": {
+  "cycles": [
+   2,
+   3,
+   5
+  ],
+  "rates": {
+   "強さ2のまま": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "＋和音だけ": {
+    "a": 100,
+    "b": 41.7,
+    "ab": 100
+   },
+   "＋調だけ": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "＋主題の強い変形だけ": {
+    "a": 100,
+    "b": 100,
+    "ab": 100
+   },
+   "強さ3（3つとも）": {
+    "a": 100,
+    "b": 4.2,
+    "ab": 100
+   }
+  }
+ },
+ "checks": {
+  "chance": 12.5,
+  "strictLine": 2.503,
+  "strangerStrictPerLevel": [
+   5.4,
+   5,
+   3.9,
+   6.8,
+   3.9
+  ],
+  "correlationOfYardsticksOnStrangers": -0.08,
+  "withoutScaling_to10": [
+   {
+    "level": 0,
+    "a": 100,
+    "b": 100
+   },
+   {
+    "level": 1,
+    "a": 100,
+    "b": 100
+   },
+   {
+    "level": 2,
+    "a": 100,
+    "b": 100
+   },
+   {
+    "level": 3,
+    "a": 100,
+    "b": 25
+   },
+   {
+    "level": 4,
+    "a": 60,
+    "b": 15
+   }
+  ],
+  "wrongAnswers": [
+   {
+    "level": 0,
+    "misses": 0,
+    "magnetShare": 0
+   },
+   {
+    "level": 1,
+    "misses": 0,
+    "magnetShare": 0
+   },
+   {
+    "level": 2,
+    "misses": 0,
+    "magnetShare": 0
+   },
+   {
+    "level": 3,
+    "misses": 0,
+    "magnetShare": 0
+   },
+   {
+    "level": 4,
+    "misses": 18,
+    "magnetShare": 33.3
+   }
+  ],
+  "secondSeeds": {
+   "1": [
+    {
+     "n": 2,
+     "a": 100,
+     "b": 100,
+     "ab": 100
+    },
+    {
+     "n": 3,
+     "a": 100,
+     "b": 100,
+     "ab": 100
+    },
+    {
+     "n": 5,
+     "a": 100,
+     "b": 100,
+     "ab": 100
+    }
+   ],
+   "2": [
+    {
+     "n": 2,
+     "a": 87.5,
+     "b": 100,
+     "ab": 100
+    },
+    {
+     "n": 3,
+     "a": 100,
+     "b": 100,
+     "ab": 100
+    },
+    {
+     "n": 5,
+     "a": 100,
+     "b": 100,
+     "ab": 100
+    }
+   ],
+   "3": [
+    {
+     "n": 2,
+     "a": 100,
+     "b": 12.5,
+     "ab": 100
+    },
+    {
+     "n": 3,
+     "a": 100,
+     "b": 25,
+     "ab": 87.5
+    },
+    {
+     "n": 5,
+     "a": 100,
+     "b": 25,
+     "ab": 100
+    }
+   ],
+   "4": [
+    {
+     "n": 2,
+     "a": 100,
+     "b": 0,
+     "ab": 100
+    },
+    {
+     "n": 3,
+     "a": 100,
+     "b": 25,
+     "ab": 75
+    },
+    {
+     "n": 5,
+     "a": 37.5,
+     "b": 0,
+     "ab": 25
+    }
+   ]
+  },
+  "rivals": 31,
+  "manyRivals": {
+   "1": [
+    {
+     "n": 2,
+     "a": 100,
+     "b": 100,
+     "ab": 100
+    },
+    {
+     "n": 3,
+     "a": 100,
+     "b": 100,
+     "ab": 100
+    },
+    {
+     "n": 5,
+     "a": 100,
+     "b": 100,
+     "ab": 100
+    }
+   ],
+   "2": [
+    {
+     "n": 2,
+     "a": 100,
+     "b": 100,
+     "ab": 100
+    },
+    {
+     "n": 3,
+     "a": 100,
+     "b": 100,
+     "ab": 100
+    },
+    {
+     "n": 5,
+     "a": 100,
+     "b": 100,
+     "ab": 100
+    }
+   ],
+   "3": [
+    {
+     "n": 2,
+     "a": 100,
+     "b": 12.5,
+     "ab": 87.5
+    },
+    {
+     "n": 3,
+     "a": 100,
+     "b": 0,
+     "ab": 100
+    },
+    {
+     "n": 5,
+     "a": 100,
+     "b": 12.5,
+     "ab": 100
+    }
+   ],
+   "4": [
+    {
+     "n": 2,
+     "a": 100,
+     "b": 0,
+     "ab": 100
+    },
+    {
+     "n": 3,
+     "a": 62.5,
+     "b": 0,
+     "ab": 25
+    },
+    {
+     "n": 5,
+     "a": 25,
+     "b": 0,
+     "ab": 25
+    }
+   ]
+  }
+ }
+}

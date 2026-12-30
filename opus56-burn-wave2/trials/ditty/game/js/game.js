@@ -9,7 +9,7 @@ globalThis.Game = (() => {
   const G = { t: 0, scene: 0, stage: 'intro', concert: 0, intro: 1, animals: {}, chain: null, idle: 0, fade: 1, bg: null, prev: null, half: 520, log: { taps: 0, lights: 0, chains: 0, longest: 0, drags: 0, join: [], scene: [] } };
   let R = rng(20261230), order = [], starts = [], nodes = [], edges = [], dirty = true, sinceBell = 0, flying = new Set(), waitAdvance = 0, nextAt = null, finale = null, hintN = 0, hintT = 0, tapSeed = 0, strum = 0, cueT = [];
   const alive = () => Music.ctx && Music.ctx.state === 'running' && Music.started, now = () => alive() ? Music.clock() : G.t, beat = () => alive() ? Music.beat() : G.t * 1.8;
-  const depth = y => lerp(.52, .8, clamp((y - 600) / 330)), dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * FLAT);
+  const depth = y => lerp(.6, .9, clamp((y - 600) / 330)), dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * FLAT);
   const later = (s, f) => cueT.push([G.t + s, f]);
 
   for (const id of Compose.PARTS) G.animals[id] = { id, x: 0, y: 0, on: false, peek: 0, spot: -1, lift: 0, liftTo: 0, hop: 0, bye: 0, color: '#fff', light: -9, jump: 0, lead: 0, s: { t: 0, beat: 0, hit: 0, n: 0, side: 1, m: 72, sus: 0, lift: 0, happy: 0, blink: 0, look: 0, solo: 0 }, susEnd: 0, susLen: 1, glad: 0, solo: 0, blinkAt: 1 + R() * 3 };

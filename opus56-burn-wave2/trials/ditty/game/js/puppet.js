@@ -20,8 +20,8 @@ globalThis.Animals = (() => {
   const mouth = (g, x, y, w, open, c = '#5a2f42') => { g.strokeStyle = c; g.lineWidth = 2.4; g.lineCap = g.lineJoin = 'round'; if (open > .15) { g.fillStyle = '#a8405a'; g.beginPath(); g.moveTo(x - w * .8, y); g.quadraticCurveTo(x, y + 2, x + w * .8, y); g.quadraticCurveTo(x + w * .6, y + w * 1.5 * open + 2, x, y + w * 1.6 * open + 2); g.quadraticCurveTo(x - w * .6, y + w * 1.5 * open + 2, x - w * .8, y); g.fill(); g.stroke(); } else { g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * .5, y + w * .7, x, y); g.quadraticCurveTo(x + w * .5, y + w * .7, x + w, y); g.stroke(); } };
   const kit = { part, put, soft, eyes, cheeks, mouth, blob, ell, col, shade, clamp, lerp, rng, TAU };
   function def(id, d) { d.id = id; all[id] = d; }
-  // S＝1単位あたりの画素数。人形は最大 0.8 倍で描かれるので、その分だけ細かく焼く
-  function bake(id, S) { if (S) res = S * .9 * (all[id].size || 1); return baked[id] = base[id] = all[id].bake(kit); }
+  // S＝1単位あたりの画素数。人形は最大 0.9 倍で描かれるので、その分だけ細かく焼く
+  function bake(id, S) { if (S) res = S * 1 * (all[id].size || 1); return baked[id] = base[id] = all[id].bake(kit); }
   // 場面の色に染める。部品の絵を1回だけ染め直すので、毎コマの手間は増えない
   function tint(id, color, a) { const from = base[id], to = {}; if (!from) return; for (const k in from) { const p = from[k]; if (!a || !p || !p.c || !p.c.getContext) { to[k] = Array.isArray(p) && p[0] && p[0].c ? p.map(q => dye(q, color, a)) : p; continue; } to[k] = dye(p, color, a); } baked[id] = to; }
   function dye(p, color, a) { if (!a) return p; const c = cv(p.c.width, p.c.height), g = c.getContext('2d'); g.drawImage(p.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = col(color, a); g.fillRect(0, 0, c.width, c.height); return { ...p, c }; }

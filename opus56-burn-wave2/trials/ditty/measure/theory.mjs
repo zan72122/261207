@@ -22,13 +22,15 @@ function tuneStats(C, P) {
   o.tonicEnd = [[7, 15].filter(b => mod(last(b).d, 5) === 0 && P.chords[b] === 0).length, 2];
   o.vStop = [[3, 11].filter(b => P.chords[b] === 4 && on(last(b), 4)).length, 2];
   o.stepIn = [[7, 15].filter(b => { const i = L.indexOf(last(b)); return Math.abs(L[i].d - L[i - 1].d) <= 2; }).length, 2];
-  let leap = 0, leapCut = 0, inner = 0, cut = 0, oct = 0, same = 1, run4 = 0, run3 = 0;
+  let near = 0, big = 0, back = 0, run4in = 0, sameIn = 1, leap = 0, leapCut = 0, inner = 0, cut = 0, oct = 0, same = 1, run4 = 0, run3 = 0;
   for (let i = 1; i < L.length; i++) {
     const j = Math.abs(C.semi(L[i].d) - C.semi(L[i - 1].d)), edge = (L[i].t >> 6) !== (L[i - 1].t >> 6); // 4小節の切れ目は息つぎなので、別に数える
     if (edge) { cut++; if (j > 7) leapCut++; } else { inner++; if (j > 7) leap++; } if (j > 12) oct++;
+    if (!edge) { const v = L[i].d - L[i - 1].d; if (Math.abs(v) <= 1) near++; const w = L[i + 1]; if (Math.abs(v) >= 2 && w && w.t >> 6 === L[i].t >> 6) { big++; if (Math.sign(w.d - L[i].d) !== Math.sign(v)) back++; } }
+    sameIn = !edge && L[i].d === L[i - 1].d ? sameIn + 1 : 1; if (sameIn === 4) run4in++;
     if (L[i].d === L[i - 1].d) { same++; if (same === 3) run3++; if (same === 4) run4++; } else same = 1;
   }
-  o.leap = [leap, inner]; o.leapCut = [leapCut, cut]; o.leapOct = [oct, L.length - 1]; o.run3 = run3; o.run4 = run4;
+  o.leap = [leap, inner]; o.leapCut = [leapCut, cut]; o.leapOct = [oct, L.length - 1]; o.run3 = run3; o.run4 = run4; o.run4in = run4in; o.near = [near, inner]; o.back = [back, big];
   const m = L.map(x => P.tonic + C.semi(x.d)), A = L.filter(x => x.t < 128), B = L.filter(x => x.t >= 128), av = l => mean(l.map(x => C.semi(x.d)));
   o.lo = Math.min(...m); o.hi = Math.max(...m); o.width = o.hi - o.lo;
   o.widthA = Math.max(...A.map(x => C.semi(x.d))) - Math.min(...A.map(x => C.semi(x.d)));
@@ -87,7 +89,7 @@ function measure(file) {
     const rate = k => pct(T.reduce((a, o) => a + o[k][0], 0), T.reduce((a, o) => a + o[k][1], 0)), av = k => r2(mean(T.map(o => o[k])));
     out.強さ[lv] = {
       '強拍の旋律が和音の音': rate('strong'), '弱拍の長い音が和音と半音でぶつかる': rate('weakRub'), '8小節目が主音で終わる': rate('tonicEnd'), '主音へ近くから入る（2段以内）': rate('stepIn'), '4小節目がVの音で止まる': rate('vStop'),
-      '5度を超える跳び（句の中）': rate('leap'), '5度を超える跳び（息つぎの切れ目）': rate('leapCut'), '1オクターブを超える跳び': rate('leapOct'), '同じ音が4回以上続く（1周あたり）': r3(mean(T.map(o => o.run4))), '同じ音が3回続く（1周あたり）': r3(mean(T.map(o => o.run3))),
+      '5度を超える跳び（句の中）': rate('leap'), '5度を超える跳び（息つぎの切れ目）': rate('leapCut'), '1オクターブを超える跳び': rate('leapOct'), 'となりの段か同じ音へ進む': rate('near'), '跳んだあと、逆へ戻るか止まる': rate('back'), '同じ音が4回以上続く（1周あたり）': r3(mean(T.map(o => o.run4))), 'うち句の中（1周あたり）': r3(mean(T.map(o => o.run4in))), '同じ音が3回続く（1周あたり）': r3(mean(T.map(o => o.run3))),
       '音域の幅（半音・まん中）': med(T.map(o => o.width)), '音域の幅（広い方5%）': q(T.map(o => o.width), .95), '幅が16半音以内の周': pct(T.filter(o => o.width <= 16).length, T.length), 'Aだけの幅（半音・平均）': av('widthA'), 'いちばん低い音': Math.min(...T.map(o => o.lo)), 'いちばん高い音': Math.max(...T.map(o => o.hi)), '高い音のまん中': med(T.map(o => o.hi)),
       '旋律の音の数（1小節）': av('perBar'), 'いちばん細かい小節の音の数（平均）': av('maxBar'), 'いちばん細かい小節（最大）': Math.max(...T.map(o => o.maxBar)),
       '続きの刻みの似かた（主題の頭と）': av('rhythm'), '続き2小節の刻みの似かた（主題2小節と）': av('rhythm2'), 'Aの頭が主題と同じ上がり下がり': rate('shape'),
