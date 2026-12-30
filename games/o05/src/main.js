@@ -132,7 +132,7 @@ const pan = (x) => clamp((x - view.x) / 7, -1, 1);
 let time = 0, phase = 'door', phaseT = 0;
 const G = {
   trip: 0, fill: 0, cap: 8, order: [], first: null, last: null, air: 0, combo: 0, comboT: 0,
-  ev: {}, born: 1, turn: 0, turnSide: -1, turnT: -9, first1: 0, blinds: 0, day: [], eaten: 0,
+  ev: {}, rest: [], born: 1, turn: 0, turnSide: -1, turnT: -9, first1: 0, blinds: 0, day: [], eaten: 0,
   splits: 0, stretches: 0, bigs: 0, lifts: 0, chords: 0, bursts2: 0, helped: 0, duoT: 99, idle: 0, noHold: 9, showerT: 0,
 };
 const goods = [], pairs = [], friends = [];
@@ -969,6 +969,7 @@ function lineUp() {
   till.lamps.forEach((l) => (l.material = till.mat[0]));
 }
 function scan(g, p) {
+  if (p) G.self = false;
   if (g.state !== 'line') return;
   g.state = 'bag';
   G.idle = 0;
@@ -1063,6 +1064,8 @@ function runBall(dt) {
       if (G.dogRope === null) dogToRope(1);
       if (PB.wait > 17) burst(false);
     }
+    // A finger only rests on a rope: the puppy comes all the same.
+    else if (phase === 'ball' && held && phaseT > 20) { if (G.dogRope === null) dogToRope(pull[0].x > pull[1].x ? 1 : 0); if (phaseT > 27) burst(false); }
     else if (held === 1 && max(a, b) > 0.5) { PB.solo += dt; if (PB.solo > 1.15 && G.dogRope === null) dogToRope(a > b ? 1 : 0); }
   }
   ball.ropes.forEach((r, i) => {
@@ -1149,7 +1152,8 @@ function giftTime(two) {
 }
 function hatFly(c, i) {
   // The hat is made of what you bought the most: those fly out of the bags into the capsule.
-  const src = belts.filter((g) => (g.big ? g.def.mini : g.name) === c.d.hat && !g.used).slice(0, 4);
+  // Up to four of that kind fly in. The big one stays out of it when it can: everybody is going to share it at the picnic.
+  const kin = belts.filter((g) => (g.big ? g.def.mini : g.name) === c.d.hat && !g.used), src = (kin.some((g) => !g.big) ? kin.filter((g) => !g.big) : kin).slice(0, 4);
   src.forEach((g, j) => {
     g.used = true;
     g.mesh.visible = true;
@@ -1218,7 +1222,7 @@ function goHome() {
   const { from, all, leave } = join();
   seatFriends();
   // What was bought in the morning is kept for the picnic in the evening.
-  G.day = belts.filter((g) => !g.used).map((g) => [g.name, g.big ? 'big' : g.half ? 'half' : 'whole']);
+  G.day = belts.filter((g) => !g.used).sort((a, b) => (b.big ? 1 : 0) - (a.big ? 1 : 0)).map((g) => [g.name, g.big ? 'big' : g.half ? 'half' : 'whole']);
   belts.forEach((g) => g.kill());
   belts = [];
   bags.forEach((b) => { b.in.length = 0; });
@@ -1392,6 +1396,7 @@ function runCups(dt) {
     b.open.step(dt);
     if (b.open.x < 0) { b.open.x = 0; b.open.v *= -0.3; }
     b.set(min(1.05, b.open.x));
+    if (s.front && s.front.state === 'shelf') s.front.mesh.visible = b.open.x > 0.02; // nothing to draw behind a closed cloth
     if (shop && !s.front && (s.wait -= dt) <= 0) refill(s);
   });
 }
@@ -1557,7 +1562,7 @@ function ridersOff() {
 /* ================= the picnic ================= */
 const PS = 1.5, spread = [new Spring(0.14, 150, 13), new Spring(0.14, 150, 13)];
 const guest = { c: puppy, d: {}, ate: 0 };
-let leftovers = 0, autoT = 0;
+let autoT = 0;
 function picnicSeat(i, n) {
   // Behind the cloth, from the middle outwards; more than five make a second row. The last place in front is the puppy's.
   const front = n > 6 ? ceil(n / 2) : n, dog = i === n - 1, m = i < front - 1 || dog ? front : n - front, j = dog ? front - 1 : i < front - 1 ? i : i - (front - 1);
@@ -1580,7 +1585,7 @@ function goPicnic() {
   friends.forEach((f, i) => { f.ate = 0; f.seat = picnicSeat(i, friends.length + 1); f.c.up = 0; f.c.root.rotation.set(0, 0, 0); if (!all.includes(f)) { f.c.root.position.copy(f.seat); f.c.root.scale.setScalar(PS); } });
   guest.ate = 0;
   guest.seat = picnicSeat(friends.length, friends.length + 1);
-  spread.forEach((s, i) => { s.x = s.to = 0.14; s.v = 0; s.done = false; cloth.set(i, 0.14); });
+  spread.forEach((s, i) => { s.x = s.to = 0.14; s.v = 0; s.done = s.dog = false; cloth.set(i, 0.14); });
   G.cloth = null;
   setLight(2, 2.4);
   puppy.busy = true;
@@ -1614,7 +1619,7 @@ function runCloth(dt) {
   let touched = 0;
   spread.forEach((s, i) => {
     const who = [...ptr.values()].find((p) => p.kind === 'corner' && p.obj === i);
-    if (who && !s.done) { touched++; s.to = clamp(who.k0 + ((i ? 1 : -1) * (worldAt(who.x, who.y, 3.7).x - who.wx)) / (CLOTH.w * 0.78), 0.14, 1); }
+    if (who && !s.done && !s.dog) { touched++; s.to = clamp(who.k0 + ((i ? 1 : -1) * (worldAt(who.x, who.y, 3.7).x - who.wx)) / (CLOTH.w * 0.78), 0.14, 1); }
     s.step(dt);
     cloth.set(i, clamp(s.x, 0.1, 1.06));
     if (!s.done && s.x > 0.86) {
@@ -1628,16 +1633,18 @@ function runCloth(dt) {
     }
   });
   // Nobody at the other corner: the puppy takes it in its mouth.
-  const one = spread.findIndex((s) => !s.done);
+  const grip = (i) => [...ptr.values()].some((p) => p.kind === 'corner' && p.obj === i), left = [0, 1].filter((i) => !spread[i].done);
+  const one = left.length ? left.find((i) => !grip(i)) ?? left[0] : -1;
   if (one >= 0) {
     const half = spread[1 - one].done && time - spread[1 - one].at > 1.3;
-    if (!puppy.pull && (half || (G.idle > 6 && !touched) || phaseT > 24) && ![...ptr.values()].some((p) => p.kind === 'corner' && p.obj === one && p.t < 6)) dogPull(one);
+    if (!puppy.pull && (half || (G.idle > 6 && phaseT > 5 && !touched) || phaseT > 13) && ![...ptr.values()].some((p) => p.kind === 'corner' && p.obj === one && p.t < 6)) dogPull(one);
   } else if (!G.served) { G.served = true; after(0.7, serve); }
   tabs();
 }
 function tabs() { cloth.tabs.forEach((m, i) => { cloth.corner(i, cnr); m.position.set(cnr.x - PIC, cnr.y + 0.05, cnr.z); m.visible = phase === 'cloth' || phase === 'stroll'; }); }
 function dogPull(i) {
   puppy.pull = true;
+  spread[i].dog = true;
   G.cloth = 'dog';
   note('dogCloth');
   const r = puppy.root, p0 = r.position.clone();
@@ -1653,33 +1660,42 @@ function serve() {
   setPhase('eat');
   Object.assign(W, { xMid: PIC, xLim: 4.9 });
   Object.assign(W.bk, { x: PIC - 99, vx: 0, ax: 0, d: 0, vd: 0 });
-  // First what was just bought, then what was kept from the morning. What does not fit on the cloth stays in the bags.
-  const list = belts.filter((g) => !g.used), room = 14 - list.length;
-  G.day.slice(0, max(0, room)).forEach(([n, kind], i) => { const g = new Good(n, kind), b = bags[i % 2]; g.bag = b; g.mesh.position.set(b.position.x, b.position.y + 1.5, b.position.z); list.push(g); });
+  // First what was just bought. What was kept from the morning follows out of the bags as soon as there is room on the cloth.
+  const list = belts.filter((g) => !g.used);
+  G.rest = G.day;
   G.day = [];
+  G.selfEat = false;
+  G.ateT = time;
   belts.filter((g) => g.used).forEach((g) => g.kill());
   belts = [];
-  G.foods = list.length;
-  list.forEach((g, i) => {
-    g.state = 'wait';
-    g.age = 0;
-    after(0.15 + i * 0.1, () => {
-      const b = g.body(), T = 0.95, gy = W.g * 0.8;
-      g.mesh.visible = true;
-      g.glow(false);
-      g.size = g.big ? 0.95 : 1;
-      g.state = 'free';
-      Object.assign(b, { out: true, air: true, gs: 0.8, z: max(b.z, 2.4) });
-      b.vx = (PIC + (g.big ? 0 : mix(-3.8, 3.8, (i * 0.618 + 0.2) % 1)) - b.x) / T;
-      b.vz = (mix(1.95, 3.75, (i * 0.382) % 1) - b.z) / T;
-      b.vy = (0.6 - b.y - 0.5 * gy * T * T) / T;
-      b.wz = rnd(-3, 3);
-      g.bag.sq.v += 3;
-      S.toss(pan(b.x));
-    });
-  });
+  // The big one from the morning belongs in the middle from the start.
+  while (G.rest.length && G.rest[0][1] === 'big') list.push(fromBag(G.rest.shift(), list.length));
+  G.foods = list.length + G.rest.length;
+  list.forEach((g, i) => { g.state = 'wait'; after(0.15 + i * 0.1, () => outOfBag(g, i)); });
   bags.forEach((b) => (b.in.length = 0));
   autoT = 2;
+}
+function fromBag([name, kind], i) {
+  const g = new Good(name, kind), b = bags[i % 2];
+  g.bag = b;
+  g.mesh.position.set(b.position.x, b.position.y + 1.5, b.position.z);
+  return g;
+}
+function outOfBag(g, i) {
+  if (phase !== 'eat') return;
+  const b = g.body(), T = 0.95, gy = W.g * 0.8;
+  g.age = 0;
+  g.mesh.visible = true;
+  g.glow(false);
+  g.size = g.big ? 0.95 : 1;
+  g.state = 'free';
+  Object.assign(b, { out: true, air: true, gs: 0.8, z: max(b.z, 2.4) });
+  b.vx = (PIC + (g.big ? 0 : mix(-3.8, 3.8, (i * 0.618 + 0.2) % 1)) - b.x) / T;
+  b.vz = (mix(1.95, 3.75, (i * 0.382) % 1) - b.z) / T;
+  b.vy = (0.6 - b.y - 0.5 * gy * T * T) / T;
+  b.wz = rnd(-3, 3);
+  g.bag.sq.v += 3;
+  S.toss(pan(b.x));
 }
 const mouth = (e, out) => out.set(e.c.root.position.x, e.c.root.position.y + (e === guest ? 0.85 : 0.98) * e.c.root.scale.x, e.c.root.position.z + 0.45);
 const eaters = () => [...friends, guest], mv = V();
@@ -1697,11 +1713,13 @@ function hungry(g) {
   return eaters().sort((a, b) => full(a) - full(b) || abs(a.c.root.position.x - g.mesh.position.x) - abs(b.c.root.position.x - g.mesh.position.x))[0];
 }
 function feed(g, e) {
+  if (g.ptr) G.selfEat = false;
   g.state = 'eat';
   g.drop();
   g.glow(false);
   e.ate++;
   G.eaten++;
+  G.ateT = time;
   const n = g.name, m = g.mesh, p0 = m.position.clone(), s0 = g.size, best = likes(e, n), p1 = V(), h = pan(e.c.root.position.x);
   note(best ? 'favourite' : 'feed');
   if (g.share) {
@@ -1740,6 +1758,7 @@ function biteBig(g) {
   g.cool = time + 0.45;
   note('bigBite');
   G.eaten++;
+  G.ateT = time;
   eaters().forEach((e, i) => after(i * 0.03, () => { e.c.hop(1); e.c.nod.v += 5; e.c.cheer(0.8); }));
   S.munch(g.bites, pan(g.mesh.position.x));
   S.munch(g.bites + 1, pan(g.mesh.position.x));
@@ -1770,13 +1789,20 @@ function runEat(dt) {
   }
   for (const e of eaters()) if (!goods.some((g) => g.state === 'eat')) { e.c.up = seen.has(e) ? 1 : 0; if (!seen.has(e)) e.c.look = 0; }
   for (const g of goods) if (g.state === 'free') { g.age += dt; if (g.b && !g.b.air) g.served0 = false; }
+  if (G.rest.length && foods.length < 8 && (G.restT = (G.restT || 0) - dt) <= 0) { G.restT = 0.28; outOfBag(fromBag(G.rest.shift(), G.rest.length), G.rest.length); }
   // Left alone, they help themselves, one at a time.
-  if ((G.idle > 5 || phaseT > 48) && (autoT -= dt) <= 0) {
-    autoT = 1.15;
+  if ((G.idle > 5 || min(phaseT, time - G.ateT) > 11 || G.selfEat) && (autoT -= dt) <= 0) {
+    if (G.idle <= 5) G.selfEat = true;
+    autoT = 0.95;
     const g = goods.find((q) => q.state === 'free' && q.b && !q.b.air);
     if (g) g.big ? biteBig(g) : feed(g, hungry(g));
+    else {
+      // Only something that a finger will not let go of: somebody eats it out of the hand.
+      const h = goods.find((q) => q.state === 'held' && q.heldT > 7);
+      if (h) { h.ptr.kind = 'none'; h.ptr = null; feed(h, hungry(h)); }
+    }
   }
-  if (!foods.length && phaseT > 2.5) {
+  if (!foods.length && !G.rest.length && phaseT > 2.5) {
     setPhase('eve');
     note('picnic');
     S.thanks();
@@ -2165,8 +2191,11 @@ function update(dt) {
     runBall(dt);
     for (const c of caps) { if (!c.open) { const q = c.sq.step(dt); c.t += dt; if (c.ready) { c.g.scale.set(1 - q * 0.5, 1 + q, 1 - q * 0.5); c.g.rotation.z = sin(c.t * 9) * 0.1 * max(0, sin(c.t * 2.2)); } } else if (c.f && phase !== 'back') c.f.update(dt); }
     if (phase === 'scan') {
-      if (G.idle > 2.5) { const g = belts.find((q) => q.state === 'line'); if (g) { const m = mits[0], k = (time * 0.8) % 1; m.visible = true; m.scale.setScalar(1); m.position.set(mix(g.to.x - 0.2, g.to.x + 3, smooth(k)), g.to.y - 0.3, g.to.z + 0.9); m.rotation.set(-0.3, 0, 0.3); } } else mits[0].visible = false;
-      if (G.idle > 6.5 && time - G.scanT > 0.7) { const g = belts.find((q) => q.state === 'line'), i = G.idle; if (g) { scan(g, null); G.idle = i; } }
+      // Touching beside the last few things must not keep everybody waiting: what counts is that nothing rang.
+      const quiet = min(phaseT, time - G.scanT);
+      if (G.idle > 2.5 || quiet > 3) { const g = belts.find((q) => q.state === 'line'); if (g) { const m = mits[0], k = (time * 0.8) % 1; m.visible = true; m.scale.setScalar(1); m.position.set(mix(g.to.x - 0.2, g.to.x + 3, smooth(k)), g.to.y - 0.3, g.to.z + 0.9); m.rotation.set(-0.3, 0, 0.3); } } else mits[0].visible = false;
+      if (quiet > 6) G.self = true; // from here on they ring by themselves, until a finger finds one again
+      if ((G.idle > 6.5 || G.self) && time - G.scanT > 0.7) { const g = belts.find((q) => q.state === 'line'), i = G.idle; if (g) { scan(g, null); G.idle = i; } }
     }
     if (phase === 'gift') caps.forEach((c) => { if (c.ready && !c.open) { c.wait = (c.wait || 0) + dt; if (c.wait > 5) openCap(c); } });
     if (phase === 'hello' && (G.byeT += dt) > 3.6 && (G.idle > 1.3 || G.byeT > 10)) { G.byeT = -99; G.trip % 2 ? goPicnic() : goHome(); }

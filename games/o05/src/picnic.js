@@ -133,7 +133,7 @@ export class Cloth {
 
 /* ---------- flowers: one for every bite, and they stay ---------- */
 export class Flowers {
-  constructor(scene, cap = 90) {
+  constructor(scene, cap = 150) {
     this.n = 0;
     this.cap = cap;
     this.grow = new Float32Array(cap);
