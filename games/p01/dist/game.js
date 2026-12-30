@@ -33890,7 +33890,7 @@ var Game = class {
     this.refresh();
     this.hero.place(...L.start, Math.PI);
     this.cam.snap(this.hero);
-    this.pick = new Pass(COMMON + `uniform sampler2D tD;uniform mat4 uI;uniform vec2 uP;varying vec2 vUv;void main(){float z=texture2D(tD,uP).r;vec4 h=uI*vec4(uP*2.-1.,z*2.-1.,1.);gl_FragColor=vec4(h.xyz/h.w,z);}`, { tD: { value: null }, uI: pipe2.uScene.uInvPV, uP: { value: new Vector2() } });
+    this.pick = new Pass(COMMON + `uniform sampler2D tD;uniform mat4 uI;uniform vec2 uP;void main(){float z=texture2D(tD,uP).r;vec4 h=uI*vec4(uP*2.-1.,z*2.-1.,1.);gl_FragColor=vec4(h.xyz/h.w,z);}`, { tD: { value: null }, uI: pipe2.uScene.uInvPV, uP: { value: new Vector2() } });
     this.pickRT = rt(1, 1, { type: FloatType, minFilter: NearestFilter, magFilter: NearestFilter });
     this.started = false;
     this.input();
