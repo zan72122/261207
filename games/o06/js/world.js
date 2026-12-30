@@ -33,7 +33,7 @@ const World = (() => {
       add(r() < .6 ? 'fir' : 'fir2', x * F + j(.5), z + j(.5), s * r.range(.92, 1.1));
     // 谷の両わき
     for (const [x, z, s] of [[-11.2, -9.4, 1.25], [-9.3, -5.9, 1.05], [-12.0, -4.0, 1.35], [11.3, -9.6, 1.2], [12.6, -5.2, 1.3], [-9.9, -1.2, 1.2]]) add(r() < .5 ? 'fir' : 'fir2', x * F + j(.4), z + j(.4), s);
-    add('fir2', 2.6 * F, -11.8 + j(.4), .82); add('fir2', -6.6 * F, -11.6 + j(.4), .9);
+    add('fir2', 2.6 * F, -11.8 + j(.4), .82); add('fir2', -6.6 * F, -11.6 + j(.4), .9).tag = 'momo';
     add('bare', -4.9 * F, -2.7, 1.0, F > 0 ? .25 : Math.PI - .25, .35).tag = 'bare';
     add('stump', 8.7 * F, -8.0, 1.0, .4, .55).tag = 'stump';
     add('bush', -1.2 * F + j(.3), -7.3, 1.0, undefined, .75); add('bush', 5.9 * F + j(.3), -12.6, 1.05, undefined, .75); add('bush', 8.3 * F, -1.3 + j(.3), .9, undefined, .7); add('bush', -7.4 * F, -8.2, .85, undefined, .7);
@@ -47,7 +47,7 @@ const World = (() => {
       deer: swap ? { x: 3.6 * F, z: -12.9, th: -.7 * F } : { x: -8.6 * F, z: -12.6, th: .7 * F },
       owl: { x: 8.7 * F, z: -8.0, th: -.35 * F, perch: 'stump' },
       bear: { x: -2.6 * F, z: -10.6, th: .45 * F }, seal: { x: w.pond.x + .9 * F, z: w.pond.z - .35, th: -.25 * F },
-      bird: { x: -4.9 * F, z: -2.7, th: .1 * F, perch: 'bare' }
+      bird: { x: -4.9 * F, z: -2.7, th: .1 * F, perch: 'bare' }, momo: { x: -6.6 * F, z: -11.2, th: .15 * F, perch: 'momo' }
     };
     void b1; return w;
   }
@@ -88,7 +88,7 @@ const World = (() => {
   }
   w.build = build; w.ground = ground; w.pondR = pondR; w.make = mk; w.raw = raw;
   // メッシュの一覧（作る順。先に見えるものから）
-  w.meshList = ['fir', 'fir2', 'bush', 'bare', 'stump', 'mound', 'lamp0', 'lamp1', 'lamp2', 'rabbit', 'fox', 'bird', 'seal', 'owl', 'deer', 'bear', 'kit'];
+  w.meshList = ['fir', 'fir2', 'bush', 'bare', 'stump', 'mound', 'lamp0', 'lamp1', 'lamp2', 'rabbit', 'fox', 'bird', 'seal', 'owl', 'deer', 'bear', 'kit', 'momo'];
   w.makeMesh = (k) => (mk[k] ? mk[k]() : Creatures.D[k].build()).pack();
   return w;
 })();

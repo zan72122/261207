@@ -24,12 +24,12 @@ const Creatures = (() => {
     eyes(M, .125, .625, .295, .036); M.ball([0, .585, .378], [.02, .014, .012], 1, oklch(.62, .07, 15), 2, 8);
     return M;
   };
-  D.rabbit = { build: rabbit(oklch(.93, .012, 75), oklch(.74, .07, 18)), scale: 1.12, eyeY: .625, neck: [0, .48, .13], ear: [.075, .73, .12], tail: [0, .24, -.34], seat: 1.25, speed: .95, tone: [oklch(.86, .07, 10)], hop: 1, tall: 1.0 };
-  D.kit = { build: rabbit(oklch(.76, .025, 65), oklch(.70, .06, 20)), scale: .70, eyeY: .625, neck: [0, .48, .13], ear: [.075, .73, .12], tail: [0, .24, -.34], seat: 1.35, speed: .85, tone: [oklch(.84, .06, 40)], hop: 1, tall: .7 };
+  D.rabbit = { build: rabbit(oklch(.93, .012, 75), oklch(.74, .07, 18)), scale: 1.12, eyeY: .625, neck: [0, .48, .13], ear: [.075, .73, .12], tail: [0, .24, -.34], seat: 1.25, speed: .95, tone: [oklch(.86, .07, 10)], hop: 1, tall: 1.0, nose: [0, .60, .385] };
+  D.kit = { build: rabbit(oklch(.76, .025, 65), oklch(.70, .06, 20)), scale: .70, eyeY: .625, neck: [0, .48, .13], ear: [.075, .73, .12], tail: [0, .24, -.34], seat: 1.35, speed: .85, tone: [oklch(.84, .06, 40)], hop: 1, tall: .7, nose: [0, .60, .385] };
 
   // ---- きつね ----
   D.fox = {
-    scale: 1.28, eyeY: .825, neck: [0, .62, .36], ear: [.10, .90, .46], tail: [0, .50, -.38], seat: 1.35, speed: .8, tone: [oklch(.80, .10, 45)], legs: 1, sitter: 1, tall: 1.2,
+    scale: 1.28, eyeY: .825, neck: [0, .62, .36], ear: [.10, .90, .46], tail: [0, .50, -.38], seat: 1.35, speed: .8, tone: [oklch(.80, .10, 45)], legs: 1, sitter: 1, tall: 1.2, nose: [0, .775, .735],
     front: [.075, .46, .27], hind: [.085, .46, -.33], build() {
       const o = oklch(.60, .112, 50), w = oklch(.92, .014, 80), k = oklch(.30, .03, 45);
       const ps = [
@@ -51,7 +51,7 @@ const Creatures = (() => {
 
   // ---- しか ----
   D.deer = {
-    scale: 1.32, eyeY: 1.90, neck: [0, 1.25, .42], ear: [.09, 1.98, .70], tail: [0, 1.15, -.62], seat: 1.9, speed: .72, tone: [oklch(.84, .09, 130)], legs: 1, tall: 2.6,
+    scale: 1.32, eyeY: 1.90, neck: [0, 1.25, .42], ear: [.09, 1.98, .70], tail: [0, 1.15, -.62], seat: 1.9, speed: .72, tone: [oklch(.84, .09, 130)], legs: 1, tall: 2.6, nose: [0, 1.84, 1.03],
     front: [.13, .95, .34], hind: [.14, .95, -.42], build() {
       const o = oklch(.55, .062, 58), w = oklch(.86, .025, 78), k = oklch(.34, .03, 50), a = oklch(.70, .032, 78);
       const ps = [
@@ -80,7 +80,7 @@ const Creatures = (() => {
 
   // ---- ふくろう ----
   D.owl = {
-    scale: 1.10, eyeY: .86, neck: [0, .72, 0], ear: [.13, 1.02, .05], tail: [0, .2, -.2], seat: .95, speed: 1.3, tone: [oklch(.78, .09, 300)], flyer: 1, tall: 1.1, wing: [.21, .66, 0],
+    scale: 1.10, eyeY: .86, neck: [0, .72, 0], ear: [.13, 1.02, .05], tail: [0, .2, -.2], seat: .95, speed: 1.3, tone: [oklch(.78, .09, 300)], flyer: 1, tall: 1.1, wing: [.21, .66, 0], nose: [0, .85, .25],
     build() {
       const o = oklch(.60, .028, 295), w = oklch(.90, .014, 80), m = oklch(.76, .02, 300);
       const ps = [
@@ -99,7 +99,7 @@ const Creatures = (() => {
 
   // ---- しろくま（ねむっている） ----
   D.bear = {
-    scale: 1.30, eyeY: .60, neck: [0, .50, .55], ear: [.23, .84, .80], tail: [0, .4, -1.1], seat: 0, speed: 0, tone: [oklch(.80, .08, 245)], tall: 1.3,
+    scale: 1.30, eyeY: .60, neck: [0, .50, .55], ear: [.23, .84, .80], tail: [0, .4, -1.1], seat: 0, speed: 0, tone: [oklch(.80, .08, 245)], tall: 1.3, nose: [0, .565, 1.31],
     build() {
       const o = oklch(.90, .022, 85), k = oklch(.30, .02, 50);
       const ps = [
@@ -115,7 +115,7 @@ const Creatures = (() => {
 
   // ---- あざらし ----
   D.seal = {
-    scale: 1.30, eyeY: .52, neck: [0, .36, .16], ear: [0, .5, 0], tail: [0, .13, -.72], seat: 1.35, speed: .55, tone: [oklch(.82, .08, 200)], slide: 1, tall: .8, front: [.24, .16, .14],
+    scale: 1.30, eyeY: .52, neck: [0, .36, .16], ear: [0, .5, 0], tail: [0, .13, -.72], seat: 1.35, speed: .55, tone: [oklch(.82, .08, 200)], slide: 1, tall: .8, front: [.24, .16, .14], nose: [0, .49, .50],
     build() {
       const o = oklch(.84, .014, 240), g = oklch(.66, .02, 250), k = oklch(.26, .02, 60);
       const ps = [
@@ -133,7 +133,7 @@ const Creatures = (() => {
 
   // ---- しまえなが（ちいさな ことり） ----
   D.bird = {
-    scale: .86, eyeY: .32, neck: [0, .24, 0], ear: [0, .4, 0], tail: [0, .22, -.2], seat: .7, speed: 1.2, tone: [oklch(.90, .06, 90)], flyer: 1, tall: .5, wing: [.17, .32, 0],
+    scale: .86, eyeY: .32, neck: [0, .24, 0], ear: [0, .4, 0], tail: [0, .22, -.2], seat: .7, speed: 1.2, tone: [oklch(.90, .06, 90)], flyer: 1, tall: .5, wing: [.17, .32, 0], nose: [0, .32, .21],
     build() {
       const w = oklch(.94, .010, 80), b = oklch(.48, .035, 25), k = oklch(.27, .01, 280);
       const ps = [
@@ -143,6 +143,24 @@ const Creatures = (() => {
       const M = polygonise(ps, [-.26, .02, -.62], [.26, .50, .26], .0185);
       eyes(M, .078, .322, .186, .027); M.ball([0, .295, .212], [.016, .014, .022], 1, k, 1, 8);
       for (const s of [1, -1]) M.tube([.05 * s, .07, .02], [.055 * s, 0, .04], .010, .010, 0, b); return M;
+    }
+  };
+
+  // ---- ももんが（木から木へ すべる） ----
+  D.momo = {
+    scale: 1.42, eyeY: .49, neck: [0, .36, .02], ear: [.10, .585, .02], tail: [0, .10, -.14], seat: .8, speed: 1.2, tone: [oklch(.84, .08, 105)], flyer: 1, glide: 1, tree: 1, tall: .66, wing: [.13, .24, .02], nose: [0, .455, .205],
+    build() {
+      const o = oklch(.76, .020, 75), w = oklch(.95, .010, 82), m = oklch(.70, .024, 68), k = oklch(.34, .03, 40);
+      const ps = [
+        el([0, .21, -.01], [.165, .205, .155], 0, o, .05), el([0, .20, .07], [.125, .165, .105], 0, w, .04),
+        ...pair(s => el([.150 * s, .22, .0], [.040, .150, .085], s > 0 ? 2 : 3, m, .025)),
+        ...pair(s => el([.060 * s, .245, .155], [.030, .034, .034], 0, w, .02)), ...pair(s => el([.095 * s, .035, .09], [.048, .032, .075], 0, w, .03)),
+        el([0, .12, -.24], [.095, .055, .15], 6, m, .05), el([0, .14, -.40], [.10, .045, .15], 6, m, .06),
+        el([0, .455, .03], [.185, .160, .165], 1, o, .05), ...pair(s => el([.075 * s, .415, .135], [.080, .062, .065], 1, w, .04)), el([0, .43, .165], [.045, .035, .045], 1, w, .03),
+        ...pair(s => el([.118 * s, .600, .0], [.050, .062, .024], s > 0 ? 7 : 8, o, .025, [0, 0, -.35 * s])),
+      ];
+      const M = polygonise(ps, [-.30, -.02, -.60], [.30, .70, .30], .0205);
+      eyes(M, .098, .485, .148, .056); M.ball([0, .452, .207], [.017, .013, .012], 1, k, 2, 8); return M;
     }
   };
 
@@ -158,8 +176,9 @@ const Creatures = (() => {
     else if (d.sitter) { front0 = .60 * a.sit; body = chain(root, M4.about(0, .46, .27, -front0 + .10 * a.crouch, 0, 0, br, br, 1, 0, w * .018 * Math.sin(ph * 2) - .05 * a.crouch, 0)); }
     else if (d.slide) body = chain(root, M4.about(0, 0, 0, .10 * Math.sin(ph) * w, .10 * Math.sin(ph * .5) * w, 0, 1, br * (1 + .05 * Math.sin(ph) * w), 1));
     else body = chain(root, M4.about(0, 0, 0, 0, 0, 0, br, 1 + .010 * Math.sin(a.breath) + w * .0, 1, 0, w * .02 * Math.sin(ph * 2), 0));
+    if (d.glide && a.fly > 0) body = chain(root, M4.about(0, .24, 0, 0, a.fly * .95 * (Math.sin(a.th) < 0 ? -1 : 1), 0)); // すべる間は手前へ少し傾き、ひろげた膜を見せる
     set(0, body);
-    const nk = d.neck, head = chain(body, M4.about(nk[0], nk[1], nk[2], a.hp + front0 * .9, a.hy, a.hr || 0));
+    const nk = d.neck, head = chain(body, M4.about(nk[0], nk[1], nk[2], a.hp + front0 * .9 - (d.glide ? (a.tilt || 0) * .85 : 0), a.hy, a.hr || 0));
     set(1, head);
     if (d.legs) {
       const f = d.front, h = d.hind, A = .42 * w, sit = d.sitter ? a.sit : 0, hr = -(1.28 * sit - front0);
@@ -169,13 +188,15 @@ const Creatures = (() => {
       const h = Math.max(0, Math.sin(ph)) * w, e = Math.cos(ph) * w;
       for (const [i, q] of [[2, 1], [3, -1]]) set(i, chain(body, M4.about(.085 * q, .25, .2, -.7 * h + .2 * e, 0, 0)));
       for (const [i, q] of [[4, 1], [5, -1]]) set(i, chain(body, M4.about(.16 * q, .18, -.16, .75 * h, 0, 0)));
+    } else if (d.glide) { // 前足から後ろ足までの膜を、左右にひろげる
+      const f = d.wing, op = a.fly; for (const [i, q] of [[2, 1], [3, -1]]) set(i, chain(body, M4.about(f[0] * q, f[1], f[2], 0, 0, 0, 1 + op * 3.9, 1 + op * .62, 1 - op * .72))); set(4, body); set(5, body);
     } else if (d.flyer) {
       const f = d.wing, op = a.fly, fl = Math.sin(a.flap) * .55 * op;
       for (const [i, q] of [[2, 1], [3, -1]]) set(i, chain(body, M4.about(f[0] * q, f[1], f[2], 0, 0, q * (1.35 * op + fl), 1 + op * .3, 1 + op * .75, 1 + op * .9)));
       set(4, body); set(5, body);
     } else if (d.slide) { const q = .5 * Math.sin(ph) * w + (a.clap || 0); set(2, chain(body, M4.about(.22, .16, .1, 0, q, .25 * (a.clap || 0)))); set(3, chain(body, M4.about(-.22, .16, .1, 0, -q, -.25 * (a.clap || 0)))); set(4, body); set(5, body); }
     else for (let i = 2; i < 6; i++) set(i, body);
-    const t = d.tail; set(6, chain(body, M4.about(t[0], t[1], t[2], (d.sitter ? .52 * a.sit + .18 * w : 0) + (d.slide ? .12 * Math.sin(ph + 1) * w : 0), a.tail * (d.sitter ? 1 + a.sit * 1.2 : 1), 0)));
+    const t = d.tail; set(6, chain(body, M4.about(t[0], t[1], t[2], (d.sitter ? .52 * a.sit + .18 * w : 0) + (d.slide ? .12 * Math.sin(ph + 1) * w : 0) - (d.glide ? 1.25 * a.fly : 0), a.tail * (d.sitter ? 1 + a.sit * 1.2 : 1), 0)));
     const e = d.ear; for (const [i, q] of [[7, 1], [8, -1]]) set(i, chain(head, M4.about(e[0] * q, e[1], e[2], -.55 * a.earDown + (q > 0 ? a.earL : a.earR) * -.25, 0, -q * .30 * a.earDown + (q > 0 ? a.earL : a.earR) * q * -.35)));
     set(9, chain(head, M4.about(0, d.eyeY, 0, 0, 0, 0, 1, Math.max(.10, 1 - a.lid), 1)));
     return out;

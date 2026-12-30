@@ -5,6 +5,7 @@
   let S = Game, sc = 1, last = 0, ft = [], prev = null, locked = false, running = false, ready = 0;
   const maxS = () => Math.min(window.devicePixelRatio || 1, 1.6, Math.sqrt(2.4e6 / (innerWidth * innerHeight))); // 総画素数で頭打ち
   const fit = () => { const w = innerWidth, h = innerHeight; S.resize(w, h); Render.resize(w, h, sc); };
+  Sound.music = qs.get('bgm') === '1'; // 二つの版：ふつうは環境音だけ。?bgm=1 で、ごく小さな音楽つき
   if (!Render.init(cv)) { document.body.style.background = '#1b2440'; return; }
   const seed = +qs.get('seed') || (test ? 7 : (Date.now() % 2147483647)); S.newNight(qs.get('seed') || test ? 0 : seed % 2, seed); sc = qs.get('scale') ? +qs.get('scale') : maxS(); fit(); addEventListener('resize', () => { fit(); });
 

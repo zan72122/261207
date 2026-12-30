@@ -14,11 +14,12 @@ const Render = (() => {
     owl: { az: 0.0, el: 0.118, p: [[-.45, .9], [.45, .9], [.6, .3], [.45, -.6], [0, -.95], [-.45, -.6], [-.6, .3], [0, .35]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0], [0, 7], [7, 1]] },
     bear: { az: 0.115, el: 0.15, p: [[1.05, -.1], [.75, .25], [.55, .55], [-.2, .5], [-.85, .2], [-.9, -.7], [.35, -.7], [.4, 0]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [1, 7], [7, 6]] },
     seal: { az: 0.235, el: 0.112, p: [[.75, .75], [1.0, .4], [.6, .1], [0, -.3], [-.7, -.4], [-1.1, -.1], [-1.05, -.65], [.55, -.45]], e: [[0, 1], [1, 2], [0, 2], [2, 3], [3, 4], [4, 5], [4, 6], [2, 7]] },
+    momo: { az: 0.450, el: 0.114, p: [[0, .85], [.8, .55], [.55, -.35], [0, -.45], [-.55, -.35], [-.8, .55], [.12, -1.05], [0, .35]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [3, 6], [0, 7]] },
     bird: { az: 0.35, el: 0.148, p: [[.7, .35], [.35, .65], [-.2, .35], [-.35, -.2], [.1, -.55], [.6, -.2], [-1.1, .1]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [3, 6]] }
   };
   const stars = []; { const r = RNG(77); for (let i = 0; i < 330; i++) { const el = r.range(.0, .62), b = Math.pow(r(), 3.2); stars.push([r.range(-.95, .95), el, .10 + .55 * b, r(), r() < .3 ? [1, .88, .74] : [.74, .84, 1], i < 60 ? 0 : r.range(.02, 1)]); } }
   const conStar = []; { const r = RNG(9); for (const k in CON) CON[k].p.forEach((q, i) => conStar.push([k, i, CON[k].az + q[0] * CS, CON[k].el + q[1] * CS, r()])); }
-  const starBuf = new Float32Array(520 * 8), lineBuf = new Float32Array(80 * 8), sprBuf = new Float32Array(320 * 12), lampBuf = new Float32Array(MAXL * 12), blobBuf = new Float32Array(90 * 4);
+  const starBuf = new Float32Array(520 * 8), lineBuf = new Float32Array(80 * 8), sprBuf = new Float32Array(320 * 12), lampBuf = new Float32Array(MAXL * 12), blobBuf = new Float32Array(90 * 4), fishBuf = new Float32Array(20);
 
   function prog(v, f) {
     const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram(), a = mk(gl.VERTEX_SHADER, v), b = mk(gl.FRAGMENT_SHADER, f); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
@@ -83,7 +84,7 @@ const Render = (() => {
 
   const bindF = (f, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); };
   const fsq = () => { gl.bindVertexArray(B.fs); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-  const camU = () => { const c = S.cam; v3('uRt', c.right); v3('uUp', c.up); v3('uFw', c.fwd); f2('uTan', c.tx, c.ty); m4('uVP', c.VP); v3('uEye', c.eye); f1('uT', S.t); f1('uA', S.aur); f4('uTch', S.skyTouch.az, S.skyTouch.el, S.skyTouch.w, 0); v3('uFog', C.fog); v3('uAmb', C.amb); v3('uMoonC', C.moon); };
+  const camU = () => { const c = S.cam; v3('uRt', c.right); v3('uUp', c.up); v3('uFw', c.fwd); f2('uTan', c.tx, c.ty); m4('uVP', c.VP); v3('uEye', c.eye); f1('uT', S.t); f1('uA', S.aur); f1('uWave', S.waveX); f4('uTch', S.skyTouch.az, S.skyTouch.el, S.skyTouch.w, 0); v3('uFog', C.fog); v3('uAmb', C.amb); v3('uMoonC', C.moon); };
   const setInst = (n, d, c) => { gl.bindBuffer(gl.ARRAY_BUFFER, B[n + 'B']); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, c); };
   function uploadWorld() { const g = World.G, d = new Float32Array(g.nx * g.nz * 4), Hh = World.H; for (let j = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++) { const q = j * g.nx + i, a = Hh[j * g.nx + Math.max(0, i - 1)], b = Hh[j * g.nx + Math.min(g.nx - 1, i + 1)], c = Hh[Math.max(0, j - 1) * g.nx + i], e = Hh[Math.min(g.nz - 1, j + 1) * g.nx + i]; d[q * 4] = (a - b) / (2 * g.cell); d[q * 4 + 1] = (c - e) / (2 * g.cell); d[q * 4 + 2] = Hh[q]; d[q * 4 + 3] = 0; }
     gl.bindBuffer(gl.ARRAY_BUFFER, B.gB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d); gl.bindTexture(gl.TEXTURE_2D, T.gn); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, g.nx, g.nz, gl.RGBA, gl.FLOAT, d); for (const p of World.props) { p.M = M4.about(0, 0, 0, 0, p.rot, 0, p.s, p.s, p.s, p.x, p.y, p.z); } }
@@ -117,8 +118,8 @@ const Render = (() => {
 
   let sn = 0; function spr(x, y, z, bias, w, h, type, rot, col, a) { if (sn >= 320 || a < .002) return; const o = sn++ * 12; sprBuf[o] = x; sprBuf[o + 1] = y; sprBuf[o + 2] = z; sprBuf[o + 3] = bias; sprBuf[o + 4] = w; sprBuf[o + 5] = h; sprBuf[o + 6] = type; sprBuf[o + 7] = rot; sprBuf[o + 8] = col[0]; sprBuf[o + 9] = col[1]; sprBuf[o + 10] = col[2]; sprBuf[o + 11] = a; }
 
-  function objU(mL) { camU(); v3('uMoonD', mL); v3('uMoonC', C.moonL); tex('uLM', 0, T.lm); tex('uNz', 2, T.noise); tex('uCur', 4, T.cur); v3('uTint', [1, 1, 1]); f1('uVeil', 0); f1('uEG', 0); }
-  function animal(a, m, v) { nearL(a.x, a.y + .6, a.z); m4('uM', a.bones); f1('uGy', World.ground(a.x, a.z)); f1('uEG', a.eye * (1 - a.lid)); f1('uVeil', v); tris += m.n / 3; gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
+  function objU(mL) { camU(); v3('uMoonD', mL); v3('uMoonC', C.moonL); tex('uLM', 0, T.lm); tex('uNz', 2, T.noise); tex('uCur', 4, T.cur); v3('uTint', [1, 1, 1]); f1('uVeil', 0); f1('uEG', 0); f1('uCap', 0); f1('uGl', 0); }
+  function animal(a, m, v) { nearL(a.x, a.y + .6, a.z); m4('uM', a.bones); f1('uGy', World.ground(a.x, a.z)); f1('uEG', a.eye * (1 - a.lid)); f1('uVeil', v); f1('uCap', a.cap); f1('uGl', a.sp === 'momo' ? a.fly : 0); tris += m.n / 3; gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
   function draw() {
     if (!gl || gl.isContextLost() || !W) return; tris = 0; const c = S.cam; if (S.worldDirty) { uploadWorld(); S.worldDirty = false; for (const l of S.lamps) l.dirty = 3; }
     gl.disable(gl.CULL_FACE); gl.bindTexture(gl.TEXTURE_2D, T.cur); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S.CN, 2, gl.RGBA, gl.FLOAT, S.curtain.tex);
@@ -129,7 +130,7 @@ const Render = (() => {
     // 本編
     bindF(F.ms, W, H); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthFunc(gl.LEQUAL);
     let nl = 0; for (const l of S.lamps) if (l.I > .01) { LP[nl * 4] = l.x; LP[nl * 4 + 1] = l.gy + l.h; LP[nl * 4 + 2] = l.z; LP[nl * 4 + 3] = l.I; LC.set(l.col, nl * 3); nl++; }
-    use('ground'); camU(); v3('uMoonD', mL); v3('uMoonC', C.moonL); tex('uLM', 0, T.lm); tex('uTr', 1, T.tr); tex('uNz', 2, T.noise); tex('uSky', 3, T.sky); tex('uCur', 4, T.cur); const pd = World.pond, se = S.animals.find(a => a.sp === 'seal'); f4('uPond', pd.x, pd.z, pd.rx, pd.rz); f4('uHole', se ? se.home.x : 0, se ? se.home.z : 0, .92, 1); i1('uNL', nl); if (nl) { v4('uLP', LP); v3('uLC', LC); } gl.bindVertexArray(B.ground); gl.drawElements(gl.TRIANGLES, B.gN, gl.UNSIGNED_SHORT, 0);
+    use('ground'); camU(); v3('uMoonD', mL); v3('uMoonC', C.moonL); tex('uLM', 0, T.lm); tex('uTr', 1, T.tr); tex('uNz', 2, T.noise); tex('uSky', 3, T.sky); tex('uCur', 4, T.cur); const pd = World.pond, se = S.animals.find(a => a.sp === 'seal'); f4('uPond', pd.x, pd.z, pd.rx, pd.rz); f4('uHole', se ? se.home.x : 0, se ? se.home.z : 0, .92, 1); S.fish.forEach((f, i) => { fishBuf[i * 4] = f.x; fishBuf[i * 4 + 1] = f.z; fishBuf[i * 4 + 2] = f.th; fishBuf[i * 4 + 3] = f.a; }); v4('uFish', fishBuf); { const q = S.sing; f4('uSing', q ? q.x : 0, q ? q.z : 0, q ? q.t * 1.25 : 0, q ? sstep(0, .4, q.t) * sstep(6.4, 2.5, q.t) : 0); } i1('uNL', nl); if (nl) { v4('uLP', LP); v3('uLC', LC); } gl.bindVertexArray(B.ground); gl.drawElements(gl.TRIANGLES, B.gN, gl.UNSIGNED_SHORT, 0);
     use('obj'); objU(mL);
     f1('uEG', 0); f1('uSoft', .55); for (const p of World.props) { const m = meshes[p.kind]; if (!m) continue; tris += m.n / 3; nearL(p.x, p.y + 1, p.z); m4('uM', propM(p.M)); f1('uSway', p.kind[0] === 'f' ? 1 : 0); f1('uGy', p.y); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, m.t, 0); }
     f1('uSway', 0); const be = S.animals.find(a => a.sp === 'bear'); if (be && be.mound > 0 && meshes.mound) { const s = 1.18, k = be.mound; nearL(be.x, be.y + 1, be.z); m4('uM', propM(M4.about(0, 0, 0, 0, be.th, 0, s * (1.25 - .25 * k), s * k * 1.04, s * (1.2 - .2 * k), be.x, be.y - .06, be.z))); f1('uGy', be.y); gl.bindVertexArray(meshes.mound.v); gl.drawElements(gl.TRIANGLES, meshes.mound.n, meshes.mound.t, 0); }
@@ -151,10 +152,10 @@ const Render = (() => {
     const px = H / 834, lit = S.lamps.filter(l => l.lit).length, dim = 1 - .35 * S.aur; let n = 0, m = 0; const put = (az, el, b, r, c, w) => { if (n >= 520) return; const o = n++ * 8; starBuf[o] = az; starBuf[o + 1] = el; starBuf[o + 2] = b * dim; starBuf[o + 3] = r; starBuf[o + 4] = c[0]; starBuf[o + 5] = c[1]; starBuf[o + 6] = c[2]; starBuf[o + 7] = w; };
     for (const s of stars) { const d = S.dirOf(s[0], s[1]); if (d[0] * md[0] + d[1] * md[1] + d[2] * md[2] > .9955) continue; put(s[0], s[1], s[2], s[3], s[4], s[5]); }
     const mx = S.moonPos().az > 0 ? -1 : 1; // 星座は月の反対側へ寄せる
-    for (const [k, i, az, el, r] of conStar) { const q = S.constel[k], p = q ? sstep(0, .5, q.p) : 0; put(az * mx * .86 + mx * .055, el, .22 + .62 * p, r, p > .5 ? [1, .93, .80] : [.75, .85, 1], -1); }
+    for (const [k, i, az, el, r] of conStar) { const q = S.constel[k], p = q ? sstep(0, .5, q.p) : 0; put(az * mx * .80 + mx * .062, el, .22 + .62 * p, r, p > .5 ? [1, .93, .80] : [.75, .85, 1], -1); }
     for (const s of S.starList) put(s.az, s.el, .95, s.az * 7 % 1, [.86, .94, 1], -1);
     use('star'); camU(); f1('uN', lit / 14); f1('uPx', px * 1.9); setInst('star', starBuf, n * 8); gl.bindVertexArray(B.star); gl.drawArrays(gl.POINTS, 0, n);
-    for (const k in S.constel) { const q = S.constel[k].p, c = CON[k], e = c.e.length; c.e.forEach(([a, b], i) => { const g = clamp(q * 1.25 * e - i); if (g <= 0 || m >= 80) return; const o = m++ * 8, X = (v) => (c.az + c.p[v][0] * CS) * mx * .86 + mx * .055, Y = (v) => c.el + c.p[v][1] * CS; lineBuf[o] = X(a); lineBuf[o + 1] = Y(a); lineBuf[o + 2] = X(b); lineBuf[o + 3] = Y(b); lineBuf[o + 4] = g; lineBuf[o + 5] = 2.2 * px; lineBuf[o + 6] = .20 * dim; }); }
+    for (const k in S.constel) { const q = S.constel[k].p, c = CON[k], e = c.e.length; c.e.forEach(([a, b], i) => { const g = clamp(q * 1.25 * e - i); if (g <= 0 || m >= 80) return; const o = m++ * 8, X = (v) => (c.az + c.p[v][0] * CS) * mx * .80 + mx * .062, Y = (v) => c.el + c.p[v][1] * CS; lineBuf[o] = X(a); lineBuf[o + 1] = Y(a); lineBuf[o + 2] = X(b); lineBuf[o + 3] = Y(b); lineBuf[o + 4] = g; lineBuf[o + 5] = 2.2 * px; lineBuf[o + 6] = .20 * dim; }); }
     if (S.shoot) { const s = S.shoot, u = s.t, a0 = s.az + s.d * .16 * u, o = m++ * 8; lineBuf[o] = a0 - s.d * .045 * Math.sin(u * 3.14); lineBuf[o + 1] = s.el - u * .035 + .010; lineBuf[o + 2] = a0; lineBuf[o + 3] = s.el - u * .035; lineBuf[o + 4] = 1; lineBuf[o + 5] = 2.4 * px; lineBuf[o + 6] = .5 * Math.sin(u * 3.14); }
     if (m) { use('line'); camU(); f2('uRes', W, H); v3('uC', C.line); setInst('line', lineBuf, m * 8); gl.bindVertexArray(B.line); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m); }
   }
@@ -166,11 +167,12 @@ const Render = (() => {
     }
     for (const p of S.puffs) { const u = p.t / p.life, a = p.a * sstep(0, .15, u) * (1 - u) * (1 - u * .3); spr(p.x, p.y, p.z, .15, p.s * (p.kind ? 1 + u * 1.7 : 1), p.s * (p.kind ? 1 + u * 1.7 : 1), p.kind ? 1 : 0, (p.x * 3.1 + p.z) % 7, p.col, a); }
     for (const q of S.crystals) {
-      if (q.st === 'fall') { const [m, who] = S.lightAt(q.x, q.z), col = who ? who.col : [.8, .9, 1]; spr(q.x, q.y, q.z, 0, q.s, q.s, 3 + q.v, q.r, [lerp(.8, col[0], .5), lerp(.9, col[1], .5), lerp(1, col[2], .5)], q.a * (.55 + .45 * m) * .95); }
+      if (q.st === 'fall') { const [m, who] = S.lightAt(q.x, q.z), col = who ? who.col : [.8, .9, 1]; spr(q.x, q.y, q.z, 0, q.s, q.s, 3 + q.v, q.r, [lerp(.8, col[0], .5), lerp(.9, col[1], .5), lerp(1, col[2], .5)], q.a * (.55 + .45 * m) * (q.to ? .62 : .95)); }
       else if (q.st === 'caught') { // 手にとると大きくなり、星になってのぼる
         const c = S.cam, a = (q.px / c.w * 2 - 1) * c.tx, b = (1 - q.py / c.h * 2) * c.ty, d = [0, 1, 2].map(i => c.fwd[i] + c.right[i] * a + c.up[i] * b), sd = S.dirOf(q.star.az, q.star.el), u = sstep(1.9, 4.4, q.t), g = sstep(0, 1.1, q.t), k = 6, w = [0, 1, 2].map(i => E[i] + lerp(d[i] * k, sd[i] * k, u)); const s = lerp(lerp(.12, .62, g), .035, u); spr(w[0], w[1] + Math.sin(u * 3.14) * .25, w[2], 0, s, s, 3 + q.v, q.r, [.78, .90, 1], lerp(.34, 1.2, u) * sstep(4.6, 4.2, q.t)); spr(w[0], w[1] + Math.sin(u * 3.14) * .25, w[2], 0, s * 1.5, s * 1.5, 0, 0, [.5, .7, 1], .06 * g); }
     }
     if (S.hint) { const h = S.hint; const u = h.t / 2.6, y = World.ground(h.x, h.z); if (u < 1) { const a = Math.sin(u * Math.PI), b = h.big || 1; spr(h.x, y + .22 + .25 * u, h.z, .3, .30 * b * b, .30 * b * b, 0, 0, [.75, .88, 1], .24 * a); spr(h.x, y + .22 + .25 * u, h.z, .3, .22 * b, .22 * b, 3, S.t * .3, [.8, .92, 1], .8 * a); } }
+    if (S.far) { const f = S.far, k = sstep(.2, .9, f.t) * sstep(3.4, 2.6, f.t) * (Math.abs(f.t - 1.9) < .09 ? .1 : 1); for (const q of [-1, 1]) spr(f.x + q * .13, f.y, f.z, .4, .13, .13, 0, 0, [.95, .80, .52], 1.1 * k); } // 遠くのふくろうの目
     if (!sn) return; use('spr'); camU(); tex('uNz', 0, T.noise); tex('uAt', 1, T.atlas); setInst('spr', sprBuf, sn * 12); gl.bindVertexArray(B.spr); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sn);
   }
   function drawSnow(nl) { use('snow'); camU(); f1('uFall', S.fall); f1('uPx', W / S.cam.tx); i1('uNL', nl); if (nl) { v4('uLP', LP); v3('uLC', LC); } const k = S.aur * .10, c = S.curtain.C, m = 64 * 3; v3('uAur', [c[m] * k, c[m + 1] * k, c[m + 2] * k]); gl.bindVertexArray(B.snow); gl.drawArrays(gl.POINTS, 0, S.phase === 'sleep' ? B.snowN : 950); }
