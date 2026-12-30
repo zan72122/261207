@@ -2,6 +2,8 @@
 // (1) 表の鍵＝実装の鍵 (2) 1つずつ本当に指で触り、音と動きの返事を数える (3) 画面を格子に触って、返事の無い所が0か
 import { open } from './t.mjs'; import fs from 'fs'; import path from 'path'; import { SEM, GROUP } from '../semantics.mjs';
 const g = await open({}); let ng = 0; const say = (ok, s) => { if (!ok) ng++; console.log((ok ? 'OK ' : 'NG ') + s); };
+// 出した粒が、ほんとうに画面に描かれるか（作るだけで描かれない種類がないか）
+{ const r = await g.ev(`(() => { const o = {}; for (const k in FX) { FX[k].emit({ p: V(0, 3, 2), v: V(), life: 2, s: .2, c: 0xffffff }); } for (let i = 0; i < 6; i++) update(1 / 60); for (const k in FX) o[k] = FX[k].im.count; return o; })()`); say(Object.values(r).every((n) => n > 0), '粒の種類がみな描かれる ' + JSON.stringify(r)); }
 const T = await g.ev('TOUCH.map((t) => ({ key: t.key, on: t.on }))'), keys = T.map((t) => t.key); say(keys.length === new Set(keys).size && keys.length === Object.keys(SEM).length && keys.every((k) => SEM[k]), `表 ${Object.keys(SEM).length}件 = 実装 ${keys.length}件`);
 await g.ev(`(() => { window.R = { snd: 0, fx: 0, log: [] }; for (const k in Snd) if (typeof Snd[k] === 'function' && !['update', 'mode', 'level', 'stat', 'pull', 'setMusic'].includes(k)) { const f = Snd[k]; Snd[k] = (...a) => { R.snd++; return f(...a); }; } for (const k in FX) { const f = FX[k].emit.bind(FX[k]); FX[k].emit = (o) => { R.fx++; f(o); }; } window.H = (h) => { G.h = h; G.vh = 0; }; })()`);
 const seen = {}, tap = async (key, why) => { // 画面の中から、その鍵に当たる所をさがして、指で触る
@@ -11,9 +13,9 @@ const need = new Set(keys), all = async (why) => { for (const k of [...need]) if
 await g.step(40); await all('地上');
 await g.ev(`G.fill = 1; liftoff(); ${'for (let i = 0; i < 300; i++) update(1 / 60);'}`);
 for (const d of [1, 2, 3]) { await g.ev(`G.d = ${d}; for (let i = 0; i < 200; i++) { G.idle = 0; update(1 / 60); }`); await all('空 高さ' + [14, 27, 41, 55][d]); }
-await g.ev('{ const q = Quilts.sew(Array.from({ length: 18 }, (_, i) => i % 6)); q.uS.value = 99; q.done = true; Cush.fill(4); for (let i = 0; i < 60; i++) update(1 / 60); }'); await all('2周目の空');
+await g.ev('{ const q = Quilts.sew(Array.from({ length: 18 }, (_, i) => i % 6)); q.uS.value = 99; q.done = true; Cush.fill(4); G.d = 1; for (let i = 0; i < 400; i++) { G.idle = 0; update(1 / 60); } }'); await all('2周目の空');
 await g.ev(`G.st = 'top'; G.t = 10; G.rise = 5; G.riseOn = true; G.h = SEA_Y + 14; setWorld(true); Birds.enter(V(0, G.h + 5, 0)); Birds.set('ring'); for (let i = 0; i < 240; i++) update(1 / 60);`); await all('雲海');
-await g.ev(`setWorld(false); G.st = 'dusk'; G.sw = 0; G.t = 0; for (let i = 0; i < 520; i++) update(1 / 60);`); await all('次の朝');
+await g.ev(`setWorld(false); G.st = 'dusk'; G.h = PAD_Y; G.sw = 0; G.t = 0; for (let i = 0; i < 760; i++) update(1 / 60);`); await all('次の朝');
 for (const k of keys) { const r = seen[k]; say(r && r.key === k && r.snd > 0 && r.fx + (k === 'cloud' ? 1 : 0) > 0, `${k}（${SEM[k].name}）${r ? `${r.why}で触った：音${r.snd}回・粒${r.fx}個` : '見つからない'}`); }
 // 画面の総当たり
 for (const [nm, set] of [['地上', ''], ['空27', `G.st = 'sky'; G.d = 1; G.t = 5; Birds.set('pals', 3); for (let i = 0; i < 400; i++) { G.idle = 0; update(1 / 60); }`], ['空70', `G.d = 4; for (let i = 0; i < 700; i++) { G.idle = 0; update(1 / 60); }`]]) { if (set) await g.ev(set); const r = await g.ev(`(() => { const c = {}; let none = 0, n = 0; for (let y = 10; y < innerHeight; y += 20) for (let x = 10; x < innerWidth; x += 20) { n++; const q = touchAt(x, y); if (!q) none++; else c[q.t.key] = (c[q.t.key] || 0) + 1; } return { none, n, c }; })()`); say(r.none === 0, `${nm}：${r.n}点のうち返事の無い点 ${r.none}　` + Object.entries(r.c).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + (v / r.n * 100).toFixed(1) + '%').join('、')); }

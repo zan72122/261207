@@ -147,7 +147,7 @@ function toyMat(opt = {}, kind = '') {
       if (qi > -.5) { // 0〜17：模様。台（-1）はここを通らないので、いつも地面にある
         float qv = (floor(qi/6.) + .5) / 3., qg = clamp((uSew - qi) / 5., 0., 1.), qe = qg*qg*(3.-2.*qg), qa = (1.-qe) * 1.25; vec3 qc = vec3(uQ.x - uQ.z*.5 + (mod(qi,6.)+.5)*uQ.z/6., uQy.x + uQy.y*qv, uQ.y + uQ.w*(.5-qv)), qr = transformed - qc;
         qr.yz = mat2(cos(qa), sin(qa), -sin(qa), cos(qa)) * qr.yz; transformed = mix(uFrom, qc, qe) + qr * mix(.34, 1., qe*qe) * step(.001, qg); transformed.y += sin(qe*3.1416) * uQ.w * .5;
-        float qh = uHop - qi * .42; transformed.y += qh > 0. && qh < 1. ? sin(qh*3.1416) * uQ.w * .11 : 0.; }` : ''}${has('sway') ? `
+        float qh = uHop - qi * .42; transformed.y += qh > 0. && qh < 1. ? sin(qh*3.1416) * uQ.w * .16 : 0.; }` : ''}${has('sway') ? `
       vec3 ip = vec3(0.0);
       #ifdef USE_INSTANCING
         ip = instanceMatrix[3].xyz;
@@ -156,10 +156,10 @@ function toyMat(opt = {}, kind = '') {
       transformed.x += sin(uTime * 1.4 + ip.x * 0.6 + ip.z * 0.45) * 0.022 * sw * uWind;
       transformed.z += cos(uTime * 1.1 + ip.x * 0.4 - ip.z * 0.5) * 0.016 * sw * uWind;` : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; uniform float uGlow, uRim, uTime, uNight;${has('lit') ? ' varying float vLit;' : ''}${has('fade') ? ' varying float vFade; float by2(vec2 a){ a = floor(a); return fract(a.x*.5 + a.y*a.y*.75); } float by8(vec2 a){ return ((by2(a*.25)*.25 + by2(a*.5))*.25 + by2(a)); }' : ''}`)
-      .replace('#include <color_fragment>', `${has('fade') ? 'float bq = by8(gl_FragCoord.xy); if (vFade >= 0. ? bq >= vFade : bq < 1. + vFade) discard;' : ''}\n#include <color_fragment>\n${has('sway') || has('lit') || has('quilt') ? ' diffuseColor.rgb = mix(diffuseColor.rgb, (diffuseColor.rgb * .72 + dot(diffuseColor.rgb, vec3(.3,.55,.15)) * .28) * vec3(.42,.50,.92), uNight * (1. - step(.45, vSurf.z)));' : ''}${has('lit') ? ' diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(.37,.51,.79), vec3(1.,.74,.34), vLit), step(.45, vSurf.z));' : ''}`)
+      .replace('#include <color_fragment>', `${has('fade') ? 'float bq = by8(gl_FragCoord.xy); if (vFade >= 0. ? bq >= vFade : bq < 1. + vFade) discard;' : ''}\n#include <color_fragment>\n${has('sway') || has('lit') || has('quilt') ? ' diffuseColor.rgb = mix(diffuseColor.rgb, (diffuseColor.rgb * .72 + dot(diffuseColor.rgb, vec3(.3,.55,.15)) * .28) * vec3(.42,.50,.92), uNight * (1. - step(.45, vSurf.z))' + (has('lit') ? ' * (1. - vLit * step(.4, vSurf.z))' : '') + ');' : ''}${has('lit') ? ' diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(.37,.51,.79), vec3(1.,.74,.34), vLit), step(.45, vSurf.z)); if (vSurf.z > .4 && vSurf.z < .45) diffuseColor.rgb *= mix(vec3(1.), vec3(1.,.80,.40), vLit * (.35 + .65 * uNight));' : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurf.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * ' + (has('lit') ? 'mix(.05, vSurf.z < .45 ? 1.5 + uGlow : .75 + uGlow, vLit);' : '(0.18 + uGlow);'))
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * ' + (has('lit') ? 'mix(.05, vSurf.z < .45 ? 1.5 + uGlow * .6 : .75 + uGlow, vLit);' : '(0.18 + uGlow);'))
       .replace('#include <opaque_fragment>', `
         float rim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.6);
         outgoingLight += diffuseColor.rgb * rim * vSurf.w * uRim;
