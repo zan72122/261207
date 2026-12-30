@@ -1,13 +1,13 @@
 // 指の操作：1本＝見回し（つむじ風と姫の上からなら、その物を動かす）、2本＝平行移動とピンチ、軽く触れる＝その場所・相手へ。
 // マウスはドラッグ・右ドラッグ・ホイール。どの操作とみなすかは gesture.js が決め、ここはブラウザーとゲームへつなぐ
-import { V, clamp } from './base/math.js'; import { W } from './world.js'; import { pickGround, minPitch, MIN_D, MAX_D } from './camera.js'; import { Gesture } from './gesture.js';
+import { V, clamp } from './base/math.js'; import { W } from './world.js'; import { pickGround, pickNear, minPitch, MIN_D, MAX_D } from './camera.js'; import { Gesture } from './gesture.js';
 const GRAB_MAX = 0.13; // 当たりの半径が画面の短い辺のこの割合を超える物は、つかめない（近寄ったときは見回しを優先する）
 export class Input {
   constructor(cv, app) {
     this.cv = cv; this.app = app; this.last = -99; this.held = null; this.g = new Gesture(this);
     const on = (t, f) => cv.addEventListener(t, f, { passive: false }), G = this.g, at = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const wake = () => { this.touch(); app.audio && app.audio.unlock(); };
-    on('pointerdown', (e) => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch { /* 合成イベントでは失敗してよい */ } G.down(e.pointerId, ...at(e), { type: e.pointerType || 'touch', pan: e.button === 2 || e.shiftKey }); wake(); });
+    on('pointerdown', (e) => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch { /* 合成イベントでは失敗してよい */ } G.down(e.pointerId, ...at(e), { type: e.pointerType || 'touch', pan: e.button === 2 || e.shiftKey, primary: e.isPrimary }); wake(); });
     on('pointermove', (e) => { if (!G.f.has(e.pointerId)) return; e.preventDefault(); if (e.pointerType === 'mouse' && e.buttons === 0) return G.cancel(e.pointerId, 'lost'); /* 外で離した */ G.move(e.pointerId, ...at(e)); if (G.mode !== 'wait') this.touch(); });
     on('pointerup', (e) => { if (!G.f.has(e.pointerId)) return; e.preventDefault(); G.up(e.pointerId, ...at(e)); wake(); });
     on('pointercancel', (e) => { G.cancel(e.pointerId); wake(); }); on('lostpointercapture', (e) => G.cancel(e.pointerId, 'lost'));
@@ -33,9 +33,9 @@ export class Input {
   // 演出がカメラを動かしている間（始まりの寄りと山場）は、つかめない
   canGrab() { const a = this.app; return !!a.game && a.intro >= 1 && !a.camAuto && !(a.cam.ck > 0) && !!a.cam.iVP; }
   grabbable(cx, cy) { if (!this.canGrab()) return null; const a = this.app, e = a.cam.eye, d = this.ray(cx, cy), gp = pickGround(e, d), gd = gp ? V.dist(e, gp) : 400, tn = 2 * Math.tan(a.cam.fy / 2), [w, h] = this.size(); let best = null, bt = 1e9; a.grabs((o, r, thing) => { const v = V.sub(o, e), t = V.dot(v, d); if (t < 0.3 || t > gd + r + 1.5 || t > bt) return; if ((r / (t * tn)) * h > GRAB_MAX * Math.min(w, h)) return; if (Math.hypot(...V.mad(v, d, -t)) < r) { bt = t; best = thing; } }); return best; }
-  grab(thing, x, y) { if (!this.canGrab() || !thing.ok()) return false; const s = this.app.cam.project(thing.foot()), [w, h] = this.size(); if (!s) return false; this.held = thing; this.off = [s[0] * w - x, s[1] * h - y]; /* つかんだ所と足もとのずれを保つ */ this.at = [x, y]; this.app.cam.freeze(true); thing.start(); return true; }
+  grab(thing, x, y) { if (!this.canGrab() || !thing.ok()) return false; const e = this.app.cam.eye, d = this.ray(x, y), f = thing.foot(), t = Math.hypot(f[0] - e[0], f[2] - e[2]) / (Math.hypot(d[0], d[2]) || 1); /* つかんだ高さの面の上で動かす。奥へ手前へ運んでも、指の下からずれない */ this.lift = clamp(e[1] + d[1] * t - f[1], 0.05, 1.6); this.far = pickNear(e, d, this.lift, t) ?? t; this.off = [f[0] - e[0] - d[0] * this.far, f[2] - e[2] - d[2] * this.far]; this.held = thing; this.at = [x, y]; this.app.cam.freeze(true); thing.start(); return true; }
   carry(x, y) { this.at = [x, y]; }
   drop(why) { const t = this.held; if (!t) return; this.held = null; this.app.cam.freeze(false); t.end(why); }
   // 毎コマ：つかんだ物を指の下へ。物が消えたり演出が始まったりしたら手を離す
-  update() { const t = this.held; if (!t) return; const a = this.app; if (!t.ok()) return this.g.gone(); this.touch(); a.dragT = a.time; /* 山場の構図へは、手を離してから寄る */ const [w, h] = this.size(), x = clamp(this.at[0] + this.off[0], 0, w), y = clamp(this.at[1] + this.off[1], 0, h), gp = pickGround(a.cam.eye, a.cam.ray(x / w, y / h), 60); if (gp) t.move(gp[0], gp[2]); }
+  update() { const t = this.held; if (!t) return; const a = this.app; if (!t.ok()) return this.g.gone(); this.touch(); a.dragT = a.time; /* 山場の構図へは、手を離してから寄る */ const [w, h] = this.size(), e = a.cam.eye, d = this.ray(clamp(this.at[0], 0, w), clamp(this.at[1], 0, h)), u = pickNear(e, d, this.lift, this.far); if (u === null) return; /* 空を指している間は、最後の場所で待つ */ this.far = u; t.move(e[0] + d[0] * u + this.off[0], e[2] + d[2] * u + this.off[1]); }
 }

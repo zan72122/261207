@@ -50,3 +50,10 @@ export class Camera {
 }
 // 視線と地面の交点
 export function pickGround(o, d, max = 320) { let t = 0.2, prev = 0.2, h0 = 1; for (let i = 0; i < 400 && t < max; i++) { const x = o[0] + d[0] * t, y = o[1] + d[1] * t, z = o[2] + d[2] * t, h = y - W.H(x, z); if (h < 0) { let a = prev, b = t; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; o[1] + d[1] * m - W.H(o[0] + d[0] * m, o[2] + d[2] * m) < 0 ? (b = m) : (a = m); } return [o[0] + d[0] * b, o[1] + d[1] * b, o[2] + d[2] * b]; } prev = t; t += Math.max(0.05, h * 0.45); } return null; }
+// 地面から lift だけ上の面と視線の交点のうち、いまの距離 t0 にいちばん近いもの。
+// 手前の小さな盛り上がりを拾って、つかんだ物が急に手前へ飛ぶのを防ぐ
+export function pickNear(o, d, lift, t0, max = 60) {
+  const f = (t) => o[1] + d[1] * t - W.H(o[0] + d[0] * t, o[2] + d[2] * t) - lift; let best = null, p = 0.5, hp = f(p);
+  for (let t = 0.75; t <= max; t += 0.25) { const h = f(t); if (hp > 0 !== h > 0) { let a = p, b = t; for (let k = 0; k < 10; k++) { const m = (a + b) / 2; f(m) > 0 === hp > 0 ? (a = m) : (b = m); } if (best === null || Math.abs(b - t0) < Math.abs(best - t0)) best = b; } p = t; hp = h; }
+  return best;
+}

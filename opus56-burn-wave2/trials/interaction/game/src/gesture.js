@@ -8,11 +8,12 @@
 // h.grab(物, x, y) → 真なら成立、h.carry(x, y)、h.drop(理由)   物をつかむ・運ぶ・離す
 
 export const DEFAULTS = {
-  slop: { touch: 22, pen: 12, mouse: 5 }, // これより離れたらドラッグ（CSSピクセル）
+  slop: { touch: 24, pen: 12, mouse: 5 }, // これより離れたらドラッグ（CSSピクセル）
   tapMax: 2000,   // これより長く押したら、手を置いているだけとみなす（ミリ秒）
   restAge: 350,   // 次の指が触れたとき、これより前から止まっている指は「添え手」（ミリ秒）
   partner: 0.45,  // もう1本の指が、閾値のこの割合より動いていれば「つまむ」の相手とみなす
   together: 120,  // これより短い間に触れた指は、ひとまとまりのタップ（ミリ秒）
+  stale: 4000,    // 次の指が触れたとき、役を持ったままこれより長く動きのない指は、もう離れたとみなす（ミリ秒）
 };
 
 export class Gesture {
@@ -22,16 +23,20 @@ export class Gesture {
     this.f = new Map(); // 触れている指。触れた順に並ぶ
     this.mode = 'idle'; // idle / wait / orbit / pan / pinch / grab
     this.own = [];      // いまの役を持つ指
+    this.last = null;   // いちばん新しい「ひとまとまり」
   }
 
   slopOf(f) { return this.opt.slop[f.type] ?? this.opt.slop.touch; }
 
-  down(id, x, y, { type = 'touch', pan = false } = {}) {
-    if (this.f.has(id)) this.cancel(id, 'again'); // 離した知らせが届かなかった指
-    const t = this.now(), f = { id, type, pan, t, x, y, x0: x, y0: y, moved: false, mute: false, group: null };
+  // primary：ほかに触れている指がない、とブラウザーが言っている
+  down(id, x, y, { type = 'touch', pan = false, primary = false } = {}) {
+    const t = this.now();
+    // 離した知らせが届かなかった指の記録を片づける。役を持ったまま長く動きのない指も外す（カメラを止めたままにしない）
+    for (const o of [...this.f.values()]) if (o.id === id || (primary && o.type === type) || (this.own.includes(o) && t - o.seen > this.opt.stale)) this.cancel(o.id, 'lost');
+    const f = { id, type, pan, t, seen: t, x, y, x0: x, y0: y, moved: false, mute: false, group: null };
     if (this.mode === 'idle' || this.mode === 'wait') {
-      for (const o of this.f.values()) if (!o.moved && !o.mute && t - o.t < this.opt.together) f.group = o.group;
-      f.group = f.group || { done: false, first: null };
+      if (!this.last || t - this.last.t >= this.opt.together) this.last = { t, done: false, first: null };
+      f.group = this.last; // 先の指がもう離れていても、ほぼ同時に触れたなら同じまとまり
       f.what = this.h.pick(x, y); f.thing = pan ? null : this.h.grabbable(x, y);
       if (!f.group.first || (!f.group.first.hit && f.what && f.what.hit)) f.group.first = f.what; // まとまりの中では、物に触れた指を優先
       this.mode = 'wait';
@@ -41,6 +46,7 @@ export class Gesture {
 
   move(id, x, y) {
     const f = this.f.get(id); if (!f || f.dead) return;
+    f.seen = this.now();
     const dx = x - f.x, dy = y - f.y, m = this.mode;
     if (m === 'pinch' && this.own.includes(f)) {
       const o = this.own[0] === f ? this.own[1] : this.own[0], a = Math.hypot(f.x - o.x, f.y - o.y); f.x = x; f.y = y;
