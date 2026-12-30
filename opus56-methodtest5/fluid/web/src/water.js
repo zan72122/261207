@@ -23,7 +23,7 @@ centroid in vec3 vP,vN,vV; centroid in float vA; uniform sampler2D uCol,uDep; un
 float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
 float viewZ(vec3 p){return (uVP*vec4(p,1.)).w;}
 vec3 ssr(vec3 p,vec3 r,vec3 fb,float jit){float L=.05;vec3 q=p;float pr=0.;for(int i=0;i<18;i++){float s=L*(1.+float(i)*.42);pr+=s;q=p+r*(pr-s*jit);vec4 c=uVP*vec4(q,1.);if(c.w<.05)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float d=lin(textureLod(uDep,u,0.).r);float dz=c.w-d;if(dz>0.&&dz<s*1.6+.08){vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(0.),vec2(.08),1.-u);return mix(fb,textureLod(uCol,u,0.).rgb,e.x*e.y);}}return fb;}
-void main(){vec3 v=normalize(uCam-vP);vec3 n=normalize(vN);float sp=length(vV);vec3 S=vec3(3.4,3.4,.42);vec4 f3=flow(vP*S,vV*S,n,1.),f4=flow(vP*S*2.7+3.1,vV*S*2.7,n,1.);float sr=f3.a*.45+f4.a*.35+f3.b*.20,st=clamp((sr-.49)/.28,0.,1.); // st: streaks along the flow, spread evenly over 0..1
+void main(){vec3 v=normalize(uCam-vP);vec3 n=normalize(vN);float sp=length(vV);vec3 S=vec3(4.6,4.6,.20);vec4 f3=flow(vP*S,vV*S,n,1.),f4=flow(vP*S*2.7+3.1,vV*S*2.7,n,1.);float sr=f3.a*.45+f4.a*.35+f3.b*.20,st=clamp((sr-.49)/.28,0.,1.); // st: streaks along the flow, spread evenly over 0..1
  // falling water: the next solver frame takes over thread by thread
  if(uFade.x!=0.){float q=clamp(st,.004,.996);if((q-uFade.y)*uFade.x<0.)discard;}
  if(dot(n,v)<0.)n=reflect(n,v)*1.;n=normalize(n);
@@ -56,7 +56,7 @@ float a=vA;float fallw=steep*smoothstep(1.1,3.4,sp);
  float back=pow(max(dot(-v,uSun),0.),3.);fo+=${v3('foam')}*uSunCol*sh*back*.25;
  colr=mix(colr,fo,m*mix(.95,.90,steep));
  // a falling sheet moves while the shutter is open: its rim is only partly covered and frays into threads
- {float g=abs(dot(normalize(vN),v));float fr=fl;float cv=smoothstep(.05,.70,g+(st-.5)*.95);colr=mix(textureLod(uCol,uv,0.).rgb,colr,mix(1.,cv,fr*.92));}
+ {float g=abs(dot(normalize(vN),v));float fr=fl;float cv=smoothstep(.0,.95,g*1.05+(st-.5)*1.1);colr=mix(textureLod(uCol,uv,0.).rgb,colr,mix(1.,cv,fr*.92));}
  float edge=smoothstep(0.,.018,th);colr=mix(textureLod(uCol,uv,0.).rgb,colr,max(edge,m*.6));
  o=vec4(max(colr,0.),1.);}
 `;
