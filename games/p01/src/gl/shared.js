@@ -82,12 +82,12 @@ float veil(float k,vec4 frag){
 }
 float seeThrough(vec3 wp,vec4 frag,vec3 cam,float wall){ // 石
   if(uFocus.w<.5)return 1.; float k=0.,c=0.;
-  for(int i=0;i<4;i++){vec4 A=uColA[i];if(A.z>0.&&length(wp.xz-A.xy)<A.z*1.12&&wp.y>uColB[i].x-.02&&wp.y<uColB[i].y){c=1.;k=A.w*.90*smoothstep(uColB[i].x+.10,uColB[i].x+.62,wp.y);}}
+  for(int i=0;i<4;i++){vec4 A=uColA[i];if(A.z>0.&&length(wp.xz-A.xy)<A.z*1.12&&wp.y>uColB[i].x-.02&&wp.y<uColB[i].y){c=1.;k=A.w*.90*step(uColB[i].x+.58,wp.y);}}
   if(c<.5){float low=smoothstep(uFocus.y-.46,uFocus.y-.02,wp.y); /* 足もとの低い物は透かさない */ k=tube(wp,cam,0.)*low;}
   k=max(k,wall*smoothstep(1.55,.85,length(wp-cam))); if(k>=.02&&!gl_FrontFacing)discard; /* 透かした石の中の面は見せない */ return veil(k,frag);
 }
-float seeThing(vec4 o,vec4 frag,vec3 cam){ // 小物。o=中心と半径
-  if(uFocus.w<.5)return 1.; float k=tube(o.xyz,cam,o.w*.75)*step(uFocus.y-.62,o.y+o.w); return veil(max(k*.92,smoothstep(o.w+.75,o.w+.30,length(o.xyz-cam))),frag);
+float seeThing(vec4 o,float top,vec4 frag,vec3 cam){ // 小物。o=中心と半径、top=てっぺんの高さ（足もとの低い物は透かさない）
+  if(uFocus.w<.5)return 1.; float k=tube(o.xyz,cam,o.w*.30)*smoothstep(uFocus.y-.42,uFocus.y-.12,top); return veil(max(k*.92,smoothstep(o.w+.75,o.w+.30,length(o.xyz-cam))*step(cam.y-.5,top)),frag);
 }
 `;
 // 物理寄りの簡略 PBR（動く物・部品）。光の地図から受けとる

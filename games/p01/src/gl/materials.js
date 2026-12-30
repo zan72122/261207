@@ -64,7 +64,7 @@ uniform float uSway;
 #endif
 /*ATTR*/
 #ifdef SEEON
-uniform vec4 uBall; varying vec4 vO;
+uniform vec4 uBall; uniform float uBTop; varying vec4 vO; varying float vT;
 #endif
 void main(){
   vec3 p=position,n=normal; vC=color.rgb*color.rgb; vA=color.a; vUv=uv; vL=p;
@@ -74,7 +74,7 @@ void main(){
 #endif
   vec3 o=M[3].xyz;
 #ifdef SEEON
-  vO=vec4((M*vec4(uBall.xyz,1.)).xyz,uBall.w*length(M[0].xyz));
+  vO=vec4((M*vec4(uBall.xyz,1.)).xyz,uBall.w*length(M[0].xyz)); vT=(M*vec4(uBall.x,uBTop,uBall.z,1.)).y;
 #endif
 #ifdef FLOWER
   float op=open; vA=op;
@@ -93,7 +93,7 @@ void main(){
 }`;
 const PF = /* glsl */`
 #ifdef SEEON
-varying vec4 vO;
+varying vec4 vO; varying float vT;
 #endif
 uniform float uRough,uSpec,uIri,uTrans,uGlow,uMetal,uRipple; uniform vec3 uTint; varying vec3 vW,vN,vC,vL; varying float vA; varying vec2 vUv;
 #ifdef DETAIL
@@ -105,7 +105,7 @@ uniform sampler2D tA;
 void main(){
   float see=1.;
 #ifdef SEEON
-  see=seeThing(vO,gl_FragCoord,cameraPosition);
+  see=seeThing(vO,vT,gl_FragCoord,cameraPosition);
 #endif
   vec3 n=normalize(vN); vec3 V=cameraPosition-vW;float dist=length(V);V/=dist; if(dot(n,V)<-.05)n=-n; vec3 alb=vC*uTint;float rough=uRough;
 #ifdef DETAIL
@@ -126,7 +126,7 @@ void main(){
   col+=alb*uGlow; col=applySea(col,vW,cameraPosition); gl_FragColor=vec4(col,see);
 }`;
 export function propMat(o = {}) {
-  const u = { uRough: { value: o.rough ?? .6 }, uSpec: { value: o.spec ?? 1 }, uIri: { value: o.iri ?? 0 }, uTrans: { value: o.trans ?? 0 }, uGlow: { value: o.glow ?? 0 }, uMetal: { value: o.metal ?? 0 }, uRipple: { value: 0 }, uTint: { value: o.tint ?? new THREE.Vector3(1, 1, 1) }, uSway: { value: o.sway ?? 0 }, uBall: { value: new THREE.Vector4(0, 0, 0, .5) } };
+  const u = { uRough: { value: o.rough ?? .6 }, uSpec: { value: o.spec ?? 1 }, uIri: { value: o.iri ?? 0 }, uTrans: { value: o.trans ?? 0 }, uGlow: { value: o.glow ?? 0 }, uMetal: { value: o.metal ?? 0 }, uRipple: { value: 0 }, uTint: { value: o.tint ?? new THREE.Vector3(1, 1, 1) }, uSway: { value: o.sway ?? 0 }, uBall: { value: new THREE.Vector4(0, 0, 0, .5) }, uBTop: { value: .5 } };
   if (o.detail) { u.tN = { value: o.detail }; u.uDs = { value: o.ds ?? 1 }; } if (o.da) u.tA = { value: o.da };
   const uniforms = shared({ ...u, ...(o.u ?? {}) }), mk = see => new THREE.ShaderMaterial({ uniforms, vertexShader: defs({ FLOWER: o.flower, CRAB: o.crab, SWAY: !!o.sway, SEEON: see }) + COMMON + PV.replace('/*ATTR*/', o.attr ?? '').replace('/*HOOK*/', o.hook ?? ''), fragmentShader: defs({ USE_WATERLIGHT: true, USE_HEROSHADOW: true, DETAIL: !!o.detail, DETALB: !!o.da, SEEON: see, PROBE_WIDE: o.wide, A2C: see && CFG.a2c }) + COMMON + (see ? SEE : '') + PROBE_LIGHT + PF, side: o.side ?? THREE.DoubleSide, alphaToCoverage: see && CFG.a2c });
   return o.nosee ? mk(false) : pair(mk);

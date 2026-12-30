@@ -246,7 +246,10 @@ def bucket():
     m.tube([(-.47, .30, 0), (-.40, .62, 0), (-.16, .84, 0), (0, .88, 0), (.16, .84, 0), (.40, .62, 0), (.47, .30, 0)], .030, GD, 9); return m
 def door_blade(R=6.45, w=.30, ribs=1):
     """扇のようにたたまれる貝の一枚。根元(0,0)から +y へ。"""
-    m = Mesh(); u = np.linspace(-1, 1, 13)[:, None]; v = np.linspace(.05, 1, 46)[None]; X = np.sin(u*w*.62)*v*R; Y = np.cos(u*w*.62)*v*R+(-.12*u*u*ss(.8, 1, v)); hg = .13*np.cos(u*PI/2)*ss(.02, .35, v)+.20*np.sin(np.clip(v, 0, 1)*PI*.7)+.012*np.cos(v*78)*ss(.12, .3, v); gr = .5+.5*np.sin(v*78+PI/2); C = lerp(ok(.92, .038, 62), ok(.78, .100, 34), np.clip((.5-.5*np.cos(u*PI/2)**1.0*1.2)+.12*gr+.30*(1-v), 0, 1)); C2 = lerp(ok(.92, .028, 80), ok(.86, .05, 10), np.clip(1-v, 0, 1)*np.ones_like(u))
+    m = Mesh(); nb = 7; t0 = np.concatenate([[.05], *[k+np.array([.10, .38, .66, .86, .96]) for k in range(nb)], [nb]]); v = t0/nb; v[0] = .05; v = np.sort(v)[None]; u = np.linspace(-1, 1, 17)[:, None]; dome = np.cos(u*PI/2)
+    X = np.sin(u*w*.62)*v*R; Y = np.cos(u*w*.62)*v*R+(-.12*u*u*ss(.8, 1, v)); f = (v*nb)%1.0; f = np.where(v > .9999, .97, f); lip = np.where(f < .9, (f/.9)**2.2, 1-(f-.9)/.1); rb = .5+.5*np.cos(u*PI*3)  # 年ごとの段と、細い肋
+    hg = .20*dome**.8*ss(.02, .35, v)+.20*np.sin(np.clip(v, 0, 1)*PI*.7)+(.040*lip*ss(.05, .3, v)+.030*rb*ss(.10, .4, v))*(.35+.65*dome)
+    a = np.clip(.10+.62*lip**1.4*(.55+.45*v)+.55*(1-v)**1.6+.22*(1-rb)*(1-u*u)+.30*u*u, 0, 1); C = lerp(ok(.95, .040, 72), ok(.735, .135, 33), a); C2 = C*.55+ok(.95, .02, 340)*.45
     m.grid(bst([X, Y, hg], -1), C, bst([X, Y], -1), 0., out=(0, 0, 1)); m.grid(bst([X, Y, hg-.06], -1), C2, bst([X, Y], -1), 1., out=(0, 0, -1)); e = bst([X[:, -1], Y[:, -1], hg[:, -1]], -1); m.grid(bst([e, e+[0, .035, -.035], e+[0, 0, -.06]], 1), ok(.93, .03, 70), out=(0, 1, 0))
     for s in (0, -1): e = bst([X[s], Y[s], hg[s]], -1); m.grid(bst([e, e+[0, 0, -.06]], 0), ok(.90, .035, 60), out=(-1 if s == 0 else 1, 0, 0))
     return m
