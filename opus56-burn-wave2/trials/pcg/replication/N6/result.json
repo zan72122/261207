@@ -5269,13 +5269,13 @@
   "reversibleUnsolved": 0,
   "reversibleDead2": 0
  },
- "generateMs": 9262,
- "mainMs": 17219,
- "checkMs": 5165,
- "scarcityMs": 303,
- "sizeMs": 407,
- "reversibleMs": 4737,
- "sensitivityMs": 6931,
- "harmMs": 1791,
- "totalMs": 45815
+ "generateMs": 13363,
+ "mainMs": 33441,
+ "checkMs": 10018,
+ "scarcityMs": 405,
+ "sizeMs": 692,
+ "reversibleMs": 6884,
+ "sensitivityMs": 7698,
+ "harmMs": 1858,
+ "totalMs": 74359
 }
