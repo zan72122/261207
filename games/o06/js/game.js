@@ -482,7 +482,7 @@ const Game = (() => {
     else if (k === 'star') { S.shootT = S.t; S.shoot = { t: 0, az: rnd.range(-.35, .35), el: rnd.range(.13, .19), d: rnd() < .5 ? -1 : 1 }; } else if (k === 'dark') S.hint = { x: S.dark.x, z: S.dark.z, t: 0 }; else if (k === 'flick') rnd.pick(S.lamps).pulse = .5; else if (k === 'ice') { S.sing = null; sing(rnd.pick(iceL)); return; } else if (k === 'echo') { echo(); return; }
     ev(k, 'micro');
   }
-  function hintSpot() { const c = S.cells.filter(c => Math.abs(c.sx - cam.w / 2) < cam.w * .2 && c.sy > cam.h * .58 && c.sy < cam.h * .8); return c.length ? rnd.pick(c) : { x: 0, z: 0 }; }
+  function hintSpot() { const c = S.cells.filter(c => Math.abs(c.sx - cam.w / 2) < cam.w * .2 && c.sy > cam.h * .58 && c.sy < cam.h * .84 && !World.props.some(p => Math.hypot(p.x - c.x, p.z - c.z) < p.rad + 1.5)); return c.length ? rnd.pick(c) : { x: 0, z: 0 }; }
 
   // ---- 指の外から見える状態（検証用） ----
   function state() {
