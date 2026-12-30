@@ -20,14 +20,15 @@
 <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
   <defs>
     <path id="cloud" d="M-74 0C-96-1-94-37-59-33C-49-72-4-76 16-47C36-58 57-41 57-29C89-32 95-1 72 0Z"/>
+    <clipPath id="pane"><circle cx="480" cy="178" r="194"/></clipPath>
     <clipPath id="joined"><path id="joinedShape"/></clipPath>
   </defs>
   <rect width="960" height="540" fill="#FFE6BE"/>
   <path fill="#FFD79C" d="M0 0H92V346H0ZM184 0H276V346H184ZM684 0H776V346H684ZM868 0H960V346H868Z"/>
   <circle cx="480" cy="178" r="214" fill="#FFF6DF"/>
   <circle cx="480" cy="178" r="194" fill="#AEE6F2"/>
-  <g fill="#F1FDFF"><use href="#cloud" transform="translate(338 122) scale(.72)"/><use href="#cloud" transform="translate(640 96) scale(.82)"/></g>
-  <path fill="#7FD3B4" d="M290 220Q344 172 400 214Q480 160 566 214Q624 176 670 220A194 194 0 0 1 480 372A194 194 0 0 1 290 220Z"/>
+  <g clip-path="url(#pane)"><g fill="#F1FDFF"><use href="#cloud" transform="translate(338 122) scale(.72)"/><use href="#cloud" transform="translate(640 96) scale(.82)"/></g>
+  <path fill="#7FD3B4" d="M290 220Q344 172 400 214Q480 160 566 214Q624 176 670 220L700 400H260Z"/></g>
   <!-- shelves with toys -->
   <g>
     <rect x="28" y="226" width="196" height="18" rx="9" fill="#D98A5B"/>
@@ -123,6 +124,8 @@
   const step = (t,a,b) => ease(ramp(t,a,b));
   const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
   const bump = (t,a,b) => { const u=step(t,a,b); return 4*u*(1-u); };
+  // n whole swings in one round, so idle motion meets itself at the loop.
+  const wave = (t,n,at=0) => Math.sin(2*Math.PI*n*t/duration+at);
   function keys(t,points) {
     let [a,v] = points[0];
     for (let i=1; i<points.length; i++) {
@@ -226,7 +229,7 @@
 
     // ---- outer ends (the unseen stuff swells out of the magnets at the start)
     const seen=hold(t,.5,2.3,32.9,33.9);
-    const breathe=1+.035*Math.sin(t*2.1), jig=(a,b)=>t>a&&t<b?Math.sin((t-a)*9)*Math.exp(-(t-a)*1.7):0;
+    const breathe=1+.035*wave(t,11), jig=(a,b)=>t>a&&t<b?Math.sin((t-a)*9)*Math.exp(-(t-a)*1.7):0;
     const jelly=jig(7.4,10.6)+1.25*jig(13.7,17)+.9*jig(29.7,32.6);
     const base=puff(76*breathe,66,0);
     soft('outL',xl-L/2,-1,base,BLUE,seen);
@@ -246,9 +249,9 @@
       // One stretched piece: thin in the middle when long, thick when short.
       const w=13+63*Math.pow(1-clamp(g/97),1.25)+5*jig(25.4,28), b=32*clamp((40-g)/40), x0=g+b;
       const up=mix(hf*.96,hf+16,clamp((40-g)/40));
-      set('joinedShape','d',`M${C-x0-14} ${Y-hf}L${C-x0} ${Y-hf}C${C-g*.6-b*.7} ${Y-up} ${C-g*.5-b*.5} ${Y-w} ${C} ${Y-w}
-        S${C+g*.6+b*.7} ${Y-up} ${C+x0} ${Y-hf}L${C+x0+14} ${Y-hf}V${Y+hf}L${C+x0} ${Y+hf}C${C+g*.6+b*.7} ${Y+up} ${C+g*.5+b*.5} ${Y+w} ${C} ${Y+w}
-        S${C-g*.6-b*.7} ${Y+up} ${C-x0} ${Y+hf}L${C-x0-14} ${Y+hf}Z`);
+      set('joinedShape','d',`M${C-x0-44} ${Y-hf*.5}L${C-x0-12} ${Y-hf*.92}C${C-g*.6-b*.7} ${Y-up} ${C-g*.5-b*.5} ${Y-w} ${C} ${Y-w}
+        S${C+g*.6+b*.7} ${Y-up} ${C+x0+12} ${Y-hf*.92}L${C+x0+44} ${Y-hf*.5}V${Y+hf*.5}L${C+x0+12} ${Y+hf*.92}C${C+g*.6+b*.7} ${Y+up} ${C+g*.5+b*.5} ${Y+w} ${C} ${Y+w}
+        S${C-g*.6-b*.7} ${Y+up} ${C-x0-12} ${Y+hf*.92}L${C-x0-44} ${Y+hf*.5}Z`);
       const spread=hold(t,20.55,23.4,28.6,29.6);
       set('blend','rx',mix(6,Math.max(34,g*.62),spread)); set('blend','ry',mix(16,100,spread));
     } else {
@@ -269,7 +272,7 @@
       tilt:keys(t,[[0,0],[5,3],[6.2,3],[7,-3],[8.6,0],[11.2,-4],[12.4,-4],[13.2,3],[14.8,9],[16,6],[18.6,3],[20.6,0],[25.2,0],[26,-5],[27.1,4],[28.2,0],[34,0]]),
       eyes:blink(t,1.4,4.2,8.4,15.2,19.6,23.4,26.6,30.8)*(1+.08*pushed),
       brow:3*pushed+2.4*happy+1.6*puzzled-1.5*strive,
-      smile:1-.45*strive-.4*puzzled-.2*pushed+.5*happy, breath:1.1*Math.sin(t*2.1)});
+      smile:1-.45*strive-.4*puzzled-.2*pushed+.5*happy, breath:1.1*wave(t,11)});
     const palm=H/2-9;
     const wide=24+34*(1-clamp(g/60))*(linked?1:0), offL=[C-gl-wide,Y-palm], offR=[C+gr+wide,Y-palm];
     const centre=[xr-10,Y-palm+1];

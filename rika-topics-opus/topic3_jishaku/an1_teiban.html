@@ -116,6 +116,8 @@
   const step = (t,a,b) => ease(ramp(t,a,b));
   const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
   const bump = (t,a,b) => { const u=step(t,a,b); return 4*u*(1-u); };
+  // n whole swings in one round, so idle motion meets itself at the loop.
+  const wave = (t,n,at=0) => Math.sin(2*Math.PI*n*t/duration+at);
   function keys(t,points) {
     let [a,v] = points[0];
     for (let i=1; i<points.length; i++) {
@@ -288,10 +290,9 @@
       tilt:keys(t,[[0,0],[5,2],[8,4],[10.8,4],[11.6,-4],[13.2,-2],[15,3],[18,1],[19.6,6],[22,3],[24.6,7],[26.5,0],[32,0]]),
       eyes:blink(t,1.7,6.2,12.2,15.6,20.7,26.4,30.2), brow:2.6*joy+2.2*wonder,
       smile:1-.45*hold(t,5.4,6.6,10.4,11)-.45*hold(t,18.4,19.4,20.4,21.6)+.45*joy+.25*hold(t,21.6,22.8,25,26),
-      breath:1.1*Math.sin(t*Math.PI*.75), stride:walk});
+      breath:1.1*wave(t,12), stride:walk});
     arm(1,m.grip);
-    const wave=4*Math.sin(t*Math.PI*.75);
-    arm(-1,rest(-1,joy*12+wonder*4,-52*joy-20*wonder+wave));
+    arm(-1,rest(-1,joy*12+wonder*4,-52*joy-20*wonder+4*wave(t,12)));
     stream(t);
   }
   // Keep the same point in the story when the app goes into the background.
