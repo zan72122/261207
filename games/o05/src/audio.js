@@ -182,6 +182,19 @@ class Sound {
   hello(i) { if (this.ok('hello')) { const t = this.ctx.currentTime, b = [5, 4, 6, 3, 7][i % 5]; [b, b + 2, b + 4, b + 2, b + 5].forEach((n, j) => { this.tone(hz(ladder(n)), t + j * 0.13, 0.17, 0.17, { type: 'triangle', to: hz(ladder(n)) * 1.03 }); this.bell(ladder(n) + 12, t + j * 0.13, 0.05); }); } }
   roll() { if (this.ok('roll')) { const t = this.ctx.currentTime; for (let i = 0; i < 16; i++) this.hiss(t + i * 0.045, 0.05, 0.05 + i * 0.008, 1400, { q: 0.8 }); } }
 
+  blind(up, p) { if (this.ok('blind', 0.08)) { const t = this.ctx.currentTime; for (let i = 0; i < 7; i++) this.hiss(t + i * 0.035, 0.04, 0.09, (up ? 900 + i * 260 : 2500 - i * 230), { q: 1.6 }); this.tone(up ? 260 : 420, t, 0.24, 0.1, { to: up ? 540 : 240, type: 'triangle', pan: p }); } }
+  allOpen() { if (this.ok('allOpen')) { const t = this.ctx.currentTime; [65, 69, 72, 77, 81, 84, 89].forEach((m, i) => { this.marimba(m, t + i * 0.06, 0.28); this.bell(m + 12, t + i * 0.06 + 0.03, 0.1); }); this.hiss(t, 0.45, 0.12, 700, { to: 3200, q: 0.8 }); } }
+  // Taking turns: the left hand is a marimba, the right hand answers with a bell.
+  turn(n, p) { if (this.ok('turn')) { const t = this.ctx.currentTime + 0.06, m = ladder(3 + n); p < 0 ? this.marimba(m, t, 0.34, { pan: p }) : this.bell(m, t, 0.26, { pan: p }); } }
+  wish(p) { if (this.ok('wish')) { const t = this.ctx.currentTime; [79, 84].forEach((m, i) => this.tone(hz(m), t + i * 0.14, 0.2, 0.13, { type: 'triangle', to: hz(m) * 1.06, pan: p, wet: 0.4 })); } }
+  granted(p) { if (this.ok('granted')) { const t = this.ctx.currentTime; [72, 77, 81, 84, 89].forEach((m, i) => { this.bell(m, t + i * 0.075, 0.18, { pan: p }); this.tone(hz(m), t + i * 0.075, 0.16, 0.12, { type: 'triangle', to: hz(m) * 1.05 }); }); } }
+  flap(p) { if (this.ok('flap')) { const t = this.ctx.currentTime; this.hiss(t, 0.28, 0.3, 500, { to: 1900, q: 0.6 }); this.hiss(t + 0.16, 0.12, 0.2, 380, { q: 0.7 }); this.marimba(72, t + 0.1, 0.24, { pan: p }); } }
+  chord() { if (this.ok('clothChord')) { const t = this.ctx.currentTime; [65, 72, 77, 81, 84].forEach((m, i) => { this.bell(m, t + i * 0.05, 0.18); this.tone(hz(m), t + 0.05, 0.9, 0.08, { type: 'triangle', wet: 0.4, att: 0.02 }); }); } }
+  munch(i, p) { if (this.ok('munch', 0.04)) { const t = this.ctx.currentTime; this.hiss(t, 0.07, 0.3, 1100 + (i % 3) * 330, { q: 1.1 }); this.hiss(t + 0.05, 0.05, 0.16, 700, { q: 1.4 }); this.tone(210 + (i % 3) * 40, t, 0.08, 0.16, { to: 130, pan: p }); } }
+  yum(p) { if (this.ok('yum')) { const t = this.ctx.currentTime; [77, 81, 84, 81, 89].forEach((m, i) => this.tone(hz(m), t + i * 0.09, 0.15, 0.16, { type: 'triangle', to: hz(m) * 1.04, pan: p, wet: 0.3 })); } }
+  bloom(i) { if (this.ok('bloom', 0.05)) { const t = this.ctx.currentTime, m = ladder(4 + (i % 10)); this.bell(m + 12, t, 0.13); this.tone(hz(m), t, 0.22, 0.1, { to: hz(m + 12), type: 'sine', wet: 0.4 }); } }
+  thanks() { if (this.ok('thanks')) { const t = this.ctx.currentTime; [[70, 74, 77], [72, 76, 79], [77, 81, 84, 89]].forEach((ch, j) => ch.forEach((m, i) => { this.bell(m, t + j * 0.34 + i * 0.03, 0.15); this.tone(hz(m), t + j * 0.34, j === 2 ? 1.6 : 0.34, 0.09, { type: 'triangle', wet: 0.4, att: 0.02 }); })); } }
+
   /* ----- the shop tune ----- */
   music() {
     const c = this.ctx;
@@ -195,7 +208,17 @@ class Sound {
     }
   }
   beat(p, t) {
-    const bar = p >> 3, s = p & 7, [root, ch] = CH[SONG[bar]], o = { bus: this.bgm, wet: 0.16 }, L = this.level, reg = this.mode === 'reg';
+    const bar = p >> 3, s = p & 7, [root, ch] = CH[SONG[bar]], o = { bus: this.bgm, wet: 0.16 }, L = this.level, reg = this.mode === 'reg', eve = this.mode === 'eve';
+    // Evening: long soft chords and the tune an octave lower, no drums.
+    if (eve) {
+      if (s === 0) for (const m of ch) this.tone(hz(m), t, 1.9, 0.13, { ...o, type: 'triangle', att: 0.12, wet: 0.3 });
+      if (s === 0 || s === 4) this.tone(hz(root + (s ? 7 : 0) + (root < 40 ? 12 : 0)), t, 0.6, 0.34, { ...o, wet: 0.05 });
+      const e = TUNE[bar][s];
+      if (e) this.marimba(e - (L > 1 ? 0 : 12), t, 0.26, { ...o, wet: 0.4 });
+      if (L > 0 && e && s % 4 === 0) this.bell(e, t, 0.09, { ...o, wet: 0.5 });
+      if (L > 2 && s & 1) this.tone(hz(ch[(s >> 1) % 3] + 12), t, 0.14, 0.06, { ...o, wet: 0.4 });
+      return;
+    }
     if (s === 0 || s === 4) this.tone(hz(root + (s ? 7 : 0) + (root < 40 ? 12 : 0)), t, 0.34, 0.42, { ...o, type: 'triangle', wet: 0.03 });
     if (s === 2 || s === 6) for (const m of ch) this.tone(hz(m), t, 0.16, 0.12, { ...o, type: 'triangle' });
     if ((s & 1) === 0 || L > 1) this.hiss(t, 0.035, s % 4 === 2 ? 0.11 : 0.045, 7800, { bus: this.bgm, q: 0.6, wet: 0, type: 'highpass' });

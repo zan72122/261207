@@ -63,3 +63,6 @@ export class Spring {
     return this.x;
   }
 }
+
+// The two sides of the shop, pink and sky. ?area=0 shows the shop without them (used by the measurement in METHOD2.md).
+export const AREA = !/[?&]area=0/.test(location.search);
