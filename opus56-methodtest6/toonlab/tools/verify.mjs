@@ -1,4 +1,5 @@
-// 再現性の検証。 node tools/verify.mjs [--quickjs <quickjs-emscripten のパス>] [--json 出力先]
+// 再現性の検証。 node tools/verify.mjs [--quickjs <quickjs-emscripten のパス>] [--json 出力先] [--only レシピ名,..]
+// --only でレシピを分けると、複数プロセスで同時に走らせて短く終えられる
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -16,7 +17,7 @@ if (opt('--child')) { console.log(digest(bake(PRESETS[opt('--child')], { size: S
 
 const rows = [];
 const ok = (name, preset, pass, note = '') => { rows.push({ name, preset, pass, note }); console.log(pass ? 'PASS' : 'FAIL', name, preset, note); };
-const names = Object.keys(PRESETS);
+const names = Object.keys(PRESETS).filter((n) => !opt('--only') || opt('--only').split(',').includes(n));
 const ref = {};
 for (const n of names) {
   ref[n] = digest(bake(PRESETS[n], { size: SIZE }));
@@ -29,7 +30,7 @@ for (const n of names) {
   ok('種を変えると別物', n, digest(bake({ ...PRESETS[n], seed: PRESETS[n].seed + 1 }, { size: SIZE })) !== ref[n]);
   ok('JSON を往復', n, digest(bake(JSON.parse(JSON.stringify(createRecipe(PRESETS[n]))), { size: SIZE })) === ref[n]);
 }
-for (const n of ['oak-floor', 'denim', 'brushed-steel']) {
+for (const n of names) {
   ok('別プロセス', n, execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--child', n]).toString().trim() === ref[n]);
 }
 // 継ぎ目：端をまたぐ段差が、内部の隣り合う画素の段差と同程度か

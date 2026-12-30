@@ -31,7 +31,7 @@ export function compileWood(p, seed, ctx) {
         // 板目は年輪の接線近く、柾目は中心から横に離れた所を切る
         t0: quarter ? sign * (W * 0.5 + 25 + 90 * u(2)) : (u(2) - 0.5) * W * 0.9,
         d0: quarter ? 2 + 14 * u(3) : 6 + 60 * u(3),
-        slopeD: (quarter ? 0.006 : 0.05) * (u(4) - 0.5) * 2,
+        slopeD: quarter ? 0.012 * (u(4) - 0.5) : (u(4) < 0.5 ? -1 : 1) * (0.016 + 0.034 * u(17)), // 丸太は必ず先細りなので、板目では 0 にしない
         slopeT: 0.02 * (u(5) - 0.5),
         ring: p.ringWidth * (0.7 + 0.7 * u(6)),
         tone: (u(7) + u(8) - 1) * p.variation,
@@ -48,9 +48,11 @@ export function compileWood(p, seed, ctx) {
   // 導管（ring-porous 材の短い濃い筋）と擦り傷は 1 本ずつ描く
   const poreField = new Float32Array(size * (y1 - y0));
   if (p.pores > 0) {
-    drawStrokes(poreField, size, y0, y1, S(20), Math.round(p.pores * T * T * 0.055), (r) => ({
-      x: r(0), y: r(1), angle: (r(2) - 0.5) * 0.05, len: (3 + 11 * r(3) * r(3)) / px, width: (0.18 + 0.2 * r(4)) / px, amp: 0.55 + 0.45 * r(5),
-    }));
+    drawStrokes(poreField, size, y0, y1, S(20), Math.round(p.pores * T * T * 0.055), (r) => {
+      const w = (0.18 + 0.2 * r(4)) / px;
+      const wide = Math.max(w, 0.8); // 画素より細い導管は、幅を保って薄くする
+      return { x: r(0), y: r(1), angle: (r(2) - 0.5) * 0.05, len: (3 + 11 * r(3) * r(3)) / px, width: wide, amp: (0.55 + 0.45 * r(5)) * Math.sqrt(w / wide) };
+    });
   }
   const scratchField = new Float32Array(p.wear > 0 ? size * (y1 - y0) : 0);
   if (p.wear > 0) {
@@ -91,11 +93,10 @@ export function compileWood(p, seed, ctx) {
     const tl = t * bd.dir;
 
     // --- 年輪：髄（丸太の中心）からの距離
-    const wob = noise2(sWob ^ bd.n, s / 260, tl / 70) * 9 + noise2(derive(sWob, 1) ^ bd.n, s / 60, tl / 22) * 1.6;
-    // 繊維 1 束ごとに切断面へ出る深さが少しずつ違う。板目の山形の縁がぼけず、筋に裂けて見えるのはこのため
+    const wob = noise2(sWob ^ bd.n, s / 260, tl / 70) * 6 + noise2(derive(sWob, 1) ^ bd.n, s / 90, tl / 24) * 0.7;
     const f1 = noise2(sFib ^ bd.n, tl / fine, s / 34) * aFine;
     const f2 = noise2(derive(sFib, 2) ^ bd.n, tl / mid, s / 80) * aMid;
-    let dz = bd.d0 + bd.slopeD * s + wob * p.figure + (0.30 * f1 + 0.34 * f2) * bd.ring * 0.5;
+    let dz = bd.d0 + bd.slopeD * s + wob * p.figure;
     let dt = tl - bd.t0 - bd.slopeT * s;
     let knotM = 0;
     let knotR = 0;
@@ -107,7 +108,12 @@ export function compileWood(p, seed, ctx) {
       knotM = 1 - smooth(0.85, 1.15, q);
       dz += bd.knot.r * 1.5 * 1 / (1 + q * q * 0.8); // 節のまわりで年輪が避ける
     }
-    let rho = Math.sqrt(dt * dt + dz * dz) / bd.ring;
+    const rad = Math.sqrt(dt * dt + dz * dz) + 1e-6;
+    // 年輪が板の面の上でどれだけ引き伸ばされるか（面に沿った変化率）。板目の山の頂点で小さくなる
+    const gt = Math.abs(dt) / rad;
+    const gs = (Math.abs(bd.slopeD) + 0.006) * Math.abs(dz) / rad;
+    // 繊維 1 束ごとに縁がわずかにずれる。ずれは面の上の長さ（幅方向 0.25mm、長さ方向 2.5mm ほど）で決める
+    let rho = (rad + (0.28 * f1 + 0.6 * f2) * (0.25 * gt + 2.5 * gs)) / bd.ring;
     if (knotM > 0.5) rho = knotR / Math.max(0.9, bd.ring * 0.35);
     rho += 1.5 * noise1(sRing ^ bd.n, 0, rho * 0.23) + 0.35 * noise1(sRing ^ bd.n, 5, rho * 0.9); // 広い年と狭い年
     const ri = Math.floor(rho);
@@ -116,9 +122,10 @@ export function compileWood(p, seed, ctx) {
     // 1 本の年輪も、場所によって濃くなったり消えかけたりする
     const along = noise2(derive(sRing, 9) ^ bd.n, s / 95, rho * 0.8);
     const strength = clamp01(0.25 + 0.75 * unit2(sRing ^ bd.n, ri, 1) + 0.45 * along) * seenRing;
-    // 接線に近い所では 1 本の年輪が幅広く引き伸ばされる。晩材（濃い線）だけは細いまま残す
-    const flat = 1 - smooth(0.05, 0.55, Math.abs(dt) / (Math.sqrt(dt * dt + dz * dz) + 1e-6));
-    const lateW = (0.30 * smooth(0.1, 0.7, ph) + 0.70 * smooth(0.42 + 0.22 * flat, 0.86, ph)) * (1 - smooth(0.9, 1, ph)) * strength * (1 - 0.25 * flat);
+    // 接線に近い所では 1 本の年輪が幅広く引き伸ばされる。晩材（濃い線）は細いまま、外側の縁は画素の幅で切れる
+    const flat = 1 - smooth(0.05, 0.55, gt);
+    const edge = clamp01(Math.max(0.05, Math.min(0.2, (gt + gs) / bd.ring * px * 3)));
+    const lateW = (0.30 * smooth(0.1, 0.7, ph) + 0.70 * smooth(0.42 + 0.26 * flat, 0.93, ph)) * (1 - smooth(1 - edge, 1, ph)) * strength;
 
     // --- 繊維・色むら
     const streak = noise2(sTone ^ bd.n, s / 420, tl / 13);
@@ -159,7 +166,7 @@ export function compileWood(p, seed, ctx) {
     let h = bd.lift + 0.007 * lateW + 0.004 * vein + 0.010 * f1 + 0.012 * f2 - 0.11 * po - 0.05 * scr;
     h += 0.0010 * W * (2 * t / W) * (2 * t / W) * (bd.warm > 0 ? 1 : -1); // 反り
     h -= bev * bev * p.bevel * 0.45;
-    h = mix(h, -p.bevel * 0.5 - (p.gap < 0.6 ? p.gap * 1.5 : 0.9), inGap); // 糊で詰まった細い目地は浅い
+    h = mix(h, -p.bevel * 0.5 - (p.gap < 0.6 ? p.gap * 0.6 : 0.9), inGap); // 糊で詰まった細い目地は浅い
 
     const dark = 1 - 0.86 * inGap - 0.22 * bev * bev * (1 - inGap);
     const lift = 1 + 0.10 * scr + 0.16 * edgeWear;

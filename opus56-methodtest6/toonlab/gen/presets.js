@@ -2,7 +2,7 @@
 
 export const PRESETS = {
   // 比較用：基準素材とタイル寸法・板幅・目数・色味を揃えたもの
-  'laminated-wood': { material: 'wood', seed: 11, params: { tile: 1200, rows: 48, boards: 4, lengthJitter: 0.6, gap: 0.15, bevel: 0, ringWidth: 2.2, cut: 0.35, figure: 0.7, pores: 0.6, knots: 0.02, variation: 0.35, ringContrast: 0.7, fiber: 0.8, relief: 1.5, roughness: 0.48, roughVar: 0.35, wear: 0.12, early: '#cc8545', late: '#8e501c', pore: '#5a3010' } },
+  'laminated-wood': { material: 'wood', seed: 11, params: { tile: 1200, rows: 48, boards: 4, lengthJitter: 0.6, gap: 0.32, bevel: 0, ringWidth: 2.4, cut: 0.35, figure: 0.7, pores: 0.8, knots: 0.02, variation: 0.35, ringContrast: 0.7, fiber: 0.8, relief: 1.5, roughness: 0.48, roughVar: 0.35, wear: 0.12, early: '#cc8545', late: '#8e501c', pore: '#5a3010' } },
   'blue-cloth': { material: 'fabric', seed: 14, params: { tile: 200, weave: 'knit', warpCount: 400, weftCount: 533, warpFill: 1.2, warpColor: '#488dbd', weftColor: '#7db0d2', coreColor: '#a8cbe2', fade: 0.1, slub: 0.15, fuzz: 0.4, variation: 0.11, crimp: 0.03, relief: 0.9, roughness: 0.88 } },
   'satin-metal': { material: 'metal', seed: 4, params: { tile: 300, color: '#e4e2de', brush: 0, wipe: 0.75, spots: 0.4, scratches: 0.12, smudge: 0.5, wave: 0.12, roughness: 0.18, roughVar: 0.4 } },
   'oak-floor': { material: 'wood', seed: 7, params: {} },
