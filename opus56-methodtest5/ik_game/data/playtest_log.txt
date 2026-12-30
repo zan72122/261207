@@ -1,108 +1,117 @@
-1 tap t:3.8 day:0 stage:0 friend:0 berry:2 power:0 fl:0 buds:[0,0,0] roots:[0,0,0,0,0] carry:0 last:0 lights:0 ride:false ds:"free" chain:0
+1 tap t:3.8 day:0 stage:0 friend:0 berry:2 power:0 fl:0 buds:[0,0,0] roots:[0,0,0,0,0] carry:0 last:0 lights:0 ride:false ds:"free" chain:0 free:false
 2 feed t:6.6 friend:1 power:70
 3 rub t:13.1 power:44 fl:18 ds:"pet"
 4 rub t:19.6 friend:3 ds:"free"
 5 feed t:21.6 friend:4 berry:1 power:116
 6 feed t:23.6 friend:5 berry:0 power:188
-7 tap t:28.4 berry:2 power:177 fl:30 chain:1
-8 feed t:36.2 stage:1 friend:6 power:215 fl:51
+7 tap t:28.4 berry:2 power:170 fl:33
+8 feed t:36.2 stage:1 friend:6 power:215 fl:52
 9 none t:39.2
 10 none t:40.2
-11 trail t:51.4 power:156 fl:104 ds:"trail" chain:3
-12 tap t:54.4 power:146 fl:112 ds:"free"
-13 trail t:60.6 power:119 fl:138 chain:4
-14 trail t:68.3 power:80 fl:176 buds:[0,0,4] chain:7
-15 tap t:71.4 power:77 buds:[0,0,6]
-16 trail t:76.1 power:59 fl:231 buds:[0,0,8] chain:8
-17 none t:77.1 power:57 fl:238 chain:10
-18 none t:78.1 power:55
-19 none t:79.1
-20 trail t:86.8 power:21 fl:258
-21 trail t:93 power:0 fl:278
-22 feed t:99.7 friend:7 berry:1 power:70
-23 tap t:106.6 friend:8 power:67 fl:280 ds:"stomp"
-24 trail t:116.8 power:18 fl:319 ds:"free"
-25 trail t:118 power:15 fl:320
-26 trail t:126.2 power:0 fl:327
-27 feed t:130 friend:9 berry:0 power:69
-28 tap t:132.5
-29 trail t:140.2 power:35 fl:357 chain:11
-30 trail t:143.9 power:20 fl:368
-31 tap t:148.5 power:17 fl:370
-32 trail t:154.7 power:0 fl:382 buds:[0,7,8]
-33 tap t:161.8 ds:"pet"
-34 tap t:168.3 friend:10 berry:2 ds:"free"
-35 feed t:175 friend:11 power:71
-36 tap t:182 friend:12
-37 trail t:191.7 power:24 fl:480 buds:[0,8,8] chain:14
-38 tap t:197.2 power:21 fl:483
-39 trail t:203.4 power:0 fl:506
-40 feed t:205.4 berry:1 power:72 half:1
-41 trail t:211.6 power:45 fl:534
-42 trail t:216.8 power:22 fl:559
-43 trail t:222.5 power:0 fl:587
-44 feed t:224.5 friend:13 berry:0 power:72 half:0 fl:588
-45 trail t:231.2 power:41 fl:620 chain:15
-46 trail t:235.9 power:22 fl:628 buds:[8,8,8]
-47 trail t:242.1 stage:2 power:0 fl:695 lights:10 chain:20
-48 tap t:247.1 carry:1 last:[407,370,"deer","body",""] lights:12 ride:true ds:"mount"
-49 tap t:248.2 carry:2 last:[742,300,"thing","light","L"] ds:"free"
-50 tap t:250 last:[684,438,"deer","ear","L"] lights:13
-51 tap t:251 carry:3 last:[675,360,"thing","light","L"]
-52 tap t:252.9 carry:4 last:[684,256,"thing","light","L"]
-53 tap t:254.7 last:[681,227,"thing","light","L"] lights:14 ds:"cmd"
-54 tap t:255.7 carry:5 last:[524,377,"thing","light","L"]
-55 tap t:256.8 carry:6 last:[607,219,"thing","light","L"] lights:13
-56 tap t:265.6 fl:696 roots:[0,3,0,0,0] carry:4 last:[772,96,"thing","rootlamp","rootlamp"] lights:14 ds:"free"
-57 tap t:267.4 fl:705 last:[675,227,"thing","light","L"] ds:"cmd" chain:21
-58 tap t:268.5 fl:706 last:[672,232,"thing","light","L"]
-59 tap t:269.5 last:[564,240,"thing","light","L"]
-60 tap t:270.6 fl:707 last:[351,236,"thing","light","L"]
-61 tap t:271.6 carry:5 last:[309,248,"thing","light","L"] lights:13
-62 tap t:273.4 fl:708 carry:6 last:[637,189,"thing","light","L"] lights:14
-63 tap t:282.2 fl:711 roots:[0,3,3,0,0] carry:3 last:[688,103,"thing","rootlamp","rootlamp"] ds:"free"
-64 tap t:284.1 fl:717 last:[677,209,"thing","light","L"] ds:"cmd"
-65 tap t:285.1 last:[665,205,"thing","light","L"]
-66 tap t:286.2 last:[571,220,"thing","light","L"]
-67 tap t:287.2 fl:718 last:[361,241,"thing","light","L"]
-68 tap t:288.3 carry:4 last:[239,248,"thing","light","L"]
-69 tap t:293.1 fl:719 last:[608,223,"thing","tree","L"] ds:"free"
-70 tap t:294.9 fl:720 last:[684,197,"thing","light","L"] ds:"cmd"
-71 tap t:295.9 fl:721 last:[666,183,"thing","light","L"]
-72 tap t:297 last:[601,211,"thing","light","L"]
-73 tap t:298 fl:722 carry:5 last:[481,235,"thing","light","L"]
-74 tap t:299.9 carry:6 last:[858,429,"thing","light","L"] lights:13
-75 tap t:311 fl:723 last:[358,309,"thing","rootlamp","rootlamp"] lights:14
-76 tap t:314 fl:729 roots:[0,3,3,3,0] carry:3 last:[424,218,"thing","rootlamp","rootlamp"] ds:"free"
-77 tap t:315.1 fl:730 carry:4 last:[1119,377,"thing","light","L"] lights:13
-78 tap t:316.9 last:[685,139,"thing","light","L"] lights:14 ds:"cmd"
-79 tap t:318.7 last:[672,212,"thing","light","L"]
-80 tap t:319.8 fl:731 last:[631,212,"thing","light","L"]
-81 tap t:320.8 last:[587,218,"thing","light","L"]
-82 tap t:321.9 fl:732 last:[480,223,"thing","light","L"]
-83 tap t:322.9 carry:5 last:[446,276,"thing","light","L"] lights:13
-84 tap t:324 fl:733 last:[313,169,"thing","light","L"] lights:14
-85 tap t:325 last:[310,204,"thing","light","L"]
-86 tap t:326.1 carry:6 last:[325,259,"thing","light","L"] lights:13
-87 tap t:335.6 fl:736 last:[270,615,"thing","rootlamp","rootlamp"] lights:14
-88 tap t:340.2 fl:743 roots:[3,3,3,3,0] carry:3 last:[357,165,"thing","rootlamp","rootlamp"] ds:"free"
-89 tap t:346 fl:754 roots:[3,3,3,3,3] carry:0 last:[681,283,"thing","rootlamp","rootlamp"] chain:22
-90 none t:347
-91 none t:348 fl:755
-92 none t:349
-93 none t:350 fl:756
-94 none t:351 fawn:true fl:757
-95 none t:352 fl:758
-96 none t:353 stage:3 fl:759 lights:0
-97 tap t:365.7 fl:765 last:[680,147,"thing","butterfly","mushroom"]
-98 tap t:369.8 fl:766 last:[328,753,"thing","moon","moon"]
-99 tap t:370.8 fl:778 last:[365,698,"thing","moon","moon"]
-100 tap t:371.9 fl:807 last:[368,532,"thing","moon","moon"] chain:23
-101 tap t:379.6 fl:850 last:[680,358,"thing","greattree","moon"] chain:24
-102 none t:380.6
-103 none t:381.6 day:1 stage:0 buds:[0,0,0] roots:[0,0,0,0,0]
-104 none t:384.6 fl:851
-105 none t:385.6
-106 rub t:392.1 stage:1 power:65 fl:857 ds:"trail"
+11 trail t:51.4 power:157 fl:101 ds:"trail" chain:1
+12 tap t:54.7 power:146 fl:110 ds:"free"
+13 trail t:60.9 power:120 fl:136 buds:[0,0,6] chain:2
+14 trail t:65.1 power:103 fl:200 buds:[0,0,8] chain:5
+15 none t:66.1 power:100 fl:210 chain:8
+16 none t:67.1 power:99
+17 trail t:74.8 power:64 fl:231
+18 trail t:81 power:34 fl:256
+19 trail t:87.2 power:6 fl:280
+20 trail t:93.9 power:0 fl:285
+21 feed t:100.1 friend:7 berry:1 power:70
+22 tap t:105.1
+23 trail t:112.3 power:39 fl:311 buds:[0,7,8] chain:10
+24 trail t:121 power:0 fl:387 buds:[0,8,8] chain:12
+25 feed t:123 friend:8 berry:0 power:72
+26 trail t:134.2 power:17 fl:406 ds:"trail"
+27 trail t:145.5 power:0 fl:422 ds:"free"
+28 tap t:148.2 berry:3
+29 feed t:154.5 friend:9 berry:2 power:69 fl:424
+30 tap t:158 fl:425
+31 trail t:165.2 power:38 fl:450
+32 trail t:171.9 power:7 fl:470
+33 trail t:182.6 power:0 fl:476
+34 feed t:184.6 friend:10 berry:1 power:72 fl:477
+35 trail t:191.3 power:43 fl:512 chain:13
+36 trail t:201.5 power:0 fl:531
+37 feed t:207.8 friend:11 berry:0 power:70
+38 tap t:216.7 friend:12 fl:532
+39 trail t:222.9 power:45 fl:554 buds:[8,8,8]
+40 none t:223.9 power:42 fl:591
+41 none t:224.9 fl:594 chain:14
+42 none t:225.9 stage:2 fl:606 chain:18
+43 tap t:230.9 half:1 fl:607 lights:12 ds:"pet"
+44 tap t:234 last:[513,434,"deer","body",""] lights:14 ride:true ds:"mount"
+45 tap t:235 carry:1 last:[210,470,"thing","light","L"] lights:13 ds:"free"
+46 tap t:236.8 carry:2 last:[681,409,"thing","light","L"] lights:14
+47 tap t:237.9 carry:3 last:[917,526,"thing","light","L"] lights:13
+48 tap t:238.9 power:39 fl:609 last:[484,339,"thing","light","L"] lights:14 ds:"cmd"
+49 tap t:240.8 power:26 fl:613 last:[833,397,"ground","","L"]
+50 tap t:241.8 power:20 fl:615 carry:4 last:[997,329,"thing","light","L"]
+51 tap t:242.9 power:12 fl:621 carry:5 last:[645,684,"thing","light","L"] lights:13
+52 tap t:244.7 power:2 fl:632 last:[554,231,"thing","light","L"] lights:14
+53 tap t:245.7 power:0 fl:635 last:[481,226,"thing","light","L"]
+54 tap t:246.8 carry:6 last:[469,267,"thing","light","L"]
+55 tap t:255.6 fl:637 last:[777,135,"thing","rootlamp","rootlamp"]
+56 tap t:258.1 fl:643 roots:[0,0,3,0,0] carry:3 last:[425,297,"thing","rootlamp","rootlamp"] ds:"free"
+57 tap t:260 fl:647 last:[681,178,"thing","light","L"] ds:"cmd" chain:19
+58 tap t:261 last:[667,186,"thing","light","L"]
+59 tap t:262.1 fl:648 roots:[0,0,3,2,0] carry:1 last:[584,198,"thing","light","L"]
+60 tap t:263.1 last:[394,225,"thing","light","L"]
+61 tap t:264.2 fl:649 last:[289,236,"thing","light","L"]
+62 tap t:265.2 carry:2 last:[237,236,"thing","light","L"] lights:13
+63 tap t:266.3 fl:650 carry:3 last:[219,233,"thing","light","L"]
+64 tap t:268.1 carry:4 last:[660,255,"thing","light","L"] ds:"free"
+65 tap t:269.1 fl:651 carry:5 last:[305,271,"thing","light","L"]
+66 tap t:270.2 last:[788,197,"thing","light","L"] ds:"cmd"
+67 tap t:271.2 fl:652 last:[644,193,"thing","light","L"] lights:14
+68 tap t:272.3 carry:6 last:[476,232,"thing","light","L"]
+69 tap t:283.4 fl:655 last:[336,302,"thing","rootlamp","rootlamp"]
+70 tap t:288.4 fl:660 roots:[0,0,3,2,3] carry:3 last:[100,174,"thing","rootlamp","rootlamp"] ds:"free"
+71 tap t:290.3 fl:666 roots:[0,0,3,3,3] carry:2 last:[684,153,"thing","light","L"] ds:"cmd"
+72 tap t:291.3 fl:667 last:[696,152,"thing","light","L"]
+73 tap t:292.4 last:[630,166,"thing","light","L"]
+74 tap t:293.4 fl:668 last:[436,182,"thing","light","L"]
+75 tap t:294.5 last:[326,179,"thing","light","L"]
+76 tap t:295.5 fl:669 last:[293,176,"thing","light","L"]
+77 tap t:296.6 last:[313,220,"thing","light","L"]
+78 tap t:297.6 fl:670 carry:3 last:[355,286,"thing","light","L"] lights:13
+79 tap t:298.7 last:[1021,232,"thing","light","L"] lights:14
+80 tap t:299.7 fl:671 carry:4 last:[902,211,"thing","light","L"] lights:13
+81 tap t:300.8 carry:5 last:[1075,262,"thing","light","L"]
+82 tap t:301.8 fl:672 carry:6 last:[424,317,"thing","light","L"]
+83 tap t:312.9 fl:682 last:[339,300,"thing","rootlamp","rootlamp"] lights:14 chain:21
+84 tap t:317 fl:688 roots:[0,3,3,3,3] carry:3 last:[342,184,"thing","rootlamp","rootlamp"] ds:"free"
+85 tap t:320 fl:694 roots:[3,3,3,3,3] carry:0 last:[610,385,"thing","rootlamp","rootlamp"]
+86 none t:321 fl:695
+87 none t:322 fl:698 chain:22
+88 none t:323
+89 none t:324
+90 none t:325 fawn:true fl:699
+91 none t:326 fl:700
+92 none t:327 stage:3 fl:702 lights:0 free:true
+93 tap t:346.7 fl:719 last:[680,150,"thing","tree","mushroom"] ds:"cmd"
+94 tap t:351.3 fl:735 last:[310,797,"thing","moon","moon"] ds:"free"
+95 tap t:355.4 fl:764 last:[416,773,"thing","mushroom","mushroom"]
+96 tap t:356.5
+97 tap t:357.5 last:[418,702,"thing","mushroom","mushroom"]
+98 tap t:358.6 last:[421,510,"thing","mushroom","mushroom"]
+99 tap t:359.6
+100 tap t:360.7
+101 tap t:363.3 fl:765 last:[328,424,"thing","moon","moon"]
+102 tap t:364.3 fl:777 last:[317,335,"thing","moon","moon"]
+103 tap t:365.4 fl:803 last:[311,210,"thing","moon","moon"] chain:23
+104 tap t:367.9 fl:838 last:[345,332,"thing","moon","moon"]
+105 tap t:369 fl:842 last:[347,343,"thing","moon","moon"]
+106 tap t:370 fl:867 last:[341,218,"thing","moon","moon"]
+107 tap t:372.6 fl:897 last:[344,326,"thing","moon","moon"]
+108 tap t:382.2 fl:900 last:[350,547,"thing","greattree","greattree"] ds:"cmd" free:false
+109 tap t:385.8 last:[502,497,"thing","greattree","greattree"] ds:"free"
+110 none t:386.8
+111 none t:387.8 day:1 stage:0 buds:[0,0,0] roots:[0,0,0,0,0]
+112 none t:390.8
+113 tap t:392.6 last:[686,650,"thing","greattree",""]
+114 tap t:393.7 last:[650,702,"thing","greattree",""] chain:24
+115 tap t:394.7 stage:1 power:72 last:[650,692,"thing","greattree",""]
 DAY2
-{"stats":{"act":{"look":64,"bush":3,"berry_drag":5,"deer_neck":3,"deer_nose":1,"basket":4,"deer_trail":24,"ground":5,"deer_antler":5,"deer_leg":1,"princess":1,"deer_body":1,"ride":1,"light":32,"rootlamp":5,"tree":1,"butterfly":1,"moon":3,"greattree":1},"foot":1295,"flowerFoot":658,"chain":24,"fed":9,"pet":8.950000000000024,"pollen":3},"n":{"tap":62,"drag":100,"turn":72,"miss":0},"foot":1295,"snd":4270,"fx":5314} errors 0
+{"stats":{"act":{"look":57,"bush":3,"berry_drag":5,"deer_neck":2,"deer_nose":1,"basket":4,"deer_trail":17,"ground":5,"deer_antler":1,"deer_body":1,"ride":1,"light":33,"rootlamp":4,"moon":8,"tree":1,"mushroom":6,"greattree":4},"foot":1405,"flowerFoot":645,"chain":24,"fed":9,"pollen":9,"pet":6.26666666666665},"n":{"tap":74,"drag":82,"turn":58,"miss":0},"foot":1405,"snd":4724,"fx":6379} errors 0
