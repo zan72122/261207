@@ -8,7 +8,7 @@ export const FEED_TOP = .205, FEED_R = .68;
 export class Birds {
   constructor(g, B) {
     const N = this.N = 192, F = () => new Float32Array(N); this.g = g; this.h = new Herd(B, ['bird0', 'bird1', 'bird2'], g.w.scene, N + 4, 'bird', [6, 20]); this.fl = new Flock(N, { R: .9, sep: .30, amax: 26, kA: 1.5, kC: .7, arr: 1.7, slot: .07 }); const R = this.R = rng(41);
-    for (let i = 0; i < N; i++) this.fl.add(0, -50, 0, 5.4 + 1.6 * R()); this.mode = new Uint8Array(N); this.yaw = F(); this.f = F().fill(1); this.pit = F(); this.rol = F(); this.t = F(); this.peck = F(); this.sy = F(); this.ang = F(); this.seed = F().map(() => R()); this.sz = F().map(() => 1.02 + .20 * R()); this.kp = new Uint8Array(N); this.P = new Places(); this.here = 0; this.ring = 0; this.crumb = [0, 0, 0, 0];
+    for (let i = 0; i < N; i++) this.fl.add(0, -50, 0, 5.4 + 1.6 * R()); this.mode = new Uint8Array(N); this.yaw = F(); this.f = F().fill(1); this.pit = F(); this.rol = F(); this.t = F(); this.peck = F(); this.sy = F(); this.ang = F(); this.seed = F().map(() => R()); this.sz = F().map(() => 1.26 + .22 * R()); this.kp = new Uint8Array(N); this.P = new Places(); this.here = 0; this.ring = 0; this.crumb = [0, 0, 0, 0];
     // 席：餌台が四つ。台の上と、そのまわりの地面
     const L = g.w.L; this.feed = L.feed.map(([x, z]) => { const y = g.nav.y(x, z); return this.P.add('feed', [x, y + FEED_TOP, z], sunflower(56, .235, .16).map(([a, b]) => { const r = Math.hypot(a, b); if (r > FEED_R - .05) { const k = (r + .16) / r; a *= k; b *= k; } return [x + a, r < FEED_R - .05 ? y + FEED_TOP : g.nav.y(x + a, z + b) + .005, z + b, Math.atan2(-a, -b) + (R() - .5) * 1.4]; })); });
     // 席：屋根の棟・張り綱・柵。場所の近いものどうしでひと組

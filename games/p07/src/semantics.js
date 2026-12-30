@@ -35,7 +35,7 @@ export const ENTRIES = [
   { id: 'shelf', name: 'パンの棚', mean: 'つまみ食いしていい棚', re: '姫が小さなパンを一つ取って食べる。パンくずがこぼれ、小鳥が二、三羽寄ってくる', chain: 'パンくず → 鳥', stage: 1,
     at: g => [[g.A.shelf, .75]], act(g) { g.go(g.A.shelf, 1.15, () => g.eatBun(), g.A.shelf); } },
   { id: 'baker', name: 'パン屋のおばさん', mean: '窯の番人', re: '手をふって鼻歌で返事をする。粉のついた手をぱんとはらう', chain: '見守り', stage: 1,
-    at: g => [[g.head(g.baker), .7]], act(g) { g.greet(g.baker, 64, [7, 4, 0]); g.puffAt(g.head(g.baker, -.45), .6); } },
+    at: g => [[g.head(g.baker), .7]], act(g) { g.greet(g.baker, 64, [7, 4, 0]); g.after(() => g.dust(g.baker.a.world([.16, .95, .36]), 5, .12), 500); } },
   { id: 'table', name: '長い食卓', mean: 'パンが溜まる所。空いた皿が、あといくつかを教える', re: 'パンのかごを持っていれば、皿に一つずつ並べる。パンくずで鳥が寄る。手ぶらなら席にすわる', chain: '溜まるもの → 鳥', stage: 1,
     at: g => [[g.A.table, 1.2], [add(g.A.table, -2.4, 0, .1), 1.1], [add(g.A.table, 2.4, 0, -.1), 1.1]], act(g) { if (g.S.hold === 'bread') g.goto('tableStand', g.A.table, () => g.serve()); else g.sitAt(g.seats.table); } },
   { id: 'well', name: '井戸', mean: '村の水。花と小鳥の水浴び', re: 'つるべが降りて、水をくんで上がる。水がはね、まわりに花びらが浮き、近くの花が開く', chain: '花がふえる', stage: 1,

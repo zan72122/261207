@@ -3,9 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --format=esm --minify --target=safari15 --outfile=dist/game.js && node tools/pack.mjs",
-    "test": "node tools/test/all.mjs"
+    "build": "esbuild src/main.js --bundle --format=esm --minify --target=safari15 --outfile=dist/game.js && esbuild bench/page.js --bundle --format=esm --minify --target=safari15 --outfile=dist/bench.js",
+    "map": "node tools/semantics.mjs",
+    "test": "node tools/test/all.mjs",
+    "bench": "node bench/node.mjs 5 64,128,256"
   },
-  "dependencies": { "three": "0.188.0" },
-  "devDependencies": { "esbuild": "^0.25.0" }
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "meshoptimizer": "^1.3.0"
+  }
 }

@@ -8,7 +8,7 @@ void main(){ vec3 p = aP.xyz * uQ.x + (m0.xyz * uMo.x + m1.xyz * uMo.y + m2.xyz 
   if (aL.y > .5){ float t = aL.x, t2 = t * t; vec2 c = uB[0][3].xz; vec2 r = q.xz - c; float s = uSway.z * t2, cs = cos(s), sn = sin(s); r = mat2(cs, sn, -sn, cs) * r; q.xz = c + r + uSway.xy * t2 * (.75 + .25 * t); q.y += min(dot(uSway.xy, uSway.xy) * t2 * .9, .10);
     float fl = sin(uTime * 3.1 + atan(r.x, r.y) * 3. ) * .5 + sin(uTime * 5.3 + atan(r.x, r.y) * 5. + 1.) * .5; q.xz += normalize(r + 1e-4) * fl * t2 * (.004 + .012 * uSway.w);
     for (int i = 0; i < 2; i++){ vec4 h = uLeg[i * 3], k = uLeg[i * 3 + 1], f = uLeg[i * 3 + 2]; vec3 g = q.y > k.y ? mix(k.xyz, h.xyz, clamp((q.y - k.y) / max(h.y - k.y, .02), 0., 1.)) : mix(f.xyz, k.xyz, clamp((q.y - f.y) / max(k.y - f.y, .02), 0., 1.)); vec2 d = normalize(q.xz - c + 1e-4), l = g.xz - c; float ll = length(l), al = smoothstep(.35, .98, dot(d, l / max(ll, 1e-3))); float lay = aL.y > .95 ? 0. : aL.y > .85 ? .016 : -.012; float need = dot(l, d) + k.w + lay - dot(q.xz - c, d); q.xz += d * max(need, 0.) * al * smoothstep(.08, .4, t); } }
-  vec4 w = modelMatrix * vec4(q, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * n); vC = vec4(aC.rgb * aC.rgb, aC.a); vU = aU * 4.; vM = aP.w; vO = p; gl_Position = projectionMatrix * viewMatrix * w; }`;
+  vec4 w = modelMatrix * vec4(q, 1.); vW = w.xyz; vN = mat3(modelMatrix) * n; { float l = length(vN); vN = l > 1e-3 ? vN / l : vec3(0., 1., 0.); } vC = vec4(aC.rgb * aC.rgb, aC.a); vU = aU * 4.; vM = aP.w; vO = p; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FS = /* glsl */`
 in vec3 vW, vN, vO; in vec4 vC; in vec2 vU; flat in float vM; uniform vec3 uEnv; uniform vec4 uLook; uniform float uK;
 void main(){
