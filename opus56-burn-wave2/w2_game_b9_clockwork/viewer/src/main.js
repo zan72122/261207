@@ -6,7 +6,7 @@ const Q = new URLSearchParams(location.search), DEV = Q.has('dev'), canvas = doc
 THREE.ColorManagement.enabled = false;
 const r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: DEV }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = false; r.sortObjects = true; r.info.autoReset = false;
 r.setClearColor(new THREE.Color(.35, .38, .46), 1);
-const post = new Post(r), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(43, 1, .12, 4000); scene.matrixWorldAutoUpdate = true;
+const post = new Post(r), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(43, 1, .12, 9000); scene.matrixWorldAutoUpdate = true;
 const F = new Fetcher('assets/'); const G = window.__g = { THREE, U, r, cam, scene, post, F, ready: false };
 // 画質の段：描く細かさ・縁の滑らかさ・草花の量・歯車の影の更新間隔
 const TIER = [{ d: 1.0, ms: 2, veg: .55, mv: 0, pr: 0, px: 3, thin: 2 }, { d: 1.25, ms: 4, veg: .8, mv: 24, pr: 1, px: 2, thin: 1 }, { d: 1.55, ms: 4, veg: 1, mv: 12, pr: 2, px: 1.4, thin: 0 }, { d: 2.0, ms: 4, veg: 1.15, mv: 8, pr: 2, px: 1.2, thin: 0 }];
@@ -16,7 +16,7 @@ async function boot() {
   const near = F.gz('near.bin'), mid = F.gz('mid.bin'), far = F.gz('far.bin'), nv = F.gz('nav.bin'), vx = F.gz('vox.bin'), vb = F.gz('veg.bin'), lb = F.gz('links.bin'), prP = loadPrincess('assets/princess/').catch(e => { console.error('princess', e); return null; });
   const [W, M, sem] = await Promise.all([json('world.json'), json('mech.json'), json('../semantics.json')]); const tex = { pages: [], far: [] }; const aniso = 4;
   const T = async (n, o) => tb.make(await F.image(n), o); let bytes = 0;
-  tex.sky = await T('sky.webp', { repeatS: true, mips: true, levels: 5 }); U.uEnv.value = await T('env.webp', { compress: false, repeatS: true }); U.uLeaf.value = await T('leaf.webp', { compress: false, levels: 7, aniso }); U.uMass.value = await T('mass.webp', { compress: false, repeatS: true, repeatT: true, mips: true, levels: 8, aniso }); U.uTexN.value = noiseTex();
+  tex.sky = await T('sky.webp', { repeatS: true, mips: true, levels: 5 }); U.uEnv.value = await T('env.webp', { compress: false, repeatS: true }); U.uLeaf.value = await T('leaf.webp', { compress: false, levels: 7, aniso, chain: await Promise.all([1, 2, 3, 4, 5, 6].map(l => F.image(`leaf${l}.webp`))) }); U.uMass.value = await T('mass.webp', { compress: false, repeatS: true, repeatT: true, mips: true, levels: 8, aniso }); U.uTexN.value = noiseTex();
   for (let i = 0; i < 2; i++) tex.far[i] = await T(`far${i}.webp`, { levels: 5, aniso });
   for (let i = 0; i < W.pages; i++) { tex.pages[i] = await T(`page${i}.webp`, { levels: 6, aniso }); bytes += tex.pages[i].userData.bytes; }
   const w = G.world = new World(r, W, M, tex); const bufs = [await near, await mid, await far]; let k = 0; for (const c of W.chunks) { await w.addChunk(c, bufs[c.f]); if (++k % 60 === 0) await new Promise(f => setTimeout(f)); } scene.add(w.group);
