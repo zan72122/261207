@@ -94,27 +94,22 @@
 </defs>
 <g id="camera">
   <!-- the room at its everyday size -->
-  <rect x="-40" y="-40" width="1040" height="620" fill="#FFDF9C"/>
-  <path fill="#FFD07A" d="M-40 -40H1000V20Q930 78 860 20Q790 78 720 20Q650 78 580 20Q510 78 440 20Q370 78 300 20Q230 78 160 20Q90 78 20 20Q-10 60 -40 40Z"/>
-  <circle cx="500" cy="126" r="104" fill="#FFF7E2"/>
-  <circle cx="500" cy="126" r="90" fill="#7CCBF6"/>
-  <clipPath id="pane"><circle cx="500" cy="126" r="90"/></clipPath>
-  <g clip-path="url(#pane)">
-    <use href="#cloud" fill="#EAF9FF" transform="translate(462 214) scale(.62)"/>
-    <use href="#cloud" fill="#EAF9FF" transform="translate(562 88) scale(.42)"/>
-  </g>
-  <path fill="#E8577A" d="M-40 -40H96Q104 150 30 262Q14 300 28 430H-40Z"/>
-  <path fill="#E8577A" d="M1000 -40H868Q858 150 934 262Q950 300 936 430H1000Z"/>
-  <rect x="-40" y="246" width="96" height="20" rx="10" fill="#FFC22E"/><rect x="908" y="246" width="96" height="20" rx="10" fill="#FFC22E"/>
-  <!-- the air beside the cup, seen from very near -->
-  <g transform="translate(593 300) scale(.09090909)">
-    <g id="air">
-      <g id="orbs"></g>
-      <path id="cold0" fill="#FFE9D8"/>
-      <path id="cold1" fill="#DDF3FD"/>
-      <path id="cold2" fill="#B4E2F9"/>
+  <rect x="-40" y="-40" width="1040" height="620" fill="#FFB79C"/>
+  <path fill="#FF9F83" d="M-40 -40H1000V20Q930 78 860 20Q790 78 720 20Q650 78 580 20Q510 78 440 20Q370 78 300 20Q230 78 160 20Q90 78 20 20Q-10 60 -40 40Z"/>
+  <g id="window">
+    <circle cx="500" cy="126" r="104" fill="#FFF7E2"/>
+    <circle cx="500" cy="126" r="90" fill="#7CCBF6"/>
+    <clipPath id="pane"><circle cx="500" cy="126" r="90"/></clipPath>
+    <g clip-path="url(#pane)" fill="#EAF9FF">
+      <use href="#cloud" transform="translate(462 214) scale(.62)"/>
+      <use href="#cloud" transform="translate(562 88) scale(.42)"/>
     </g>
   </g>
+  <path fill="#9068D0" d="M-40 -40H96Q104 150 30 262Q14 300 28 430H-40Z"/>
+  <path fill="#9068D0" d="M1000 -40H868Q858 150 934 262Q950 300 936 430H1000Z"/>
+  <rect x="-40" y="246" width="96" height="20" rx="10" fill="#FFC22E"/><rect x="908" y="246" width="96" height="20" rx="10" fill="#FFC22E"/>
+  <!-- the cold that surrounds the iced cup -->
+  <g id="chill"><path id="cold0" fill="#FFD9CB"/><path id="cold1" fill="#EAF7FF"/><path id="cold2" fill="#FFFFFF"/></g>
   <g id="princess">
 <g class="bob">
 <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
@@ -191,12 +186,12 @@
   <g transform="translate(700 470)">
     <ellipse rx="146" ry="19" fill="#FFE8B0"/>
     <path fill="#8E5BC8" d="M30 -376Q32 -384 40 -382T47 -372L26 -80H12Z"/>
-    <path fill="#F1FBFF" d="M-115 -290Q-115 -300 -105 -300H105Q115 -300 115 -290L97 -20Q95 0 77 0H-77Q-95 0 -97 -20Z"/>
+    <path fill="#B9E1F6" d="M-115 -290Q-115 -300 -105 -300H105Q115 -300 115 -290L97 -20Q95 0 77 0H-77Q-95 0 -97 -20Z"/>
     <path fill="#FF6464" d="M-103 -236H103L87 -25Q86 -12 74 -12H-74Q-86 -12 -87 -25Z"/>
     <g id="ice">
-      <rect x="-37" y="-37" width="74" height="74" rx="17" fill="#FFFFFF" transform="translate(-46 -224) rotate(-13)"/>
+      <rect x="-37" y="-37" width="74" height="74" rx="17" fill="#FFFFFF" transform="translate(-50 -226) rotate(-13)"/>
       <rect x="-35" y="-35" width="70" height="70" rx="17" fill="#BFE6F8" transform="translate(40 -228) rotate(16)"/>
-      <rect x="-30" y="-30" width="60" height="60" rx="15" fill="#E6F7FE" transform="translate(-2 -176) rotate(37)"/>
+      <rect x="-32" y="-32" width="64" height="64" rx="15" fill="#E6F7FE" transform="translate(-52 -150) rotate(9)"/>
     </g>
   </g>
   <g id="beads" fill="#2B96EE"></g>
@@ -206,7 +201,7 @@
     <g id="ball"></g>
   </g>
 </g>
-<rect id="blueSky" width="960" height="540" fill="#7CCBF6"/>
+<g id="again"><use href="#window"/></g>
 </svg>
 <script>
 (() => {
@@ -337,33 +332,35 @@ const beads = [
   });
   return { x, y, s, at, el, inside };
 });
-const orbs = [...Array(11)].map((_, i) => ({
-  x: -1500 + 1250 * rnd(i + 1), y: -560 + 1050 * rnd(i + 21), i,
-  el: make("circle", { r: 70 + 90 * rnd(i + 41), fill: i % 2 ? "#FFE8B4" : "#FFD488" }, get("orbs")),
-}));
-function band(x, t, amp) {
-  let d = `M200 -900H${x}`;
-  for (let i = 0; i < 9; i++) {
-    const y = -900 + 200 * i, q = amp * (i % 2 ? 1 : -1) * (1 + .25 * Math.sin(t * .8 + i));
-    d += `Q${(x + q).toFixed(1)} ${y + 100} ${x} ${y + 200}`;
+function halo(rx, ry, t) {
+  const n = 16, P = [];
+  for (let i = 0; i < n; i++) {
+    const a = TAU * i / n, k = 1 + .012 * Math.sin(t * .9 + i * 2.4);
+    P.push([700 + rx * k * Math.cos(a), 318 + ry * k * Math.sin(a)]);
   }
-  return d + "H200Z";
+  const m = i => { const p = P[i % n], q = P[(i + 1) % n]; return ((p[0] + q[0]) / 2).toFixed(2) + " " + ((p[1] + q[1]) / 2).toFixed(2); };
+  let d = "M" + m(0);
+  for (let i = 1; i <= n; i++) d += `Q${P[i % n][0].toFixed(2)} ${P[i % n][1].toFixed(2)} ${m(i)}`;
+  return d + "Z";
 }
+const OPEN = 6.2;                      // how near the window the story begins
 
 function draw(t) {
   // ---- camera: out of the window's sky, into the air beside the glass, out again, into a drop ----
-  const a = 1 - Math.pow(1 - ramp(t, 0, 3), 2.2), dive = keys(t, [[5.2, 0], [9, .81], [13.4, .81], [17.5, .935], [22.8, .935], [27.2, 0]]);
+  const u = ramp(t, 0, 3.8), a = mix(u, ease(u), .62), dive = keys(t, [[5.5, 0], [9.2, .81], [13.4, .81], [17.5, .935], [22.8, .935], [27.2, 0]]);
   const end = ramp(t, 29.9, 34.6);
   let focus, at, zoom;
-  if (t < 4) { focus = PANE; zoom = Math.pow(9, 1 - a); at = [mix(480, PANE[0], a), mix(270, PANE[1], a)]; }
+  if (t < 4.5) { focus = PANE; zoom = Math.pow(OPEN, 1 - a); at = [mix(480, PANE[0], a), mix(270, PANE[1], a)]; }
   else if (t < 29) {
     focus = EDGE; zoom = Math.pow(NEAR, dive);
     const near = clamp(dive / .81), hug = clamp((dive - .81) / .125);
     at = [mix(mix(EDGE[0], 800, ease(near)), 640, hug), mix(mix(EDGE[1], 270, ease(near)), 306, hug)];
   } else { focus = LAST; const e = ease(end); zoom = Math.pow(22, e); at = [mix(LAST[0], 480, e), mix(LAST[1], 262, e)]; }
   get("camera").setAttribute("transform", `translate(${at[0].toFixed(2)} ${at[1].toFixed(2)}) scale(${zoom.toFixed(4)}) translate(${-focus[0]} ${-focus[1]})`);
-  const sky = get("blueSky"), veil = step(t, 33.5, 34.4);
-  show(sky, veil > 0); sky.setAttribute("opacity", veil);
+  // inside the drop the sky of the window appears: the next round begins there
+  const again = get("again"), veil = step(t, 33.4, 34.5);
+  show(again, veil > 0); again.setAttribute("opacity", veil);
+  again.setAttribute("transform", `translate(480 270) scale(${OPEN}) translate(${-PANE[0]} ${-PANE[1]})`);
 
   // ---- the princess at her own size ----
   const oh = hold(t, 26.4, 27, 27.8, 28.4), wonder = hold(t, 3.2, 3.8, 5.6, 6.4);
@@ -380,14 +377,10 @@ function draw(t) {
   put(get("ice"), 0, 2.5 * Math.sin(t * 1.5));
 
   // ---- the small world: too small to see from far away ----
-  const seen = step(zoom, 1.7, 4.2);
   const inside = t > 5 && t < 27.4;
-  get("air").setAttribute("opacity", seen); show(get("air"), inside && seen > 0);
   const ball = get("ball"); ball.setAttribute("opacity", step(zoom, 1.5, 3.2)); show(ball, inside && zoom > 1.5);
-  if (inside) {
-    for (const o of orbs) put(o.el, o.x + 40 * Math.sin(t * .35 + o.i), o.y + 46 * Math.cos(t * .3 + o.i * 2));
-    get("cold0").setAttribute("d", band(-640, t, 34)); get("cold1").setAttribute("d", band(-550, t + 2, 32)); get("cold2").setAttribute("d", band(-450, t + 4, 30));
-  }
+  const cold = mix(.62, 1, hold(t, 3.7, 5.3, 28, 29.4));      // it spreads out from behind the glass
+  [[165, 212], [156, 202], [147, 192]].forEach(([rx, ry], i) => get("cold" + i).setAttribute("d", halo(rx * cold, ry * cold, t + i)));
   const flat = tint(WATER, SOFT, step(zoom, 1.6, 5));
   get("gather").setAttribute("fill", flat);
   const together = step(t, 21.2, 22.7);
@@ -414,7 +407,8 @@ function draw(t) {
       const g = hugged * (1 - .5 * step(t, 22, 22.7));
       d.pool.setAttribute("rx", 142 * g); d.pool.setAttribute("ry", 150 * g);
     }
-    const shiver = 2.6 * Math.sin(t * 30 + d.i) * hold(t, (d.at || 99) + 1, (d.at || 99) + 1.5, (d.at || 99) + 2.9, (d.at || 99) + 3.6);
+    const from = d.at || 99;
+    const shiver = 4.6 * Math.sin(t * 30 + d.i) * hold(t, from + .9, from + 1.4, from + 2.8, from + 3.5);
     const live = 1 - cool, cosy = hugged * Math.sin(t * 1.8 + d.i);
     const armUp = 78 + 26 * Math.sin(beat), armUp2 = 78 - 26 * Math.sin(beat);
     pose(d.rig, {
@@ -422,8 +416,8 @@ function draw(t) {
       lean: live * 13 * Math.sin(beat * .5) + 3 * cosy,
       tilt: live * 7 * Math.sin(beat * .5 + .6) + cool * (d.i % 2 ? 6 : -6) * mix(.3, 1, hugged),
       L: [mix(armUp, -32, cool), mix(14, -26, cool)], R: [mix(armUp2, -32, cool), mix(14, -26, cool)],
-      stride: live * Math.sin(beat), eyes: Math.min(blink(t, 8 + 3 * rnd(d.i), 12 + 2 * rnd(d.i + 2), 20 + rnd(d.i)), 1 - .9 * hold(t, (d.at || 99) + 1.1, (d.at || 99) + 1.6, 98, 99)),
-      mouth: .8 * (cool - hugged), smile: live * .7 + hugged * .8, breath: 1.4 * Math.sin(t * 2 + d.i),
+      stride: live * Math.sin(beat), eyes: Math.min(blink(t, 8 + 3 * rnd(d.i), 12 + 2 * rnd(d.i + 2), 20 + rnd(d.i)), 1 - .9 * hold(t, from + 3, from + 3.6, 198, 199)), brow: 5 * (cool - hugged),
+      mouth: cool - hugged, smile: live * .7 + hugged * .8, breath: 1.4 * Math.sin(t * 2 + d.i),
     });
   }
   for (const b of beads) {

@@ -126,6 +126,7 @@
     <rect x="-27" y="-27" width="54" height="54" rx="13" fill="#E8FAFF" transform="translate(-6 -152) rotate(36)"/>
   </g>
 </g>
+<ellipse id="puddle" cx="590" cy="436" fill="#1F7FE4"/>
 <g id="bags"></g>
 <use id="grip" href="#princess-aR"/>
 </svg>
@@ -212,6 +213,8 @@ function hand(side, { x, y, s, lean = 0, L = [0, 0], R = [0, 0] }) {
 }
 
 const duration = 32;
+// the nearest speed that fits a whole number of swings into the loop, so the seam does not jump
+const W = w => TAU * Math.round(w * duration / TAU) / duration;
 const girl = rig(get("princess"));
 const CUP = [590, 432], S = 1.4;
 const WARM = "#FFB59A", BELLY = "#FFDCCB", COOL = "#9DB6F2", COOLBELLY = "#D5E1FF", WATER = "#1F7FE4", VAPOR = "#FFFFFF";
@@ -240,11 +243,11 @@ const SEAT = [[-40, 6], [40, 8], [-21, 44], [22, 44], [0, 9]];
 // each bag: way to the cup, moment it touches, side it leans on, and where its four balls land.
 // they float in the sky from the beginning; first they cannot be seen
 const bags = [
-  { way: [[7, 362, 214], [8.1, 334, 238], [9.1, 338, 246], [10.4, 0, 0]], hit: 10.4, slow: 1.3, side: -1, y: 268, land: [[-92, -196], [-84, -132], [-48, -168], [-42, -96]] },
-  { way: [[11.6, 776, 150], [13.8, 0, 0]], hit: 13.8, slow: 1, side: 1, y: 258, land: [[92, -204], [84, -140], [50, -172], [44, -104]] },
-  { way: [[15.6, 440, 84], [17.8, 392, 250], [19, 0, 0]], hit: 19, slow: .9, side: -1, y: 340, land: [[-76, -66], [-38, -40], [-10, -14], [-70, -20]] },
-  { way: [[18.4, 890, 250], [20.6, 0, 0]], hit: 20.6, slow: .9, side: 1, y: 342, land: [[78, -74], [42, -48], [22, -20], [68, -18]] },
-  { way: [[14.6, 616, 84], [16.8, 0, 0]], hit: 16.8, slow: .9, side: 0, x: 584, y: 222, land: [[2, -212], [-6, -138], [8, -62], [-58, -230]] },
+  { way: [[7, 362, 214], [8.1, 334, 238], [9.1, 338, 246], [10.4, 0, 0]], hit: 10.4, slow: 1.3, side: -1, y: 268, land: [[-84, -132], [-92, -196], [-42, -96], [-48, -168]] },
+  { way: [[11.6, 776, 150], [13.8, 0, 0]], hit: 13.8, slow: 1, side: 1, y: 248, land: [[84, -140], [92, -204], [44, -104], [50, -172]] },
+  { way: [[13.8, 440, 84], [15.2, 396, 230], [16.6, 0, 0]], hit: 16.6, slow: .9, side: -1, y: 336, land: [[-76, -66], [-38, -40], [-10, -14], [-70, -20]] },
+  { way: [[17, 890, 250], [19, 0, 0]], hit: 19, slow: .9, side: 1, y: 346, land: [[78, -74], [42, -48], [22, -20], [68, -18]] },
+  { way: [[17.2, 616, 84], [18.4, 440, 96], [20, 0, 0]], hit: 20, slow: .9, side: -1, y: 226, land: [[-58, -230], [2, -212], [-6, -138], [8, -62]] },
   { way: [[90, 286, 56], [99, 286, 56]], hit: 99, slow: 1, side: 1, y: 0, land: [] },      // two that stay up in the warm air
   { way: [[90, 912, 84], [99, 912, 84]], hit: 99, slow: 1, side: 1, y: 0, land: [] },
 ].map((b, i) => {
@@ -259,15 +262,17 @@ const bags = [
   const eyes = make("g", { fill: "#251925" }, face);
   make("ellipse", { cx: -17, rx: 4.6, ry: 8 }, eyes); make("ellipse", { cx: 17, rx: 4.6, ry: 8 }, eyes);
   const mouth = make("path", { fill: "none", stroke: "#632D32", "stroke-width": 3.4, "stroke-linecap": "round" }, face);
-  const balls = SEAT.map((seat, j) => ({ seat, el: make("path", {}, layer) }));
+  // the seats nearest to the cup are the first to spill
+  const order = SEAT.slice(0, 4).sort((p, q) => b.side * (p[0] - q[0])).concat([SEAT[4]]);
+  const balls = order.map((seat, j) => ({ seat, el: make("path", {}, layer) }));
   return { ...b, i, layer, el, arms, aL, aR, body, belly, face, eyes, mouth, balls };
 });
 
 function draw(t) {
   put(get("wave"), 40 * Math.sin(t * TAU / duration * 3), 0);
-  put(get("ice"), 0, 2.4 * Math.sin(t * 1.5));
+  put(get("ice"), 0, 2.4 * Math.sin(t * W(1.5)));
   const wind = hold(t, 4.6, 5.6, 8, 10);
-  get("palm").setAttribute("transform", `rotate(${(1.5 * Math.sin(t * 1.2) + 4 * Math.sin(t * 2.6) * wind).toFixed(2)} 78 118)`);
+  get("palm").setAttribute("transform", `rotate(${(1.5 * Math.sin(t * W(1.2)) + 4 * Math.sin(t * 2.6) * wind).toFixed(2)} 78 118)`);
 
   // princess: the cup is so cold that she shrinks too; she steps back; later she finds the water
   const x = keys(t, [[0, 372], [3.6, 372], [5.4, 196], [23.6, 196], [25.4, 372], [32, 372]]);
@@ -283,8 +288,8 @@ function draw(t) {
   const joy = .5 * breeze + .5 * hold(t, 14, 15, 24, 25) + hold(t, 26.9, 27.7, 30.6, 31.8);
   const body = {
     x: x + 1.5 * Math.sin(t * 30) * brr, y: 128 - hop + 9 * brr, s: S,
-    R: [6 + 2.5 * Math.sin(t * 1.5 + 1) + 47 * reach - 34 * brr + 16 * breeze + 26 * oh * (1 - reach), 12 * reach - 26 * brr + 8 * breeze],
-    L: [6 + 2.5 * Math.sin(t * 1.5) - 34 * brr + 16 * breeze + 22 * oh + 20 * hold(t, 27, 27.7, 29.6, 30.6), -26 * brr + 8 * breeze],
+    R: [6 + 2.5 * Math.sin(t * W(1.5) + 1) + 47 * reach - 34 * brr + 16 * breeze + 26 * oh * (1 - reach), 12 * reach - 26 * brr + 8 * breeze],
+    L: [6 + 2.5 * Math.sin(t * W(1.5)) - 34 * brr + 16 * breeze + 22 * oh + 20 * hold(t, 27, 27.7, 29.6, 30.6), -26 * brr + 8 * breeze],
   };
   pose(girl, {
     ...body, stride, sy: S * (1 - .035 * brr),
@@ -292,19 +297,22 @@ function draw(t) {
     look: keys(t, [[0, 6], [2, 6], [2.4, 0], [3.4, 0], [4.6, -5], [5.8, 6], [6.8, 5], [8, 1], [9.2, 1], [10.4, 6], [32, 6]]),
     down: keys(t, [[0, 2], [1.4, 3], [3, 2], [4.4, -5], [6.4, -5], [8, -1], [10.6, 2], [15, 1], [25, 3], [29, 4], [31, 5], [32, 2]]),
     eyes: Math.min(blink(t, .4, 5.3, 11.2, 15.3, 18.8, 22.2, 24.8, 28.2, 30.9), 1 - .9 * hold(t, 1.85, 2.1, 2.9, 3.3), 1 - .9 * hold(t, 7.7, 8, 8.8, 9.2)),
-    brow: 5 * oh + 2 * joy, mouth: Math.min(1, oh + .8 * brr), smile: joy, breath: Math.sin(t * 1.9),
+    brow: 5 * oh + 2 * joy, mouth: Math.min(1, oh + .8 * brr), smile: joy, breath: Math.sin(t * W(1.9)),
   });
   get("grip").setAttribute("transform", girl.root.getAttribute("transform"));
   get("shade").setAttribute("cx", x);
 
   // when the cup is full of drops they grow heavy and run down
-  const dropOff = i => { const a = 28.3 + 1.6 * rnd(i + 3); return ramp(t, a, a + 1.9); };
+  const dropOff = i => { const a = 28.2 + 1.2 * rnd(i + 3); return ramp(t, a, a + 1.9); };
+
+  const pud = hold(t, 28.9, 30.2, 30.6, 31.9);
+  get("puddle").setAttribute("rx", (104 * pud).toFixed(1)); get("puddle").setAttribute("ry", (8 * pud).toFixed(1));
 
   for (const b of bags) {
     const h = b.hit, k = b.slow;
     // the air shows itself where it is; after its work the small cold bag sinks and fades from sight
     const born = 4.9 + .16 * b.i, gone = Math.min(24.4 + .3 * (b.i % 2), h + 3.3 * k + (b.side ? 1.7 : .4)), end = gone + 1.3;
-    const sight = hold(t, born, born + 1.5, gone, end);
+    const sight = hold(t, born, born + .5, gone, end), grow = mix(.25, 1, step(t, born, born + 1.7));
     const on = sight > 0;
     b.el.setAttribute("opacity", sight.toFixed(3));
     show(b.el, on);
@@ -325,7 +333,7 @@ function draw(t) {
     const shiver = 1.8 * Math.sin(t * 30) * hold(t, h + .3, h + .7, h + 2.6 * k, h + 3.2 * k);
     const brush = b.i ? 0 : hold(t, 7.7, 8.1, 8.9, 9.4);
     if (on) {
-      put(b.el, px + shiver, py, 3 * Math.sin(t * 1.1 + b.i) * (1 - small));
+      put(b.el, px + shiver, py, 3 * Math.sin(t * 1.1 + b.i) * (1 - small), grow);
       const rx = R * (1 - .1 * press - .07 * brush), ry = R * (1.02 + .06 * press + .05 * brush);
       b.body.setAttribute("d", fluff(rx, ry, mix(.6, .72, small), t + b.i));
       b.body.setAttribute("fill", tint(WARM, COOL, chillU));
@@ -343,17 +351,17 @@ function draw(t) {
     b.balls.forEach((o, j) => {
       const spill = j < b.land.length ? h + (1.15 + .5 * j) * k : 1e9;          // the fifth still fits
       const jig = (1 - small) * 3.4;
-      const inX = px + shiver + (o.seat[0] * size * (j < 4 ? 1.08 : 1)) + jig * Math.sin(t * 3.1 + j * 1.9);
-      const inY = py + o.seat[1] * size + (j === 4 ? 14 * small : 0) + jig * Math.cos(t * 2.7 + j * 2.3);
+      const inX = px + shiver + grow * (o.seat[0] * size * (j < 4 ? 1.08 : 1)) + jig * Math.sin(t * 3.1 + j * 1.9);
+      const inY = py + grow * o.seat[1] * size + (j === 4 ? 14 * small : 0) + jig * Math.cos(t * 2.7 + j * 2.3);
       if (t < spill) {
         show(o.el, on);
         o.el.setAttribute("opacity", sight.toFixed(3));
         if (!on) return;
         const pop = 1 + .1 * step(t, spill - .5, spill);
-        put(o.el, inX, inY, 0, pop * (j === 4 ? mix(1, .86, small) : 1));
+        put(o.el, inX, inY, 0, grow * pop * (j === 4 ? mix(1, .86, small) : 1));
         o.el.setAttribute("d", blob(17, 0)); o.el.setAttribute("fill", tint(VAPOR, "#8EC3F7", step(t, spill - .7, spill)));
       } else {
-        const u = step(t, spill, spill + .95), off = dropOff(b.i * 4 + j);
+        const u = step(t, spill, spill + 1.05), ux = Math.pow(u, .55), uy = Math.pow(u, 1.7), off = dropOff(b.i * 4 + j);
         show(o.el, off < 1);
         const gx = CUP[0] + b.land[j][0], gy = CUP[1] + b.land[j][1];
         const run = off * off, bottom = 8 - b.land[j][1];
@@ -362,7 +370,7 @@ function draw(t) {
         o.el.setAttribute("opacity", 1);
         const splat = bump(t, spill + .75, spill + 1.45);
         const gone = 1 - step(off, .86, 1);
-        put(o.el, mix(inX, off ? X : gx, u), mix(inY, gy + bottom * run, u) - 26 * Math.sin(Math.PI * u), 0, (1.08 + .12 * splat) * mix(.3, 1, gone), (1.08 - .1 * splat) * gone);
+        put(o.el, mix(inX, off ? X : gx, ux), mix(inY, gy + bottom * run, uy), 0, (1.08 + .12 * splat) * mix(.3, 1, gone), (1.08 - .1 * splat) * gone);
         o.el.setAttribute("d", blob(17, step(t, spill + .5, spill + 1.5)));
         o.el.setAttribute("fill", tint("#8EC3F7", WATER, u * 1.4));
       }
