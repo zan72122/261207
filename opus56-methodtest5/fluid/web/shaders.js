@@ -181,7 +181,9 @@ const VS_WATER=`${G_COMMON}
 layout(location=0) in vec4 aP;layout(location=1) in vec2 aN;layout(location=2) in vec4 aV;uniform vec4 uLo;uniform float uDt;out vec3 vP,vN,vU;out float vA,vW;
 void main(){vec3 p=uLo.xyz+aP.xyz*uLo.w;uint q=uint(aP.w*65535.+.5);vA=float(q&255u)/255.;vW=float(q>>8)/255.;vU=aV.xyz*127./12.;p+=vU*uDt;vP=p;vN=octD(aN);gl_Position=uVP*vec4(p,1);}`;
 const FS_THICK=`#version 300 es
-precision highp float;in vec3 vP;uniform vec3 uEye;out vec4 oC;void main(){float d=length(vP-uEye);oC=gl_FrontFacing?vec4(-d,-1,0,1):vec4(d,1,0,1);}`;
+precision highp float;in vec3 vP;uniform vec3 uEye;uniform mat4 uV;uniform sampler2D uDep;uniform vec2 uNF;uniform vec4 uRes;out vec4 oC;
+/* 水の表と裏の距離を足し引きして厚みにする。固い物より奥の面は、固い物の表面で止めて数える（数え落とすと、岩の裏の水の形が斑点になって透ける） */
+void main(){vec3 r=vP-uEye;float d=length(r);float z=uNF.x*uNF.y/(uNF.y-texture(uDep,gl_FragCoord.xy/uRes.xy).r*(uNF.y-uNF.x));vec3 fw=-vec3(uV[0].z,uV[1].z,uV[2].z);d=min(d,z/max(.2,dot(r/d,fw)));oC=gl_FrontFacing?vec4(-d,-1,0,1):vec4(d,1,0,1);}`;
 const FS_WATER=`${G_COMMON}${G_LIT}${G_SKY}
 in vec3 vP,vN,vU;in float vA,vW;uniform sampler2D uScn,uDep,uThk;uniform mat4 uIVP;uniform vec2 uNF;uniform float uTint,uFoam,uTap;out vec4 oC;
 float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
@@ -199,9 +201,9 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes.xy;vec3 V=normalize(uEye-vP);vec3 N=nor
 vec4 th=texture(uThk,uv);float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,uV[1].z,uV[2].z);float cosv=max(.2,dot(-V,fw));float bot=od/cosv-dist;
  float thick=th.r+(th.g<-.5?(-th.g)*(od/cosv):0.);thick=clamp(min(thick,bot),0.004,3.);
  // 屈折：曲がった光線の行き先を画面へ投影して背景を拾う。手前の物や画面の外を拾ったら戻す
- bool open_=th.g<-.5;float s0=od/cosv-dist;float Lr=min(open_?s0:min(thick,s0),1.2);vec3 Td=refract(-V,N,.7519);vec4 qc=uVP*vec4(vP+Td*Lr*.92,1);
+ float s0=od/cosv-dist;/* 水底に貼りつく裏面は大半を捨ててあるが、消し残りがある。厚みが水底までとほぼ同じなら、捨てた所と同じ扱いにする */bool open_=th.g<-.5||thick>s0-.09;if(open_&&th.g>-.5)thick=clamp(s0,.004,3.);float Lr=min(open_?s0:min(thick,s0),1.2);vec3 Td=refract(-V,N,.7519);vec4 qc=uVP*vec4(vP+Td*Lr*.92,1);
  vec3 T2=Td;bool jet=uFoam<.5&&!open_&&thick<s0*.5;/* 宙に浮く細い水の柱や玉：入る所と出る所で二度曲げる（出口の面は、丸い断面とみなして入口の面から求める） */if(jet){T2=refract(Td,-reflect(N,Td),1.33);if(dot(T2,T2)<.1)T2=Td;qc=uVP*vec4(vP+Td*thick+T2*min(s0,7.),1);}vec2 ru=qc.xy/qc.w*.5+.5;vec2 e2=min(ru,1.-ru);float ed=smoothstep(0.,.03,min(e2.x,e2.y));float ej=qc.w>.05?ed:0.;ru=jet?clamp(ru,.002,.998):mix(uv,clamp(ru,.001,.999),ed);float rz=texture(uDep,ru).r;float rd=lin(rz);if(rd<dist*cosv-.015){ru=uv;rz=texture(uDep,uv).r;}
- vec4 wp=uIVP*vec4(vec3(ru,rz)*2.-1.,1);float bd=length(wp.xyz/wp.w-vP);float pth=max(open_?min(bd,4.):min(thick,bd),.003);
+ vec4 wp=uIVP*vec4(vec3(ru,rz)*2.-1.,1);float bd=length(wp.xyz/wp.w-vP);float pth=max(open_?min(bd,min(4.,s0*1.5+.10)):min(thick,bd),.003);
  vec3 bg=textureLod(uScn,ru,min(2.5,vA*4.)).rgb;if(jet)bg=mix(env(vP,T2,.08),bg,ej);
  float sh=shadow(vP,N,2.);vec3 irr=mix(uHor,uZen,.45)*.62;
  vec3 ab=vec3(1.05,.17,.21)*uTint;vec3 T=exp(-ab*pth);
@@ -220,7 +222,8 @@ vec4 th=texture(uThk,uv);float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,
  float pit=smoothstep(.18,.72,n2*.6+n1*.4);float nf=dot(Nf,uSun);
  /* 泡まじりで落ちる水は中で光が散るので、裏まで明るい */float wr=mix(.45,1.7,fast*(1.-smoothstep(.4,.8,N.y)));
  vec3 Lf=uSunE*(sh*clamp((nf+wr)/(1.+wr),0.,1.)*mix(.55,.96,pit)+.05)/PI+irr*(.80+.20*Nf.y)*mix(.70,1.,pit);
- float milk=(1.-exp(-a2*a2*(1.2+11.*thick)))*mix(.35,1.,uFoam)*(1.-.45*shal);vec3 mc=mix(lch(.80,.058,190.),lch(.93,.020,205.),clamp(fast*.6+a2*a2*.8,0.,1.));col=mix(col,mc*Lf*(.70+.5*n),milk*.88);
+ /* 乳白色の濃さに使う深さは、周りの数点でならす。沈んだ岩の輪郭が、水面に線となって出ないように */float tm=min(thick,.8);if(open_){float r_=clamp(.075/dist,.004,.05),a0=hash(gl_FragCoord.xy+3.)*6.28,su_=min(s0,.8),w_=1.;for(int i=0;i<6;i++){float a_=a0+float(i)*2.4;vec2 o_=vec2(cos(a_),sin(a_)*uRes.x/uRes.y)*r_*sqrt((float(i)+.7)/6.);float z=lin(texture(uDep,uv+o_).r)/cosv-dist;if(z>0.){su_+=min(z,.8);w_+=1.;}}tm=su_/w_;}
+ float milk=(1.-exp(-a2*a2*(1.2+11.*tm)))*mix(.35,1.,uFoam)*(1.-.45*shal);vec3 mc=mix(lch(.80,.058,190.),lch(.93,.020,205.),clamp(fast*.6+a2*a2*.8,0.,1.));col=mix(col,mc*Lf*(.70+.5*n),milk*.88);
  float cov=max(smoothstep(.05,1.02,a2),fast*smoothstep(.08,.70,a2)*.74);float edge=1.-cov;float sf=mix(mix(.13,.26,fast),.24,shal);cov=mix(cov,smoothstep(.02,.85,a2)*.92,shal);edge=1.-cov;float lace=smoothstep(edge-.05,edge+sf,n*1.16-.10);lace*=smoothstep(.03,.14,a2)*mix(.30,1.,uFoam);
  vec3 foam=mix(lch(.86,.030,215.),lch(.955,.008,205.),pit)*Lf;col=mix(col,foam,lace*.93);float fo=max(lace,milk*.6);
  // 泡の細かい凹凸で、照り返しを散らす

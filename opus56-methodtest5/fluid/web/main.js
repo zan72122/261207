@@ -80,7 +80,7 @@ function render(w,h,cam,j=-1,opt={}){st.camExp=cam.exp||1;targets(w,h);const jit
   if(st.mode==='part'&&W&&W.parts)drawParts(o);
   const wet=st.mode==='sph'&&W||st.mode==='fake';
   if(wet){const grab=()=>{gl.bindFramebuffer(gl.READ_FRAMEBUFFER,R.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,R.fs);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindTexture(gl.TEXTURE_2D,R.scn);gl.generateMipmap(gl.TEXTURE_2D)};grab();
-    const wat=w=>{gl.disable(gl.CULL_FACE);gl.bindFramebuffer(gl.FRAMEBUFFER,R.fk);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);each(P.thk,{},w);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,R.ms);each(P.wat,{uScn:R.scn,uDep:R.dep,uThk:R.thk,uTint:1},w)};
+    const wat=w=>{gl.disable(gl.CULL_FACE);gl.bindFramebuffer(gl.FRAMEBUFFER,R.fk);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);each(P.thk,{uDep:R.dep},w);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,R.ms);each(P.wat,{uScn:R.scn,uDep:R.dep,uThk:R.thk,uTint:1},w)};
     if(st.mode==='sph'){wat(W);
       // しぶき
       const T=W.T,t=((st.t%T)+T)%T;use(P.drop);U({...o,uLo:wl,uLoop:[T,t],uShut:cam.shut||1/120});gl.bindVertexArray(W.dv);const lb=x=>{let a=0,b=W.dn;while(a<b){const m=(a+b)>>1;W.dt0[m]<x?a=m+1:b=m}return a};const dr=(a,b)=>{const i=lb(a),e=lb(b);if(e>i){dropRange(i);gl.drawElementsInstanced(gl.TRIANGLES,W.di,gl.UNSIGNED_SHORT,0,e-i)}};dr(Math.max(0,t-1.2),t);if(t<1.2)dr(T+t-1.2,T+1);
