@@ -20,4 +20,4 @@ export function buildWater(scene,pipe){const m=new THREE.ShaderMaterial({transpa
     float fz=smoothstep(-15.6,-18.2,q.y)*(1.-smoothstep(4.2,6.4,abs(q.x+3.)));float fo=n3(vec3(q*1.5,uT*.55))+.6*n3(vec3(q*3.7,uT*.8));col=mix(col,mix(fallsCol((q.x+7.5)/9.),${gok(.95,.02,210)},.55)*2.7,clamp(fz*(.55+.8*fo),0.,.9));
     float sh=smoothstep(.10,.0,w0.y>-.6?th0:1.);col=mix(col,vec3(2.2,2.35,2.35),sh*.35*(.5+.5*n3(vec3(q*4.,uT*.4))));
     gl_FragColor=vec4(col,1.);}`});
-  const g=new THREE.PlaneGeometry(260,260,1,1);g.rotateX(-Math.PI/2);const w=new THREE.Mesh(g,m);w.renderOrder=-5;w.frustumCulled=false;layer(w,true,false);scene.add(w);return w;}
+  const g=new THREE.CircleGeometry(390,96);g.rotateX(-Math.PI/2);const w=new THREE.Mesh(g,m);w.renderOrder=-5;w.frustumCulled=false;layer(w,true,false);scene.add(w);return w;}
