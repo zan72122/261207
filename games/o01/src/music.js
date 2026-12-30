@@ -72,9 +72,9 @@ export class Music {
   // 絵の側が毎フレーム取り出す（鳴った瞬間に動かすため）
   drain(t) { if (!this.events.length) return []; const o = [], k = []; for (const e of this.events) (e.t <= t ? o : k).push(e); this.events = k; return o.sort((a, b) => a.t - b.t); }
 
-  start(at) { this.nextT = at; this.started = true; this.t0 = at; this.loop('wind', 'amb', .05); }
+  /*@意味 風*/ start(at) { this.nextT = at; this.started = true; this.t0 = at; this.loop('wind', 'amb', .05); }
   // 川のせせらぎ：近づくほど聞こえる（0〜1）
-  brook(v) { if (!this.started) return; const c = this.ctx.currentTime; if (!this.bk) { if (v < .02) return; this.bk = this.loop('stream', 'amb', 0); this.bkT = 0; } if (c < this.bkT) return; this.bkT = c + .15; this.bk.gain.setTargetAtTime(v * .11, c, .35); }
+  /*@意味 せせらぎ*/ brook(v) { if (!this.started) return; const c = this.ctx.currentTime; if (!this.bk) { if (v < .02) return; this.bk = this.loop('stream', 'amb', 0); this.bkT = 0; } if (c < this.bkT) return; this.bkT = c + .15; this.bk.gain.setTargetAtTime(v * .11, c, .35); }
   loop(name, tr, vol) { const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.buf(name); s.loop = true; g.gain.value = vol; s.connect(g).connect(this.tr[tr].inp); s.start(); return g; }
   tick(until = this.now() + LOOK) {
     if (!this.started) return;
