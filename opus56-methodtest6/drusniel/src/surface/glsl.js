@@ -2,7 +2,9 @@ import { HASH_GLSL } from '../core/hash.js';
 
 /** Everything repeats: noise and cells take their period, and octaves double exactly, so tiles close by themselves. */
 export const COMMON = HASH_GLSL + /* glsl */`
-uniform float tileMetres; uniform float size;
+uniform float tileMetres; uniform float size; uniform vec2 origin;
+// Where on the surface this texel lies, in tiles. The origin is 0 except when check.js bakes a tile from another starting point.
+vec2 place(){ return gl_FragCoord.xy/size + origin; }
 float sat(float x){ return clamp(x, 0., 1.); }
 float hill(float x){ x = sat(x); return x*x*(3. - 2.*x); }
 vec2 ease(vec2 t){ return t*t*t*(t*(t*6. - 15.) + 10.); }
@@ -44,7 +46,7 @@ float profileAt(float x){ // across an S-shaped tile, 0..1
 
 const ROOF_SHAPE = ROOF_LATTICE + /* glsl */`
 void main(){
-  vec2 uv = gl_FragCoord.xy/size; float cw = tileMetres/columns, ch = tileMetres/courses;
+  vec2 uv = place(); float cw = tileMetres/columns, ch = tileMetres/courses;
   float x = uv.x*columns, y = uv.y*courses; int top = int(floor(y)) + 1;
   float d = 0., t = 0., xn = 0., depth = 0.; ivec2 id = ivec2(0); bool hit = false;
   for(int n = 0; n < 5 && !hit; n++){
@@ -76,7 +78,7 @@ void main(){
 const ROOF_ALBEDO = /* glsl */`
 uniform sampler2D tA; uniform sampler2D tB;
 void main(){
-  ivec2 p = ivec2(gl_FragCoord.xy); vec2 uv = gl_FragCoord.xy/size; vec4 a = at(tA, p), b = at(tB, p);
+  ivec2 p = ivec2(gl_FragCoord.xy); vec2 uv = place(); vec4 a = at(tA, p), b = at(tB, p);
   float k = sat(.5 + (a.z - .5)*unitVariation*1.15);
   vec3 c = k < .5 ? mix(dark, middle, k*2.) : mix(middle, light, k*2. - 1.);
   c = mix(c, accent, step(a.w, accentChance)*.72);
@@ -94,7 +96,7 @@ float boardEdge(int i){ int C = int(columns); return float(i) + (h3(ivec2(imod(i
 
 const BOARD_SHAPE = BOARD_LATTICE + /* glsl */`
 void main(){
-  vec2 uv = gl_FragCoord.xy/size; vec2 q = run > .5 ? uv.yx : uv; float cw = tileMetres/columns;
+  vec2 uv = place(); vec2 q = run > .5 ? uv.yx : uv; float cw = tileMetres/columns;
   float x = q.x*columns; int c = int(floor(x)); if(x < boardEdge(c)) c--; else if(x >= boardEdge(c + 1)) c++;
   float a = boardEdge(c), b = boardEdge(c + 1), w = (b - a)*cw, s = (x - a)/(b - a); int id = imod(c, int(columns));
   vec3 h = h3(ivec2(id, 0), 1), g = h3(ivec2(id, 0), 2);
@@ -122,7 +124,7 @@ void main(){
   z -= crack*crackDepth*mix(1., .55, coat*paintBody); z += knot*.0005;
   z += tilt*((h.z - .5)*2.*(s*2. - 1.) + (g.y - .5)*2.) + cup*(4.*s*(1. - s) - .5) + lap*(.5 - s);
   float bev = sat(1. - edge/bevel); z -= bev*bev*min(bevel, .006); float gapM = 1. - smoothstep(-.0012, .0008, edge); z -= gapM*jointDepth;
-  float nail = 0., rustN = 0.; if(nails > .5){ float row = q.y*nailSpacing; float ry = (fract(row) - .5)/nailSpacing*tileMetres; int rr = int(floor(row)); vec3 e = h3(ivec2(id, rr), 9);
+  float nail = 0., rustN = 0.; if(nails > .5){ float row = q.y*nailSpacing; float ry = (fract(row) - .5)/nailSpacing*tileMetres; int rr = imod(int(floor(row)), int(nailSpacing)); vec3 e = h3(ivec2(id, rr), 9);
     for(int sd = 0; sd < 2; sd++){ vec2 nd = vec2(px - (sd == 0 ? -.27 : .27)*w - (e.x - .5)*.012, ry - (e.y - .5)*.02); float dn = length(nd); nail = max(nail, 1. - smoothstep(.0030, .0040, dn)); rustN = max(rustN, exp(-dn*dn/.00012)); } }
   z += nail*.0004 - rustN*.0008*(1. - nail);
   oA = vec4(z/reliefMetres, sat(edge/.012), h.z, g.x);
@@ -133,7 +135,7 @@ void main(){
 const BOARD_ALBEDO = /* glsl */`
 uniform sampler2D tA; uniform sampler2D tB; uniform sampler2D tC;
 void main(){
-  ivec2 p = ivec2(gl_FragCoord.xy); vec2 uv = gl_FragCoord.xy/size; vec4 a = at(tA, p), b = at(tB, p), n = at(tC, p);
+  ivec2 p = ivec2(gl_FragCoord.xy); vec2 uv = place(); vec4 a = at(tA, p), b = at(tB, p), n = at(tC, p);
   float late1 = mix(.36, b.z, contrast); vec3 wood = mix(early, late, sat(late1 + (n.w - .5)*.35));
   wood *= 1. + (a.z - .5)*boardVariation*.8; wood = mix(wood, knotColour, n.x*.75);
   float m = fbm(uv, ivec2(9), 5, 111); float grey = sat(silvering*(1.05 + m*.9 - n.x*.5)); float lum = dot(wood, vec3(.2126, .7152, .0722));
@@ -147,7 +149,7 @@ void main(){
 
 const PLASTER_SHAPE = /* glsl */`
 void main(){
-  vec2 uv = gl_FragCoord.xy/size; vec2 warp = vec2(fbm(uv, ivec2(6), 3, 201), fbm(uv, ivec2(6), 3, 203));
+  vec2 uv = place(); vec2 warp = vec2(fbm(uv, ivec2(6), 3, 201), fbm(uv, ivec2(6), 3, 203));
   float z = swell*fbm(uv, ivec2(int(swellScale)), 3, 211);
   // Trowel strokes laid over one another: the last stroke across a spot is the one that shows.
   int N = int(trowelCells); vec2 g = uv*trowelCells; ivec2 gi = ivec2(floor(g)); float best = -1., level = 0., lip = 0., along = 0., cross_ = 0., tone = .5;
@@ -174,7 +176,7 @@ void main(){
 const PLASTER_ALBEDO = /* glsl */`
 uniform sampler2D tA; uniform sampler2D tB;
 void main(){
-  ivec2 p = ivec2(gl_FragCoord.xy); vec2 uv = gl_FragCoord.xy/size; vec4 a = at(tA, p), b = at(tB, p);
+  ivec2 p = ivec2(gl_FragCoord.xy); vec2 uv = place(); vec4 a = at(tA, p), b = at(tB, p);
   float m = fbm(uv, ivec2(4), 7, 301) + .22*gn(uv*46., ivec2(46), 302), n = fbm(uv, ivec2(13), 6, 303); float k = sat(.5 + (m*1.25 + n*.35)*mottle + (a.z - .5)*.22*mottle);
   vec3 c = k < .5 ? mix(shade, base, k*2.) : mix(base, pale, k*2. - 1.);
   // Limewash goes on with a broad brush, so its thin places run in crossed strokes.
@@ -206,7 +208,7 @@ uniform sampler2D tA; uniform sampler2D tFine; uniform sampler2D tBroad; uniform
 uniform float occlusionMetres; uniform float occlusionStrength; uniform float fineMetres; uniform float broadMetres;
 float H(ivec2 p){ return at(tA, p).x*reliefMetres; }
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy); float h = H(p), f = at(tFine, p).x*reliefMetres, b = at(tBroad, p).x*reliefMetres; float texel = tileMetres/size;
-  float turn = h3(p, 401).x; float occ = 0.; float reach = occlusionMetres/texel;
+  float turn = h3(imod(ivec2(place()*size), ivec2(int(size))), 401).x; float occ = 0.; float reach = occlusionMetres/texel;
   for(int i = 0; i < 12; i++){ float a = (float(i) + turn)*.5235988; vec2 d = vec2(cos(a), sin(a)); float hor = 0.;
     for(int j = 1; j <= 6; j++){ float s = reach*pow(float(j)/6., 1.6); s = max(s, float(j)); float dh = H(p + ivec2(round(d*s))) - h; hor = max(hor, dh/sqrt(dh*dh + s*s*texel*texel)*(1. - .55*float(j)/6.)); } occ += hor; }
   float ao = pow(sat(1. - occ/12.*1.15), occlusionStrength*1.35);
@@ -216,7 +218,7 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); float h = H(p), f = at(tFine, p).
 
 export const STREAK = (drip) => /* glsl */`
 uniform sampler2D tA; uniform sampler2D tB; uniform sampler2D tR; uniform float streakMetres;
-void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec2 uv = gl_FragCoord.xy/size; float texel = tileMetres/size; int n = 40; float stepT = max(1., streakMetres/texel/float(n)); float s = 0., w = 0.;
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec2 uv = place(); float texel = tileMetres/size; int n = 40; float stepT = max(1., streakMetres/texel/float(n)); float s = 0., w = 0.;
   float wob = gn(uv*vec2(26., 5.), ivec2(26, 5), 421)*5.;
   for(int i = 0; i < n; i++){ float k = float(i)/float(n); ivec2 q = p + ivec2(int(wob*k), int(float(i)*stepT)); vec4 b = at(tB, q), r = at(tR, q); float src = ${drip} + sat(r.y)*.25; float g = (1. - k)*(1. - k); s += g*src; w += g; }
   float col = smoothstep(-.15, .55, gn(uv*vec2(70., 2.), ivec2(70, 2), 423) + .5*gn(uv*vec2(190., 3.), ivec2(190, 3), 427)); oA = vec4(s/w*col, 0., 0., 1.); }`;
@@ -226,7 +228,7 @@ export const FINISH = /* glsl */`
 uniform sampler2D tA; uniform sampler2D tB; uniform sampler2D tR; uniform sampler2D tC; uniform sampler2D tS; uniform float reliefMetres;
 layout(location = 1) out vec4 oB; layout(location = 2) out vec4 oC; layout(location = 3) out vec4 oD;
 float H(ivec2 p){ return at(tA, p).x*reliefMetres; }
-void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec2 uv = gl_FragCoord.xy/size; float texel = tileMetres/size; vec4 a = at(tA, p), b = at(tB, p), r = at(tR, p), m = at(tC, p); vec3 c = m.rgb; float rgh = m.a;
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec2 uv = place(); float texel = tileMetres/size; vec4 a = at(tA, p), b = at(tB, p), r = at(tR, p), m = at(tC, p); vec3 c = m.rgb; float rgh = m.a;
   float n1 = fbm(uv, ivec2(7), 5, 501), n2 = fbm(uv, ivec2(40), 3, 503);
   float wear = edgeWear*smoothstep(.15, .85, r.x*.7 + r.y*.75 + n2*.7 - .05); c = mix(c, edgeColour, wear*.62); rgh += edgeRoughness*wear;
   float hollow = sat(max(-r.x, 0.)*.45 + max(-r.y, 0.)*.75 + (1. - r.z)*.9 + n1*.30 - .10); float dt = dirt*hollow; c = mix(c, dirtColour*(.7 + .5*(n2 + .5)), dt*.72); rgh += dt*.08;

@@ -10,7 +10,7 @@ export function beam(b, slot, surface, points, up, w, d, { seed = 1, bevel = 0.0
   // Corner points round the section, each belonging to two of the four faces.
   const ring = far ? [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]] : [[-hw + bv, -hd], [hw - bv, -hd], [hw, -hd + bv], [hw, hd - bv], [hw - bv, hd], [-hw + bv, hd], [-hw, hd - bv], [-hw, -hd + bv]];
   const faceN = [[0, -1], [1, 0], [0, 1], [-1, 0]], cols = faceN.map(() => Math.floor(rnd.next() * L.C)), vo = faceN.map(() => rnd.next()), uo = rnd.next();
-  const frames = points.map((p, i) => { const t = unit(sub(points[Math.min(i + 1, points.length - 1)], points[Math.max(i - 1, 0)])); const X = unit(cross(up, t)); return { p, t, X, Y: cross(t, X) }; });
+  const frames = points.map((p, i) => { const t = unit(sub(points[Math.min(i + 1, points.length - 1)], points[Math.max(i - 1, 0)])); let X = cross(up, t); if (len(X) < 1e-3) X = cross(Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], t); X = unit(X); return { p, t, X, Y: cross(t, X) }; });
   let run = 0; const along = points.map((p, i) => (i ? (run += len(sub(p, points[i - 1]))) : 0));
   const wob = (i, k) => wobble * noise3(along[i] * 1.7, k * 3.1, seed * 0.37, 5);
   const place = (i, q) => { const f = frames[i], x = q[0] + wob(i, 0) + q[0] * 6 * wob(i, 2), y = q[1] + wob(i, 1) + q[1] * 6 * wob(i, 3); return add(f.p, add(mul(f.X, x), mul(f.Y, y))); };
@@ -28,11 +28,11 @@ function board(S, L, col, F, { x0, x1, ends, lift, thick, tint, bevel, shift, la
   const mid = ends((x0 + x1) / 2); if (!(mid[1] - mid[0] > 0.01)) return; const n = Math.max(1, Math.round((mid[1] - mid[0]) / step)), first = S.n, k = sec.length;
   const P = (c, y, h) => (L.across ? F.p(y, c, h) : F.p(c, y, h)), D = (s, h) => (L.across ? F.d(0, s, h) : F.d(s, 0, h));
   const uv = (c, y) => { const cc = clamp((c - x0) / w, m / w, 1 - m / w) * w; const u = (a + Math.min(e - a, (cc + (full - w) * 0.5 * (w < full * 0.9 ? 1 : 0)) / L.cw)) / L.C, v = y / L.T + shift; return L.across ? [v, u] : [u, v]; };
-  const nf = unit([lap / w, 1]);
+  const nf = unit([lap / w, 1, 0]);
   for (let j = 0; j <= n; j++) for (const [c, h, s] of sec) { const [y0, y1] = ends(c), y = mix(y0, y1, j / n), [u, v] = uv(c, y); S.v(P(c, y, slope(c) + h), s ? D(s, 0) : D(nf[0], nf[1]), u, v, typeof tint === 'function' ? tint(P(c, y, 0)) : tint); }
   const q = (A, B, C, Dd) => (L.across ? S.quad(A, Dd, C, B) : S.quad(A, B, C, Dd));
   for (let j = 0; j < n; j++) for (let i = 0; i < k - 1; i++) { const A = first + j * k + i; q(A, A + 1, A + k + 1, A + k); }
-  if (!plain) for (const j of [0, n]) { const f2 = S.n, nn = L.across ? F.d(j ? 1 : -1, 0, 0) : F.d(0, j ? 1 : -1, 0); for (const [c, h] of sec) { const [y0, y1] = ends(c), [u, v] = uv(c, j ? y1 : y0); S.v(P(c, j ? y1 : y0, slope(c) + h), nn, u, v, mul(typeof tint === 'function' ? tint(P(c, y0, 0)) : tint, 0.7)); } for (let i = 1; i < k - 1; i++) ((j > 0) === L.across) ? S.tri(f2, f2 + i, f2 + i + 1) : S.tri(f2, f2 + i + 1, f2 + i); }
+  if (!plain) for (const j of [0, n]) { const f2 = S.n, nn = L.across ? F.d(j ? 1 : -1, 0, 0) : F.d(0, j ? 1 : -1, 0); for (const [c, h] of sec) { const [y0, y1] = ends(c), [u, v] = uv(c, j ? y1 : y0); S.v(P(c, j ? y1 : y0, slope(c) + h), nn, u, v, mul(typeof tint === 'function' ? tint(P(c, y0, 0)) : tint, 0.7)); } for (let i = 1; i < k - 1; i++) ((j > 0) !== L.across) ? S.tri(f2, f2 + i, f2 + i + 1) : S.tri(f2, f2 + i + 1, f2 + i); }
 }
 
 /**
@@ -50,7 +50,7 @@ export function boardFace(b, slot, surface, F, { width, bottom = () => 0, top, o
   const cuts = openings.flatMap((o) => (L.across ? [o.y, o.y + o.h] : [o.x, o.x + o.w]));
   for (let i = 0; i < 4000; i++) {
     const c0 = first + (L.edge(start + i) - L.edge(start)) * L.cw, c1 = first + (L.edge(start + i + 1) - L.edge(start)) * L.cw; if (c0 >= reach) break;
-    const g = surface.shape.joint * 0.5, lift = near ? (rnd.next() - 0.5) * 0.005 : 0, shift = Math.floor(rnd.next() * nails) / nails; const parts = [c0, ...cuts.filter((c) => c > c0 + 0.008 && c < c1 - 0.008).sort((p, q) => p - q), Math.min(c1, reach)];
+    const g = surface.shape.joint * 0.5, lift = near ? (rnd.next() - 0.5) * 0.005 : 0, shift = Math.floor(rnd.next() * nails) / nails; const parts = [c0, ...cuts.filter((c) => c > c0 + 0.014 && c < c1 - 0.014).sort((p, q) => p - q), Math.min(c1, reach)];
     for (let k = 0; k < parts.length - 1; k++) {
       const a = parts[k], e = parts[k + 1]; const lohi = L.across ? xAt((a + e) / 2) : [bottom((a + e) / 2), top((a + e) / 2)];
       for (const [p, q] of spans(a, e, lohi[0], lohi[1])) {

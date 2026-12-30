@@ -7,7 +7,7 @@ const row = (n, x0, step, o) => Array.from({ length: n }, (_, i) => ({ kind: 'wi
 /** 港町の町家：赤い下見板、二階建て、妻入り。 */
 const QUAY = {
   seed: 23, size: { w: 9.0, d: 7.0, eave: 6.1 }, base: 0.5, walls: 'boards', gable: 'boards', battens: false,
-  surfaces: { boards: variant('board-lap', { seed: 74, shape: { paintColour: '0.36 0.105 25', paintBody: 0.45 } }), tile: variant('roof-beaver', { seed: 43, shape: { dark: '0.36 0.05 35', middle: '0.45 0.075 38', light: '0.53 0.080 42' } }) },
+  surfaces: { boards: variant('board-lap', { seed: 74, shape: { paintColour: '0.415 0.130 27', paintBody: 0.55, peel: 0.06, boardVariation: 0.8 }, weather: { edgeWear: 0.12, dirt: 0.3, streak: 0.25 } }), tile: variant('roof-beaver', { seed: 43, shape: { dark: '0.36 0.05 35', middle: '0.45 0.075 38', light: '0.53 0.080 42' } }) },
   roof: { pitch: 50, over: 0.40, verge: 0.34, sag: 0.06, sweep: 0.06 },
   colours: { shutters: '0.40 0.06 160', door: '0.38 0.055 160', frames: '0.90 0.018 88', barge: '0.88 0.018 88', wall: null, boards: null },
   front: [...row(3, 1.2, 2.8, { y: 1.25, w: 1.05, h: 1.45 }), ...row(3, 1.2, 2.8, { y: 4.0, w: 1.05, h: 1.45 })],

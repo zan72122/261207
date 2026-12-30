@@ -43,11 +43,11 @@ export class SurfaceBaker {
   }
 
   /** Returns { color, normal, arm, masks, tileMetres, recipe, dispose() }: 8-bit, mipmapped, repeating. */
-  bake(recipe, { size = 1024, anisotropy = 8 } = {}) {
+  bake(recipe, { size = 1024, anisotropy = 8, origin = [0, 0] } = {}) {
     const r = resolveSurface(recipe), fam = FAMILY_SHADERS[r.family], gl = this.renderer;
     const before = { target: gl.getRenderTarget(), auto: gl.autoClear, tone: gl.toneMapping };
     gl.autoClear = false; gl.toneMapping = THREE.NoToneMapping; this.live = [];
-    const base = { seed: r.seed, tileMetres: r.tileMetres, size };
+    const base = { seed: r.seed, tileMetres: r.tileMetres, size, origin: new THREE.Vector2(...origin) };
     const shapeHead = declare(FAMILIES[r.family]), weatherHead = declare(WEATHER);
     try {
       const shape = this.field(size, fam.shapeOuts);
