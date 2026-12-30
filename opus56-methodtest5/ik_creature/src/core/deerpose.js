@@ -3,7 +3,7 @@
 //  3) 蹄→球節を決め、前肢・後肢それぞれの解剖学的な拘束つき解析IKで関節を解く  4) 首・頭・耳・尾
 import * as THREE from 'three';
 import { V, J, BI, BONES, boneMat, COFFIN, legPts, neckCurve, NECK_N, NECK_TA, NECK_TB, TAIL_N, tailPts, EAR, EYE, JAW, bindMatrices, bindNeck } from './rig.js';
-import { clamp, lerp, smooth, smoother, swingProgress, GaitPlanner, StridePlan } from './gait.js';
+import { clamp, lerp, smooth, smoother, swingProgress, GaitPlanner, StridePlan, liftShape } from './gait.js';
 import { groundH } from './terrain.js'; import './props.js';
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const dist = (a, b) => V(...J[a]).distanceTo(V(...J[b]));
@@ -18,6 +18,8 @@ export const FEET = [
   { name: 'FR', phase: .745, duty: .645, fwd: .475, lat: .110, yaw: .09, clear: .058, hind: false, side: 'R' },
 ];
 export const STRIDE = 1.5;
+const HOOF = [[.010, 0], [.004, -.024], [.004, .024], [-.045, -.037], [-.045, .037], [-.098, -.020], [-.098, .020], [-.075, 0]]; for (const f of FEET) f.sole = HOOF;
+const HOOF3 = [...HOOF.map(([a, b]) => [a, 0, b]), [-.115, .085, 0]];      // 持ち上げ量の計算用（最後の点は副蹄のあたり）
 
 // --- 前肢：肩甲骨の回転で肩を決めたあと、上腕＋（橈骨＋中手骨）を解く。立脚中は手根をほぼ伸ばしきり、遊脚だけ手根を折る
 const EL_EXT = 168 * D2R;
@@ -37,13 +39,15 @@ function solveMono(fn, D, hi) { let a = 0, b = hi; for (let i = 0; i < 30; i++) 
 export const FORE_MAX = foreD(0, 0).D, HIND_MAX = hindD(0).D;
 
 // 蹄の角度（0=接地 +で踵が上がる）
-export const heelSched = t => .62 * smooth((t - .80) / .20) ** 1.35;                 // 立脚末期の踵離れ
+export const heelSched = t => .62 * clamp((t - .80) / .20, 0, 1) ** 1.6;                 // 立脚末期の踵離れ
 function hoofSwing(t, hind) {
   const pk = hind ? 1.02 : 1.12;
   if (t < .30) return lerp(.62, pk, Math.sin(t / .30 * Math.PI / 2));
   if (t < .84) return lerp(pk, -.13, smooth((t - .30) / .54));
   return lerp(-.13, 0, smooth((t - .84) / .16));
 }
+// 蹄先の高さ：前半に山、着地直前に小さな二山目。離地の瞬間は速度0から上がる
+function swingHeight(clr, t) { return clr * Math.sin(Math.PI * t * (1 + .9 * Math.max(0, 1 - t) ** 1.5)) * smooth(t / .10) + clr * .30 * bump(t, .80, .13) * smooth((1 - t) / .16) * smooth(t / .2); }
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YZX'), _one = V(1, 1, 1);
 const bump = (t, c, w) => Math.exp(-(((t - c) / w) ** 2));
 
@@ -51,6 +55,7 @@ export class DeerPose {
   constructor(path, opts = {}) {
     this.path = path; this.plan = opts.plan || new StridePlan(path.len / Math.round(path.len / STRIDE));
     this.gait = new GaitPlanner({ path, plan: this.plan, feet: FEET, lane: opts.lane || 0 });
+    this.gait.sweep = (i, a, b, step, t) => { const f = FEET[i], h = swingProgress(t), y = swingHeight(f.clear * clamp(step, 0, 1), t), p = hoofSwing(t, f.hind), c = Math.cos(p), s = Math.sin(p); let dy = b.yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const w = a.yaw + dy * smooth(t), cy = Math.cos(w), sy = Math.sin(w), X = lerp(a.x, b.x, h), Y = lerp(a.y, b.y, h) + y, Z = lerp(a.z, b.z, h); return HOOF3.map(([u, v, r]) => { const q = u * c + v * s; return [X + cy * q - sy * r, Y - u * s + v * c, Z + sy * q + cy * r]; }); };
     this.bind = bindMatrices(); this.bindInv = this.bind.map(m => m.clone().invert());
     this.M = BONES.map(() => new THREE.Matrix4());            // 世界行列
     this.legs = FEET.map(f => ({ f, pts: legPts(f.side, f.hind), J: Array.from({ length: 7 }, () => V(0, 0, 0)), toe: V(0, 0, 0), n: V(0, 1, 0), info: {} }));
@@ -125,15 +130,13 @@ export class DeerPose {
   // 足先：立脚は世界に固定、遊脚は弧を描く
   foot(L, g) {
     const f = L.f, st = this.gait.foot(this.legs.indexOf(L), g), a = st.a; L.st = st;
-    if (st.stance) { L.toe.set(a.x, a.y, a.z); L.n.set(...a.n); L.yaw = a.yaw; L.pitch = heelSched(st.t) * clamp(a.L / this.plan.stride, 0, 1); L.load = Math.sin(Math.PI * clamp(st.t, 0, 1)) ** .7; L.swing = 0; }
+    if (st.stance) { L.toe.set(a.x, a.y, a.z); L.n.set(...a.n); L.yaw = a.yaw; L.pitch = heelSched(st.t) * clamp(a.L / this.plan.stride, 0, 1); L.load = smooth(st.t / .35) * smooth((1 - st.t) / .35); L.swing = 0; }
     else {
       const b = st.b, t = st.t, h = swingProgress(t), k = clamp(st.arc.step / 1.2, 0, 1), amp = clamp(st.arc.step / 1.0, 0, 1);
       L.toe.set(lerp(a.x, b.x, h), lerp(a.y, b.y, h), lerp(a.z, b.z, h));
       // 蹄先の高さ：前半に山（手根・飛節の折れ）、着地直前に小さな二山目
-      const clr = f.clear * amp, w = f.hind ? .30 : .29;
-      let y = clr * Math.sin(Math.PI * Math.pow(t, .64)) ** 1.0 + clr * .30 * bump(t, .80, .13) * smooth((1 - t) / .16) * smooth(t / .2);
-      if (st.arc.need > .004) { const c = clamp(st.arc.at, .25, .75); const u = h < c ? h / c : (1 - h) / (1 - c); y = Math.max(y, 0) + (st.arc.need + .02) * smoother(clamp(u * 1.35, 0, 1)); }
-      L.toe.y += y; L.n.set(...a.n).lerp(V(...b.n), smooth(t)).normalize();
+      const y = swingHeight(f.clear * amp, t);
+      L.toe.y += y + st.arc.need * liftShape(t, st.arc.c, st.arc.d); L.n.set(...a.n).lerp(V(...b.n), smooth(t)).normalize();
       let dy = b.yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); L.yaw = a.yaw + dy * smooth(t);
       L.pitch = lerp(heelSched(1) * clamp(a.L / this.plan.stride, 0, 1) * (1 - t), hoofSwing(t, f.hind), k); L.load = 0; L.swing = k;
       L.obs = st.arc.need;
@@ -154,18 +157,19 @@ export class DeerPose {
     const inv = this._ti = new THREE.Matrix4().copy(this.T).invert(), q = L.toe.clone().applyMatrix4(inv), rel = q.x - (.46 - J.thorax[0]);
     const sg = L.sig = clamp(.36 * rel, -.24, .22) + .10 * L.swing * Math.sin(Math.PI * clamp(L.st.t, 0, 1)) * .6;
     const st = L.pts[0], sh = L.pts[1], dx = sh.x - st.x, dy = sh.y - st.y, c = Math.cos(sg), s = Math.sin(sg);
-    const slide = -.012 * L.load + .010 * L.swing;                                                       // 肩帯の筋の吊り：荷重側は肩甲骨が上へ残り胸が沈む
+    const slide = -.012 * L.load + .010 * L.swing * smooth(L.st.t / .28) * smooth((1 - L.st.t) / .28);                                                       // 肩帯の筋の吊り：荷重側は肩甲骨が上へ残り胸が沈む
     L.sTop = V(st.x - J.thorax[0], st.y - J.thorax[1] - slide, st.z).applyMatrix4(this.T);
     return out.set(st.x + dx * c - dy * s - J.thorax[0], st.y + dx * s + dy * c - J.thorax[1] - slide, sh.z).applyMatrix4(this.T);
   }
   reachGap(L) {
-    const o = this.origin(L, V(0, 0, 0)), max = (L.f.hind ? HIND_MAX : FORE_MAX) * .992;
-    // 踵を上げて届くならそれで済ます（踵離れは届く範囲から自然に出る）
-    let p = L.pitch; const fe = V(0, 0, 0); this.fetlock(L, p, fe); let D = fe.distanceTo(o);
-    const lim = L.st.stance ? 1.0 * smooth((L.st.t - .45) / .3) : lerp(1.6, 0, smooth((L.st.t - .25) / .4));
-    while (D > max && p < lim) { p += .03; this.fetlock(L, p, fe); D = fe.distanceTo(o); }
-    L.pitch = p; if (D <= max) return 0;
-    const dy = o.y - fe.y, hx = Math.sqrt(Math.max(0, D * D - dy * dy)); return hx < max ? dy - Math.sqrt(max * max - hx * hx) : .05;
+    const o = this.origin(L, V(0, 0, 0)), hard = (L.f.hind ? HIND_MAX : FORE_MAX) * .992, st = L.st, fe = V(0, 0, 0), p0 = L.pitch, gap = p => this.fetlock(L, p, fe).distanceTo(o);
+    // 踵を上げて届くならそれで済ます（踵離れは届く範囲から自然に出る）。D(p)=max となる角度を刻み＋二分法で求める
+    const rise = (max, lim) => { let p = p0; if (gap(p) <= max) return p; while (p < lim) { const q = Math.min(lim, p + .04); if (gap(q) <= max) { let lo = p, hi = q; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (gap(m) > max) lo = m; else hi = m; } return hi; } p = q; } return Math.max(p0, lim); };
+    // 離地の前から脚を少し緩めておき、伸びきりから急に折れるのを防ぐ。緩めるための踵上げは 1.2 rad で頭打ちにする
+    const ease = (L.f.hind ? .012 : .024) * (st.stance ? smooth((st.t - .76) / .24) : 1 - smooth((st.t - .08) / .30)), lim = st.stance ? 1.15 * smooth((st.t - .45) / .3) : lerp(1.2, 0, smooth((st.t - .25) / .4)), pe = rise(hard * (1 - ease), lim * 1.3), cap = pe > .9 ? .9 + .3 * Math.tanh((pe - .9) / .3) : pe;
+    L.pitch = Math.max(p0, cap, rise(hard, lim));
+    const D = gap(L.pitch); if (D <= hard) return 0;
+    const dy = o.y - fe.y, hx = Math.sqrt(Math.max(0, D * D - dy * dy)); return hx < hard ? dy - Math.sqrt(hard * hard - hx * hx) : .05;
   }
   leg(L) {
     const { M } = this, s = L.f.side, o = this.origin(L, L.J[0]), F = this.fetlock(L, L.pitch, L.J[3]);
@@ -183,7 +187,7 @@ export class DeerPose {
       boneMat(M[BI['fem' + s]], o, L.J[1], lat); boneMat(M[BI['tib' + s]], L.J[1], L.J[2], lat); boneMat(M[BI['mtar' + s]], L.J[2], F, lat);
       boneMat(M[BI['hpas' + s]], F, L.coffin, L.R); this.hoof(M[BI['hhoof' + s]], L);
     } else {
-      const t = L.st.t, rho = L.swing * 1.15 * Math.sin(Math.PI * clamp(t / .86, 0, 1)) ** .8;
+      const t = L.st.t, rho = L.swing * 1.15 * smooth(t / .30) * smooth((.90 - t) / .42);
       const f = solveMono(x => foreD(x, rho), D, 1.6), r = foreD(f, rho); L.ang = { elbow: r.e / D2R, carpus: 180 - r.k / D2R };
       const h = LEN.hum, A = Math.acos(clamp((h * h + D * D - r.de * r.de) / (2 * h * D), -1, 1));
       const el = L.J[1].copy(o).addScaledVector(u, h * Math.cos(A)).addScaledVector(w, -h * Math.sin(A));

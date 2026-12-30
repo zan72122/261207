@@ -1,14 +1,15 @@
 // プリンセスの姿勢ソルバ。鹿と同じ考え方（足場計画→足→骨盤→脚IK→体幹→腕IK）。骨は「静立姿勢からの変位行列」で持つ。
-import * as THREE from 'three'; import { V, BI, bindMatrices } from './rig.js'; import { clamp, lerp, smooth, smoother, swingProgress, GaitPlanner } from './gait.js'; import { groundH } from './terrain.js';
+import * as THREE from 'three'; import { V, BI, bindMatrices } from './rig.js'; import { clamp, lerp, smooth, swingProgress, GaitPlanner, liftShape } from './gait.js'; import { groundH } from './terrain.js';
 const TAU = Math.PI * 2, X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 export const PFEET = [{ name: 'L', phase: 0, duty: .62, fwd: -.035, lat: -.062, yaw: .06, clear: .045, side: 'L' }, { name: 'R', phase: .5, duty: .62, fwd: -.035, lat: .062, yaw: .06, clear: .045, side: 'R' }];
 const HEEL = .055, BALL = .125, ANK = .080;                                            // 足首の真下から踵・母趾球まで、足首の高さ
+const SHOE = [[-.062, 0], [-.045, -.034], [-.045, .034], [.05, -.045], [.05, .045], [.125, -.042], [.125, .042], [.187, 0]], SOLE3 = [...SHOE.map(([a, b]) => [a, -ANK, b]), [-.055, -.01, 0]]; for (const f of PFEET) f.sole = SHOE;      // 靴底の点（足首の真下から見た [前, 右]）
 const FWD = .30, DUTYMID = .31;
 const m4 = () => new THREE.Matrix4(), rotOf = m => new THREE.Quaternion().setFromRotationMatrix(m), _o = V(1, 1, 1);
 export class PrincessPose {
   constructor(meta, path, deer, { lane = .77, fwd = FWD, stride } = {}) {
     this.meta = meta; this.path = path; this.deer = deer; this.lane = lane; this.fwd = fwd; this.stride = stride || path.len / 56; const L = this.stride; this.plan = { stride: L, s: g => g * L, strideAt: () => L };
-    this.gait = new GaitPlanner({ path, plan: this.plan, feet: PFEET, lane, search: .05, footR: .06 }); this.names = meta.bones; this.B = Object.fromEntries(meta.bones.map((b, i) => [b, i])); this.J = {}; this.par = {}; for (const b of meta.bones) { const [h, t, p] = meta.joints[b]; this.J[b] = { h: V(...h), t: V(...t) }; this.par[b] = p; }
+    this.gait = new GaitPlanner({ path, plan: this.plan, feet: PFEET, lane, search: .27 }); this.gait.sweep = (i, a, b, step, t) => { const F = this.swingBase(PFEET[i], a, b, t, {}), c = Math.cos(F.pitch), s = Math.sin(F.pitch), cy = Math.cos(F.yaw), sy = Math.sin(F.yaw); return SOLE3.map(([u, v, r]) => { const q = u * c + v * s; return [F.ank.x + cy * q - sy * r, F.ank.y - u * s + v * c, F.ank.z + sy * q + cy * r]; }); }; this.names = meta.bones; this.B = Object.fromEntries(meta.bones.map((b, i) => [b, i])); this.J = {}; this.par = {}; for (const b of meta.bones) { const [h, t, p] = meta.joints[b]; this.J[b] = { h: V(...h), t: V(...t) }; this.par[b] = p; }
     this.W = this.names.map(m4); this.Q = {}; this.ph0 = .15; this.needs = new Map(); this.feet = PFEET.map(f => ({ f, ank: V(0, 0, 0), knee: V(0, 0, 0), hip: V(0, 0, 0), pitch: 0 }));
     // 手の静立基底（指の向き・掌の向き）
     this.hand = {}; for (const s of ['L', 'R']) { const j = n => this.J[n + '.' + s], f = j('finger3-1').h.clone().sub(j('wrist').h).normalize(), d = j('metacarpal1').t.clone().sub(j('metacarpal4').t), n = V(0, 0, 0).crossVectors(f, d).normalize(); if (s === 'R') n.negate(); this.hand[s] = { f, n, q: this.basis(f, n) }; }
@@ -19,11 +20,14 @@ export class PrincessPose {
   at(b, v) { return v.clone().applyMatrix4(this.W[this.B[b]]); }
   child(b, q) { const p = this.par[b]; this.set(b, q ? this.Q[p].clone().multiply(q) : this.Q[p].clone(), this.at(p, this.J[b].h)); }                     // 親に対する局所回転（静立座標軸）
   aim(b, pos, end, to, tw) { const q0 = tw || this.Q[this.par[b]], v = end.clone().sub(this.J[b].h).applyQuaternion(q0).normalize(), q = new THREE.Quaternion().setFromUnitVectors(v, to.clone().sub(pos).normalize()).multiply(q0); this.set(b, q, pos); }
+  pit(t) { return t < .16 ? lerp(-.30, 0, smooth(t / .16)) : t < .52 ? 0 : .78 * smooth((t - .52) / .48) ** 1.2; }                       // 立脚中の足の角度：踵で着き、平らになり、踵から離れる
+  place(h, p, out) { const d = V(Math.cos(h.yaw), 0, Math.sin(h.yaw)), n = V(...h.n), D = d.addScaledVector(n, -d.dot(n)).normalize(), c = Math.cos(p), s = Math.sin(p), piv = p < 0 ? -HEEL : BALL, x = -piv, y = ANK; return out.set(h.x, h.y, h.z).addScaledVector(D, piv + x * c + y * s).addScaledVector(n, -x * s + y * c + .001); }
+  // 遊脚の足首（障害物の持ち上げを除く）
+  swingBase(f, A, B, t, F) { const h = swingProgress(t), a = this.place(A, this.pit(1), V(0, 0, 0)), b = this.place(B, this.pit(0), V(0, 0, 0)); F.ank = (F.ank || V(0, 0, 0)).lerpVectors(a, b, h); F.ank.y += f.clear * Math.sin(Math.PI * Math.pow(t, .8)); F.pitch = t < .5 ? lerp(this.pit(1), .10, smooth(t / .5)) : lerp(.10, this.pit(0), smooth((t - .5) / .5)); let dy = B.yaw - A.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); F.yaw = A.yaw + dy * smooth(t); return F; }
   foot(i, gp) {
-    const F = this.feet[i], f = F.f, st = this.gait.foot(i, gp), pit = t => t < .16 ? lerp(-.30, 0, smooth(t / .16)) : t < .52 ? 0 : .78 * smooth((t - .52) / .48) ** 1.2;
-    const place = (h, p, out) => { const d = V(Math.cos(h.yaw), 0, Math.sin(h.yaw)), n = V(...h.n), D = d.addScaledVector(n, -d.dot(n)).normalize(), c = Math.cos(p), s = Math.sin(p), piv = p < 0 ? -HEEL : BALL, x = -piv, y = ANK; return out.set(h.x, h.y, h.z).addScaledVector(D, piv + x * c + y * s).addScaledVector(n, -x * s + y * c + .001); };
-    F.st = st; if (st.stance) { F.pitch = pit(st.t); place(st.a, F.pitch, F.ank); F.yaw = st.a.yaw; F.n = V(...st.a.n); }
-    else { const t = st.t, h = swingProgress(t), a = place(st.a, pit(1), V(0, 0, 0)), b = place(st.b, pit(0), V(0, 0, 0)); F.ank.lerpVectors(a, b, h); let y = f.clear * Math.sin(Math.PI * Math.pow(t, .8)); if (st.arc.need > .004) { const c = clamp(st.arc.at, .25, .75), u = h < c ? h / c : (1 - h) / (1 - c); y += (st.arc.need + .03) * smoother(clamp(u * 1.3, 0, 1)); } F.ank.y += y; F.pitch = t < .5 ? lerp(pit(1), .10, smooth(t / .5)) : lerp(.10, pit(0), smooth((t - .5) / .5)); let dy = st.b.yaw - st.a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); F.yaw = st.a.yaw + dy * smooth(t); F.n = V(...st.a.n).lerp(V(...st.b.n), t).normalize(); }
+    const F = this.feet[i], f = F.f, st = this.gait.foot(i, gp); F.st = st;
+    if (st.stance) { F.pitch = this.pit(st.t); this.place(st.a, F.pitch, F.ank); F.yaw = st.a.yaw; F.n = V(...st.a.n); }
+    else { this.swingBase(f, st.a, st.b, st.t, F); F.ank.y += st.arc.need * liftShape(st.t, st.arc.c, st.arc.d); F.n = V(...st.a.n).lerp(V(...st.b.n), st.t).normalize(); }
     F.toe = Math.max(0, F.pitch) * (st.stance ? 1 : 1 - smooth(clamp(st.t / .35, 0, 1)));      // 母趾球から先の折れ。踵が上がっても、つま先は地面に平らに残る
     return F;
   }

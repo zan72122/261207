@@ -22,9 +22,9 @@ export class StridePlan {
 }
 
 export class GaitPlanner {
-  // feet: [{name, phase, duty, fwd, lat, yaw, clear}]  fwd/lat は体原点からの中立足場（進行方向/右）
-  constructor({ path, plan, feet, search = .09, lane = 0, footR = .05 }) {
-    Object.assign(this, { path, plan, feet, search, lane, footR }); this.memo = new Map();
+  // feet: [{name, phase, duty, fwd, lat, yaw, clear, sole}]  fwd/lat は体原点からの中立足場（進行方向/右）。sole は足場の点から見た足裏の点 [前, 右]
+  constructor({ path, plan, feet, search = .20, lane = 0 }) {
+    Object.assign(this, { path, plan, feet, search, lane }); this.memo = new Map();
   }
   reset() { this.memo.clear(); }
   // 足 i の k 歩目の足場
@@ -39,12 +39,12 @@ export class GaitPlanner {
       const p = this.hold(f.register, kf), dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), w = .75 * (1 - smooth((d - .10) / .22));
       x += dx * w; z += dz * w;
     }
-    // 候補点探索：平らで、障害物を踏まない所を選ぶ
-    const dir = this.path.dir(s + f.fwd); let best = null;
-    for (let a = -6; a <= 6; a++) for (let b = -2; b <= 2; b++) {
-      const df = a / 6 * this.search * 2.0, dl = b / 2 * this.search * .5, X = x + dir[0] * df - dir[1] * dl, Z = z + dir[1] * df + dir[0] * dl;
+    // 候補点探索：平らで、足の裏のどの点も障害物に掛からない所を選ぶ（蹄先の1点だけで判定すると、後ろへ伸びる蹄底が石に刺さる）
+    const dir = this.path.dir(s + f.fwd), yw = Math.atan2(dir[1], dir[0]) + f.yaw * Math.sign(f.lat), cy = Math.cos(yw), sy = Math.sin(yw), hit = (X, Z, m) => (f.sole || [[0, 0]]).some(([a, b]) => obstructed(X + cy * a - sy * b, Z + sy * a + cy * b, m)); let best = null;
+    for (let a = -8; a <= 8; a++) for (let b = -2; b <= 2; b++) {
+      const df = a / 8 * this.search, dl = b / 2 * this.search * .30, X = x + dir[0] * df - dir[1] * dl, Z = z + dir[1] * df + dir[0] * dl;
       const n = groundN(X, Z, .06), dev = df * df * 1.0 + dl * dl * 2.0;
-      let c = dev * 40 + (1 - n[1]) * 1.2; if (obstructed(X, Z, this.footR + .015)) c += 50 + 0;
+      let c = dev * 40 + (1 - n[1]) * 1.2; if (hit(X, Z, .015)) c += 50; else if (hit(X, Z, .055)) c += .45;
       if (!best || c < best.c) best = { c, x: X, z: Z, n };
     }
     const L = this.plan.strideAt(gm);
@@ -59,17 +59,18 @@ export class GaitPlanner {
     const t = (l - f.duty) / (1 - f.duty);
     return { stance: false, k, t, l, a: this.hold(i, k), b: this.hold(i, k + 1), arc: this.arc(i, k) };
   }
-  // 遊脚の高さ：出発点と着地点を結ぶ線より、途中の障害物の上面がどれだけ高いか
+  // 障害物を越える持ち上げ。this.sweep(i, a, b, step, t) は「持ち上げ無しの足の外形」の世界座標の点列を返す（鹿と人がそれぞれ用意する）。
+  // 49時刻ぶん外形を動かし、どの点も地物の上面＋余裕を越えるのに必要な高さを求め、なめらかな台形 lift(t) = A·r(t/c)·r((1−t)/(1−d)) のうち A が最小の形で覆う。
   arc(i, k) {
     const key = 'a' + i + ':' + k; let r = this.memo.get(key); if (r) return r;
-    const a = this.hold(i, k), b = this.hold(i, k + 1); let need = 0, at = .5;
-    for (let j = 1; j < 24; j++) {
-      const t = j / 24, x = lerp(a.x, b.x, t), z = lerp(a.z, b.z, t);
-      for (const q of [-1, 0, 1]) { const h = solidH(x + q * this.footR * .7, z - q * this.footR * .7) - lerp(a.y, b.y, t); if (h > need) { need = h; at = t; } }
-    }
-    const step = Math.hypot(b.x - a.x, b.z - a.z);
-    r = { need, at, step }; this.memo.set(key, r); return r;
+    const a = this.hold(i, k), b = this.hold(i, k + 1), step = Math.hypot(b.x - a.x, b.z - a.z), need = [];
+    r = { need: 0, c: .5, d: .5, step }; this.memo.set(key, r); if (!this.sweep) return r;
+    for (let j = 2; j <= 46; j++) { const t = j / 48, w = smooth(t / .22) * smooth((1 - t) / .22); let m = 0; for (const [x, y, z] of this.sweep(i, a, b, step, t)) { const gy = groundH(x, z), sy = solidH(x, z); m = Math.max(m, sy > gy + .003 ? sy + .014 - y : gy + .012 * w - .010 * (1 - w) - y); } if (m > .002) need.push([t, m]); }
+    if (!need.length) return r; let best = 1e9;
+    for (const c of [.16, .22, .30, .40, .50]) for (const d of [.40, .50, .60, .70, .78, .84]) { if (d < c) continue; let A = 0; for (const [t, m] of need) A = Math.max(A, m / Math.max(1e-3, liftShape(t, c, d))); const cost = A * (1 + .35 * (d - c)) + .012 * (c < .2 || d > .8 ? 1 : 0); if (cost < best) { best = cost; r.need = Math.min(A, .34); r.c = c; r.d = d; } }
+    return r;
   }
 }
+export const liftShape = (t, c, d) => smoother(t / c) * smoother((1 - t) / (1 - d));
 // 遊脚の水平進行 0→1。離地直後は遅れ、中盤で追い越し、着地前に減速（着地速度≒0）
 export function swingProgress(t) { t = clamp(t, 0, 1); const u = 1 - Math.pow(1 - t, 1.12); return smooth(u) * .8 + smoother(u) * .2; }
