@@ -1,0 +1,8 @@
+// dist/ を作る：index.html（入口）＋ app.js（JS）＋ assets/（縮めた資材と空の絵）
+import * as esbuild from 'esbuild'; import fs from 'node:fs'; import zlib from 'node:zlib'; import crypto from 'node:crypto';
+fs.mkdirSync('dist/assets', { recursive: true }); const SZ = {}, h = crypto.createHash('sha1'), keep = new Set(); let all = 0;
+for (const [id, f, z] of [['world', 'world.bin', 1], ['tree', 'tree.bin', 1], ['princess', 'princess.bin', 1], ['animals', 'animals.bin', 1], ['skyl', 'sky_light.webp', 0], ['skyc', 'sky_clear.webp', 0]]) { const d = fs.readFileSync('assets/' + f), b = z ? zlib.deflateRawSync(d, { level: 9 }) : d; h.update(b); SZ[id] = [f, b.length, d.length]; keep.add(f); all += b.length; const o = 'dist/assets/' + f; if (!fs.existsSync(o) || !fs.readFileSync(o).equals(b)) fs.writeFileSync(o, b); }
+for (const f of fs.readdirSync('dist/assets')) if (!keep.has(f)) fs.unlinkSync('dist/assets/' + f);
+const r = await esbuild.build({ entryPoints: ['src/main.js'], bundle: true, write: false, format: 'iife', minify: true, target: ['safari15'], charset: 'utf8', legalComments: 'none', define: { __SIZES__: JSON.stringify(SZ), __VER__: JSON.stringify(h.digest('hex').slice(0, 10)) } }), js = r.outputFiles[0].text; fs.writeFileSync('dist/app.js', js);
+const v = crypto.createHash('sha1').update(js).digest('hex').slice(0, 10), t = fs.readFileSync('src/index.html', 'utf8').replace('<!--ASSETS-->', '').replace('<!--JS-->', () => `<script src="app.js?v=${v}"></script>`); fs.writeFileSync('dist/index.html', t);
+console.log('dist/ 合計', ((all + js.length + t.length) / 1e6).toFixed(2), 'MB（資材', Object.values(SZ).map(([f, n]) => f + ' ' + (n / 1e6).toFixed(2)).join('、'), '／JS', (js.length / 1e3).toFixed(0), 'KB）');
