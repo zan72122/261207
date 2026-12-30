@@ -1,16 +1,16 @@
 // 鳥の群れ。風のもと。止まる・食べる・風車のまわりを回る
 import { Flock, FREE, GO, SIT } from '../sim/flock.js';
-import { Places, sunflower } from '../sim/places.js';
+import { Places, sunflower, TRY } from '../sim/places.js';
 import { Herd } from '../engine/herd.js';
 import { clamp, damp, angd, ss, rng } from '../engine/common.js';
 export const AWAY = 0, PERCH = 1, FEED = 2, RING = 3, HOP = 4, VISIT = 5;
 export const FEED_TOP = .205, FEED_R = .68;
 export class Birds {
   constructor(g, B) {
-    const N = this.N = 192, F = () => new Float32Array(N); this.g = g; this.h = new Herd(B, ['bird0', 'bird1', 'bird2'], g.w.scene, N + 4, 'bird', [6, 20]); this.fl = new Flock(N, { R: .9, sep: .30, amax: 26, kA: 1.5, kC: .7, arr: 1.7, slot: .07 }); const R = this.R = rng(41);
+    const N = this.N = TRY.birds, F = () => new Float32Array(N); this.g = g; this.one = TRY.one; this.h = new Herd(B, ['bird0', 'bird1', 'bird2'], g.w.scene, N + 4, 'bird', [6, 20]); this.fl = new Flock(N, { R: .9, sep: .30, amax: 26, kA: 1.5, kC: .7, arr: 1.7, slot: .07 }); const R = this.R = rng(41);
     for (let i = 0; i < N; i++) this.fl.add(0, -50, 0, 5.4 + 1.6 * R()); this.mode = new Uint8Array(N); this.yaw = F(); this.f = F().fill(1); this.pit = F(); this.rol = F(); this.t = F(); this.peck = F(); this.sy = F(); this.ang = F(); this.seed = F().map(() => R()); this.sz = F().map(() => 1.26 + .22 * R()); this.kp = new Uint8Array(N); this.P = new Places(); this.here = 0; this.ring = 0; this.boost = 0; this.v0 = this.fl.vmax.slice(); this.vis = this.P.add('visit', [0, 0, 0], Array.from({ length: 16 }, () => [0, 0, 0, 0])); this.crumb = [0, 0, 0, 0];
     // 席：餌台が四つ。台の上と、そのまわりの地面
-    const L = g.w.L; this.feed = L.feed.map(([x, z]) => { const y = g.nav.y(x, z); return this.P.add('feed', [x, y + FEED_TOP, z], sunflower(56, .235, .16).map(([a, b]) => { const r = Math.hypot(a, b); if (r > FEED_R - .05) { const k = (r + .16) / r; a *= k; b *= k; } return [x + a, r < FEED_R - .05 ? y + FEED_TOP : g.nav.y(x + a, z + b) + .005, z + b, Math.atan2(-a, -b) + (R() - .5) * 1.4]; })); });
+    const L = g.w.L; this.feed = L.feed.map(([x, z]) => { const y = g.nav.y(x, z); return this.P.add('feed', [x, y + FEED_TOP, z], sunflower(N > 192 ? Math.ceil(N * .3) : 56, .235, .16).map(([a, b]) => { const r = Math.hypot(a, b); if (r > FEED_R - .05) { const k = (r + .16) / r; a *= k; b *= k; } return [x + a, r < FEED_R - .05 ? y + FEED_TOP : g.nav.y(x + a, z + b) + .005, z + b, Math.atan2(-a, -b) + (R() - .5) * 1.4]; })); });
     // 席：屋根の棟・張り綱・柵。場所の近いものどうしでひと組
     const gr = {}; for (const p of L.perch) { const k = Math.round(p[0] / 14) + ',' + Math.round(p[2] / 14); (gr[k] ||= []).push(p); } this.perch = []; for (const k in gr) { const a = gr[k], c = [0, 1, 2].map(i => a.reduce((s, q) => s + q[i], 0) / a.length); if (Math.hypot(c[0], c[2]) > 40) continue; this.perch.push(this.P.add('perch', c, a.map(q => [q[0], q[1] + .005, q[2], Math.atan2(-q[0], -q[2]) + (R() - .5) * 1.2 + (R() < .3 ? Math.PI : 0)]))); }
     const M = L.mill; this.c = [M.p[0], M.p[2] + M.hubY - 1.5, M.p[1]]; this.guide = { x: 0, y: 3, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, f: 1, to: null, pit: 0, rol: 0, t: 0, sit: false };
@@ -23,7 +23,9 @@ export class Birds {
   toRing(i, t) { this.free(i); this.mode[i] = RING; this.t[i] = t; }
   seatAll(ids, names, mode) { const got = this.P.assign(ids, this.fl, names), n = got.length; for (const [i, s, r] of got) { const f = this.fl; f.seat[i] = s; f.gx[i] = this.P.x[s]; f.sy_ = 0; this.sy[i] = this.P.y[s]; f.gy[i] = this.sy[i]; f.gz[i] = this.P.z[s]; f.st[i] = GO; f.wait[i] = (r % 24) * .06 + (r / 24 | 0) * .10; this.mode[i] = mode; this.t[i] = mode === FEED ? 5 + this.R() * 4.5 : 9e9; } return n; }
   // 餌をまいた：いる鳥みんなが、四つの餌台へ分かれて降りる
-  scatter(k = 0) { const ids = []; for (let i = 0; i < this.here; i++) if (this.mode[i] !== FEED) { this.release(i); ids.push(i); } else this.t[i] += 3; this.crumb.fill(1); return this.seatAll(ids, ['feed'], FEED); }
+  scatter(k = 0) { const ids = []; for (let i = 0; i < this.here; i++) if (this.mode[i] !== FEED) { this.release(i); ids.push(i); } else this.t[i] += 3; this.crumb.fill(1); return this.one ? this.clump(ids, this.P.P[this.feed[k]].c) : this.seatAll(ids, ['feed'], FEED); }
+  // くらべるため：席を使わず、みんなが1点をめざす
+  clump(ids, c) { const f = this.fl; for (const i of ids) { f.gx[i] = c[0]; f.gy[i] = this.sy[i] = c[1]; f.gz[i] = c[2]; f.st[i] = GO; f.wait[i] = 0; this.mode[i] = FEED; this.t[i] = 5 + this.R() * 4.5; } return ids.length; }
   // パンくずやひと休み：近くの小鳥が何羽か、足もとへ寄ってくる
   visit(p, n = 3, t = 6, r = .9) {
     const V = this.P.P[this.vis], P = this.P, f = this.fl, R = this.R, me = this.g.a, L = []; for (let i = 0; i < this.here; i++) { const m = this.mode[i]; if (m === PERCH || m === RING) L.push([Math.hypot(f.x[i] - p[0], f.z[i] - p[2]) + (m === RING ? 5 : 0), i]); } L.sort((a, b) => a[0] - b[0]); let c = 0;
@@ -35,7 +37,7 @@ export class Birds {
     const f = this.fl, C = this.c, R = this.R; let ring = 0, eat = 0, back = []; this.boost = Math.max(0, this.boost - dt * .22); const bo = 1 + .75 * Math.min(1, this.boost * 1.6); if (me && me.v > .5) { const n = this.startle(me.x, me.y + .3, me.z, 1.0); if (n) this.g.snd.flutter(n, me); }
     for (let i = 0; i < this.here; i++) {
       const m = this.mode[i]; f.vmax[i] = this.v0[i] * (m === RING ? bo : 1); if (m === RING) { this.t[i] -= dt; const dx = f.x[i] - C[0], dz = f.z[i] - C[2], d = Math.hypot(dx, dz), a = Math.atan2(dx, dz) + .55, rr = 11.2 + (this.seed[i] * 5 | 0) * .75; f.st[i] = FREE; f.gx[i] = C[0] + Math.sin(a) * rr; f.gz[i] = C[2] + Math.cos(a) * rr; f.gy[i] = C[1] + Math.sin(a * 1. + .8) * 3.2 + (this.seed[i] * 17 % 1 - .5) * 3.4; if (d < 20) ring++; if (this.t[i] < 0 && i % 3) back.push(i); }
-      else if (f.st[i] === GO) { const D = Math.hypot(f.x[i] - f.gx[i], f.z[i] - f.gz[i]); f.gy[i] = this.sy[i] + Math.min(4, Math.max(0, D - 1.1) * .34); }
+      else if (f.st[i] === GO) { const D = Math.hypot(f.x[i] - f.gx[i], f.z[i] - f.gz[i]); f.gy[i] = this.sy[i] + Math.min(4, Math.max(0, D - 1.1) * .34); if (m === FEED && f.seat[i] < 0 && D < 1.6) { eat++; if ((this.t[i] -= dt) < 0) this.toRing(i, 26 + R() * 26); } }
       else if (m === HOP) { this.ang[i] -= dt; if (this.ang[i] < 0) { const s = f.seat[i]; if (s >= 0) { f.gx[i] = this.P.x[s]; f.gz[i] = this.P.z[s]; f.st[i] = GO; f.wait[i] = 0; this.mode[i] = this.kp[i]; } else this.toRing(i, 10); } }
       else if (m === VISIT) { this.t[i] -= dt; if (this.t[i] < 0) { this.toRing(i, 6); back.push(i); } }
       else if (m === FEED) { this.t[i] -= dt; eat++; if (this.t[i] < 0) this.toRing(i, 26 + R() * 26); }

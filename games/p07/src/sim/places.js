@@ -1,5 +1,7 @@
 // 集まる場所と席。席はひまわりの種の並び。一つの席に一匹。空いたら次の子が使う
 const GA = Math.PI * (3 - Math.sqrt(5));
+// 席の効き目をくらべる時だけの口（bench/ingame.mjs、index.html?mure=one&birds=256&sheep=256）。何も付けなければ、いつもの遊び
+const Q = new URLSearchParams(globalThis.location?.search || ''); const num = (k, d) => Math.min(1024, Math.max(1, Q.get(k) | 0 || d)); export const TRY = { one: Q.get('mure') === 'one', birds: num('birds', 192), sheep: num('sheep', 34) };
 export function sunflower(count, gap, hole = 0) { const o = [], k0 = (hole / gap) ** 2 * 1.0; for (let i = 0; i < count; i++) { const r = gap * .62 * Math.sqrt(i + .5 + k0 * 2.6), a = i * GA; o.push([Math.cos(a) * r, Math.sin(a) * r]); } return o; }
 export class Places {
   constructor() { this.x = []; this.y = []; this.z = []; this.yaw = []; this.place = []; this.own = []; this.P = []; }

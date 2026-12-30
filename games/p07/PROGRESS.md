@@ -55,7 +55,8 @@
 | 12 | 人の動きと日課 | `actor.js`、`rig.js`、`daily.js` | 作業中 | ― |
 | 13 | 音と音楽 | `sound.js` | 作業中 | ― |
 | 14 | 見せ場・しるべ・カメラ・遊びの厚み | `game.js`、`cam.js`、`things.js` | 作業中 | ― |
-| 15 | 群れの設計の検証と、羊のつかえ | `sheep.js`、`birds.js`、`flock.js`、`bench/`、`METHOD.md` | 作業中 | ― |
+| 15 | 群れの設計の検証と、羊のつかえ | `sheep.js`、`birds.js`、`flock.js`、`bench/`、`METHOD.md` | 羊のつかえを直す（監査と同じ起こし方で60回とも全員着席）。遊びの中の「分散あり・なし」64／128／256 の比較、席の数の実測、作る人向けの決まり3つ。METHOD.md を書き直し | 合格・取り込み済み。組の数は本体が測り直して一致を確認 |
 | 16 | 軽さの実測と削減 | `world.js`、`assets.js`、`lod.mjs`、影の部分 | 作業中 | ― |
+| 17 | 入口と画面まわり（iPad Safari の決まり、ボタン、さわり方） | `index.html`、`main.js`、`input.js` | 作業中 | ― |
 
 STATUS: IN PROGRESS
