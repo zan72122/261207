@@ -1,0 +1,14 @@
+{
+  "name": "q04-mori-no-oishasan",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "sim": "node tools/sim.mjs",
+    "play": "node tools/play.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "^0.180.0"
+  }
+}

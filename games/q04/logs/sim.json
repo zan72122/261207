@@ -1,0 +1,750 @@
+{
+ "explore": {
+  "states": 657106,
+  "ends": 44571,
+  "dead": 0,
+  "minOpt": 2,
+  "optHist": {
+   "2": 415916
+  },
+  "finales": {
+   "fin_tsuki": 6577,
+   "fin_nushi": 14544,
+   "fin_ki": 23450
+  },
+  "deadStates": []
+ },
+ "spread": {
+  "N": 10000,
+  "stuck": 0,
+  "uniq": 9999,
+  "sets": 4632,
+  "J": 0.4353360345562562,
+  "T": 0.46775972471972443,
+  "rate": {
+   "usagi_mimi": 7602,
+   "kaze": 6649,
+   "shika_ashi": 7304,
+   "hari_happa": 5921,
+   "ame": 6197,
+   "niji": 3543,
+   "hitsuji_moko": 7490,
+   "ahiru_kushami": 7257,
+   "tanuki_taiko": 5410,
+   "usako_samui": 4915,
+   "hotaru_hikari": 3666,
+   "nagareboshi": 7262,
+   "kaeru_shakkuri": 5106,
+   "fin_nushi": 5036,
+   "risu_hoppe": 7709,
+   "kuma_onaka": 7792,
+   "hoshinoko": 4003,
+   "fin_tsuki": 2251,
+   "kitsune_koe": 6260,
+   "koguma_yoru": 4354,
+   "fukurou_nemu": 3028,
+   "risuko_shippo": 2183,
+   "fin_ki": 2713
+  },
+  "len": 12.3651
+ },
+ "memoryOff": {
+  "J": 0.43581376421566126,
+  "tau": 0.47310279226945934,
+  "seen3": 19.645,
+  "finales3": 2.026666666666667
+ },
+ "memoryOn": {
+  "J": 0.3778556133585671,
+  "tau": 0.46307954637954524,
+  "seen3": 20.517333333333333,
+  "finales3": 2.2796666666666665
+ },
+ "variants": {
+  "A 本番": {
+   "states": 657106,
+   "dead": 0,
+   "minOpt": 2,
+   "solo": 0,
+   "stuckRate": 0,
+   "J": 0.4353360345562562,
+   "tau": 0.46775972471972443,
+   "sample": []
+  },
+  "A− 安全弁だけ外す": {
+   "states": 657298,
+   "dead": 65,
+   "minOpt": 1,
+   "solo": 595,
+   "stuckRate": 0.0147,
+   "J": 0.43306905341476265,
+   "tau": 0.47254119658119687,
+   "sample": [
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "hari_happa",
+      "tanuki_taiko",
+      "risu_hoppe",
+      "risuko_shippo",
+      "hotaru_hikari",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "friend:hari",
+      "gift:momiji",
+      "friend:tanuki",
+      "gift:taiko",
+      "friend:risu",
+      "gift:donguri",
+      "bed:kami",
+      "friend:risuko",
+      "gift:ribbon",
+      "friend:hotaru",
+      "gift:lantern",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 8
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "hari_happa",
+      "tanuki_taiko",
+      "risu_hoppe",
+      "risuko_shippo",
+      "hotaru_hikari",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "friend:hari",
+      "gift:momiji",
+      "friend:tanuki",
+      "gift:taiko",
+      "friend:risu",
+      "gift:donguri",
+      "bed:kami",
+      "friend:risuko",
+      "gift:ribbon",
+      "friend:hotaru",
+      "gift:lantern",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 8
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "hari_happa",
+      "tanuki_taiko",
+      "usagi_mimi",
+      "usako_samui",
+      "hotaru_hikari",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "friend:hari",
+      "gift:momiji",
+      "friend:tanuki",
+      "gift:taiko",
+      "friend:usagi",
+      "gift:clover",
+      "friend:usako",
+      "gift:tebukuro",
+      "friend:hotaru",
+      "gift:lantern",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 8
+    }
+   ]
+  },
+  "B 受け皿（前提なしの出来事）を外す": {
+   "states": 130764,
+   "dead": 884,
+   "minOpt": 1,
+   "solo": 1831,
+   "stuckRate": 0.2441,
+   "J": 0.4862126272566404,
+   "tau": 0.43465778665778615,
+   "sample": [
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "niji",
+      "hari_happa",
+      "kaeru_shakkuri",
+      "kuma_onaka",
+      "kitsune_koe",
+      "koguma_yoru",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "flag:rainbow",
+      "friend:hari",
+      "gift:momiji",
+      "friend:kaeru",
+      "gift:shizuku",
+      "friend:kuma",
+      "gift:honey",
+      "friend:kitsune",
+      "gift:fue",
+      "friend:koguma",
+      "gift:yume",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 8
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "niji",
+      "hari_happa",
+      "kaeru_shakkuri",
+      "risu_hoppe",
+      "risuko_shippo",
+      "fukurou_nemu",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "flag:rainbow",
+      "friend:hari",
+      "gift:momiji",
+      "friend:kaeru",
+      "gift:shizuku",
+      "friend:risu",
+      "gift:donguri",
+      "bed:bell",
+      "friend:risuko",
+      "gift:ribbon",
+      "friend:fukurou",
+      "gift:hane",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 8
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "niji",
+      "hari_happa",
+      "kaeru_shakkuri",
+      "risu_hoppe",
+      "nagareboshi",
+      "risuko_shippo",
+      "hoshinoko",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "flag:rainbow",
+      "friend:hari",
+      "gift:momiji",
+      "friend:kaeru",
+      "gift:shizuku",
+      "friend:risu",
+      "gift:donguri",
+      "bed:kami",
+      "flag:starfall",
+      "friend:risuko",
+      "gift:ribbon",
+      "friend:hoshi",
+      "gift:hoshi",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 8
+    }
+   ]
+  },
+  "C 段階の窓をぴったり1つに狭める": {
+   "states": 54115,
+   "dead": 398,
+   "minOpt": 1,
+   "solo": 2135,
+   "stuckRate": 0.3507,
+   "J": 0.42194216614311036,
+   "tau": 0.6345801043401067,
+   "sample": [
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "niji",
+      "hari_happa",
+      "tanuki_taiko",
+      "kaeru_shakkuri",
+      "nagareboshi",
+      "ahiru_kushami",
+      "hotaru_hikari",
+      "hoshinoko"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "flag:rainbow",
+      "friend:hari",
+      "gift:momiji",
+      "friend:tanuki",
+      "gift:taiko",
+      "friend:kaeru",
+      "gift:shizuku",
+      "flag:starfall",
+      "friend:ahiru",
+      "gift:kai",
+      "friend:hotaru",
+      "gift:lantern",
+      "friend:hoshi",
+      "gift:hoshi"
+     ],
+     "cured": 8
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "niji",
+      "hari_happa",
+      "tanuki_taiko",
+      "kaeru_shakkuri",
+      "ahiru_kushami",
+      "hotaru_hikari"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "flag:rainbow",
+      "friend:hari",
+      "gift:momiji",
+      "friend:tanuki",
+      "gift:taiko",
+      "friend:kaeru",
+      "gift:shizuku",
+      "friend:ahiru",
+      "gift:kai",
+      "friend:hotaru",
+      "gift:lantern"
+     ],
+     "cured": 7
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "hari_happa",
+      "tanuki_taiko",
+      "kaeru_shakkuri",
+      "nagareboshi",
+      "ahiru_kushami",
+      "hotaru_hikari",
+      "hoshinoko"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "friend:hari",
+      "gift:momiji",
+      "friend:tanuki",
+      "gift:taiko",
+      "friend:kaeru",
+      "gift:shizuku",
+      "flag:starfall",
+      "friend:ahiru",
+      "gift:kai",
+      "friend:hotaru",
+      "gift:lantern",
+      "friend:hoshi",
+      "gift:hoshi"
+     ],
+     "cured": 8
+    }
+   ]
+  },
+  "D B＋C": {
+   "states": 10688,
+   "dead": 583,
+   "minOpt": 1,
+   "solo": 2423,
+   "stuckRate": 0.929,
+   "J": 0.37280139227559683,
+   "tau": 0.3998114862914853,
+   "sample": [
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "niji",
+      "hari_happa",
+      "kaeru_shakkuri",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "flag:rainbow",
+      "friend:hari",
+      "gift:momiji",
+      "friend:kaeru",
+      "gift:shizuku",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 5
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "hari_happa",
+      "kaeru_shakkuri",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "friend:hari",
+      "gift:momiji",
+      "friend:kaeru",
+      "gift:shizuku",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 5
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "hari_happa",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "friend:hari",
+      "gift:momiji",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 4
+    }
+   ]
+  },
+  "E 薬草の残りを前提にし、補充なし": {
+   "states": 239003,
+   "dead": 129,
+   "minOpt": 1,
+   "solo": 1010,
+   "stuckRate": 0.1535,
+   "J": 0.45695108395044715,
+   "tau": 0.4919295904095914,
+   "sample": [
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "niji",
+      "hari_happa",
+      "tanuki_taiko",
+      "risu_hoppe",
+      "risuko_shippo",
+      "ahiru_kushami",
+      "hotaru_hikari"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "flag:rainbow",
+      "friend:hari",
+      "gift:momiji",
+      "friend:tanuki",
+      "gift:taiko",
+      "friend:risu",
+      "gift:donguri",
+      "bed:kami",
+      "friend:risuko",
+      "gift:ribbon",
+      "friend:ahiru",
+      "gift:kai",
+      "friend:hotaru",
+      "gift:lantern"
+     ],
+     "cured": 8
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "niji",
+      "hari_happa",
+      "tanuki_taiko",
+      "usagi_mimi",
+      "usako_samui",
+      "hotaru_hikari",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "flag:rainbow",
+      "friend:hari",
+      "gift:momiji",
+      "friend:tanuki",
+      "gift:taiko",
+      "friend:usagi",
+      "gift:clover",
+      "friend:usako",
+      "gift:tebukuro",
+      "friend:hotaru",
+      "gift:lantern",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 8
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "hari_happa",
+      "tanuki_taiko",
+      "risu_hoppe",
+      "risuko_shippo",
+      "ahiru_kushami",
+      "hotaru_hikari"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "friend:hari",
+      "gift:momiji",
+      "friend:tanuki",
+      "gift:taiko",
+      "friend:risu",
+      "gift:donguri",
+      "bed:kami",
+      "friend:risuko",
+      "gift:ribbon",
+      "friend:ahiru",
+      "gift:kai",
+      "friend:hotaru",
+      "gift:lantern"
+     ],
+     "cured": 8
+    }
+   ]
+  },
+  "F D＋E": {
+   "states": 6257,
+   "dead": 458,
+   "minOpt": 1,
+   "solo": 1880,
+   "stuckRate": 0.9781,
+   "J": 0.382205046881222,
+   "tau": 0.2964894949494937,
+   "sample": [
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "niji",
+      "hari_happa",
+      "kaeru_shakkuri",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "flag:rainbow",
+      "friend:hari",
+      "gift:momiji",
+      "friend:kaeru",
+      "gift:shizuku",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 5
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "niji",
+      "ahiru_kushami",
+      "hari_happa"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "flag:rainbow",
+      "friend:ahiru",
+      "gift:kai",
+      "friend:hari",
+      "gift:momiji"
+     ],
+     "cured": 4
+    },
+    {
+     "done": [
+      "hitsuji_moko",
+      "kaze",
+      "shika_ashi",
+      "ame",
+      "hari_happa",
+      "kaeru_shakkuri",
+      "ahiru_kushami"
+     ],
+     "tags": [
+      "bed:mint",
+      "friend:hitsuji",
+      "gift:keito",
+      "flag:windy",
+      "friend:shika",
+      "gift:suzu",
+      "flag:rained",
+      "friend:hari",
+      "gift:momiji",
+      "friend:kaeru",
+      "gift:shizuku",
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "cured": 5
+    }
+   ]
+  }
+ }
+}
