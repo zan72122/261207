@@ -1,0 +1,57 @@
+{
+ "m09-dead": {
+  "game": "m09",
+  "label": "操作無効",
+  "file": "dummies/m09-dead/index.html"
+ },
+ "m01-dead": {
+  "game": "m01",
+  "label": "操作無効",
+  "file": "dummies/m01-dead/index.html"
+ },
+ "m09-cosmetic": {
+  "game": "m09",
+  "label": "反応だけ",
+  "file": "dummies/m09-cosmetic/index.html"
+ },
+ "m09-eff10": {
+  "game": "m09",
+  "label": "効き10%",
+  "file": "dummies/m09-cosmetic/index.html",
+  "query": "?eff=0.1"
+ },
+ "m09-eff25": {
+  "game": "m09",
+  "label": "効き25%",
+  "file": "dummies/m09-cosmetic/index.html",
+  "query": "?eff=0.25"
+ },
+ "m09-eff50": {
+  "game": "m09",
+  "label": "効き50%",
+  "file": "dummies/m09-cosmetic/index.html",
+  "query": "?eff=0.5"
+ },
+ "m09-eff75": {
+  "game": "m09",
+  "label": "効き75%",
+  "file": "dummies/m09-cosmetic/index.html",
+  "query": "?eff=0.75"
+ },
+ "m09-eff100": {
+  "game": "m09",
+  "label": "効き100%",
+  "file": "dummies/m09-cosmetic/index.html",
+  "query": "?eff=1"
+ },
+ "m09-anytap": {
+  "game": "m09",
+  "label": "どこでも同じ",
+  "file": "dummies/m09-anytap/index.html"
+ },
+ "m01-auto": {
+  "game": "m01",
+  "label": "自動進行",
+  "file": "dummies/m01-auto/index.html"
+ }
+}
