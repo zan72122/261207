@@ -32,10 +32,10 @@ def pack(h,val,k,name,q=92):
     Image.fromarray((np.clip(im,0,1)*255+.5).astype(np.uint8)).save(f'assets/{name}.webp',quality=q,method=6);print(name,val.mean().round(3),val.std().round(3))
 def cav(h,s):return (h-gf(h,s,mode='wrap'))
 def soil():
-    base=spec(1,2,40,1.1)*7+spec(2,12,200,1.0)*2.2
-    h,t=grains(3,2600,5,26,z=.62,flat=.55,pw=2.6)
-    h2,t2=grains(4,26000,1.6,6,z=.8)
-    lump=np.maximum(h*(spec(5,2,14,1)>-.35),h2*1.0)
+    base=spec(1,2,24,1.1)*6+spec(2,12,200,1.0)*1.2
+    h,t=grains(3,5200,6,30,z=.80,flat=.42,pw=2.4)
+    h2,t2=grains(4,30000,1.8,7,z=.95,flat=.45)
+    lump=np.maximum(h*(.55+.45*np.clip(spec(5,2,14,1)+.8,0,1)),h2)
     lump=gf(lump,.8,mode='wrap')
     peb,pt=grains(6,90,7,24,z=.55,flat=.42,pw=2.2);pm=gf((peb>0).astype(float),.7,mode='wrap')
     # 細い根
@@ -51,40 +51,48 @@ def soil():
                     X=(int(x)+dx)%N;Y=(int(y)+dy)%N;root[Y,X]=max(root[Y,X],b)
     H=H+root*4.5
     c=np.clip(cav(H,5)/5,-1,1);c2=np.clip(cav(H,22)/14,-1,1)
-    v=.46+.17*c+.12*c2+.05*(t2-.5)+.03*spec(9,3,30,1)
+    v=.46+.19*c+.17*c2+.07*(t-.5)+.05*(t2-.5)+.025*spec(9,3,30,1)
     v=v*(1-pm)+(.60+.22*(pt-.5)+.13*c)*pm
     v=v+root*.17
     pack(gf(H,.55,mode='wrap'),v,.62,'soil')
 def rock():
-    b=spec(21,2,60,1.35)*9;f=spec(22,30,400,.8)*.9
-    # 風化した石の割れ目
-    pts=rs(23).rand(46,2)*N;yy,xx=np.mgrid[0:N,0:N];wx=xx+spec(24,3,40,1.2)*16;wy=yy+spec(25,3,40,1.2)*16
-    d=np.full((3,N,N),1e9)
-    for p in pts:
-        dx=np.abs((wx-p[0]+N/2)%N-N/2);dy=np.abs((wy-p[1]+N/2)%N-N/2);q=np.hypot(dx,dy);d=np.sort(np.concatenate([d,q[None]]),0)[:3]
-    cr=np.exp(-((d[1]-d[0])/3.2)**2)*(spec(26,2,10,1)>-.1)
-    pit,_=grains(27,1500,2,8,z=.7,pw=3)
-    H=b+f*1.2-gf(cr,.8,mode='wrap')*5-pit*.55
-    v=.5+.11*np.clip(cav(H,14)/7,-1,1)+.055*spec(28,20,300,.7)-.20*gf(cr,1.0,mode='wrap')+.05*spec(29,2,12,1)
-    pack(gf(H,.6,mode='wrap'),v,.55,'rock')
+    # 水にみがかれた岩：割れた面のゆるい傾きの上に、なめらかなうねりと、細い割れ目・小さなくぼみ
+    yy,xx=np.mgrid[0:N,0:N];w1=spec(24,3,30,1.4)*9;w2=spec(25,3,30,1.4)*9
+    def cells(seed,n,tilt):
+        q=rs(seed);p=q.rand(n,2)*N;g=q.normal(size=(n,2))*tilt;z=q.rand(n)*tilt*18;d1=np.full((N,N),1e9);d2=d1.copy();H=np.zeros((N,N))
+        for i in range(n):
+            dx=(xx+w1-p[i,0]+N/2)%N-N/2;dy=(yy+w2-p[i,1]+N/2)%N-N/2;d=np.hypot(dx,dy);m=d<d1;d2=np.where(m,d1,np.minimum(d2,d));H=np.where(m,dx*g[i,0]+dy*g[i,1]+z[i],H);d1=np.where(m,d,d1)
+        return H,d2-d1
+    A,e1=cells(23,30,.16);B,e2=cells(27,150,.12)
+    A=gf(A,3.2,mode='wrap');B=gf(B,2.2,mode='wrap')
+    cr=np.exp(-(e1/2.6)**2)*(spec(26,2,8,1)>-.2);cr=gf(cr,.8,mode='wrap')
+    pit,_=grains(28,420,2,8,z=.6,pw=3)
+    H=A+B*.8+spec(21,2,26,1.7)*9+spec(22,24,160,1.1)*.75-cr*4-pit*.5
+    v=.5+.13*np.clip(cav(H,18)/9,-1,1)+.06*np.clip(cav(H,4)/2.2,-1,1)+.035*spec(29,2,12,1)+.022*spec(30,60,400,.5)-.20*cr
+    pack(gf(H,.7,mode='wrap'),v,.62,'rock')
 def turf():
-    # 短い草と苔が重なった地面
-    h=np.zeros((N,N));t=np.zeros((N,N));q=rs(31);n=24000;L=7+13*q.rand(n)
-    blades(h,t,q.rand(n)*N,q.rand(n)*N,q.rand(n)*6.28,L,.9+1.1*q.rand(n),q.rand(n))
-    H=h*6+spec(32,2,30,1.1)*4;v=.42+.2*np.clip(cav(H,6)/4,-1,1)+.17*(t-.5)*(h>.05)+.05*spec(33,3,20,1)
-    pack(gf(H,.6,mode='wrap'),v,.6,'turf',90)
+    # 上から見た短い草。株ごとに葉が外へ倒れ、根もとは暗く、葉先は明るい
+    q=rs(31);g=50;cy,cx=[v.ravel()*N/g for v in np.mgrid[0:g,0:g].astype(float)];cx=cx+(q.rand(g*g)-.5)*N/g*1.5;cy=cy+(q.rand(g*g)-.5)*N/g*1.5
+    k=17;m=g*g*k;tuft=np.repeat(q.rand(g*g),k);lean=np.repeat(q.rand(g*g)*6.28,k);a=q.rand(m)*6.28;L=(15+27*q.rand(m)**1.3)*(.75+.5*tuft)
+    bx=np.repeat(cx,k)+np.cos(a)*q.rand(m)*7+np.cos(lean)*4;by=np.repeat(cy,k)+np.sin(a)*q.rand(m)*7+np.sin(lean)*4
+    h=np.zeros((N,N));t=np.full((N,N),.5);o=q.permutation(m)
+    blades(h,t,bx[o],by[o],a[o],L[o],(1.25+1.15*q.rand(m)),q.rand(m)*.65+tuft[o]*.35,q.rand(m)*.45+tuft[o]*.35,(q.rand(m)-.5)*.09)
+    H=h*13+spec(32,2,24,1.1)*3.2;h=np.maximum(h,.28+.10*spec(34,20,120,.6));d=np.clip(h/1.35,0,1)
+    v=.13+.50*d**1.1+.17*(t-.5)*(h>.05)+.07*np.clip(cav(H,3)/3,-1,1)+.05*spec(33,3,16,1)
+    pack(gf(H,.6,mode='wrap'),v,.42,'turf',90)
 @nb.njit(cache=True)
-def blades(h,t,cx,cy,a,L,w,tint):
+def blades(h,t,cx,cy,a,L,w,tint,z0,bend):
     n=h.shape[0]
     for i in range(len(cx)):
-        x=cx[i];y=cy[i];an=a[i];z=.25+.75*(i/len(cx))
-        for k in range(int(L[i])):
-            f=k/L[i];an+=.03*(tint[i]-.5);x+=np.cos(an);y+=np.sin(an);W=w[i]*(1-f*.8)+.35
+        x=cx[i];y=cy[i];an=a[i];S=int(L[i])
+        for k in range(S):
+            f=k/L[i];an+=bend[i];x+=np.cos(an);y+=np.sin(an);W=w[i]*(1-f**1.6*.9)+.25;ca=np.cos(an);sa=np.sin(an)
+            top=z0[i]+.95*np.sin(min(1.,f*1.25)*1.5708)*(1-.22*f) # 立ち上がってから倒れる
             for dy in range(-3,4):
                 for dx in range(-3,4):
-                    d=abs(-np.sin(an)*dx+np.cos(an)*dy)
-                    if d<W:
-                        b=z*(.55+.45*f)*(1-(d/W)**2*.5);X=int(x+dx)%n;Y=int(y+dy)%n
+                    s=-sa*dx+ca*dy;d=abs(s)
+                    if d<W and abs(ca*dx+sa*dy)<1.2:
+                        b=top-.16*(1-d/W)**2;X=int(x+dx)%n;Y=int(y+dy)%n # まん中の筋を少しへこませる
                         if b>h[Y,X]:h[Y,X]=b;t[Y,X]=tint[i]
 def geode():
     # 晶洞の壁：柱の頭が並んだ、面のそろった結晶

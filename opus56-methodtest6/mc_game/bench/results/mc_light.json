@@ -1,0 +1,49 @@
+{
+ "kind": "light",
+ "env": {
+  "skin": "prod",
+  "chunk": 16,
+  "browser": "159.0.8154.112",
+  "gl": "SwiftShader（ソフトウェア描画）",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cores": 4,
+  "date": "2026-12-30T07:24:34.604Z"
+ },
+ "segs": [
+  {
+   "load0": 1.35,
+   "sec": 0.962,
+   "load1": 1.35,
+   "steal": 0
+  }
+ ],
+ "rows": [
+  {
+   "rep": 0,
+   "n": 64,
+   "mode": "part",
+   "kind": "light",
+   "skin": "prod",
+   "chunk": 16,
+   "seg": 0,
+   "open": {
+    "med": 0.08,
+    "p95": 0.1,
+    "max": 0.125,
+    "mean": 0.0805
+   },
+   "step": {
+    "med": 0.56,
+    "p95": 0.6,
+    "max": 0.7,
+    "mean": 0.5646
+   },
+   "calib": [
+    16.45,
+    16.4
+   ],
+   "glError": 0,
+   "res": 0.005
+  }
+ ]
+}

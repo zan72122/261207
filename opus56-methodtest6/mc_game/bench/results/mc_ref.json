@@ -1,0 +1,175 @@
+{
+ "env": {
+  "browser": "159.0.8154.112",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cores": 4,
+  "date": "2026-12-30T07:14:44.482Z"
+ },
+ "kraken": {
+  "unit": "ms（小さいほど速い）",
+  "med": 597.9,
+  "runs": [
+   {
+    "total": 597.9,
+    "tests": {
+     "ai-astar": 57.1,
+     "audio-beat-detection": 37.4,
+     "audio-dft": 61.7,
+     "audio-fft": 28.8,
+     "audio-oscillator": 44.8,
+     "imaging-gaussian-blur": 96.1,
+     "imaging-darkroom": 75.2,
+     "imaging-desaturate": 42.3,
+     "json-parse-financial": 9.5,
+     "json-stringify-tinderbox": 14.5,
+     "stanford-crypto-aes": 37.8,
+     "stanford-crypto-ccm": 34.6,
+     "stanford-crypto-pbkdf2": 40.5,
+     "stanford-crypto-sha256-iterative": 17.6
+    }
+   }
+  ]
+ },
+ "octane": {
+  "unit": "点（大きいほど速い）",
+  "med": 55099,
+  "runs": [
+   {
+    "total": 55099,
+    "ok": true,
+    "tests": {
+     "Richards": 42242,
+     "DeltaBlue": 108579,
+     "Crypto": 48613,
+     "RayTrace": 143410,
+     "EarleyBoyer": 83047,
+     "RegExp": 11070,
+     "Splay": 17374,
+     "SplayLatency": 15599,
+     "NavierStokes": 42146,
+     "PdfJS": 59737,
+     "Mandreel": 50496,
+     "MandreelLatency": 80406,
+     "Gameboy": 109753,
+     "CodeLoad": 46463,
+     "Box2D": 121573,
+     "zlib": 61273,
+     "Typescript": 128534
+    }
+   }
+  ]
+ },
+ "jetstream2": {
+  "unit": "点（大きいほど速い）",
+  "note": "3 項目ずつページを開き直して走らせ、全項目の幾何平均を取った",
+  "med": 240.05549914644914,
+  "runs": [
+   {
+    "total": 240.05549914644914,
+    "n": 64,
+    "of": 64,
+    "tests": {
+     "ML": 118.1883053910745,
+     "Basic": 839.6304144964253,
+     "Air": 463.93780605264203,
+     "first-inspector-code-load": 174.65052333158954,
+     "cdjs": 207.13880625289113,
+     "Babylon": 725.4462567684262,
+     "octane-code-load": 932.3423584816944,
+     "multi-inspector-code-load": 309.10482612525186,
+     "Box2D": 403.0294726552305,
+     "earley-boyer": 693.2253744501817,
+     "delta-blue": 1594.761039948605,
+     "crypto": 1106.5003222952464,
+     "navier-stokes": 832.8395084558595,
+     "mandreel": 107.2009292260941,
+     "gbemu": 128.57758159679534,
+     "regexp": 518.0414342671862,
+     "raytrace": 836.2060187492121,
+     "pdfjs": 169.6825909552541,
+     "typescript": 19.559381503192554,
+     "splay": 157.0819533429886,
+     "richards": 562.1045994199309,
+     "OfflineAssembler": 169.6832695429886,
+     "octane-zlib": 16.80989353011985,
+     "FlightPlanner": 804.2226529096107,
+     "UniPoker": 633.1692077630156,
+     "gaussian-blur": 309.2455970829233,
+     "ai-astar": 626.3065007832424,
+     "stanford-crypto-sha256": 661.1086081579554,
+     "stanford-crypto-pbkdf2": 815.7720169990831,
+     "stanford-crypto-aes": 400.5764023151296,
+     "json-stringify-inspector": 410.4600680690325,
+     "json-parse-inspector": 350.8541609674853,
+     "async-fs": 471.32507951176405,
+     "hash-map": 471.3977490488303,
+     "float-mm.c": 9.806699426893253,
+     "3d-cube-SP": 460.2904911913555,
+     "crypto-aes-SP": 639.5068316125449,
+     "base64-SP": 515.7427940137353,
+     "3d-raytrace-SP": 711.51038445984,
+     "date-format-tofte-SP": 416.6317193124124,
+     "crypto-sha1-SP": 568.7227284044674,
+     "crypto-md5-SP": 342.07094080716496,
+     "regex-dna-SP": 789.8083069479611,
+     "n-body-SP": 1275.9920954985348,
+     "date-format-xparb-SP": 1286.2535889373182,
+     "tagcloud-SP": 352.62813482018305,
+     "string-unpack-code-SP": 725.2105651788723,
+     "HashSet-wasm": 92.10430640067842,
+     "tsf-wasm": 186.33899812498248,
+     "quicksort-wasm": 573.5393346764043,
+     "gcc-loops-wasm": 66.881029492094,
+     "segmentation": 40.030996377562204,
+     "richards-wasm": 147.12247158412492,
+     "bomb-workers": 34.00813395320171,
+     "WSL": 3.446165373478029,
+     "babylon-wtb": 74.82124610070184,
+     "acorn-wtb": 65.35810852161062,
+     "espree-wtb": 77.37013128682595,
+     "coffeescript-wtb": 51.697387194488826,
+     "chai-wtb": 120.3618513553075,
+     "prepack-wtb": 57.8197506085995,
+     "lebab-wtb": 76.38441718489457,
+     "jshint-wtb": 81.39053095420842,
+     "uglify-js-wtb": 41.08379150695515
+    }
+   }
+  ]
+ },
+ "published": {
+  "date": "2026-12-30",
+  "how": "WebSearch の結果に引用された本文で確認。ページ本体は計測環境の通信制限で開けていない",
+  "a12z": {
+   "octane": {
+    "med": 42425,
+    "min": 42372,
+    "max": 43057,
+    "url": "https://www.notebookcheck.net/Apple-A12Z-Bionic-Processor-Benchmarks-and-Specs.458473.0.html"
+   },
+   "kraken": {
+    "ms": 646,
+    "url": "https://www.notebookcheck.com/Apple-A12Z-Bionic-Prozessor-Benchmarks-und-Specs.458472.0.html"
+   },
+   "jetstream2": {
+    "min": 124.5,
+    "max": 127.4,
+    "n": 3,
+    "url": "https://www.notebookcheck-cn.com/iPad-Pro-11-2020.470190.0.html"
+   }
+  },
+  "a12x": {
+   "octane": {
+    "med": 45079.5,
+    "min": 44425,
+    "max": 45734
+   },
+   "kraken": {
+    "ms": 608.5,
+    "min": 603,
+    "max": 614
+   },
+   "url": "https://www.notebookcheck.net/A12Z-Bionic-vs-A12X-Bionic_11937_10881.247596.0.html"
+  }
+ }
+}
