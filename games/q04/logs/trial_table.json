@@ -4,7 +4,7 @@
    "from": "trial",
    "k": 1,
    "finished": true,
-   "seconds": 224.5,
+   "seconds": 225.2,
    "touches": 129,
    "order": [
     "usagi_mimi",
@@ -16,8 +16,8 @@
     "kitsune_koe",
     "ahiru_kushami",
     "hari_happa",
-    "koguma_yoru",
     "kaeru_shakkuri",
+    "koguma_yoru",
     "fin_nushi"
    ],
    "kinds": {
@@ -56,8 +56,19 @@
      ]
     },
     {
-     "id": "koguma_yoru",
+     "id": "kaeru_shakkuri",
      "at": 10,
+     "by": [
+      {
+       "tag": "flag:rained",
+       "id": "ame",
+       "at": 5
+      }
+     ]
+    },
+    {
+     "id": "koguma_yoru",
+     "at": 11,
      "by": [
       {
        "tag": "friend:kuma",
@@ -73,17 +84,6 @@
        "tag": "gift:fue",
        "id": "kitsune_koe",
        "at": 7
-      }
-     ]
-    },
-    {
-     "id": "kaeru_shakkuri",
-     "at": 11,
-     "by": [
-      {
-       "tag": "flag:rained",
-       "id": "ame",
-       "at": 5
       }
      ]
     },
@@ -110,20 +110,20 @@
    "from": "trial",
    "k": 2,
    "finished": true,
-   "seconds": 217.1,
-   "touches": 135,
+   "seconds": 219.5,
+   "touches": 133,
    "order": [
+    "shika_ashi",
+    "kaze",
     "kuma_onaka",
     "hitsuji_moko",
-    "shika_ashi",
     "ame",
+    "kitsune_koe",
     "niji",
-    "kaze",
-    "ahiru_kushami",
-    "hari_happa",
     "kaeru_shakkuri",
+    "hari_happa",
     "koguma_yoru",
-    "tanuki_taiko",
+    "risu_hoppe",
     "hotaru_hikari",
     "fin_nushi"
    ],
@@ -141,35 +141,46 @@
    "broken": [],
    "chain": [
     {
-     "id": "niji",
-     "at": 5,
+     "id": "kitsune_koe",
+     "at": 6,
      "by": [
       {
-       "tag": "flag:rained",
-       "id": "ame",
-       "at": 4
+       "tag": "gift:honey",
+       "id": "kuma_onaka",
+       "at": 3
       }
      ]
     },
     {
-     "id": "hari_happa",
-     "at": 8,
+     "id": "niji",
+     "at": 7,
      "by": [
       {
-       "tag": "flag:windy",
-       "id": "kaze",
-       "at": 6
+       "tag": "flag:rained",
+       "id": "ame",
+       "at": 5
       }
      ]
     },
     {
      "id": "kaeru_shakkuri",
-     "at": 9,
+     "at": 8,
      "by": [
       {
        "tag": "flag:rained",
        "id": "ame",
-       "at": 4
+       "at": 5
+      }
+     ]
+    },
+    {
+     "id": "hari_happa",
+     "at": 9,
+     "by": [
+      {
+       "tag": "flag:windy",
+       "id": "kaze",
+       "at": 2
       }
      ]
     },
@@ -180,12 +191,17 @@
       {
        "tag": "friend:kuma",
        "id": "kuma_onaka",
-       "at": 1
+       "at": 3
       },
       {
        "tag": "gift:suzu",
        "id": "shika_ashi",
-       "at": 3
+       "at": 1
+      },
+      {
+       "tag": "gift:fue",
+       "id": "kitsune_koe",
+       "at": 6
       }
      ]
     },
@@ -196,55 +212,105 @@
       {
        "tag": "friend:shika",
        "id": "shika_ashi",
-       "at": 3
+       "at": 1
       },
       {
        "tag": "gift:suzu",
        "id": "shika_ashi",
-       "at": 3
+       "at": 1
       }
      ]
     }
    ],
-   "depth": 1
+   "depth": 2
   },
   {
    "from": "trial",
    "k": 3,
    "finished": true,
-   "seconds": 228.3,
-   "touches": 135,
+   "seconds": 226.5,
+   "touches": 116,
    "order": [
-    "risu_hoppe",
     "ahiru_kushami",
+    "kaze",
     "usagi_mimi",
+    "risu_hoppe",
     "ame",
-    "usako_samui",
-    "kuma_onaka",
-    "nagareboshi",
     "niji",
+    "shika_ashi",
     "tanuki_taiko",
+    "nagareboshi",
+    "hari_happa",
     "hoshinoko",
-    "kaeru_shakkuri",
-    "kitsune_koe",
-    "fin_ki"
+    "risuko_shippo",
+    "usako_samui",
+    "fin_tsuki"
    ],
    "kinds": {
     "patient": 9,
-    "event": 3
+    "event": 4
    },
-   "final": "fin_ki",
+   "final": "fin_tsuki",
    "minChoices": 2,
    "choiceHist": {
     "1": 1,
-    "2": 3,
-    "3": 8
+    "2": 7,
+    "3": 5
    },
    "broken": [],
    "chain": [
     {
+     "id": "niji",
+     "at": 6,
+     "by": [
+      {
+       "tag": "flag:rained",
+       "id": "ame",
+       "at": 5
+      }
+     ]
+    },
+    {
+     "id": "hari_happa",
+     "at": 10,
+     "by": [
+      {
+       "tag": "flag:windy",
+       "id": "kaze",
+       "at": 2
+      }
+     ]
+    },
+    {
+     "id": "hoshinoko",
+     "at": 11,
+     "by": [
+      {
+       "tag": "flag:starfall",
+       "id": "nagareboshi",
+       "at": 9
+      }
+     ]
+    },
+    {
+     "id": "risuko_shippo",
+     "at": 12,
+     "by": [
+      {
+       "tag": "friend:risu",
+       "id": "risu_hoppe",
+       "at": 4
+      },
+      {
+       "tag": "gift:momiji",
+       "id": "hari_happa",
+       "at": 10
+      }
+     ]
+    },
+    {
      "id": "usako_samui",
-     "at": 5,
+     "at": 13,
      "by": [
       {
        "tag": "friend:usagi",
@@ -254,56 +320,23 @@
       {
        "tag": "bed:kami",
        "id": "risu_hoppe",
-       "at": 1
-      }
-     ]
-    },
-    {
-     "id": "niji",
-     "at": 8,
-     "by": [
-      {
-       "tag": "flag:rained",
-       "id": "ame",
        "at": 4
       }
      ]
     },
     {
-     "id": "hoshinoko",
-     "at": 10,
+     "id": "fin_tsuki",
+     "at": 14,
      "by": [
       {
-       "tag": "flag:starfall",
-       "id": "nagareboshi",
-       "at": 7
-      }
-     ]
-    },
-    {
-     "id": "kaeru_shakkuri",
-     "at": 11,
-     "by": [
-      {
-       "tag": "flag:rained",
-       "id": "ame",
-       "at": 4
-      }
-     ]
-    },
-    {
-     "id": "kitsune_koe",
-     "at": 12,
-     "by": [
-      {
-       "tag": "gift:honey",
-       "id": "kuma_onaka",
-       "at": 6
+       "tag": "gift:hoshi",
+       "id": "hoshinoko",
+       "at": 11
       }
      ]
     }
    ],
-   "depth": 1
+   "depth": 2
   }
  ],
  "pairs": [
@@ -313,46 +346,46 @@
    "common": 10,
    "union": 15,
    "J": 0.667,
-   "tau": 0.689,
-   "samePos": 1
+   "tau": 0.911,
+   "samePos": 2
   },
   {
    "a": 1,
    "b": 3,
    "common": 6,
-   "union": 19,
-   "J": 0.316,
-   "tau": 0.2,
+   "union": 20,
+   "J": 0.3,
+   "tau": 0.067,
    "samePos": 1
   },
   {
    "a": 2,
    "b": 3,
    "common": 6,
-   "union": 20,
-   "J": 0.3,
-   "tau": 0.333,
-   "samePos": 1
+   "union": 21,
+   "J": 0.286,
+   "tau": 0.067,
+   "samePos": 2
   }
  ],
- "seen": 20,
+ "seen": 21,
  "unseen": [
   "fukurou_nemu",
-  "risuko_shippo",
-  "fin_tsuki"
+  "fin_ki"
  ],
  "always": [
-  "kuma_onaka",
+  "shika_ashi",
+  "kaze",
   "ame",
-  "ahiru_kushami",
-  "kaeru_shakkuri"
+  "hari_happa"
  ],
  "once": [
   "hotaru_hikari",
-  "risu_hoppe",
-  "usako_samui",
+  "tanuki_taiko",
   "nagareboshi",
   "hoshinoko",
-  "fin_ki"
+  "risuko_shippo",
+  "usako_samui",
+  "fin_tsuki"
  ]
 }

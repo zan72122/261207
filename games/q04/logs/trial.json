@@ -11,7 +11,7 @@
   {
    "k": 1,
    "finished": true,
-   "seconds": 224.5,
+   "seconds": 225.2,
    "touches": 129,
    "order": [
     "usagi_mimi",
@@ -23,8 +23,8 @@
     "kitsune_koe",
     "ahiru_kushami",
     "hari_happa",
-    "koguma_yoru",
     "kaeru_shakkuri",
+    "koguma_yoru",
     "fin_nushi"
    ],
    "picks": [
@@ -104,13 +104,13 @@
       "koguma_yoru",
       "kaeru_shakkuri"
      ],
-     "chose": "koguma_yoru"
+     "chose": "kaeru_shakkuri"
     },
     {
      "opts": [
-      "kaeru_shakkuri"
+      "koguma_yoru"
      ],
-     "chose": "kaeru_shakkuri"
+     "chose": "koguma_yoru"
     }
    ],
    "log": [
@@ -149,7 +149,7 @@
      ],
      "cured": 2,
      "stageUp": false,
-     "t": 36
+     "t": 37
     },
     {
      "n": 3,
@@ -225,7 +225,7 @@
      ],
      "cured": 4,
      "stageUp": false,
-     "t": 93
+     "t": 94
     },
     {
      "n": 7,
@@ -264,7 +264,7 @@
      ],
      "cured": 6,
      "stageUp": true,
-     "t": 133
+     "t": 134
     },
     {
      "n": 9,
@@ -285,28 +285,28 @@
     },
     {
      "n": 10,
-     "id": "koguma_yoru",
+     "id": "kaeru_shakkuri",
      "stage": 3,
      "waiting": [
-      "kaeru_shakkuri"
+      "koguma_yoru"
      ],
      "gain": [
-      "friend:koguma",
-      "gift:yume"
+      "friend:kaeru",
+      "gift:shizuku"
      ],
      "opened": [],
      "cured": 8,
      "stageUp": false,
-     "t": 171
+     "t": 174
     },
     {
      "n": 11,
-     "id": "kaeru_shakkuri",
+     "id": "koguma_yoru",
      "stage": 3,
      "waiting": [],
      "gain": [
-      "friend:kaeru",
-      "gift:shizuku"
+      "friend:koguma",
+      "gift:yume"
      ],
      "opened": [
       "risu_hoppe"
@@ -343,10 +343,10 @@
     "ahiru_kushami:drag": 4,
     "hari_happa:tap": 1,
     "hari_happa:drag": 1,
-    "koguma_yoru:drag": 2,
-    "koguma_yoru:tap": 1,
     "kaeru_shakkuri:drag": 3,
     "kaeru_shakkuri:tap": 1,
+    "koguma_yoru:drag": 2,
+    "koguma_yoru:tap": 1,
     "fin_nushi:drag": 2,
     "fin_nushi:circle": 1,
     "fin_nushi:tap": 2
@@ -356,20 +356,20 @@
   {
    "k": 2,
    "finished": true,
-   "seconds": 217.1,
-   "touches": 135,
+   "seconds": 219.5,
+   "touches": 133,
    "order": [
+    "shika_ashi",
+    "kaze",
     "kuma_onaka",
     "hitsuji_moko",
-    "shika_ashi",
     "ame",
+    "kitsune_koe",
     "niji",
-    "kaze",
-    "ahiru_kushami",
-    "hari_happa",
     "kaeru_shakkuri",
+    "hari_happa",
     "koguma_yoru",
-    "tanuki_taiko",
+    "risu_hoppe",
     "hotaru_hikari",
     "fin_nushi"
    ],
@@ -379,69 +379,84 @@
       "shika_ashi",
       "kuma_onaka"
      ],
-     "chose": "kuma_onaka"
+     "chose": "shika_ashi"
     },
     {
      "opts": [
-      "shika_ashi",
       "hitsuji_moko",
-      "kaze"
-     ],
-     "chose": "hitsuji_moko"
-    },
-    {
-     "opts": [
-      "tanuki_taiko",
-      "ahiru_kushami",
-      "ame"
-     ],
-     "chose": "ame"
-    },
-    {
-     "opts": [
-      "tanuki_taiko",
-      "ahiru_kushami",
-      "niji"
-     ],
-     "chose": "niji"
-    },
-    {
-     "opts": [
-      "tanuki_taiko",
-      "ahiru_kushami",
+      "kuma_onaka",
       "kaze"
      ],
      "chose": "kaze"
     },
     {
      "opts": [
-      "tanuki_taiko",
-      "ahiru_kushami"
+      "hitsuji_moko",
+      "kuma_onaka"
      ],
-     "chose": "ahiru_kushami"
+     "chose": "kuma_onaka"
     },
     {
      "opts": [
-      "tanuki_taiko",
-      "hari_happa"
+      "hitsuji_moko",
+      "hari_happa",
+      "ame"
      ],
-     "chose": "hari_happa"
+     "chose": "hitsuji_moko"
     },
     {
      "opts": [
-      "tanuki_taiko",
+      "kitsune_koe",
+      "hari_happa",
+      "ame"
+     ],
+     "chose": "ame"
+    },
+    {
+     "opts": [
+      "kitsune_koe",
+      "hari_happa",
+      "niji"
+     ],
+     "chose": "kitsune_koe"
+    },
+    {
+     "opts": [
       "kaeru_shakkuri",
-      "nagareboshi"
+      "hari_happa",
+      "niji"
+     ],
+     "chose": "niji"
+    },
+    {
+     "opts": [
+      "kaeru_shakkuri",
+      "hari_happa"
      ],
      "chose": "kaeru_shakkuri"
     },
     {
      "opts": [
-      "tanuki_taiko",
+      "risu_hoppe",
+      "hari_happa",
+      "nagareboshi"
+     ],
+     "chose": "hari_happa"
+    },
+    {
+     "opts": [
+      "risu_hoppe",
       "koguma_yoru",
       "nagareboshi"
      ],
      "chose": "koguma_yoru"
+    },
+    {
+     "opts": [
+      "risu_hoppe",
+      "hotaru_hikari"
+     ],
+     "chose": "risu_hoppe"
     },
     {
      "opts": [
@@ -453,52 +468,69 @@
    "log": [
     {
      "n": 1,
-     "id": "kuma_onaka",
+     "id": "shika_ashi",
      "stage": 1,
      "waiting": [
-      "shika_ashi"
+      "kuma_onaka"
      ],
      "gain": [
-      "friend:kuma",
-      "gift:honey"
+      "friend:shika",
+      "gift:suzu"
      ],
      "opened": [
       "kaze"
      ],
      "cured": 1,
      "stageUp": false,
-     "t": 254
+     "t": 244
     },
     {
      "n": 2,
-     "id": "hitsuji_moko",
+     "id": "kaze",
      "stage": 1,
      "waiting": [
-      "shika_ashi",
-      "kaze"
+      "kuma_onaka",
+      "hitsuji_moko"
      ],
      "gain": [
-      "friend:hitsuji",
-      "gift:keito"
+      "flag:windy"
+     ],
+     "opened": [
+      "hari_happa"
+     ],
+     "cured": 1,
+     "stageUp": false,
+     "t": 253
+    },
+    {
+     "n": 3,
+     "id": "kuma_onaka",
+     "stage": 1,
+     "waiting": [
+      "hitsuji_moko"
+     ],
+     "gain": [
+      "friend:kuma",
+      "gift:honey"
      ],
      "opened": [
       "ame"
      ],
      "cured": 2,
      "stageUp": false,
-     "t": 269
+     "t": 277
     },
     {
-     "n": 3,
-     "id": "shika_ashi",
+     "n": 4,
+     "id": "hitsuji_moko",
      "stage": 1,
      "waiting": [
-      "ahiru_kushami",
-      "kaze"
+      "hari_happa",
+      "ame"
      ],
      "gain": [
-      "friend:shika",
-      "gift:suzu"
+      "friend:hitsuji",
+      "gift:keito"
      ],
      "opened": [
       "kitsune_koe",
@@ -506,15 +538,15 @@
      ],
      "cured": 3,
      "stageUp": true,
-     "t": 286
+     "t": 292
     },
     {
-     "n": 4,
+     "n": 5,
      "id": "ame",
      "stage": 2,
      "waiting": [
-      "ahiru_kushami",
-      "tanuki_taiko"
+      "hari_happa",
+      "kitsune_koe"
      ],
      "gain": [
       "flag:rained"
@@ -525,87 +557,70 @@
      ],
      "cured": 3,
      "stageUp": false,
-     "t": 297
+     "t": 303
     },
     {
-     "n": 5,
+     "n": 6,
+     "id": "kitsune_koe",
+     "stage": 2,
+     "waiting": [
+      "hari_happa",
+      "niji"
+     ],
+     "gain": [
+      "friend:kitsune",
+      "gift:fue"
+     ],
+     "opened": [],
+     "cured": 4,
+     "stageUp": false,
+     "t": 321
+    },
+    {
+     "n": 7,
      "id": "niji",
      "stage": 2,
      "waiting": [
-      "ahiru_kushami",
-      "tanuki_taiko"
+      "hari_happa",
+      "kaeru_shakkuri"
      ],
      "gain": [
       "flag:rainbow"
      ],
      "opened": [],
-     "cured": 3,
-     "stageUp": false,
-     "t": 301
-    },
-    {
-     "n": 6,
-     "id": "kaze",
-     "stage": 2,
-     "waiting": [
-      "ahiru_kushami",
-      "tanuki_taiko"
-     ],
-     "gain": [
-      "flag:windy"
-     ],
-     "opened": [
-      "hari_happa"
-     ],
-     "cured": 3,
-     "stageUp": false,
-     "t": 307
-    },
-    {
-     "n": 7,
-     "id": "ahiru_kushami",
-     "stage": 2,
-     "waiting": [
-      "tanuki_taiko"
-     ],
-     "gain": [
-      "friend:ahiru",
-      "gift:kai"
-     ],
-     "opened": [],
      "cured": 4,
      "stageUp": false,
-     "t": 324
+     "t": 329
     },
     {
      "n": 8,
-     "id": "hari_happa",
+     "id": "kaeru_shakkuri",
      "stage": 2,
      "waiting": [
-      "tanuki_taiko"
+      "hari_happa"
      ],
      "gain": [
-      "friend:hari",
-      "gift:momiji"
+      "friend:kaeru",
+      "gift:shizuku"
      ],
      "opened": [
       "nagareboshi"
      ],
      "cured": 5,
      "stageUp": false,
-     "t": 338
+     "t": 350
     },
     {
      "n": 9,
-     "id": "kaeru_shakkuri",
+     "id": "hari_happa",
      "stage": 2,
      "waiting": [
-      "tanuki_taiko",
+      "risu_hoppe",
       "nagareboshi"
      ],
      "gain": [
-      "friend:kaeru",
-      "gift:shizuku"
+      "friend:hari",
+      "gift:momiji"
      ],
      "opened": [
       "hotaru_hikari",
@@ -613,14 +628,14 @@
      ],
      "cured": 6,
      "stageUp": true,
-     "t": 362
+     "t": 364
     },
     {
      "n": 10,
      "id": "koguma_yoru",
      "stage": 3,
      "waiting": [
-      "tanuki_taiko",
+      "risu_hoppe",
       "nagareboshi"
      ],
      "gain": [
@@ -630,23 +645,26 @@
      "opened": [],
      "cured": 7,
      "stageUp": false,
-     "t": 386
+     "t": 387
     },
     {
      "n": 11,
-     "id": "tanuki_taiko",
+     "id": "risu_hoppe",
      "stage": 3,
      "waiting": [
       "hotaru_hikari"
      ],
      "gain": [
-      "friend:tanuki",
-      "gift:taiko"
+      "friend:risu",
+      "gift:donguri",
+      "bed:kami"
      ],
-     "opened": [],
+     "opened": [
+      "risuko_shippo"
+     ],
      "cured": 8,
      "stageUp": false,
-     "t": 401
+     "t": 404
     },
     {
      "n": 12,
@@ -659,11 +677,11 @@
      ],
      "opened": [
       "usagi_mimi",
-      "risu_hoppe"
+      "ahiru_kushami"
      ],
      "cured": 9,
      "stageUp": true,
-     "t": 410
+     "t": 413
     },
     {
      "n": 13,
@@ -674,31 +692,31 @@
      "opened": [],
      "cured": 9,
      "stageUp": false,
-     "t": 432
+     "t": 435
     }
    ],
    "verbs": {
     "fin_nushi:choose": 1,
+    "shika_ashi:drag": 2,
+    "shika_ashi:circle": 1,
+    "null:choose": 11,
+    "kaze:swipe": 1,
     "kuma_onaka:drag": 4,
     "kuma_onaka:circle": 1,
     "kuma_onaka:rub": 1,
-    "null:choose": 11,
     "hitsuji_moko:drag": 2,
-    "shika_ashi:drag": 2,
-    "shika_ashi:circle": 1,
     "ame:rub": 1,
+    "kitsune_koe:drag": 4,
     "niji:swipe": 1,
-    "kaze:swipe": 1,
-    "ahiru_kushami:drag": 4,
-    "hari_happa:tap": 1,
-    "hari_happa:drag": 1,
     "kaeru_shakkuri:drag": 3,
     "kaeru_shakkuri:tap": 1,
+    "hari_happa:tap": 1,
+    "hari_happa:drag": 1,
     "koguma_yoru:drag": 2,
     "koguma_yoru:tap": 1,
-    "tanuki_taiko:drag": 1,
-    "tanuki_taiko:tap": 1,
-    "tanuki_taiko:rub": 1,
+    "risu_hoppe:drag": 1,
+    "risu_hoppe:tap": 1,
+    "risu_hoppe:pick": 1,
     "hotaru_hikari:tap": 1,
     "fin_nushi:drag": 2,
     "fin_nushi:circle": 1,
@@ -709,22 +727,23 @@
   {
    "k": 3,
    "finished": true,
-   "seconds": 228.3,
-   "touches": 135,
+   "seconds": 226.5,
+   "touches": 116,
    "order": [
-    "risu_hoppe",
     "ahiru_kushami",
+    "kaze",
     "usagi_mimi",
+    "risu_hoppe",
     "ame",
-    "usako_samui",
-    "kuma_onaka",
-    "nagareboshi",
     "niji",
+    "shika_ashi",
     "tanuki_taiko",
+    "nagareboshi",
+    "hari_happa",
     "hoshinoko",
-    "kaeru_shakkuri",
-    "kitsune_koe",
-    "fin_ki"
+    "risuko_shippo",
+    "usako_samui",
+    "fin_tsuki"
    ],
    "picks": [
     {
@@ -732,28 +751,35 @@
       "risu_hoppe",
       "ahiru_kushami"
      ],
-     "chose": "risu_hoppe"
-    },
-    {
-     "opts": [
-      "usagi_mimi",
-      "ahiru_kushami",
-      "kaze"
-     ],
      "chose": "ahiru_kushami"
     },
     {
      "opts": [
+      "risu_hoppe",
       "usagi_mimi",
-      "kuma_onaka",
       "kaze"
+     ],
+     "chose": "kaze"
+    },
+    {
+     "opts": [
+      "risu_hoppe",
+      "usagi_mimi"
      ],
      "chose": "usagi_mimi"
     },
     {
      "opts": [
+      "risu_hoppe",
+      "shika_ashi",
+      "ame"
+     ],
+     "chose": "risu_hoppe"
+    },
+    {
+     "opts": [
       "usako_samui",
-      "kuma_onaka",
+      "shika_ashi",
       "ame"
      ],
      "chose": "ame"
@@ -761,64 +787,123 @@
     {
      "opts": [
       "usako_samui",
-      "kuma_onaka",
-      "kaze"
-     ],
-     "chose": "usako_samui"
-    },
-    {
-     "opts": [
-      "tanuki_taiko",
-      "kuma_onaka",
-      "kaze"
-     ],
-     "chose": "kuma_onaka"
-    },
-    {
-     "opts": [
-      "tanuki_taiko",
-      "kaeru_shakkuri",
-      "nagareboshi"
-     ],
-     "chose": "nagareboshi"
-    },
-    {
-     "opts": [
-      "tanuki_taiko",
-      "kaeru_shakkuri",
+      "shika_ashi",
       "niji"
      ],
      "chose": "niji"
     },
     {
      "opts": [
-      "tanuki_taiko",
-      "kaeru_shakkuri",
-      "kaze"
+      "usako_samui",
+      "shika_ashi"
+     ],
+     "chose": "shika_ashi"
+    },
+    {
+     "opts": [
+      "usako_samui",
+      "tanuki_taiko"
      ],
      "chose": "tanuki_taiko"
     },
     {
      "opts": [
-      "hoshinoko",
-      "kaeru_shakkuri"
+      "usako_samui",
+      "hari_happa",
+      "nagareboshi"
+     ],
+     "chose": "nagareboshi"
+    },
+    {
+     "opts": [
+      "usako_samui",
+      "hari_happa"
+     ],
+     "chose": "hari_happa"
+    },
+    {
+     "opts": [
+      "usako_samui",
+      "hoshinoko"
      ],
      "chose": "hoshinoko"
     },
     {
      "opts": [
-      "kitsune_koe"
+      "usako_samui",
+      "risuko_shippo"
      ],
-     "chose": "kitsune_koe"
+     "chose": "risuko_shippo"
+    },
+    {
+     "opts": [
+      "usako_samui"
+     ],
+     "chose": "usako_samui"
     }
    ],
    "log": [
     {
      "n": 1,
+     "id": "ahiru_kushami",
+     "stage": 1,
+     "waiting": [
+      "risu_hoppe"
+     ],
+     "gain": [
+      "friend:ahiru",
+      "gift:kai"
+     ],
+     "opened": [
+      "kaze"
+     ],
+     "cured": 1,
+     "stageUp": false,
+     "t": 466
+    },
+    {
+     "n": 2,
+     "id": "kaze",
+     "stage": 1,
+     "waiting": [
+      "risu_hoppe",
+      "usagi_mimi"
+     ],
+     "gain": [
+      "flag:windy"
+     ],
+     "opened": [
+      "hari_happa"
+     ],
+     "cured": 1,
+     "stageUp": false,
+     "t": 475
+    },
+    {
+     "n": 3,
+     "id": "usagi_mimi",
+     "stage": 1,
+     "waiting": [
+      "risu_hoppe"
+     ],
+     "gain": [
+      "friend:usagi",
+      "gift:clover"
+     ],
+     "opened": [
+      "ame"
+     ],
+     "cured": 2,
+     "stageUp": false,
+     "t": 490
+    },
+    {
+     "n": 4,
      "id": "risu_hoppe",
      "stage": 1,
      "waiting": [
-      "ahiru_kushami"
+      "shika_ashi",
+      "ame"
      ],
      "gain": [
       "friend:risu",
@@ -826,57 +911,19 @@
       "bed:kami"
      ],
      "opened": [
-      "kaze"
-     ],
-     "cured": 1,
-     "stageUp": false,
-     "t": 459
-    },
-    {
-     "n": 2,
-     "id": "ahiru_kushami",
-     "stage": 1,
-     "waiting": [
-      "usagi_mimi",
-      "kaze"
-     ],
-     "gain": [
-      "friend:ahiru",
-      "gift:kai"
-     ],
-     "opened": [
-      "ame"
-     ],
-     "cured": 2,
-     "stageUp": false,
-     "t": 477
-    },
-    {
-     "n": 3,
-     "id": "usagi_mimi",
-     "stage": 1,
-     "waiting": [
-      "kuma_onaka",
-      "kaze"
-     ],
-     "gain": [
-      "friend:usagi",
-      "gift:clover"
-     ],
-     "opened": [
       "usako_samui",
       "tanuki_taiko"
      ],
      "cured": 3,
      "stageUp": true,
-     "t": 496
+     "t": 507
     },
     {
-     "n": 4,
+     "n": 5,
      "id": "ame",
      "stage": 2,
      "waiting": [
-      "kuma_onaka",
+      "shika_ashi",
       "usako_samui"
      ],
      "gain": [
@@ -888,52 +935,65 @@
      ],
      "cured": 3,
      "stageUp": false,
-     "t": 507
+     "t": 517
     },
     {
-     "n": 5,
-     "id": "usako_samui",
+     "n": 6,
+     "id": "niji",
      "stage": 2,
      "waiting": [
-      "kuma_onaka",
-      "kaze"
+      "shika_ashi",
+      "usako_samui"
      ],
      "gain": [
-      "friend:usako",
-      "gift:tebukuro"
+      "flag:rainbow"
+     ],
+     "opened": [],
+     "cured": 3,
+     "stageUp": false,
+     "t": 522
+    },
+    {
+     "n": 7,
+     "id": "shika_ashi",
+     "stage": 2,
+     "waiting": [
+      "usako_samui"
+     ],
+     "gain": [
+      "friend:shika",
+      "gift:suzu"
      ],
      "opened": [],
      "cured": 4,
      "stageUp": false,
-     "t": 521
+     "t": 536
     },
     {
-     "n": 6,
-     "id": "kuma_onaka",
+     "n": 8,
+     "id": "tanuki_taiko",
      "stage": 2,
      "waiting": [
-      "tanuki_taiko",
-      "kaze"
+      "usako_samui"
      ],
      "gain": [
-      "friend:kuma",
-      "gift:honey"
+      "friend:tanuki",
+      "gift:taiko"
      ],
      "opened": [
-      "kitsune_koe",
       "nagareboshi"
      ],
      "cured": 5,
      "stageUp": false,
-     "t": 549
+     "t": 553
     },
     {
-     "n": 7,
+     "n": 9,
      "id": "nagareboshi",
      "stage": 2,
      "waiting": [
-      "tanuki_taiko",
-      "kaeru_shakkuri"
+      "usako_samui",
+      "hari_happa"
      ],
      "gain": [
       "flag:starfall"
@@ -941,51 +1001,34 @@
      "opened": [],
      "cured": 5,
      "stageUp": false,
-     "t": 561
-    },
-    {
-     "n": 8,
-     "id": "niji",
-     "stage": 2,
-     "waiting": [
-      "tanuki_taiko",
-      "kaeru_shakkuri"
-     ],
-     "gain": [
-      "flag:rainbow"
-     ],
-     "opened": [],
-     "cured": 5,
-     "stageUp": false,
      "t": 566
     },
     {
-     "n": 9,
-     "id": "tanuki_taiko",
+     "n": 10,
+     "id": "hari_happa",
      "stage": 2,
      "waiting": [
-      "kaeru_shakkuri",
-      "kaze"
+      "usako_samui"
      ],
      "gain": [
-      "friend:tanuki",
-      "gift:taiko"
+      "friend:hari",
+      "gift:momiji"
      ],
      "opened": [
+      "risuko_shippo",
       "hotaru_hikari",
-      "hoshinoko",
-      "koguma_yoru"
+      "hoshinoko"
      ],
      "cured": 6,
      "stageUp": true,
-     "t": 580
+     "t": 576
     },
     {
-     "n": 10,
+     "n": 11,
      "id": "hoshinoko",
      "stage": 3,
      "waiting": [
-      "kaeru_shakkuri"
+      "usako_samui"
      ],
      "gain": [
       "friend:hoshi",
@@ -994,85 +1037,89 @@
      "opened": [],
      "cured": 7,
      "stageUp": false,
-     "t": 604
+     "t": 601
     },
     {
-     "n": 11,
-     "id": "kaeru_shakkuri",
+     "n": 12,
+     "id": "risuko_shippo",
      "stage": 3,
      "waiting": [
-      "kitsune_koe"
+      "usako_samui"
      ],
      "gain": [
-      "friend:kaeru",
-      "gift:shizuku"
+      "friend:risuko",
+      "gift:ribbon"
      ],
      "opened": [],
      "cured": 8,
      "stageUp": false,
-     "t": 626
+     "t": 617
     },
     {
-     "n": 12,
-     "id": "kitsune_koe",
+     "n": 13,
+     "id": "usako_samui",
      "stage": 3,
      "waiting": [],
      "gain": [
-      "friend:kitsune",
-      "gift:fue"
+      "friend:usako",
+      "gift:tebukuro"
      ],
      "opened": [
-      "shika_ashi",
+      "kuma_onaka",
       "hitsuji_moko"
      ],
      "cured": 9,
      "stageUp": true,
-     "t": 644
+     "t": 632
     },
     {
-     "n": 13,
-     "id": "fin_ki",
+     "n": 14,
+     "id": "fin_tsuki",
      "stage": 4,
      "waiting": [],
      "gain": [],
      "opened": [],
      "cured": 9,
      "stageUp": false,
-     "t": 660
+     "t": 661
     }
    ],
    "verbs": {
     "fin_nushi:choose": 1,
+    "ahiru_kushami:drag": 4,
+    "null:choose": 12,
+    "kaze:swipe": 1,
+    "usagi_mimi:drag": 3,
     "risu_hoppe:drag": 1,
     "risu_hoppe:tap": 1,
     "risu_hoppe:pick": 1,
-    "null:choose": 11,
-    "ahiru_kushami:drag": 4,
-    "usagi_mimi:drag": 3,
     "ame:rub": 1,
-    "usako_samui:drag": 2,
-    "usako_samui:rub": 1,
-    "kuma_onaka:drag": 4,
-    "kuma_onaka:circle": 1,
-    "kuma_onaka:rub": 1,
-    "nagareboshi:tap": 1,
     "niji:swipe": 1,
+    "shika_ashi:drag": 2,
+    "shika_ashi:circle": 1,
     "tanuki_taiko:drag": 1,
     "tanuki_taiko:tap": 1,
     "tanuki_taiko:rub": 1,
+    "nagareboshi:tap": 1,
+    "hari_happa:tap": 1,
+    "hari_happa:drag": 1,
     "hoshinoko:drag": 2,
     "hoshinoko:circle": 1,
     "hoshinoko:rub": 1,
-    "kaeru_shakkuri:drag": 3,
-    "kaeru_shakkuri:tap": 1,
-    "kitsune_koe:drag": 4,
-    "fin_ki:drag": 1,
-    "fin_ki:tap": 2
+    "risuko_shippo:tap": 1,
+    "risuko_shippo:drag": 1,
+    "risuko_shippo:circle": 1,
+    "usako_samui:drag": 2,
+    "usako_samui:rub": 1,
+    "fin_tsuki:drag": 4,
+    "fin_tsuki:circle": 1,
+    "fin_tsuki:rub": 1,
+    "fin_tsuki:tap": 1
    },
    "broken": []
   }
  ],
  "errors": [],
  "edge": [],
- "wall": 137.999
+ "wall": 136.026
 }

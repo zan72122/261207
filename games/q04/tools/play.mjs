@@ -10,7 +10,7 @@ p.on('pageerror', e => { errs.push(e.message); console.log('ERR', e.message, e.s
 await p.goto('file://' + process.cwd() + `/index.html?test&dpr=${process.env.DPR || 1}&seed=${seed}&${q}`); await p.waitForFunction('window.ready', null, { timeout: 90000 }); const cdp = await cx.newCDPSession(p);
 const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: Math.max(1, Math.min(+w - 2, x)), y: Math.max(1, Math.min(+h - 2, y)), id: 1 }] });
 const step = n => p.evaluate(n => { __game.step(n); const g = __game.goal(), s = __game.state(); return { g, s }; }, n); let sn = 0;
-const snap = async t => { if (!+shots) return; fs.mkdirSync(S, { recursive: true }); await p.evaluate('__game.render()'); await p.screenshot({ path: `${S}/${name}_${String(sn++).padStart(3, '0')}_${t}.png` }); };
+const snap = async t => { if (!+shots) return; if (sn < (+process.env.SNAPFROM || 0)) { sn++; return; } fs.mkdirSync(S, { recursive: true }); await p.evaluate('__game.render()'); await p.screenshot({ path: `${S}/${name}_${String(sn++).padStart(3, '0')}_${t}.png` }); };
 let held0 = -1, wait0 = 0; const margins = []; const out = { name, seed: +seed, sloppy: +sloppy, view: [+w, +h], input: 'CDP touch', plays: [] }; let st = await step(10), same = 0, lastN = -1; const wall = Date.now();
 for (let k = 0; k < +plays; k++) {
   const pick = [], stuckAt = []; let done = false, tEnd0 = 0, verbs = {}, lastNow = null, idle = 0, attempts = 0, touches = 0, t0 = st.s.t, logs = null, ended = false;
