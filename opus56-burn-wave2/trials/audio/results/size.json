@@ -2,19 +2,19 @@
  "files": {
   "snd/core.js": 1975,
   "snd/sfx.js": 4537,
-  "snd/compose.js": 4741,
+  "snd/compose.js": 4662,
   "snd/bgm.js": 2175,
   "sound.js": 3639
  },
- "sum": 17067,
+ "sum": 16988,
  "old": 3336,
  "other": 59,
- "added": 13790,
+ "added": 13711,
  "sfxOnly": 6512,
- "bgmOnly": 6916,
+ "bgmOnly": 6837,
  "audio": {
-  "BGM 1周 Opus 64k": 421811,
-  "BGM 1周 AAC 96k": 548263,
+  "BGM 1周 Opus 64k": 417707,
+  "BGM 1周 AAC 96k": 547941,
   "効果音 23種（録り直しなし） Opus 48k": 198548,
   "効果音 23種（録り直し全部） Opus 48k": 532572,
   "効果音 23種（録り直し全部） AAC 64k": 719744

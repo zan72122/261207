@@ -2,139 +2,139 @@
  {
   "name": "snow",
   "band": 5080,
-  "overLoud": 55.4,
+  "overLoud": 54.6,
   "overMid": 61
  },
  {
   "name": "puff",
   "band": 6400,
   "overLoud": 57.6,
-  "overMid": 59.6
+  "overMid": 60.5
  },
  {
   "name": "lamp0",
   "band": 635,
-  "overLoud": 15.2,
-  "overMid": 31.4
+  "overLoud": 15.4,
+  "overMid": 32
  },
  {
   "name": "lamp1",
   "band": 635,
   "overLoud": 14.6,
-  "overMid": 30.8
+  "overMid": 31.2
  },
  {
   "name": "lamp2",
   "band": 635,
-  "overLoud": 16.4,
-  "overMid": 32.5
+  "overLoud": 16.9,
+  "overMid": 33.4
  },
  {
   "name": "lift",
   "band": 504,
-  "overLoud": 13.6,
-  "overMid": 29
+  "overLoud": 13.4,
+  "overMid": 28.5
  },
  {
   "name": "tree",
   "band": 5080,
-  "overLoud": 52.3,
-  "overMid": 57.9
+  "overLoud": 51.9,
+  "overMid": 58.3
  },
  {
   "name": "crystal",
-  "band": 1008,
-  "overLoud": 25.9,
-  "overMid": 43.2
+  "band": 1270,
+  "overLoud": 25.5,
+  "overMid": 42.4
  },
  {
   "name": "star",
   "band": 635,
-  "overLoud": 11.9,
-  "overMid": 28.1
+  "overLoud": 12.3,
+  "overMid": 28.8
  },
  {
   "name": "moon",
   "band": 126,
-  "overLoud": 14.5,
-  "overMid": 42.6
+  "overLoud": 14.2,
+  "overMid": 42.4
  },
  {
   "name": "pet",
   "band": 100,
-  "overLoud": 35.8,
-  "overMid": 42.5
+  "overLoud": 36.8,
+  "overMid": 43.9
  },
  {
   "name": "aurora",
   "band": 635,
-  "overLoud": 11.4,
-  "overMid": 27.6
+  "overLoud": 11.7,
+  "overMid": 28.2
  },
  {
   "name": "rabbit",
   "band": 800,
-  "overLoud": 22.3,
-  "overMid": 35.8
+  "overLoud": 22.2,
+  "overMid": 35.7
  },
  {
   "name": "kit",
   "band": 1008,
-  "overLoud": 27.7,
-  "overMid": 45.1
+  "overLoud": 27.1,
+  "overMid": 44.3
  },
  {
   "name": "fox",
   "band": 504,
-  "overLoud": 15,
-  "overMid": 30.5
+  "overLoud": 15.9,
+  "overMid": 31
  },
  {
   "name": "deer",
   "band": 504,
-  "overLoud": 12.6,
-  "overMid": 28
+  "overLoud": 12.4,
+  "overMid": 27.6
  },
  {
   "name": "owl",
   "band": 317,
   "overLoud": 10.9,
-  "overMid": 15.2
+  "overMid": 15.3
  },
  {
   "name": "bear",
   "band": 100,
-  "overLoud": 41.8,
-  "overMid": 48.5
+  "overLoud": 41.2,
+  "overMid": 48.3
  },
  {
   "name": "seal",
   "band": 1008,
-  "overLoud": 19.6,
-  "overMid": 37
+  "overLoud": 18.8,
+  "overMid": 35.9
  },
  {
   "name": "bird",
   "band": 1600,
-  "overLoud": 28.1,
-  "overMid": 49.6
+  "overLoud": 28.2,
+  "overMid": 49
  },
  {
   "name": "chime",
   "band": 635,
   "overLoud": 14.3,
-  "overMid": 30.5
+  "overMid": 30.9
  },
  {
   "name": "low",
   "band": 200,
-  "overLoud": 10,
-  "overMid": 25.4
+  "overLoud": 10.2,
+  "overMid": 23.5
  },
  {
   "name": "step",
   "band": 5080,
-  "overLoud": 46,
-  "overMid": 51.6
+  "overLoud": 43.8,
+  "overMid": 50.2
  }
 ]

@@ -1,5 +1,5 @@
 // Safari と同じ WebKit で、音の始まり方と実際に出た音を確かめる：node measure/webkit.mjs [録音の置き場所]
-// 用意：Xvfb（DISPLAY=:77）、pulseaudio、WebKitWebDriver --port=4777 を先に動かしておく。音は pulseaudio の出口を録って確かめる。
+// 用意：Xvfb（DISPLAY=:77）、pulseaudio（pactl unload-module module-suspend-on-idle で休ませない）、WebKitWebDriver --port=4777 を先に動かしておく。音は pulseaudio の出口を録って確かめる。
 // 指の入力は WebKitGTK のドライバーでは出せないので、ここではマウスのクリックで見る（指の順番は unlock.mjs の「iOS の規則」で見る）。
 import { serve, save } from './lib.mjs'; import { spawn } from 'child_process'; import fs from 'fs';
 const srv = await serve(), W = 'http://127.0.0.1:4777', all = {}, wait = ms => new Promise(r => setTimeout(r, ms));

@@ -1,4 +1,4 @@
-// BGM の変奏が、何周まで聴き分けられる変化を保つか：node measure/variation.mjs [曲数] [周数]
+// BGM の変奏が、何周まで聴き分けられる変化を保つか：node measure/variation.mjs [曲数] [周数] [最初の種] [保存名]
 // 実際の音に混ぜてから比べる。物差しは2つ。
 //   注意：八分音符ごとに、鳴っている高さ（半音49本）を並べて比べる。音符・和音・伴奏のちがいが分かる
 //   ぼんやり：4小節ごとの平均の響き（24帯域、dB）を比べる。音色・高さ・細かさのちがいだけが分かる
@@ -37,7 +37,7 @@ if (!isMainThread) {
     parentPort.postMessage(out);
   });
 } else {
-  const songs = +process.argv[2] || 12, cycles = +process.argv[3] || 40, seeds = Array.from({ length: songs }, (_, i) => 101 + i * 37), jobs = seeds.map(seed => ({ seed, cycles, seeds })), res = [];
+  const songs = +process.argv[2] || 12, cycles = +process.argv[3] || 40, first = +process.argv[4] || 101, name = process.argv[5] || 'variation', seeds = Array.from({ length: songs }, (_, i) => first + i * 37), jobs = seeds.map(seed => ({ seed, cycles, seeds })), res = [];
   await Promise.all([0, 1, 2, 3].map(() => new Promise(done => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: 1 }), next = () => { const j = jobs.shift(); if (j) w.postMessage(j); else { w.terminate(); done(); } }; w.on('message', r => { res.push(r); next(); }); w.on('error', e => { throw e; }); next(); })));
   res.sort((a, b) => a.seed - b.seed); const anchor = {}; for (const k in res[0].anchor) { const all = res.flatMap(r => r.anchor[k]); anchor[k] = [0, 1].map(i => ({ med: med(all.map(v => v[i])), lo: q(all.map(v => v[i]), .1), hi: q(all.map(v => v[i]), .9) })); }
   const top = anchor['別の曲'][0].med, lineN = anchor['旋律を2小節だけ差し替え'][0].med, line8 = anchor['旋律を8小節差し替え'][0].med, lineF = Math.min(anchor['主旋律の楽器だけ変える'][1].med, anchor['伴奏の型だけ変える'][1].med);
@@ -47,5 +47,5 @@ if (!isMainThread) {
     const at = n => ({ n, near: med(res.map(r => r.dist[k].near[n - 2][0])), nearMin: Math.min(...res.map(r => r.dist[k].near[n - 2][0])), far: med(res.map(r => r.dist[k].near[n - 2][1])), home: med(res.map(r => r.dist[k].home[n - 2][0])) }); const a = first(0, lineN), a8 = first(0, line8), b = first(1, lineF), known = res.flatMap(r => r.dist[k].own.slice(1).map((v, i) => v < r.dist[k].other[i + 1])), scoreMax = Math.max(...res.flatMap(r => r.dist[k].score)), score = med(res.flatMap(r => r.dist[k].score)), known10 = res.flatMap(r => r.dist[k].own.slice(1, 10).map((v, i) => v < r.dist[k].other[i + 1])), rate = a => a.filter(Boolean).length / a.length;
     report[k] = { firstSimilar: a, firstSimilar8: a8, firstVague: b, table: [2, 3, 5, 10, 20, 30, 40, 60].filter(n => n <= cycles).map(at), prevVague: med(res.flatMap(r => r.dist[k].prev.map(d => d[1]))), prevBelow: res.flatMap(r => r.dist[k].prev.map(d => d[1] < lineF)).filter(Boolean).length / (songs * (cycles - 1)), known: rate(known), known10: rate(known10), score, scoreMax };
     console.log(`\n${k}\n 注意の線を初めて下回った周（曲ごと、- は${cycles}周まで無し）:`, a.map(v => v || '-').join(' '), `\n 8小節差し替えの線では:`, a8.map(v => v || '-').join(' '), `\n ぼんやりの線では:`, b.map(v => v || '-').join(' '), `\n 直前の周とぼんやり同じ割合: ${(report[k].prevBelow * 100).toFixed(0)}%\n ほかの${songs - 1}曲のどれよりも自分の1周目に近い周: ${(rate(known) * 100).toFixed(0)}%（10周目まで ${(rate(known10) * 100).toFixed(0)}%）\n 譜面で、前の一番似た周と旋律が同じ時間: 中央 ${(score * 100).toFixed(0)}% 最大 ${(scoreMax * 100).toFixed(0)}%`); for (const t of report[k].table) console.log(`  ${String(t.n).padStart(2)}周目 それまでで一番似た周との差: 注意 ${t.near.toFixed(3)}（最小 ${t.nearMin.toFixed(3)}） ぼんやり ${t.far.toFixed(2)}dB`); }
-  save('variation.json', { songs, cycles, anchor, lineN, line8, lineF, top, report, raw: res.map(r => ({ seed: r.seed, dist: Object.fromEntries(Object.entries(r.dist).map(([k, d]) => [k, { near: d.near.map(v => v.map(x => +x.toFixed(4))), prev: d.prev.map(v => v.map(x => +x.toFixed(4))), own: d.own.map(x => +x.toFixed(3)), other: d.other.map(x => +x.toFixed(3)), score: d.score.map(x => +x.toFixed(2)) }])) })) });
+  save(name + '.json', { songs, cycles, anchor, lineN, line8, lineF, top, report, raw: res.map(r => ({ seed: r.seed, dist: Object.fromEntries(Object.entries(r.dist).map(([k, d]) => [k, { near: d.near.map(v => v.map(x => +x.toFixed(4))), prev: d.prev.map(v => v.map(x => +x.toFixed(4))), own: d.own.map(x => +x.toFixed(3)), other: d.other.map(x => +x.toFixed(3)), score: d.score.map(x => +x.toFixed(2)) }])) })) });
 }
