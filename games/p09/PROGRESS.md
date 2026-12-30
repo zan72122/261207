@@ -52,7 +52,7 @@
 | 02 | 音 | `src/audio.js` | 全効果音とBGMを波形に書き出して検査、修正 | |
 | 03 | 姫 | `src/actors/princess.js` `face.js` 姫の造形 | 表情と動き | |
 | 04 | 鳥 | `src/actors/bird.js` `src/world/small.js` 鳥の造形 | 遠景用の軽い形、しぐさ | |
-| 05 | 車としずくがめ | `src/actors/cart.js` `src/world/jar.js` `part_jar.js` | 溜まる手ざわり | |
+| 05 | 車としずくがめ | `src/actors/cart.js` `src/world/jar.js` `part_jar.js` | 溜まる手ざわり | 採用 17:16。根の管と水位の花は理三に沿うので WORLDVIEW に追記 |
 | 06 | 店 | `src/world/shop.js` `specs.js` | 店ごとの個性、軽量化 | |
 | 07 | 品物 | `src/goods/*` | 21種の形、二段の形の見直し | |
 | 08 | 橋と飾り | `src/world/bridge.js` `part_deco.js` | 橋と飾りの軽量化と作り込み | |
