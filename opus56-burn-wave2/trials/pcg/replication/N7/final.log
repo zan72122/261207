@@ -1,0 +1,39 @@
+V1 base_a    n 1000 ship 107 ch 76 fork 76 det 67 loc 76 ge [76,54,13,2,1,0] cls 30/26/20 short 0 st/ [340,479,1988,12923,25846,null] ms 700.7
+V1 base2_a   n 2000 ship 199 ch 143 fork 143 det 129 loc 143 ge [143,95,22,2,1,0] cls 67/42/34 short 0 st/ [367,552,2383,26215,52429,null] ms 1401.3
+V1 base_b    n 1000 ship 191 ch 162 fork 162 det 158 loc 80 ge [162,110,21,0,0,0] cls 94/49/19 short 0 st/ [368,542,2839,null,null,null] ms 892.8
+V1 base2_b   n 2000 ship 363 ch 307 fork 307 det 298 loc 144 ge [307,201,43,2,1,0] cls 164/106/37 short 0 st/ [376,574,2683,57689,115377,null] ms 1785.5
+V1 add_a     n 1000 ship 355 ch 259 fork 259 det 251 loc 151 ge [259,196,68,11,0,0] cls 65/93/101 short 21 st/ [375,496,1430,8838,null,null] ms 482.9
+V1 fix_a     n 1000 ship 795 ch 522 fork 522 det 481 loc 358 ge [522,454,249,52,4,0] cls 115/178/229 short 0 st/ [776,892,1626,7788,101248,null] ms 1703.7
+V1 climb_a   n 300 ship 259 ch 223 fork 223 det 170 loc 125 ge [223,218,127,47,7,0] cls 64/71/88 short 0 st/ [2396,2451,4208,11369,76337,null] ms 2450.6
+V1 add_b     n 1000 ship 680 ch 527 fork 527 det 501 loc 311 ge [527,431,190,30,1,0] cls 166/185/176 short 54 st/ [541,662,1502,9510,285309,null] ms 1125.7
+V1 fix_b     n 1000 ship 856 ch 657 fork 657 det 622 loc 387 ge [657,561,267,46,3,0] cls 180/221/256 short 0 st/ [843,987,2074,12038,184586,null] ms 1964.9
+V1 climb_b   n 300 ship 274 ch 240 fork 240 det 198 loc 112 ge [240,234,131,42,9,0] cls 74/78/88 short 0 st/ [2763,2834,5062,15788,73676,null] ms 2368.5
+V3 base_a    n 1000 ship 564 ch 556 fork 548 det 548 loc 548 ge [548,501,443,321,197,116] cls 204/188/156 short 0 st/ [24,26,29,41,66,112] ms 29.4
+V3 base2_a   n 2000 ship 1134 ch 1114 fork 1089 det 1089 loc 1089 ge [1089,987,846,628,386,233] cls 408/359/322 short 0 st/ [24,26,31,41,67,112] ms 58.9
+V3 base_b    n 1000 ship 849 ch 849 fork 844 det 844 loc 823 ge [844,837,707,366,248,54] cls 275/294/275 short 0 st/ [19,20,23,45,66,303] ms 95.8
+V3 base2_b   n 2000 ship 1696 ch 1696 fork 1680 det 1680 loc 1635 ge [1680,1672,1413,721,496,105] cls 554/579/547 short 0 st/ [20,20,23,45,66,312] ms 191.6
+V3 add_a     n 1000 ship 717 ch 706 fork 691 det 691 loc 666 ge [691,600,485,338,215,143] cls 248/232/211 short 0 st/ [167,193,239,342,538,809] ms 181.4
+V3 fix_a     n 1000 ship 995 ch 987 fork 969 det 969 loc 965 ge [969,890,799,600,401,238] cls 317/328/324 short 0 st/ [51,55,61,82,122,206] ms 230.1
+V3 climb_a   n 300 ship 298 ch 298 fork 298 det 298 loc 289 ge [298,298,298,298,297,297] cls 100/100/98 short 0 st/ [1580,1580,1580,1580,1585,1585] ms 1441.8
+V3 add_b     n 1000 ship 970 ch 970 fork 965 det 965 loc 937 ge [965,959,794,415,279,54] cls 316/325/324 short 0 st/ [124,125,151,289,429,2219] ms 282.3
+V3 fix_b     n 1000 ship 998 ch 998 fork 993 det 993 loc 970 ge [993,986,848,450,314,76] cls 328/333/332 short 0 st/ [31,31,37,69,99,409] ms 96
+V3 climb_b   n 300 ship 300 ch 300 fork 300 det 300 loc 297 ge [300,300,300,300,300,300] cls 100/100/100 short 0 st/ [1581,1581,1581,1581,1581,1581] ms 1177
+V3 back_b    n 1000 ship 988 ch 988 fork 979 det 979 loc 956 ge [979,974,788,421,262,62] cls 323/329/327 short 0 st/ [249,251,310,580,931,3936] ms 952
+V4 base_a    n 1000 ship 201 ch 111 fork 111 det 84 loc 111 ge [111,22,9,2,1,0] cls 69/42/0 short 0 st/ [624,3146,7691,34608,69216,null] ms 28.5
+V4 base2_a   n 2000 ship 343 ch 195 fork 195 det 148 loc 195 ge [195,41,15,2,1,0] cls 120/75/0 short 0 st/ [703,3344,9141,68559,137118,null] ms 57
+V4 base_b    n 1000 ship 99 ch 78 fork 78 det 67 loc 78 ge [78,39,18,0,0,0] cls 58/20/0 short 0 st/ [1729,3459,7494,null,null,null] ms 2255.3
+V4 base2_b   n 2000 ship 178 ch 143 fork 143 det 126 loc 143 ge [143,73,24,0,0,0] cls 112/31/0 short 0 st/ [1838,3600,10951,null,null,null] ms 4510.7
+V4 add_a     n 1000 ship 269 ch 106 fork 106 det 76 loc 90 ge [106,29,16,3,0,0] cls 61/45/0 short 0 st/ [4901,17912,32466,173154,null,null] ms 821.1
+V4 fix_a     n 1000 ship 414 ch 203 fork 203 det 158 loc 188 ge [203,78,38,14,7,0] cls 119/80/4 short 0 st/ [15300,39819,81734,221849,443698,null] ms 4963.5
+V4 climb_a   n 300 ship 124 ch 106 fork 106 det 68 loc 87 ge [106,98,57,20,11,1] cls 56/44/6 short 0 st/ [27709,29971,51529,146857,267013,2937140] ms 4525.1
+V4 add_b     n 1000 ship 110 ch 72 fork 72 det 57 loc 59 ge [72,28,18,2,0,0] cls 46/26/0 short 4 st/ [8180,21034,32720,294480,null,null] ms 1167
+V4 fix_b     n 1000 ship 260 ch 177 fork 177 det 143 loc 165 ge [177,106,61,11,4,1] cls 106/69/2 short 0 st/ [23939,39974,69462,385200,1059299,4237197] ms 6565.8
+V4 climb_b   n 300 ship 106 ch 80 fork 80 det 46 loc 65 ge [80,76,62,16,8,1] cls 40/35/5 short 0 st/ [29343,30887,37862,146715,293430,2347443] ms 3138.1
+V4 back_b    n 1000 ship 250 ch 152 fork 152 det 124 loc 96 ge [152,87,46,6,0,0] cls 88/64/0 short 0 st/ [477,833,1576,12081,null,null] ms 779.4
+V4 backT_b   n 1000 ship 278 ch 264 fork 264 det 223 loc 188 ge [264,116,60,12,1,0] cls 130/134/0 short 3 st/ [1745,3972,7679,38395,460738,null] ms 1357.1
+V4 backT20_b n 300 ship 123 ch 123 fork 123 det 83 loc 60 ge [123,123,111,41,3,0] cls 32/91/0 short 0 st/ [21527,21527,23854,64581,882606,null] ms 4953
+{"check":{"recounted":16351,"mismatch":0,"deadFound":0,"importMismatch":0,"recountMs":7908},"neg":{"boards":900,"withDead":549,"mismatch":0},"exhaustive":{"V1_S":{"boards":188064,"solvable":59178,"safe":24225,"safeFork":12772,"histSolvable":{"1":13608,"2":36102,"3":9468},"histSafe":{"1":9651,"2":12895,"3":1679},"histSafeFork":{"1":6288,"2":6196,"3":288},"states":469196},"V4_S":{"boards":25912,"solvable":10231,"safe":6954,"safeFork":2588,"histSolvable":{"1":4135,"2":3455,"3":2111,"4":487,"5":41,"6":2},"histSafe":{"1":3615,"2":2191,"3":1044,"4":94,"5":8,"6":2},"histSafeFork":{"1":1393,"2":797,"3":372,"4":26},"states":83325}},"v4L":[{"trees":2,"n":60,"safe":1,"fork":1,"hist":{"5":1},"states":2235146},{"trees":4,"n":60,"safe":4,"fork":4,"hist":{"5":4},"states":455863},{"trees":6,"n":60,"safe":1,"fork":1,"hist":{"6":1},"states":164030},{"trees":8,"n":60,"safe":2,"fork":2,"hist":{"5":2},"states":40325}],"exhaustMs":3276,"total":70197}
+
+real	1m10.524s
+user	0m18.581s
+sys	0m0.392s

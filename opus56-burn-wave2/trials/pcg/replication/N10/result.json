@@ -1,0 +1,1797 @@
+{
+ "id": "N10",
+ "title": "ヒントの遠回りの大きさと、直す場合の費用",
+ "conditions": {
+  "seed": 558010,
+  "boards": 1272,
+  "packBytes": 22324,
+  "policies": {
+   "cur": "いまの作り",
+   "best": "(i) 実行時の探索 / (ii) 全状態の表 (どちらも最短)",
+   "look1": "(iv) 1手先読み",
+   "look2": "2手先読み",
+   "look3": "3手先読み",
+   "allShort": "(iii-a) 最短解をすべて＋1手先読み",
+   "near1": "(iii-b) 解答から1手外れまで＋1手先読み",
+   "both": "(iii-a+b)"
+  }
+ },
+ "recount": {
+  "別の最短の道の上で「戻す」が出うる盤面 (TRIAL の476と同じ定義)": 476,
+  "byLen": {
+   "2": 185,
+   "3": 154,
+   "4": 83,
+   "5": 38,
+   "6": 11,
+   "7": 5
+  },
+  "うち、あと1手で渡れるのに「戻す」が出うる盤面": 407,
+  "どんな動き方でもよいなら、遠回りの案内が出うる盤面": 1225,
+  "どんな動き方でもよいなら、あと1手で「戻す」が出うる盤面": 1116
+ },
+ "own476": {
+  "boards": 476,
+  "extraMean": 1.124,
+  "undoShare": 0.454
+ },
+ "byLen": {
+  "1": {
+   "boards": 190,
+   "altBoards": 0,
+   "ownExtra": 0,
+   "ownUndoShare": 0,
+   "rand8Extra": 2.305,
+   "rand8ExtraLook1": 0.454,
+   "rand8ExtraLook2": 0.022
+  },
+  "2": {
+   "boards": 486,
+   "altBoards": 185,
+   "ownExtra": 0.42,
+   "ownUndoShare": 0.21,
+   "rand8Extra": 1.91,
+   "rand8ExtraLook1": 0.482,
+   "rand8ExtraLook2": 0.051
+  },
+  "3": {
+   "boards": 355,
+   "altBoards": 154,
+   "ownExtra": 0.525,
+   "ownUndoShare": 0.197,
+   "rand8Extra": 1.622,
+   "rand8ExtraLook1": 0.568,
+   "rand8ExtraLook2": 0.112
+  },
+  "4": {
+   "boards": 151,
+   "altBoards": 83,
+   "ownExtra": 0.583,
+   "ownUndoShare": 0.188,
+   "rand8Extra": 1.479,
+   "rand8ExtraLook1": 0.622,
+   "rand8ExtraLook2": 0.208
+  },
+  "5": {
+   "boards": 63,
+   "altBoards": 38,
+   "ownExtra": 0.58,
+   "ownUndoShare": 0.172,
+   "rand8Extra": 1.292,
+   "rand8ExtraLook1": 0.512,
+   "rand8ExtraLook2": 0.196
+  },
+  "6": {
+   "boards": 19,
+   "altBoards": 11,
+   "ownExtra": 0.777,
+   "ownUndoShare": 0.182,
+   "rand8Extra": 1.335,
+   "rand8ExtraLook1": 0.787,
+   "rand8ExtraLook2": 0.48
+  },
+  "7": {
+   "boards": 8,
+   "altBoards": 5,
+   "ownExtra": 0.661,
+   "ownUndoShare": 0.176,
+   "rand8Extra": 1.271,
+   "rand8ExtraLook1": 0.677,
+   "rand8ExtraLook2": 0.354
+  }
+ },
+ "every": {
+  "cur": {
+   "states": 168086,
+   "meanMoves": 6.358,
+   "meanExtra": 3.46,
+   "extraP95": 8,
+   "extraMax": 19,
+   "exactShare": 0.094,
+   "meanUndo": 4.516,
+   "boardsWithExtra": 1225,
+   "unfinished": 0
+  },
+  "best": {
+   "states": 168086,
+   "meanMoves": 2.898,
+   "meanExtra": 0,
+   "extraP95": 0,
+   "extraMax": 0,
+   "exactShare": 1,
+   "meanUndo": 0,
+   "boardsWithExtra": 0,
+   "unfinished": 0
+  },
+  "look1": {
+   "states": 168086,
+   "meanMoves": 3.721,
+   "meanExtra": 0.823,
+   "extraP95": 4,
+   "extraMax": 17,
+   "exactShare": 0.643,
+   "meanUndo": 2.063,
+   "boardsWithExtra": 992,
+   "unfinished": 0
+  },
+  "look2": {
+   "states": 168086,
+   "meanMoves": 3.17,
+   "meanExtra": 0.272,
+   "extraP95": 2,
+   "extraMax": 13,
+   "exactShare": 0.864,
+   "meanUndo": 1.012,
+   "boardsWithExtra": 557,
+   "unfinished": 0
+  },
+  "look3": {
+   "states": 168086,
+   "meanMoves": 2.985,
+   "meanExtra": 0.087,
+   "extraP95": 0,
+   "extraMax": 11,
+   "exactShare": 0.953,
+   "meanUndo": 0.44,
+   "boardsWithExtra": 287,
+   "unfinished": 0
+  },
+  "allShort": {
+   "states": 168086,
+   "meanMoves": 3.659,
+   "meanExtra": 0.76,
+   "extraP95": 4,
+   "extraMax": 17,
+   "exactShare": 0.656,
+   "meanUndo": 2.026,
+   "boardsWithExtra": 973,
+   "unfinished": 0
+  },
+  "near1": {
+   "states": 168086,
+   "meanMoves": 3.542,
+   "meanExtra": 0.643,
+   "extraP95": 3,
+   "extraMax": 15,
+   "exactShare": 0.689,
+   "meanUndo": 1.935,
+   "boardsWithExtra": 840,
+   "unfinished": 0
+  },
+  "both": {
+   "states": 168086,
+   "meanMoves": 3.538,
+   "meanExtra": 0.64,
+   "extraP95": 3,
+   "extraMax": 15,
+   "exactShare": 0.69,
+   "meanUndo": 1.932,
+   "boardsWithExtra": 838,
+   "unfinished": 0
+  }
+ },
+ "scenarios": [
+  {
+   "label": "でたらめに2手動いてからヒントだけで渡る",
+   "runs": 13883,
+   "wonBeforeHint": 1381,
+   "optimalMean": 2.485,
+   "bfsStates": {
+    "n": 13883,
+    "mean": 16.305,
+    "median": 9,
+    "p95": 51,
+    "max": 1022
+   }
+  },
+  {
+   "label": "でたらめに4手動いてからヒントだけで渡る",
+   "runs": 12355,
+   "wonBeforeHint": 2909,
+   "optimalMean": 2.525,
+   "bfsStates": {
+    "n": 12355,
+    "mean": 17.263,
+    "median": 9,
+    "p95": 54,
+    "max": 947
+   }
+  },
+  {
+   "label": "でたらめに8手動いてからヒントだけで渡る",
+   "runs": 10009,
+   "wonBeforeHint": 5255,
+   "optimalMean": 2.624,
+   "bfsStates": {
+    "n": 10009,
+    "mean": 19.604,
+    "median": 10,
+    "p95": 65,
+    "max": 959
+   }
+  },
+  {
+   "label": "でたらめに16手動いてからヒントだけで渡る",
+   "runs": 7089,
+   "wonBeforeHint": 8175,
+   "optimalMean": 2.817,
+   "bfsStates": {
+    "n": 7089,
+    "mean": 23.728,
+    "median": 12,
+    "p95": 77,
+    "max": 983
+   }
+  },
+  {
+   "label": "最短の道の1つを途中まで自力で進み、そこからヒントだけで渡る (2手以上の盤面)",
+   "runs": 43280,
+   "wonBeforeHint": 0,
+   "optimalMean": 1.444,
+   "bfsStates": {
+    "n": 43280,
+    "mean": 8.114,
+    "median": 5,
+    "p95": 24,
+    "max": 731
+   }
+  }
+ ],
+ "mixed": [
+  {
+   "kid": "でたらめ",
+   "hintRate": 0.25,
+   "runs": 7632,
+   "shortestMean": 2.607,
+   "policies": {
+    "cur": {
+     "movesMean": 19.765,
+     "hintsMean": 4.94,
+     "undoShareOfHints": 0.692
+    },
+    "best": {
+     "movesMean": 10.055,
+     "hintsMean": 2.52,
+     "undoShareOfHints": 0
+    },
+    "look1": {
+     "movesMean": 12.533,
+     "hintsMean": 3.137,
+     "undoShareOfHints": 0.252
+    },
+    "look2": {
+     "movesMean": 10.607,
+     "hintsMean": 2.656,
+     "undoShareOfHints": 0.06
+    },
+    "look3": {
+     "movesMean": 10.212,
+     "hintsMean": 2.556,
+     "undoShareOfHints": 0.011
+    },
+    "allShort": {
+     "movesMean": 11.939,
+     "hintsMean": 2.991,
+     "undoShareOfHints": 0.233
+    },
+    "near1": {
+     "movesMean": 11.047,
+     "hintsMean": 2.763,
+     "undoShareOfHints": 0.187
+    },
+    "both": {
+     "movesMean": 11.05,
+     "hintsMean": 2.762,
+     "undoShareOfHints": 0.187
+    }
+   }
+  },
+  {
+   "kid": "でたらめ",
+   "hintRate": 0.5,
+   "runs": 7632,
+   "shortestMean": 2.607,
+   "policies": {
+    "cur": {
+     "movesMean": 7.353,
+     "hintsMean": 3.671,
+     "undoShareOfHints": 0.393
+    },
+    "best": {
+     "movesMean": 5.287,
+     "hintsMean": 2.646,
+     "undoShareOfHints": 0
+    },
+    "look1": {
+     "movesMean": 5.802,
+     "hintsMean": 2.899,
+     "undoShareOfHints": 0.07
+    },
+    "look2": {
+     "movesMean": 5.414,
+     "hintsMean": 2.705,
+     "undoShareOfHints": 0.008
+    },
+    "look3": {
+     "movesMean": 5.33,
+     "hintsMean": 2.664,
+     "undoShareOfHints": 0.001
+    },
+    "allShort": {
+     "movesMean": 5.684,
+     "hintsMean": 2.84,
+     "undoShareOfHints": 0.065
+    },
+    "near1": {
+     "movesMean": 5.444,
+     "hintsMean": 2.723,
+     "undoShareOfHints": 0.05
+    },
+    "both": {
+     "movesMean": 5.444,
+     "hintsMean": 2.722,
+     "undoShareOfHints": 0.05
+    }
+   }
+  },
+  {
+   "kid": "最短を選ぶ",
+   "hintRate": 0.25,
+   "runs": 15264,
+   "shortestMean": 2.607,
+   "policies": {
+    "cur": {
+     "movesMean": 2.748,
+     "hintsMean": 0.683,
+     "undoShareOfHints": 0.103
+    },
+    "best": {
+     "movesMean": 2.607,
+     "hintsMean": 0.649,
+     "undoShareOfHints": 0
+    },
+    "look1": {
+     "movesMean": 2.638,
+     "hintsMean": 0.657,
+     "undoShareOfHints": 0.007
+    },
+    "look2": {
+     "movesMean": 2.613,
+     "hintsMean": 0.65,
+     "undoShareOfHints": 0
+    },
+    "look3": {
+     "movesMean": 2.607,
+     "hintsMean": 0.649,
+     "undoShareOfHints": 0
+    },
+    "allShort": {
+     "movesMean": 2.607,
+     "hintsMean": 0.649,
+     "undoShareOfHints": 0
+    },
+    "near1": {
+     "movesMean": 2.609,
+     "hintsMean": 0.65,
+     "undoShareOfHints": 0.001
+    },
+    "both": {
+     "movesMean": 2.607,
+     "hintsMean": 0.649,
+     "undoShareOfHints": 0
+    }
+   }
+  },
+  {
+   "kid": "最短を選ぶ",
+   "hintRate": 0.5,
+   "runs": 15264,
+   "shortestMean": 2.607,
+   "policies": {
+    "cur": {
+     "movesMean": 2.813,
+     "hintsMean": 1.405,
+     "undoShareOfHints": 0.073
+    },
+    "best": {
+     "movesMean": 2.607,
+     "hintsMean": 1.303,
+     "undoShareOfHints": 0
+    },
+    "look1": {
+     "movesMean": 2.645,
+     "hintsMean": 1.321,
+     "undoShareOfHints": 0.002
+    },
+    "look2": {
+     "movesMean": 2.616,
+     "hintsMean": 1.306,
+     "undoShareOfHints": 0
+    },
+    "look3": {
+     "movesMean": 2.609,
+     "hintsMean": 1.303,
+     "undoShareOfHints": 0
+    },
+    "allShort": {
+     "movesMean": 2.607,
+     "hintsMean": 1.303,
+     "undoShareOfHints": 0
+    },
+    "near1": {
+     "movesMean": 2.608,
+     "hintsMean": 1.303,
+     "undoShareOfHints": 0
+    },
+    "both": {
+     "movesMean": 2.607,
+     "hintsMean": 1.303,
+     "undoShareOfHints": 0
+    }
+   }
+  }
+ ],
+ "runtime": {
+  "全到達状態から1回ずつ": {
+   "n": 168086,
+   "mean": 58.348,
+   "median": 18,
+   "p95": 236,
+   "max": 1511
+  },
+  "最初の状態から": {
+   "n": 1272,
+   "mean": 15.849,
+   "median": 9,
+   "p95": 49,
+   "max": 724
+  },
+  "盤面ごとの最悪の状態から": {
+   "n": 1272,
+   "mean": 46.217,
+   "median": 18,
+   "p95": 182,
+   "max": 1511
+  },
+  "到達できる状態 (勝ちを除く)": {
+   "n": 1272,
+   "mean": 132.143,
+   "median": 32,
+   "p95": 612,
+   "max": 3090
+  },
+  "byClass": {
+   "S": {
+    "worst": {
+     "n": 349,
+     "mean": 9.479,
+     "median": 8,
+     "p95": 19,
+     "max": 28
+    },
+    "reach": {
+     "n": 349,
+     "mean": 11.433,
+     "median": 10,
+     "p95": 25,
+     "max": 34
+    }
+   },
+   "M": {
+    "worst": {
+     "n": 452,
+     "mean": 22.894,
+     "median": 17,
+     "p95": 58,
+     "max": 258
+    },
+    "reach": {
+     "n": 452,
+     "mean": 49.535,
+     "median": 32,
+     "p95": 168,
+     "max": 375
+    }
+   },
+   "L": {
+    "worst": {
+     "n": 471,
+     "mean": 95.822,
+     "median": 54,
+     "p95": 293,
+     "max": 1511
+    },
+    "reach": {
+     "n": 471,
+     "mean": 300.862,
+     "median": 169,
+     "p95": 988,
+     "max": 3090
+    }
+   }
+  },
+  "1手先読みで調べる状態 (道筋の外)": {
+   "n": 164770,
+   "mean": 5.889,
+   "median": 5,
+   "p95": 13,
+   "max": 31
+  },
+  "2手先読みで調べる状態 (道筋の外)": {
+   "n": 164770,
+   "mean": 22.291,
+   "median": 16,
+   "p95": 64,
+   "max": 221
+  },
+  "3手先読みで調べる状態 (道筋の外)": {
+   "n": 164770,
+   "mean": 66.99,
+   "median": 46,
+   "p95": 198,
+   "max": 697
+  }
+ },
+ "size": {
+  "いまの作り": {
+   "data": 0,
+   "code": 0,
+   "codeTotal": 358
+  },
+  "(i) 実行時に幅優先探索": {
+   "data": 0,
+   "code": -61,
+   "codeAdded": 297,
+   "codeRemoved": 358,
+   "note": "道筋と「たどってきた道」の記録が要らなくなるので、差し引きでは減る"
+  },
+  "(ii) 次の1手の表 (残り手数÷3の余り、表引き)": {
+   "data": 72117,
+   "dataPct": 323.047,
+   "gzipDelta": 54092,
+   "code": 65,
+   "codeAdded": 423,
+   "entries": 168086,
+   "naiveBytes": 1107037,
+   "floorBytes2bit": 56461
+  },
+  "(iii-a) 最短解をすべて": {
+   "data": 1661,
+   "dataPct": 7.44,
+   "gzipDelta": 1017,
+   "code": 418,
+   "entries": 499,
+   "boardsWithData": 164,
+   "naiveAllDagStates": 1205,
+   "tooWide": 0
+  },
+  "(iii-b) 解答から1手外れた所まで": {
+   "data": 5685,
+   "dataPct": 25.466,
+   "gzipDelta": 3305,
+   "code": 418,
+   "entries": 1693,
+   "boardsWithData": 606,
+   "n1States": 9411,
+   "tooWide": 0
+  },
+  "(iii-a+b) 両方": {
+   "data": 6011,
+   "dataPct": 26.926,
+   "gzipDelta": 3458,
+   "code": 418,
+   "entries": 1801,
+   "boardsWithData": 608,
+   "tooWide": 0
+  },
+  "(iv) 1〜3手先読み (追加データなし)": {
+   "data": 0,
+   "code": 287
+  }
+ },
+ "codeBytes": {
+  "curRoute": 119,
+  "curTrail": 75,
+  "curHint": 164,
+  "bfs": 250,
+  "cache": 47,
+  "look": 471,
+  "lookRoute": 99,
+  "extra": 131,
+  "mod3": 213,
+  "mod3Hint": 210
+ },
+ "checks": {
+  "厳密な期待値と乱択 (最短を進む子の遠回り)": {
+   "exact": 0.494,
+   "monteCarlo": 0.495,
+   "exactUndoShare": 0.2,
+   "monteCarloUndoShare": 0.199
+  },
+  "戻す案内の全辺確認": {
+   "edges": 781953,
+   "bad": 0,
+   "deadStates": 0
+  },
+  "道筋の残り手数＝最短": {
+   "bad": 0
+  },
+  "検証器 solve() と手数・状態数が一致": {
+   "boards": 1272,
+   "bad": 0
+  },
+  "縮めたコードを本物のルールで実行": {
+   "tested": {
+    "cur": 1272,
+    "bfs": 2544,
+    "bfsCountSame": 2544,
+    "mod3": 168086,
+    "look1": 21579,
+    "look2": 1272,
+    "extraAB": 21579
+   },
+   "bad": {
+    "cur": 0,
+    "bfs": 0,
+    "bfsCountSame": 36,
+    "mod3": 0,
+    "look1": 0,
+    "look2": 0,
+    "extraAB": 0
+   },
+   "note": "bfsCountSame の不一致は、同じ長さの板の並び順で探索の順番が変わり、ゴールを見つけるまでに数えた状態の数が少し違うもの。返す手は正しい",
+   "countDiffMax": 0.346
+  },
+  "1手外れた所の「次の1手」だけを添え、先を閉じない場合に終わらない案内": {
+   "states": 9411,
+   "loops": 1354,
+   "boards": 536
+  }
+ },
+ "rows": [
+  {
+   "name": "でたらめに2手動いてからヒントだけで渡る",
+   "method": "cur",
+   "n": 13883,
+   "optimalMean": 2.485,
+   "movesMean": 3.3,
+   "extraMean": 0.816,
+   "ratio": 1.328,
+   "extraShare": 0.447,
+   "extraWhenAny": 1.825,
+   "extraP95": 3,
+   "extraMax": 4,
+   "undoMean": 0.926,
+   "undoShare": 0.536,
+   "undoAtLastStep": 0.139,
+   "boardsWithExtra": 1102,
+   "hint3plus": 0.675,
+   "fixedShare": 0
+  },
+  {
+   "name": "でたらめに2手動いてからヒントだけで渡る",
+   "method": "best",
+   "n": 13883,
+   "optimalMean": 2.485,
+   "movesMean": 2.485,
+   "extraMean": 0,
+   "ratio": 1,
+   "extraShare": 0,
+   "extraWhenAny": null,
+   "extraP95": 0,
+   "extraMax": 0,
+   "undoMean": 0,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 0,
+   "hint3plus": 0.433,
+   "fixedShare": 1
+  },
+  {
+   "name": "でたらめに2手動いてからヒントだけで渡る",
+   "method": "look1",
+   "n": 13883,
+   "optimalMean": 2.485,
+   "movesMean": 2.7,
+   "extraMean": 0.215,
+   "ratio": 1.086,
+   "extraShare": 0.161,
+   "extraWhenAny": 1.335,
+   "extraP95": 1,
+   "extraMax": 4,
+   "undoMean": 0.146,
+   "undoShare": 0.146,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 670,
+   "hint3plus": 0.516,
+   "fixedShare": 0.737
+  },
+  {
+   "name": "でたらめに2手動いてからヒントだけで渡る",
+   "method": "look2",
+   "n": 13883,
+   "optimalMean": 2.485,
+   "movesMean": 2.532,
+   "extraMean": 0.048,
+   "ratio": 1.019,
+   "extraShare": 0.038,
+   "extraWhenAny": 1.24,
+   "extraP95": 0,
+   "extraMax": 4,
+   "undoMean": 0,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 182,
+   "hint3plus": 0.433,
+   "fixedShare": 0.942
+  },
+  {
+   "name": "でたらめに2手動いてからヒントだけで渡る",
+   "method": "look3",
+   "n": 13883,
+   "optimalMean": 2.485,
+   "movesMean": 2.495,
+   "extraMean": 0.01,
+   "ratio": 1.004,
+   "extraShare": 0.009,
+   "extraWhenAny": 1.202,
+   "extraP95": 0,
+   "extraMax": 4,
+   "undoMean": 0,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 47,
+   "hint3plus": 0.433,
+   "fixedShare": 0.987
+  },
+  {
+   "name": "でたらめに2手動いてからヒントだけで渡る",
+   "method": "allShort",
+   "n": 13883,
+   "optimalMean": 2.485,
+   "movesMean": 2.655,
+   "extraMean": 0.17,
+   "ratio": 1.069,
+   "extraShare": 0.136,
+   "extraWhenAny": 1.258,
+   "extraP95": 1,
+   "extraMax": 3,
+   "undoMean": 0.139,
+   "undoShare": 0.139,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 613,
+   "hint3plus": 0.504,
+   "fixedShare": 0.791
+  },
+  {
+   "name": "でたらめに2手動いてからヒントだけで渡る",
+   "method": "near1",
+   "n": 13883,
+   "optimalMean": 2.485,
+   "movesMean": 2.545,
+   "extraMean": 0.061,
+   "ratio": 1.024,
+   "extraShare": 0.052,
+   "extraWhenAny": 1.172,
+   "extraP95": 1,
+   "extraMax": 2,
+   "undoMean": 0.106,
+   "undoShare": 0.106,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 365,
+   "hint3plus": 0.46,
+   "fixedShare": 0.926
+  },
+  {
+   "name": "でたらめに2手動いてからヒントだけで渡る",
+   "method": "both",
+   "n": 13883,
+   "optimalMean": 2.485,
+   "movesMean": 2.544,
+   "extraMean": 0.06,
+   "ratio": 1.024,
+   "extraShare": 0.051,
+   "extraWhenAny": 1.166,
+   "extraP95": 1,
+   "extraMax": 2,
+   "undoMean": 0.106,
+   "undoShare": 0.106,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 361,
+   "hint3plus": 0.46,
+   "fixedShare": 0.927
+  },
+  {
+   "name": "でたらめに4手動いてからヒントだけで渡る",
+   "method": "cur",
+   "n": 12355,
+   "optimalMean": 2.525,
+   "movesMean": 3.754,
+   "extraMean": 1.229,
+   "ratio": 1.487,
+   "extraShare": 0.543,
+   "extraWhenAny": 2.263,
+   "extraP95": 4,
+   "extraMax": 8,
+   "undoMean": 1.393,
+   "undoShare": 0.644,
+   "undoAtLastStep": 0.172,
+   "boardsWithExtra": 1170,
+   "hint3plus": 0.738,
+   "fixedShare": 0
+  },
+  {
+   "name": "でたらめに4手動いてからヒントだけで渡る",
+   "method": "best",
+   "n": 12355,
+   "optimalMean": 2.525,
+   "movesMean": 2.525,
+   "extraMean": 0,
+   "ratio": 1,
+   "extraShare": 0,
+   "extraWhenAny": null,
+   "extraP95": 0,
+   "extraMax": 0,
+   "undoMean": 0,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 0,
+   "hint3plus": 0.449,
+   "fixedShare": 1
+  },
+  {
+   "name": "でたらめに4手動いてからヒントだけで渡る",
+   "method": "look1",
+   "n": 12355,
+   "optimalMean": 2.525,
+   "movesMean": 2.885,
+   "extraMean": 0.36,
+   "ratio": 1.143,
+   "extraShare": 0.221,
+   "extraWhenAny": 1.631,
+   "extraP95": 2,
+   "extraMax": 8,
+   "undoMean": 0.315,
+   "undoShare": 0.213,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 774,
+   "hint3plus": 0.552,
+   "fixedShare": 0.707
+  },
+  {
+   "name": "でたらめに4手動いてからヒントだけで渡る",
+   "method": "look2",
+   "n": 12355,
+   "optimalMean": 2.525,
+   "movesMean": 2.598,
+   "extraMean": 0.073,
+   "ratio": 1.029,
+   "extraShare": 0.053,
+   "extraWhenAny": 1.377,
+   "extraP95": 1,
+   "extraMax": 4,
+   "undoMean": 0.031,
+   "undoShare": 0.024,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 230,
+   "hint3plus": 0.449,
+   "fixedShare": 0.94
+  },
+  {
+   "name": "でたらめに4手動いてからヒントだけで渡る",
+   "method": "look3",
+   "n": 12355,
+   "optimalMean": 2.525,
+   "movesMean": 2.543,
+   "extraMean": 0.018,
+   "ratio": 1.007,
+   "extraShare": 0.014,
+   "extraWhenAny": 1.292,
+   "extraP95": 0,
+   "extraMax": 4,
+   "undoMean": 0.003,
+   "undoShare": 0.003,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 64,
+   "hint3plus": 0.449,
+   "fixedShare": 0.985
+  },
+  {
+   "name": "でたらめに4手動いてからヒントだけで渡る",
+   "method": "allShort",
+   "n": 12355,
+   "optimalMean": 2.525,
+   "movesMean": 2.825,
+   "extraMean": 0.3,
+   "ratio": 1.119,
+   "extraShare": 0.191,
+   "extraWhenAny": 1.57,
+   "extraP95": 2,
+   "extraMax": 6,
+   "undoMean": 0.299,
+   "undoShare": 0.202,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 729,
+   "hint3plus": 0.538,
+   "fixedShare": 0.756
+  },
+  {
+   "name": "でたらめに4手動いてからヒントだけで渡る",
+   "method": "near1",
+   "n": 12355,
+   "optimalMean": 2.525,
+   "movesMean": 2.672,
+   "extraMean": 0.147,
+   "ratio": 1.058,
+   "extraShare": 0.093,
+   "extraWhenAny": 1.585,
+   "extraP95": 1,
+   "extraMax": 6,
+   "undoMean": 0.233,
+   "undoShare": 0.162,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 512,
+   "hint3plus": 0.49,
+   "fixedShare": 0.88
+  },
+  {
+   "name": "でたらめに4手動いてからヒントだけで渡る",
+   "method": "both",
+   "n": 12355,
+   "optimalMean": 2.525,
+   "movesMean": 2.67,
+   "extraMean": 0.145,
+   "ratio": 1.058,
+   "extraShare": 0.092,
+   "extraWhenAny": 1.577,
+   "extraP95": 1,
+   "extraMax": 6,
+   "undoMean": 0.232,
+   "undoShare": 0.162,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 508,
+   "hint3plus": 0.49,
+   "fixedShare": 0.882
+  },
+  {
+   "name": "でたらめに8手動いてからヒントだけで渡る",
+   "method": "cur",
+   "n": 10009,
+   "optimalMean": 2.624,
+   "movesMean": 4.393,
+   "extraMean": 1.769,
+   "ratio": 1.674,
+   "extraShare": 0.601,
+   "extraWhenAny": 2.945,
+   "extraP95": 6,
+   "extraMax": 11,
+   "undoMean": 2.005,
+   "undoShare": 0.705,
+   "undoAtLastStep": 0.19,
+   "boardsWithExtra": 1150,
+   "hint3plus": 0.789,
+   "fixedShare": 0
+  },
+  {
+   "name": "でたらめに8手動いてからヒントだけで渡る",
+   "method": "best",
+   "n": 10009,
+   "optimalMean": 2.624,
+   "movesMean": 2.624,
+   "extraMean": 0,
+   "ratio": 1,
+   "extraShare": 0,
+   "extraWhenAny": null,
+   "extraP95": 0,
+   "extraMax": 0,
+   "undoMean": 0,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 0,
+   "hint3plus": 0.487,
+   "fixedShare": 1
+  },
+  {
+   "name": "でたらめに8手動いてからヒントだけで渡る",
+   "method": "look1",
+   "n": 10009,
+   "optimalMean": 2.624,
+   "movesMean": 3.188,
+   "extraMean": 0.564,
+   "ratio": 1.215,
+   "extraShare": 0.274,
+   "extraWhenAny": 2.056,
+   "extraP95": 3,
+   "extraMax": 10,
+   "undoMean": 0.587,
+   "undoShare": 0.291,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 803,
+   "hint3plus": 0.6,
+   "fixedShare": 0.681
+  },
+  {
+   "name": "でたらめに8手動いてからヒントだけで渡る",
+   "method": "look2",
+   "n": 10009,
+   "optimalMean": 2.624,
+   "movesMean": 2.75,
+   "extraMean": 0.126,
+   "ratio": 1.048,
+   "extraShare": 0.077,
+   "extraWhenAny": 1.626,
+   "extraP95": 1,
+   "extraMax": 8,
+   "undoMean": 0.099,
+   "undoShare": 0.062,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 283,
+   "hint3plus": 0.487,
+   "fixedShare": 0.929
+  },
+  {
+   "name": "でたらめに8手動いてからヒントだけで渡る",
+   "method": "look3",
+   "n": 10009,
+   "optimalMean": 2.624,
+   "movesMean": 2.655,
+   "extraMean": 0.03,
+   "ratio": 1.012,
+   "extraShare": 0.021,
+   "extraWhenAny": 1.429,
+   "extraP95": 0,
+   "extraMax": 6,
+   "undoMean": 0.012,
+   "undoShare": 0.009,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 81,
+   "hint3plus": 0.487,
+   "fixedShare": 0.983
+  },
+  {
+   "name": "でたらめに8手動いてからヒントだけで渡る",
+   "method": "allShort",
+   "n": 10009,
+   "optimalMean": 2.624,
+   "movesMean": 3.105,
+   "extraMean": 0.481,
+   "ratio": 1.183,
+   "extraShare": 0.24,
+   "extraWhenAny": 1.999,
+   "extraP95": 3,
+   "extraMax": 10,
+   "undoMean": 0.555,
+   "undoShare": 0.277,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 756,
+   "hint3plus": 0.586,
+   "fixedShare": 0.728
+  },
+  {
+   "name": "でたらめに8手動いてからヒントだけで渡る",
+   "method": "near1",
+   "n": 10009,
+   "optimalMean": 2.624,
+   "movesMean": 2.919,
+   "extraMean": 0.295,
+   "ratio": 1.112,
+   "extraShare": 0.148,
+   "extraWhenAny": 1.986,
+   "extraP95": 2,
+   "extraMax": 8,
+   "undoMean": 0.45,
+   "undoShare": 0.233,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 586,
+   "hint3plus": 0.542,
+   "fixedShare": 0.833
+  },
+  {
+   "name": "でたらめに8手動いてからヒントだけで渡る",
+   "method": "both",
+   "n": 10009,
+   "optimalMean": 2.624,
+   "movesMean": 2.916,
+   "extraMean": 0.292,
+   "ratio": 1.111,
+   "extraShare": 0.147,
+   "extraWhenAny": 1.986,
+   "extraP95": 2,
+   "extraMax": 8,
+   "undoMean": 0.448,
+   "undoShare": 0.232,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 583,
+   "hint3plus": 0.541,
+   "fixedShare": 0.835
+  },
+  {
+   "name": "でたらめに16手動いてからヒントだけで渡る",
+   "method": "cur",
+   "n": 7089,
+   "optimalMean": 2.817,
+   "movesMean": 5.286,
+   "extraMean": 2.469,
+   "ratio": 1.876,
+   "extraShare": 0.645,
+   "extraWhenAny": 3.827,
+   "extraP95": 9,
+   "extraMax": 18,
+   "undoMean": 2.814,
+   "undoShare": 0.76,
+   "undoAtLastStep": 0.194,
+   "boardsWithExtra": 1026,
+   "hint3plus": 0.839,
+   "fixedShare": 0
+  },
+  {
+   "name": "でたらめに16手動いてからヒントだけで渡る",
+   "method": "best",
+   "n": 7089,
+   "optimalMean": 2.817,
+   "movesMean": 2.817,
+   "extraMean": 0,
+   "ratio": 1,
+   "extraShare": 0,
+   "extraWhenAny": null,
+   "extraP95": 0,
+   "extraMax": 0,
+   "undoMean": 0,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 0,
+   "hint3plus": 0.564,
+   "fixedShare": 1
+  },
+  {
+   "name": "でたらめに16手動いてからヒントだけで渡る",
+   "method": "look1",
+   "n": 7089,
+   "optimalMean": 2.817,
+   "movesMean": 3.729,
+   "extraMean": 0.912,
+   "ratio": 1.324,
+   "extraShare": 0.339,
+   "extraWhenAny": 2.693,
+   "extraP95": 5,
+   "extraMax": 17,
+   "undoMean": 1.035,
+   "undoShare": 0.382,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 717,
+   "hint3plus": 0.679,
+   "fixedShare": 0.631
+  },
+  {
+   "name": "でたらめに16手動いてからヒントだけで渡る",
+   "method": "look2",
+   "n": 7089,
+   "optimalMean": 2.817,
+   "movesMean": 3.024,
+   "extraMean": 0.207,
+   "ratio": 1.073,
+   "extraShare": 0.109,
+   "extraWhenAny": 1.89,
+   "extraP95": 1,
+   "extraMax": 10,
+   "undoMean": 0.223,
+   "undoShare": 0.118,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 299,
+   "hint3plus": 0.564,
+   "fixedShare": 0.916
+  },
+  {
+   "name": "でたらめに16手動いてからヒントだけで渡る",
+   "method": "look3",
+   "n": 7089,
+   "optimalMean": 2.817,
+   "movesMean": 2.865,
+   "extraMean": 0.049,
+   "ratio": 1.017,
+   "extraShare": 0.031,
+   "extraWhenAny": 1.578,
+   "extraP95": 0,
+   "extraMax": 9,
+   "undoMean": 0.036,
+   "undoShare": 0.022,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 99,
+   "hint3plus": 0.564,
+   "fixedShare": 0.98
+  },
+  {
+   "name": "でたらめに16手動いてからヒントだけで渡る",
+   "method": "allShort",
+   "n": 7089,
+   "optimalMean": 2.817,
+   "movesMean": 3.615,
+   "extraMean": 0.799,
+   "ratio": 1.284,
+   "extraShare": 0.308,
+   "extraWhenAny": 2.591,
+   "extraP95": 4,
+   "extraMax": 15,
+   "undoMean": 0.979,
+   "undoShare": 0.369,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 686,
+   "hint3plus": 0.668,
+   "fixedShare": 0.676
+  },
+  {
+   "name": "でたらめに16手動いてからヒントだけで渡る",
+   "method": "near1",
+   "n": 7089,
+   "optimalMean": 2.817,
+   "movesMean": 3.365,
+   "extraMean": 0.548,
+   "ratio": 1.195,
+   "extraShare": 0.217,
+   "extraWhenAny": 2.523,
+   "extraP95": 4,
+   "extraMax": 13,
+   "undoMean": 0.796,
+   "undoShare": 0.319,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 571,
+   "hint3plus": 0.636,
+   "fixedShare": 0.778
+  },
+  {
+   "name": "でたらめに16手動いてからヒントだけで渡る",
+   "method": "both",
+   "n": 7089,
+   "optimalMean": 2.817,
+   "movesMean": 3.359,
+   "extraMean": 0.542,
+   "ratio": 1.193,
+   "extraShare": 0.216,
+   "extraWhenAny": 2.508,
+   "extraP95": 3,
+   "extraMax": 13,
+   "undoMean": 0.794,
+   "undoShare": 0.318,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 570,
+   "hint3plus": 0.636,
+   "fixedShare": 0.78
+  },
+  {
+   "name": "最短の道の1つを途中まで自力で進み、そこからヒントだけで渡る (2手以上の盤面)",
+   "method": "cur",
+   "n": 43280,
+   "optimalMean": 1.444,
+   "movesMean": 1.939,
+   "extraMean": 0.495,
+   "ratio": 1.343,
+   "extraShare": 0.199,
+   "extraWhenAny": 2.487,
+   "extraP95": 2,
+   "extraMax": 10,
+   "undoMean": 0.248,
+   "undoShare": 0.199,
+   "undoAtLastStep": 0.143,
+   "boardsWithExtra": 476,
+   "hint3plus": 0.275,
+   "fixedShare": 0
+  },
+  {
+   "name": "最短の道の1つを途中まで自力で進み、そこからヒントだけで渡る (2手以上の盤面)",
+   "method": "best",
+   "n": 43280,
+   "optimalMean": 1.444,
+   "movesMean": 1.444,
+   "extraMean": 0,
+   "ratio": 1,
+   "extraShare": 0,
+   "extraWhenAny": null,
+   "extraP95": 0,
+   "extraMax": 0,
+   "undoMean": 0,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 0,
+   "hint3plus": 0.092,
+   "fixedShare": 1
+  },
+  {
+   "name": "最短の道の1つを途中まで自力で進み、そこからヒントだけで渡る (2手以上の盤面)",
+   "method": "look1",
+   "n": 43280,
+   "optimalMean": 1.444,
+   "movesMean": 1.516,
+   "extraMean": 0.072,
+   "ratio": 1.05,
+   "extraShare": 0.037,
+   "extraWhenAny": 1.931,
+   "extraP95": 0,
+   "extraMax": 8,
+   "undoMean": 0.007,
+   "undoShare": 0.006,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 159,
+   "hint3plus": 0.12,
+   "fixedShare": 0.855
+  },
+  {
+   "name": "最短の道の1つを途中まで自力で進み、そこからヒントだけで渡る (2手以上の盤面)",
+   "method": "look2",
+   "n": 43280,
+   "optimalMean": 1.444,
+   "movesMean": 1.456,
+   "extraMean": 0.012,
+   "ratio": 1.008,
+   "extraShare": 0.006,
+   "extraWhenAny": 2.015,
+   "extraP95": 0,
+   "extraMax": 6,
+   "undoMean": 0,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 34,
+   "hint3plus": 0.092,
+   "fixedShare": 0.976
+  },
+  {
+   "name": "最短の道の1つを途中まで自力で進み、そこからヒントだけで渡る (2手以上の盤面)",
+   "method": "look3",
+   "n": 43280,
+   "optimalMean": 1.444,
+   "movesMean": 1.446,
+   "extraMean": 0.002,
+   "ratio": 1.001,
+   "extraShare": 0.001,
+   "extraWhenAny": 1.929,
+   "extraP95": 0,
+   "extraMax": 4,
+   "undoMean": 0,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 6,
+   "hint3plus": 0.092,
+   "fixedShare": 0.996
+  },
+  {
+   "name": "最短の道の1つを途中まで自力で進み、そこからヒントだけで渡る (2手以上の盤面)",
+   "method": "allShort",
+   "n": 43280,
+   "optimalMean": 1.444,
+   "movesMean": 1.444,
+   "extraMean": 0,
+   "ratio": 1,
+   "extraShare": 0,
+   "extraWhenAny": null,
+   "extraP95": 0,
+   "extraMax": 0,
+   "undoMean": 0,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 0,
+   "hint3plus": 0.092,
+   "fixedShare": 1
+  },
+  {
+   "name": "最短の道の1つを途中まで自力で進み、そこからヒントだけで渡る (2手以上の盤面)",
+   "method": "near1",
+   "n": 43280,
+   "optimalMean": 1.444,
+   "movesMean": 1.448,
+   "extraMean": 0.004,
+   "ratio": 1.003,
+   "extraShare": 0.002,
+   "extraWhenAny": 2.4,
+   "extraP95": 0,
+   "extraMax": 6,
+   "undoMean": 0.001,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 18,
+   "hint3plus": 0.093,
+   "fixedShare": 0.992
+  },
+  {
+   "name": "最短の道の1つを途中まで自力で進み、そこからヒントだけで渡る (2手以上の盤面)",
+   "method": "both",
+   "n": 43280,
+   "optimalMean": 1.444,
+   "movesMean": 1.444,
+   "extraMean": 0,
+   "ratio": 1,
+   "extraShare": 0,
+   "extraWhenAny": null,
+   "extraP95": 0,
+   "extraMax": 0,
+   "undoMean": 0,
+   "undoShare": 0,
+   "undoAtLastStep": 0,
+   "boardsWithExtra": 0,
+   "hint3plus": 0.092,
+   "fixedShare": 1
+  },
+  {
+   "name": "4x3",
+   "method": "b",
+   "n": 60,
+   "meanLen": 2.167,
+   "reachMedian": 11,
+   "reachOverCap": 0,
+   "bfsFromStart": {
+    "n": 60,
+    "mean": 5.9,
+    "median": 6,
+    "p95": 10,
+    "max": 15
+   },
+   "bfsAfter8Random": {
+    "n": 126,
+    "mean": 6.913,
+    "median": 6,
+    "p95": 15,
+    "max": 18
+   },
+   "overSolveCap30000": 0,
+   "tableCharsMedian": 6,
+   "boardCharsNoSolution": 8,
+   "rand8Runs": 126,
+   "rand8Extra": {
+    "cur": 0.556,
+    "look1": 0.159,
+    "look2": 0.016,
+    "look3": 0
+   },
+   "ownBoards": 46,
+   "ownExtraCur": 0.351,
+   "ownUndoShareCur": 0.17
+  },
+  {
+   "name": "4x3",
+   "method": "a",
+   "n": 60,
+   "meanLen": 2.333,
+   "reachMedian": 7,
+   "reachOverCap": 0,
+   "bfsFromStart": {
+    "n": 60,
+    "mean": 6.65,
+    "median": 5,
+    "p95": 16,
+    "max": 19
+   },
+   "bfsAfter8Random": {
+    "n": 110,
+    "mean": 7.836,
+    "median": 7,
+    "p95": 17,
+    "max": 19
+   },
+   "overSolveCap30000": 0,
+   "tableCharsMedian": 4,
+   "boardCharsNoSolution": 8,
+   "rand8Runs": 110,
+   "rand8Extra": {
+    "cur": 1.073,
+    "look1": 0.3,
+    "look2": 0.118,
+    "look3": 0
+   },
+   "ownBoards": 45,
+   "ownExtraCur": 0.353,
+   "ownUndoShareCur": 0.118
+  },
+  {
+   "name": "5x4",
+   "method": "b",
+   "n": 60,
+   "meanLen": 2.7,
+   "reachMedian": 32,
+   "reachOverCap": 0,
+   "bfsFromStart": {
+    "n": 60,
+    "mean": 10,
+    "median": 8,
+    "p95": 23,
+    "max": 29
+   },
+   "bfsAfter8Random": {
+    "n": 143,
+    "mean": 9.72,
+    "median": 9,
+    "p95": 20,
+    "max": 29
+   },
+   "overSolveCap30000": 0,
+   "tableCharsMedian": 15,
+   "boardCharsNoSolution": 11,
+   "rand8Runs": 143,
+   "rand8Extra": {
+    "cur": 1.245,
+    "look1": 0.294,
+    "look2": 0.077,
+    "look3": 0
+   },
+   "ownBoards": 52,
+   "ownExtraCur": 0.533,
+   "ownUndoShareCur": 0.239
+  },
+  {
+   "name": "5x4",
+   "method": "a",
+   "n": 60,
+   "meanLen": 2.717,
+   "reachMedian": 16,
+   "reachOverCap": 0,
+   "bfsFromStart": {
+    "n": 60,
+    "mean": 12.683,
+    "median": 10,
+    "p95": 30,
+    "max": 101
+   },
+   "bfsAfter8Random": {
+    "n": 157,
+    "mean": 14.637,
+    "median": 9,
+    "p95": 48,
+    "max": 106
+   },
+   "overSolveCap30000": 0,
+   "tableCharsMedian": 8,
+   "boardCharsNoSolution": 11,
+   "rand8Runs": 157,
+   "rand8Extra": {
+    "cur": 1.694,
+    "look1": 0.554,
+    "look2": 0.159,
+    "look3": 0.038
+   },
+   "ownBoards": 52,
+   "ownExtraCur": 0.449,
+   "ownUndoShareCur": 0.151
+  },
+  {
+   "name": "6x5",
+   "method": "b",
+   "n": 60,
+   "meanLen": 2.533,
+   "reachMedian": 209,
+   "reachOverCap": 0,
+   "bfsFromStart": {
+    "n": 60,
+    "mean": 20.083,
+    "median": 11,
+    "p95": 69,
+    "max": 317
+   },
+   "bfsAfter8Random": {
+    "n": 176,
+    "mean": 28.989,
+    "median": 12,
+    "p95": 76,
+    "max": 581
+   },
+   "overSolveCap30000": 0,
+   "tableCharsMedian": 87,
+   "boardCharsNoSolution": 14,
+   "rand8Runs": 176,
+   "rand8Extra": {
+    "cur": 2.04,
+    "look1": 0.58,
+    "look2": 0.159,
+    "look3": 0.011
+   },
+   "ownBoards": 48,
+   "ownExtraCur": 0.562,
+   "ownUndoShareCur": 0.247
+  },
+  {
+   "name": "6x5",
+   "method": "a",
+   "n": 60,
+   "meanLen": 3.067,
+   "reachMedian": 80,
+   "reachOverCap": 1,
+   "bfsFromStart": {
+    "n": 60,
+    "mean": 29.033,
+    "median": 16,
+    "p95": 68,
+    "max": 318
+   },
+   "bfsAfter8Random": {
+    "n": 196,
+    "mean": 31.648,
+    "median": 17,
+    "p95": 113,
+    "max": 360
+   },
+   "overSolveCap30000": 0,
+   "tableCharsMedian": 34,
+   "boardCharsNoSolution": 14,
+   "rand8Runs": 196,
+   "rand8Extra": {
+    "cur": 1.689,
+    "look1": 0.735,
+    "look2": 0.148,
+    "look3": 0.031
+   },
+   "ownBoards": 57,
+   "ownExtraCur": 0.437,
+   "ownUndoShareCur": 0.146
+  },
+  {
+   "name": "7x6",
+   "method": "b",
+   "n": 40,
+   "meanLen": 3.125,
+   "reachMedian": ">2000",
+   "reachOverCap": 26,
+   "bfsFromStart": {
+    "n": 40,
+    "mean": 63.4,
+    "median": 51,
+    "p95": 210,
+    "max": 335
+   },
+   "bfsAfter8Random": {
+    "n": 134,
+    "mean": 77.313,
+    "median": 40,
+    "p95": 231,
+    "max": 886
+   },
+   "overSolveCap30000": 0,
+   "tableCharsMedian": ">820",
+   "boardCharsNoSolution": 18,
+   "rand8Runs": 134,
+   "rand8Extra": {
+    "cur": 3.187,
+    "look1": 1.478,
+    "look2": 0.291,
+    "look3": 0.03
+   },
+   "ownBoards": 38,
+   "ownExtraCur": 1.156,
+   "ownUndoShareCur": 0.435
+  },
+  {
+   "name": "7x6",
+   "method": "a",
+   "n": 40,
+   "meanLen": 3.825,
+   "reachMedian": 518,
+   "reachOverCap": 10,
+   "bfsFromStart": {
+    "n": 40,
+    "mean": 79.725,
+    "median": 42,
+    "p95": 399,
+    "max": 533
+   },
+   "bfsAfter8Random": {
+    "n": 144,
+    "mean": 97.382,
+    "median": 39,
+    "p95": 484,
+    "max": 883
+   },
+   "overSolveCap30000": 0,
+   "tableCharsMedian": 214,
+   "boardCharsNoSolution": 18,
+   "rand8Runs": 144,
+   "rand8Extra": {
+    "cur": 3.313,
+    "look1": 1.826,
+    "look2": 0.722,
+    "look3": 0.278
+   },
+   "ownBoards": 40,
+   "ownExtraCur": 0.714,
+   "ownUndoShareCur": 0.2
+  },
+  {
+   "name": "8x7",
+   "method": "b",
+   "n": 40,
+   "meanLen": 3.65,
+   "reachMedian": ">2000",
+   "reachOverCap": 37,
+   "bfsFromStart": {
+    "n": 40,
+    "mean": 77.125,
+    "median": 29,
+    "p95": 253,
+    "max": 1233
+   },
+   "bfsAfter8Random": {
+    "n": 135,
+    "mean": 87.03,
+    "median": 31,
+    "p95": 255,
+    "max": 1269
+   },
+   "overSolveCap30000": 0,
+   "tableCharsMedian": ">820",
+   "boardCharsNoSolution": 23,
+   "rand8Runs": 135,
+   "rand8Extra": {
+    "cur": 2.326,
+    "look1": 1.074,
+    "look2": 0.407,
+    "look3": 0.081
+   },
+   "ownBoards": 36,
+   "ownExtraCur": 0.789,
+   "ownUndoShareCur": 0.276
+  },
+  {
+   "name": "8x7",
+   "method": "a",
+   "n": 40,
+   "meanLen": 4.275,
+   "reachMedian": ">2000",
+   "reachOverCap": 25,
+   "bfsFromStart": {
+    "n": 40,
+    "mean": 432.175,
+    "median": 141,
+    "p95": 2578,
+    "max": 4004
+   },
+   "bfsAfter8Random": {
+    "n": 141,
+    "mean": 541.787,
+    "median": 152,
+    "p95": 1782,
+    "max": 12689
+   },
+   "overSolveCap30000": 0,
+   "tableCharsMedian": ">820",
+   "boardCharsNoSolution": 23,
+   "rand8Runs": 141,
+   "rand8Extra": {
+    "cur": 3.915,
+    "look1": 2.291,
+    "look2": 1.177,
+    "look3": 0.383
+   },
+   "ownBoards": 39,
+   "ownExtraCur": 1.288,
+   "ownUndoShareCur": 0.324
+  }
+ ],
+ "timing": {
+  "graphMs": 1348,
+  "prepareMs": 308,
+  "everyMs": 3010,
+  "scenariosMs": 903,
+  "mixedMs": 439,
+  "exactMs": 81,
+  "runtimeStatesMs": 1246,
+  "buildTablesMs": 253,
+  "sizeMs": 11,
+  "checksMs": 1786,
+  "scaleMs": 6082,
+  "totalMs": 15467
+ }
+}
