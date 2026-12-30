@@ -1,0 +1,20 @@
+{
+ "a": {
+  "boards": 20000,
+  "passMin": 374,
+  "passMax": 424,
+  "passMean": 396.8,
+  "passSd": 14.661514246489004,
+  "meanLen": 2.8356736137000293,
+  "boundViolations": 0
+ },
+ "b": {
+  "boards": 20000,
+  "passMin": 1000,
+  "passMax": 1000,
+  "passMean": 1000,
+  "passSd": 0,
+  "meanLen": 2.5205999999999995,
+  "boundViolations": 0
+ }
+}

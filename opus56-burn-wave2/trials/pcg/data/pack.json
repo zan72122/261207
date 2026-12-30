@@ -1,0 +1,19 @@
+{
+ "boards": 1272,
+ "fromA": 361,
+ "fromB": 911,
+ "crossMethodDuplicates": 1,
+ "byLength": {
+  "1": 190,
+  "2": 486,
+  "3": 355,
+  "4": 151,
+  "5": 63,
+  "6": 19,
+  "7": 8
+ },
+ "bytes": 22324,
+ "gzip": 11170,
+ "brotli": 10358,
+ "bytesPerBoard": 17.550314465408807
+}

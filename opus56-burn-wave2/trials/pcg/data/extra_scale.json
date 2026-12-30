@@ -1,0 +1,132 @@
+{
+ "4x3": {
+  "a": {
+   "n": 150,
+   "pass": 53,
+   "meanLen": 2.3773584905660377,
+   "maxLen": 5,
+   "genMsPer": 0.07197275333333324,
+   "verMsPer": 0.00969235333333245,
+   "msPerPass": 0.2311276603773557,
+   "statesMax": 25,
+   "statesMeanFail": 3.7938144329896906,
+   "capped": 0
+  },
+  "b": {
+   "n": 150,
+   "pass": 150,
+   "meanLen": 2.2333333333333334,
+   "maxLen": 4,
+   "genMsPer": 0.6265326399999973,
+   "verMsPer": 0.011314553333333682,
+   "msPerPass": 0.637847193333331,
+   "statesMax": 19,
+   "statesMeanFail": null,
+   "capped": 0
+  }
+ },
+ "5x4": {
+  "a": {
+   "n": 150,
+   "pass": 56,
+   "meanLen": 2.8035714285714284,
+   "maxLen": 5,
+   "genMsPer": 0.0761851333333315,
+   "verMsPer": 0.024420199999997293,
+   "msPerPass": 0.2694785714285593,
+   "statesMax": 80,
+   "statesMeanFail": 7.25531914893617,
+   "capped": 0
+  },
+  "b": {
+   "n": 150,
+   "pass": 150,
+   "meanLen": 2.5533333333333332,
+   "maxLen": 6,
+   "genMsPer": 0.14320171333333329,
+   "verMsPer": 0.01966966000000184,
+   "msPerPass": 0.16287137333333515,
+   "statesMax": 56,
+   "statesMeanFail": null,
+   "capped": 0
+  }
+ },
+ "6x5": {
+  "a": {
+   "n": 150,
+   "pass": 65,
+   "meanLen": 3.4307692307692306,
+   "maxLen": 8,
+   "genMsPer": 0.11264334000000266,
+   "verMsPer": 0.303292146666668,
+   "msPerPass": 0.9598511230769322,
+   "statesMax": 4719,
+   "statesMeanFail": 75.03529411764706,
+   "capped": 0
+  },
+  "b": {
+   "n": 150,
+   "pass": 150,
+   "meanLen": 3.026666666666667,
+   "maxLen": 7,
+   "genMsPer": 1.2832599533333313,
+   "verMsPer": 0.04584144000000227,
+   "msPerPass": 1.3291013933333338,
+   "statesMax": 105,
+   "statesMeanFail": null,
+   "capped": 0
+  }
+ },
+ "7x6": {
+  "a": {
+   "n": 150,
+   "pass": 71,
+   "meanLen": 3.3661971830985915,
+   "maxLen": 6,
+   "genMsPer": 0.1296006000000034,
+   "verMsPer": 0.27515714000000796,
+   "msPerPass": 0.855121985915517,
+   "statesMax": 826,
+   "statesMeanFail": 64.70886075949367,
+   "capped": 0
+  },
+  "b": {
+   "n": 150,
+   "pass": 150,
+   "meanLen": 2.986666666666667,
+   "maxLen": 8,
+   "genMsPer": 0.5300760533333331,
+   "verMsPer": 0.11897149333334103,
+   "msPerPass": 0.6490475466666741,
+   "statesMax": 619,
+   "statesMeanFail": null,
+   "capped": 0
+  }
+ },
+ "8x7": {
+  "a": {
+   "n": 150,
+   "pass": 85,
+   "meanLen": 4.294117647058823,
+   "maxLen": 9,
+   "genMsPer": 0.262456119999988,
+   "verMsPer": 2.7402472733333387,
+   "msPerPass": 5.298888341176459,
+   "statesMax": 32026,
+   "statesMeanFail": 716.4615384615385,
+   "capped": 0
+  },
+  "b": {
+   "n": 150,
+   "pass": 150,
+   "meanLen": 3.4066666666666667,
+   "maxLen": 9,
+   "genMsPer": 2.285069846666661,
+   "verMsPer": 0.2644104399999969,
+   "msPerPass": 2.549480286666658,
+   "statesMax": 1431,
+   "statesMeanFail": null,
+   "capped": 0
+  }
+ }
+}
