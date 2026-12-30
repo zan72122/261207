@@ -21,11 +21,14 @@ export class PrincessPose {
   aim(b, pos, end, to, tw) { const q0 = tw || this.Q[this.par[b]], v = end.clone().sub(this.J[b].h).applyQuaternion(q0).normalize(), q = new THREE.Quaternion().setFromUnitVectors(v, to.clone().sub(pos).normalize()).multiply(q0); this.set(b, q, pos); }
   foot(i, gp) {
     const F = this.feet[i], f = F.f, st = this.gait.foot(i, gp), pit = t => t < .16 ? lerp(-.30, 0, smooth(t / .16)) : t < .52 ? 0 : .78 * smooth((t - .52) / .48) ** 1.2;
-    const place = (h, p, out) => { const d = V(Math.cos(h.yaw), 0, Math.sin(h.yaw)), n = V(...h.n), D = d.addScaledVector(n, -d.dot(n)).normalize(), c = Math.cos(p), s = Math.sin(p), piv = p < 0 ? -HEEL : BALL, x = -piv, y = ANK; return out.set(h.x, h.y, h.z).addScaledVector(D, piv + x * c + y * s).addScaledVector(n, -x * s + y * c + .004); };
+    const place = (h, p, out) => { const d = V(Math.cos(h.yaw), 0, Math.sin(h.yaw)), n = V(...h.n), D = d.addScaledVector(n, -d.dot(n)).normalize(), c = Math.cos(p), s = Math.sin(p), piv = p < 0 ? -HEEL : BALL, x = -piv, y = ANK; return out.set(h.x, h.y, h.z).addScaledVector(D, piv + x * c + y * s).addScaledVector(n, -x * s + y * c + .001); };
     F.st = st; if (st.stance) { F.pitch = pit(st.t); place(st.a, F.pitch, F.ank); F.yaw = st.a.yaw; F.n = V(...st.a.n); }
     else { const t = st.t, h = swingProgress(t), a = place(st.a, pit(1), V(0, 0, 0)), b = place(st.b, pit(0), V(0, 0, 0)); F.ank.lerpVectors(a, b, h); let y = f.clear * Math.sin(Math.PI * Math.pow(t, .8)); if (st.arc.need > .004) { const c = clamp(st.arc.at, .25, .75), u = h < c ? h / c : (1 - h) / (1 - c); y += (st.arc.need + .03) * smoother(clamp(u * 1.3, 0, 1)); } F.ank.y += y; F.pitch = t < .5 ? lerp(pit(1), .10, smooth(t / .5)) : lerp(.10, pit(0), smooth((t - .5) / .5)); let dy = st.b.yaw - st.a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); F.yaw = st.a.yaw + dy * smooth(t); F.n = V(...st.a.n).lerp(V(...st.b.n), t).normalize(); }
+    F.toe = Math.max(0, F.pitch) * (st.stance ? 1 : 1 - smooth(clamp(st.t / .35, 0, 1)));      // 母趾球から先の折れ。踵が上がっても、つま先は地面に平らに残る
     return F;
   }
+  // 靴の点（足首座標）を、つま先の折れ込みで動かす
+  static bend(p, toe) { const u = p.x - BALL; if (u > -.02 && toe) { const w = smooth(clamp((u + .02) / .03, 0, 1)), a = toe * w, c = Math.cos(a), s = Math.sin(a), y = p.y + ANK; p.x = BALL + u * c - y * s; p.y = -ANK + u * s + y * c; } return p; }
   frame(gp) {
     const s = this.plan.s(gp), c1 = Math.cos(TAU * (gp - DUTYMID)), c2 = Math.cos(2 * TAU * (gp - DUTYMID)), p = this.path.off(s, this.lane - c1 * .018), d = this.path.dir(s, .4), yaw = Math.atan2(-d[1], d[0]); let h = 0, w = 0; for (let j = -3; j <= 3; j++) { const k = Math.exp(-((j / 1.8) ** 2)), q = this.path.off(s + j * .14, this.lane); h += k * groundH(q[0], q[1]); w += k; } h /= w;
     const yp = yaw - .075 * Math.cos(TAU * gp), roll = c1 * .035, qP = new THREE.Quaternion().setFromAxisAngle(Y, yp).multiply(new THREE.Quaternion().setFromAxisAngle(X, roll)).multiply(new THREE.Quaternion().setFromAxisAngle(Z, -.03));
