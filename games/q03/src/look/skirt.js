@@ -32,6 +32,9 @@ export class Skirt {
     const sit = this.sit = smooth(.55, 1.25, avg) * (1 - clamp(P.s[S.stand])), kL = V.sub(wp[J.shinL], hp), kR = V.sub(wp[J.shinR], hp), inv = Q.conj(HQ), KL = Q.rot(inv, kL), KR = Q.rot(inv, kR), AL = Q.rot(inv, V.sub(wp[J.footL], hp)), AR = Q.rot(inv, V.sub(wp[J.footR], hp)), legY = (K, A, D) => D < K[2] ? lerp(0, K[1], D / K[2]) : lerp(K[1], A[1], clamp((D - K[2]) / (A[2] - K[2] || 1))); 
     // 立っている間の裾の高さの上限：もとの形か、腿の線の、高いほう＋布の厚み。前へ上げた腿には布が乗るが、それより上へはめくれない
     const F = V.norm((d => [d[0], 0, d[2]])(Q.rot(HQ, [0, 0, 1]))), kn = [kL, kR].map(k => [V.dot(k, F), k[1]]), cap = this.cap ??= new Float32Array(NC * NR), col = this.col ??= new Float32Array(NR * 3), over = f => { let h = -9; for (const [a, b] of kn) if (a > .05 && f > 0) h = Math.max(h, f <= a ? b * f / a : b - (f - a) * 1.3); return h; };
+    // 布はひざに持ち上げられ、ひざが下りてもすぐには落ちない（急いで登っても、1歩ごとに跳ねない）
+    const E = this.env ??= [null, null], sd = [F[2], 0, -F[0]], fall = .5 * this.dt, held = [kL, kR].map((k, i) => { const f = V.dot(k, F), e = E[i]; if (!e || hill <= 0) { E[i] = [f, k[1]]; return k; } e[0] = Math.max(f, e[0] - fall); e[1] = Math.max(k[1], e[1] - fall); return V.add(V.add(V.mul(F, e[0]), V.mul(sd, V.dot(k, sd))), [0, e[1], 0]); });
+    const past = this.past ??= new Float32Array(NC * NR * 3), most = 2.4 * this.dt, keep = this.hung && hill > 0; this.hung = hill > 0;
     for (let c = 0; c < NC; c++) {
       const th = c / NC * Math.PI * 2, sx = Math.sin(th), cz = Math.cos(th), L = s.len(th), Rh = s.hem(th), side = smooth(-.55, .55, sx), leg = lerp(aR, aL, side);
       for (let r = 0; r < NR; r++) {
@@ -44,8 +47,8 @@ export class Skirt {
         }
         const w = Q.rot(HQ, p); col[r * 3] = w[0]; col[r * 3 + 1] = w[1]; col[r * 3 + 2] = w[2]; cap[r * NC + c] = r < 2 ? 9 : Math.max(y, over(w[0] * F[0] + w[2] * F[2])) + .1;
       }
-      if (hill > 0) this.drape(col, Q.rot(HQ, [sx, 0, cz]), PL, [kL, kR], hill);
-      for (let r = 0; r < NR; r++) { const i = r * NC + c, o = i * 3; if (sit < 1 && r > 1) { if (hill > 0) cap[i] = Math.max(col[r * 3 + 1] + .005, lerp(cap[i], -9, hill)); col[r * 3 + 1] = Math.min(col[r * 3 + 1], lerp(cap[i], 9, sit)); } g[o] = hp[0] + col[r * 3]; g[o + 1] = hp[1] + col[r * 3 + 1]; g[o + 2] = hp[2] + col[r * 3 + 2]; cap[i] += hp[1] + .03; }
+      if (hill > 0) this.drape(col, Q.rot(HQ, [sx, 0, cz]), PL, held, hill);
+      for (let r = 0; r < NR; r++) { const i = r * NC + c, o = i * 3; { const x = col[r * 3], z = col[r * 3 + 2]; let a = x * F[0] + z * F[2], b = x * sd[0] + z * sd[2], y = col[r * 3 + 1]; if (keep && r) { const da = a - past[o], dy = y - past[o + 1], db = b - past[o + 2], l = Math.hypot(da, dy, db); if (l > most) { const k = most / l; a = past[o] + da * k; y = past[o + 1] + dy * k; b = past[o + 2] + db * k; col[r * 3] = F[0] * a + sd[0] * b; col[r * 3 + 1] = y; col[r * 3 + 2] = F[2] * a + sd[2] * b; } } past[o] = a; past[o + 1] = y; past[o + 2] = b; } if (sit < 1 && r > 1) { if (hill > 0) cap[i] = Math.max(col[r * 3 + 1] + .005, lerp(cap[i], -9, hill)); col[r * 3 + 1] = Math.min(col[r * 3 + 1], lerp(cap[i], 9, sit)); } g[o] = hp[0] + col[r * 3]; g[o + 1] = hp[1] + col[r * 3 + 1]; g[o + 2] = hp[2] + col[r * 3 + 2]; cap[i] += hp[1] + .03; }
     }
   }
   // 階段の上の形（1列ぶん）。段にふれた所で布を終わらせ、前へ上げたひざは越えてから落とす。余った布が段の上で折り返さない
@@ -56,9 +59,9 @@ export class Skirt {
     for (let r = 0; r < NR; r++) { const q = at(r / (NR - 1) * cut); O[r * 2] = q[0]; O[r * 2 + 1] = q[1]; }
     const top = at(0), hem = at(cut);
     for (const k of knees) { // ひざがこの列の近くにあり、もとの形より外へ出るときだけ
-      const kq = k[0] * dx + k[2] * dz + .07, ky = k[1] + .062, lat = Math.abs(k[0] * dz - k[2] * dx), near = smooth(.2, .09, lat); if (near <= 0 || kq < .1) continue;
+      const kq = k[0] * dx + k[2] * dz + .07, ky = k[1] + .062, lat = Math.abs(k[0] * dz - k[2] * dx), near = smooth(.2, .09, lat); if (near <= 0 || kq < .03) continue;
       let qc = hem[0]; for (let r = 1; r < NR; r++) if (O[r * 2 + 1] < ky) { const f = clamp((O[r * 2 - 1] - ky) / (O[r * 2 - 1] - O[r * 2 + 1] || 1)); qc = lerp(O[r * 2 - 2], O[r * 2], f); break; }
-      const w = near * smooth(-.05, .03, kq - qc); if (w <= 0) continue; const hq = kq + .03, hy = Math.max(floor(hq), ky - .5), a = Math.hypot(kq - top[0], ky - top[1]), b = Math.hypot(hq - kq, hy - ky), T = Math.max(Math.min(len, a + b), a + Math.min(b, .17));
+      const w = near * smooth(.03, .16, kq) * smooth(-.11, .05, kq - qc); if (w <= 0) continue; const hq = kq + .03, hy = Math.max(floor(hq), ky - .5), a = Math.hypot(kq - top[0], ky - top[1]), b = Math.hypot(hq - kq, hy - ky), T = Math.max(Math.min(len, a + b), a + Math.min(b, .17));
       for (let r = 1; r < NR; r++) { const e = r / (NR - 1) * T, m = [top[0], top[1]]; if (e < a) { const f = e / a; m[0] = lerp(top[0], kq, f); m[1] = lerp(top[1], ky, f); } else { const f = (e - a) / (b || 1); m[0] = lerp(kq, hq, f) ; m[1] = lerp(ky, hy, f); } O[r * 2] = lerp(O[r * 2], m[0], w); O[r * 2 + 1] = lerp(O[r * 2 + 1], m[1], w); }
     }
     for (let r = 1; r < NR; r++) { const q = H[r * 2], dq = (O[r * 2] - q) * hill; col[r * 3] += dx * dq; col[r * 3 + 2] += dz * dq; col[r * 3 + 1] = lerp(col[r * 3 + 1], O[r * 2 + 1], hill); }
@@ -66,7 +69,7 @@ export class Skirt {
   update(dt, P, wp, B) {
     // 支えの面の傾きと高さを、なめらかに追う（平地⇄階段で布が跳ねないように）
     const flat = P.support.r <= 0, upright = flat && P.s[S.stand] > .5, PL = this.plane ??= [0, 0, -.6]; if (flat) { const q = P.support, h = wp[J.hips], gx = -q.n[0] / q.n[1], gz = -q.n[2] / q.n[1], k = this.was ? 1 - Math.exp(-dt * 9) : 1; PL[0] += (gx - PL[0]) * k; PL[1] += (gz - PL[1]) * k; PL[2] += (q.p[1] + gx * (h[0] - q.p[0]) + gz * (h[2] - q.p[2]) - h[1] - PL[2]) * k; } this.was = flat;
-    this.time += dt; this.goals(P, wp, flat ? PL : null); this.legs = B; const base = this.w0 ??= this.sim.w.slice(), z0 = this.z0 ??= this.sim.z.slice(), tight = 1 + 1.1 * (this.hill || 0); for (let i = 0; i < base.length; i++) { this.sim.w[i] = Math.min(58, base[i] * tight); this.sim.z[i] = lerp(z0[i], .95, this.hill || 0); } const s = this.s, wind = P.s[S.wind], T = P.support.t, N = P.support.n, t = this.time, sim = this.sim, fl = s.flutter ?? 1, sit = this.sit;
+    this.time += dt; this.dt = dt; this.goals(P, wp, flat ? PL : null); this.legs = B; const base = this.w0 ??= this.sim.w.slice(), z0 = this.z0 ??= this.sim.z.slice(), tight = 1 + 1.1 * (this.hill || 0); for (let i = 0; i < base.length; i++) { this.sim.w[i] = Math.min(58, base[i] * tight); this.sim.z[i] = lerp(z0[i], .95, this.hill || 0); } const s = this.s, wind = P.s[S.wind], T = P.support.t, N = P.support.n, t = this.time, sim = this.sim, fl = s.flutter ?? 1, sit = this.sit;
     const force = (i, f, o) => { const r = Math.floor(i / NC), u = r / (NR - 1), th = (i % NC) / NC * 6.283, e = u * u * wind * fl, n1 = Math.sin(th * 3 + t * 13 - u * 5) * .5 + Math.sin(th * 5 - t * 19) * .3, bk = .5 - .5 * Math.cos(th), Tk = -6 - 16 * bk, Nk = (2 + 9 * bk) + (8 + 20 * bk) * n1; f[0] = (T[0] * Tk + N[0] * Nk) * e; f[1] = (T[1] * Tk + N[1] * Nk) * e - 2.2 * u; f[2] = (T[2] * Tk + N[2] * Nk) * e; };
     const ax = wp[J.hips], sup = P.support;
     const collide = (i, x, o) => {

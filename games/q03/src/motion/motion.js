@@ -50,6 +50,7 @@ export class Motion {
     SIDES.forEach(([, , , side], i) => {
       const F = this.feet[i], ps = frac(ph + (i ? .5 : 0)), track = lerp(.062, .045, run);
       const place = (dist) => { const a = d.at(dist), l = [cos(a.yaw), 0, -sin(a.yaw)], g = d.foothold(a.p[0] + l[0] * track * side, a.p[2] + l[2] * track * side); return [g, a.yaw]; };
+      const reach = (dist) => { let q = place(dist); for (let k = 0; k < 4 && q[0][1] - d.p[1] > d.rise * (climb ? 2.3 : 1.3); k++) { dist -= d.run; q = place(dist); } return q; }; // 高すぎる段は選ばず、手前の段へ置く
       if (this.t <= dt * 1.01 || !F.to) { const [g, y] = place(0); F.p = g; F.yaw = y; F.to = g; F.toYaw = y; F.swing = false; }
       if (ps < duty) {
         if (F.swing) { F.p = F.to.slice(); F.yaw = F.toYaw; F.swing = false; }
@@ -58,7 +59,7 @@ export class Motion {
       } else {
         const u = (ps - duty) / (1 - duty);
         if (!F.swing) { F.swing = true; F.from = F.p.slice(); F.fromYaw = F.yaw; F.fromPitch = F.pitch; }
-        const remain = (1 - u) * (1 - duty) / f, [g, y] = place(sp * remain + sp * duty / f * .5);
+        const remain = (1 - u) * (1 - duty) / f, [g, y] = reach(sp * remain + sp * duty / f * .5);
         F.to = g; F.toYaw = y;
         const e = ease(u), arc = sin(PI * min(1, u * 1.04)), up = max(0, F.to[1] - F.from[1]);
         F.p = V.lerp(F.from, F.to, e); F.p[1] = lerp(F.from[1], F.to[1], smooth(0, lerp(.62, .7, climb), u)) + arc * lerp(lift, .045, climb) * move;
