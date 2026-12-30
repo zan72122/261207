@@ -163,9 +163,9 @@
   const wave = (t, n = 1, offset = 0) => Math.sin(2 * Math.PI * (t * n / duration + offset));
   const disc = (x, y, r) =>
     `M${n1(x - r)} ${n1(y)}a${n1(r)} ${n1(r)} 0 1 0 ${n1(2 * r)} 0a${n1(r)} ${n1(r)} 0 1 0 ${n1(-2 * r)} 0Z`;
-  const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const rgb = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number);
   const tint = (a, b, u) => {
-    const p = hex(a), q = hex(b);
+    const p = rgb(a), q = rgb(b);
     return `rgb(${p.map((v, i) => Math.round(mix(v, q[i], u))).join(' ')})`;
   };
 

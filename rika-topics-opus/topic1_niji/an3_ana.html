@@ -1,0 +1,334 @@
+<!doctype html>
+<!-- 原理：雨粒は色ごとにちがう向きへ光を返すので、一粒がお姫様の目に届けるのは、その高さで決まる一色だけ。高さのちがう粒が並んで、はじめて色の帯になる。
+     担い手：葉っぱから落ちる一粒のしずくと、しずくが広げる七色の光の扇。落ちるにつれて目に届く色が赤から紫へ順に替わる。
+     つぎつぎ落ちる粒は色を受けわたし、粒は動いているのに虹は同じ場所に立ちつづける。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#76C5BF }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs>
+    <clipPath id="beam"><path id="beamShape"/></clipPath>
+    <path id="skyShape" d="M0 0H960V540H0Z"/>
+    <path id="cloudShape" d="M344 210C300 210 296 160 338 152C336 108 392 92 418 122C438 80 508 84 520 130C552 112 594 134 586 168C622 170 622 210 586 210ZM742 268C704 268 700 226 738 218C736 180 786 166 808 192C828 156 888 160 898 200C926 184 962 202 956 232C988 234 988 268 956 268Z"/>
+    <path id="hillA" d="M0 372C90 306 190 316 262 366C350 306 470 310 548 372C640 318 750 322 822 372C870 344 920 340 960 352V540H0Z"/>
+    <path id="hillB" d="M0 420C70 384 146 388 200 420C300 376 420 384 500 424C606 380 706 388 782 424C846 396 910 398 960 412V540H0Z"/>
+    <path id="bushes" d="M0 470V438C24 410 62 414 78 442C98 416 140 420 150 452L820 456C830 420 872 412 894 440C912 414 948 418 960 436V480H0Z"/>
+    <path id="groundShape" d="M0 462Q240 444 480 454T960 456V540H0Z"/>
+    <ellipse id="pool" cx="650" cy="502" rx="118" ry="17"/>
+  </defs>
+  <g id="shade">
+    <use href="#skyShape" fill="#76C5BF"/><use href="#cloudShape" fill="#86D0C9"/><use href="#hillA" fill="#55AEA8"/><use href="#hillB" fill="#3B9992"/>
+    <use href="#bushes" fill="#23817C"/><use href="#groundShape" fill="#9BD8CF"/><use href="#pool" fill="#6DBDC4"/>
+  </g>
+  <g id="lit" clip-path="url(#beam)">
+    <use href="#skyShape" fill="#DDF6E6"/><use href="#cloudShape" fill="#EDFBF0"/><use href="#hillA" fill="#A9E3D0"/><use href="#hillB" fill="#7FD0BD"/>
+    <use href="#bushes" fill="#4BB5A2"/><use href="#groundShape" fill="#E9FAEC"/><use href="#pool" fill="#A5DEDD"/>
+  </g>
+  <g id="sun">
+    <path id="petals" fill="#FFDC57"/>
+    <circle r="138" fill="#FFFDEE"/>
+  </g>
+  <path id="mist"/>
+  <g id="bow"></g>
+  <g id="fan"></g>
+  <g id="threads"></g>
+  <path id="ring" fill="none" stroke="#C9F0EA"/>
+  <g id="chain"></g>
+  <path id="drop"/>
+  <g id="leaf">
+    <path fill="#1B756F" d="M1010 -96C880 -120 770 -84 712 6C790 66 920 62 1010 14Z"/>
+    <path fill="#2A948A" d="M1010 -52C870 -98 716 -56 646 40C760 96 910 90 1010 40Z"/>
+    <path fill="#55B5A6" d="M1010 -20C900 -36 780 -10 676 35C790 14 900 -2 1010 -4Z"/>
+  </g>
+  <ellipse id="stand" fill="#6FBDB6" cx="190" cy="527" rx="86" ry="9"/>
+  <g id="princess">
+    <g id="bob">
+      <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+      <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+    </g>
+    <g id="slippers">
+      <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z M5 233 H33 V261 H5Z"/>
+      <path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253 M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/>
+    </g>
+    <g id="gown">
+      <path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+      <path fill="#FF7772" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+      <path fill="#BD214B" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+      <path fill="#BD214B" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+      <path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+      <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+      <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
+      <g id="handL">
+        <path fill="#FFCB89" d="M-51 162 Q-59 173 -68 179 C-77 183 -79 190 -75 196 Q-71 202 -63 198 C-62 205 -54 203 -54 197 Q-54 190 -49 186 L-36 173Z"/>
+        <path fill="#BD214B" d="M-60 174 Q-55 183 -46 186 L-37 177 L-52 163Z"/>
+      </g>
+      <g id="handR">
+        <path fill="#FFCB89" d="M51 162 Q59 173 68 179 C77 183 79 190 75 196 Q71 202 63 198 C62 205 54 203 54 197 Q54 190 49 186 L36 173Z"/>
+        <path fill="#BD214B" d="M60 174 Q55 183 46 186 L37 177 L52 163Z"/>
+      </g>
+      <path id="sleeveL" fill="#FF7772" d="M-24 141 C-39 139 -53 149 -57 161 C-61 175 -43 186 -33 179 Q-23 173 -24 141"/>
+      <path id="sleeveR" fill="#FF7772" d="M24 141 C39 139 53 149 57 161 C61 175 43 186 33 179 Q23 173 24 141"/>
+    </g>
+    <g id="face">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+      <g id="cheeks" fill="#FF9F78">
+        <ellipse cx="-39" cy="115.5" rx="8" ry="5"/>
+        <ellipse cx="39" cy="115.5" rx="8" ry="5"/>
+      </g>
+      <g id="look">
+        <path id="brows" fill="none" stroke="#753D32" stroke-width="3.3" stroke-linecap="round" d="M-35 81 Q-28 73 -20 78 M35 81 Q28 73 20 78"/>
+        <g id="eyes">
+          <g fill="#251925">
+            <ellipse cx="-25" cy="100.5" rx="7.1" ry="13"/>
+            <ellipse cx="25" cy="100.5" rx="7.1" ry="13"/>
+          </g>
+          <g fill="#FFFEF6">
+            <circle cx="-26.5" cy="96" r="2.7"/>
+            <circle cx="23.5" cy="96" r="2.7"/>
+          </g>
+        </g>
+        <path id="mouth" fill="none" stroke="#632D32" stroke-width="3.5" stroke-linecap="round" d="M-15.5 122 C-8 130 8 130 15.5 122"/>
+      </g>
+    </g>
+    <g id="fringe">
+      <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+      <path fill="#B75730" d="M-69.9 90 C-69.9 52 -42 24 0 24 Q17 24 28 33 C19 56 -11 67 -44 68 Q-62 71 -69 89"/>
+    </g>
+    <g id="crown">
+      <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+      <path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+      <g fill="#FFCE34">
+        <circle cy="5" r="5"/>
+        <circle cx="-33.5" cy="14.5" r="4.7"/>
+        <circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+    </g>
+  </g>
+</svg>
+<script>
+(() => {
+  'use strict';
+  const duration = 34;
+  const get = id => document.getElementById(id);
+  const set = (id, name, value) => get(id).setAttribute(name, value);
+  const tr = (id, value) => set(id, 'transform', value);
+  const n1 = v => Math.round(v * 10) / 10;
+  const move = (id, x, y, a = 0, s = 1, sy = s) =>
+    tr(id, `translate(${n1(x)} ${n1(y)}) rotate(${n1(a)}) scale(${s} ${sy})`);
+  const show = (id, on) => set(id, 'display', on ? 'inline' : 'none');
+  const mix = (a, b, u) => a + (b - a) * u;
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const ramp = (t, a, b) => clamp((t - a) / (b - a));
+  const ease = u => u * u * (3 - 2 * u);
+  const step = (t, a, b) => ease(ramp(t, a, b));
+  const hold = (t, a, b, c, d) => step(t, a, b) - step(t, c, d);
+  const arc = u => 4 * u * (1 - u);
+  const bump = (t, a, b) => arc(step(t, a, b));
+  function keys(t, points) {
+    let [a, v] = points[0];
+    for (let i = 1; i < points.length; i++) {
+      const [b, w] = points[i];
+      if (t <= b) return mix(v, w, step(t, a, b));
+      a = b; v = w;
+    }
+    return v;
+  }
+  const blink = (t, ...at) =>
+    1 - .94 * Math.max(0, ...at.map(b => hold(t, b - .13, b - .02, b + .03, b + .16)));
+  const wave = (t, n = 1, offset = 0) => Math.sin(2 * Math.PI * (t * n / duration + offset));
+  const disc = (x, y, r) =>
+    `M${n1(x - r)} ${n1(y)}a${n1(r)} ${n1(r)} 0 1 0 ${n1(2 * r)} 0a${n1(r)} ${n1(r)} 0 1 0 ${n1(-2 * r)} 0Z`;
+  const rgb = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number);
+  const tint = (a, b, u) => {
+    const p = rgb(a), q = rgb(b);
+    return `rgb(${p.map((v, i) => Math.round(mix(v, q[i], u))).join(' ')})`;
+  };
+
+  // お姫様の図形は原本のまま。動かすのは位置・回転・まばたき・口もとの弧だけ。
+  // 引数がすべて既定値のとき、原本とまったく同じ姿になる。
+  function pose({x, y, s, lean = 0, tilt = 0, look = 0, down = 0, eyes = 1, brow = 0,
+                 smile = 1, left = 0, right = 0, breath = 0, hop = 0}) {
+    tr('princess', `translate(${n1(x)} ${n1(y - hop)}) scale(${s}) rotate(${lean} 0 262)`);
+    const nod = `translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    for (const id of ['bob', 'face', 'fringe', 'crown']) tr(id, nod);
+    tr('look', `translate(${look} ${down})`);
+    tr('cheeks', `translate(${look * .4} ${down * .5})`);
+    tr('brows', `translate(0 ${-brow})`);
+    tr('eyes', `translate(0 100.5) scale(1 ${eyes}) translate(0 -100.5)`);
+    const w = 9 + 6.5 * smile, lip = 124.5 - 2.5 * smile, dip = lip + 1 + 7 * smile;
+    set('mouth', 'd', `M${-w} ${lip} C${-w * .516} ${dip} ${w * .516} ${dip} ${w} ${lip}`);
+    tr('handL', `rotate(${left} -40 161)`);
+    tr('handR', `rotate(${-right} 40 161)`);
+  }
+
+  const RAINBOW = ['#FF4A3D', '#FF8F1F', '#FFD426', '#45C860', '#2FBDF2', '#3F66E3', '#9B51DD'];
+  const WATER = '#2B83C4';
+  const rad = Math.PI / 180;
+  const home = {x: 190, y: 205, s: 1.2};
+  const eye = [232, home.y + 100 * home.s];
+
+  // 光の通り道と、しずくの落ちる線。高さ40ごとに、目に届く色が一つずつ替わる
+  const line = 650, top = 62, zone = 40, bottom = top + zone * 7, slope = Math.tan(12 * rad);
+  // 粒から出る光の扇。色ごとの向きは、粒がどこにあっても変わらない
+  const rays = Array.from({length: 8}, (_, b) => Math.atan2(eye[1] - (top + zone * b), eye[0] - line));
+  const colourAt = v => {                              // v = 上から数えた色の位置（0〜7）
+    const i = Math.max(0, Math.min(6, Math.floor(v))), f = v - i;
+    if (f > .88 && i < 6) return tint(RAINBOW[i], RAINBOW[i + 1], (f - .88) / .24);
+    if (f < .12 && i > 0) return tint(RAINBOW[i - 1], RAINBOW[i], .5 + f / .24);
+    return RAINBOW[i];
+  };
+
+  get('fan').innerHTML = RAINBOW.map((c, i) => `<path id="fan${i}" fill="${c}"/>`).join('');
+  get('threads').innerHTML = RAINBOW.map((c, i) => `<path id="thread${i}" fill="${c}"/>`).join('');
+  get('bow').innerHTML = RAINBOW.map((c, i) => `<path id="bow${i}" fill="${c}"/>`).join('');
+  get('chain').innerHTML = Array.from({length: 18}, (_, i) => `<path id="bead${i}"/>`).join('');
+
+  // 空いっぱいの粒。同じ高さの決まりを、弧にそってひろげたもの。まん中の列は、はじめの粒の列がそのまま受けもつ
+  const centre = [line, 424], outer = centre[1] - top, speed = 40, gap = 31;
+  let seed = 5;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const field = [];
+  for (let c = -14; c <= 10; c++) if (c) for (let k = 0; k < 17; k++) {
+    const x = line + Math.sign(c) * 2 + c * gap + (random() - .5) * 7;
+    field.push({x, p: (k + (Math.abs(c) * .5) % 1 + (random() - .5) * .22) / 17,
+      wait: Math.abs(x - line) / 400 + random() * .25, edge: step(x, 214, 292)});
+  }
+  const bandAt = (x, y) => Math.floor((outer - (y < centre[1] ? Math.hypot(x - centre[0], y - centre[1]) : Math.abs(x - centre[0]))) / zone);
+
+  function draw(t) {
+    // 雲のすきまの光。あとで大きくひらいて、景色ぜんぶに日がさす
+    const wide = step(t, 20.2, 22.8) - step(t, 29.6, 32);
+    const yT = mix(top, -330, wide), yB = mix(bottom, 900, wide);
+    set('beamShape', 'd', `M0 ${n1(yT - line * slope)}L960 ${n1(yT + (960 - line) * slope)}V${n1(yB + (960 - line) * slope)}L0 ${n1(yB - line * slope)}Z`);
+    const sy = (top + bottom) / 2 - (line + 14) * slope;
+    move('sun', -14, sy);
+    set('petals', 'd', Array.from({length: 18}, (_, i) => {
+      const q = (i / 18 + t / duration * 2 / 18) * 2 * Math.PI;
+      return disc(142 * Math.cos(q), 142 * Math.sin(q), 28);
+    }).join(''));
+    set('stand', 'fill', tint('#6FBDB6', '#B4E4D2', wide));
+
+    // はじめの一粒：葉先でふくらみ、ゆっくり落ちる
+    const fall = t < 2.8 ? 48 : t < 3.8 ? 48 + 14 * ramp(t, 2.8, 3.8) ** 2 : t < 11.8 ? top + (t - 3.8) * 35 : bottom + 35 * (t - 11.8) + 14.5 * (t - 11.8) ** 2;
+    const grown = t < 20 ? mix(.45, 1, step(t, 0, 2.4)) : .45 * step(t, 31.6, 34);
+    const hero = t < 14.6 && fall < 496;
+    const r = 31 * grown, dy = t > 20 ? 48 : fall;
+    const v = (dy - top) / zone, inLight = step(dy, top - 8, top + 6) - step(dy, bottom - 6, bottom + 12);
+    const tip = 1 - step(t, 2.6, 3.8);
+    const h = 1.002 + .95 * (t > 20 ? 1 : tip), q = Math.acos(1 / h), a = Math.sin(q), b = -Math.cos(q);
+    set('drop', 'd', `M0 ${-h}Q${a * .42} ${mix(-h, b, .55)} ${a} ${b}A1 1 0 1 1 ${-a} ${b}Q${-a * .42} ${mix(-h, b, .55)} 0 ${-h}Z`);
+    show('drop', hero || t > 31.6);
+    move('drop', line, dy, 0, n1(r * 10) / 10 || .1);
+    set('drop', 'fill', hero && inLight > 0 ? (inLight < 1 ? tint(WATER, v < 3 ? RAINBOW[0] : RAINBOW[6], inLight) : colourAt(v)) : WATER);
+
+    // 扇：お姫様の目の高さに来た色だけが、目まで届く
+    const spread = step(t, 3.9, 5.2) - step(t, 11.4, 12.2);
+    rays.slice(0, 7).forEach((q, i) => {
+      if (spread < .01) return set('fan' + i, 'd', '');
+      const near = 1 - step(Math.abs(v - i - .5), .42, 1);
+      const L = spread * mix(236, Math.abs((line - 262) / Math.cos((rays[i] + rays[i + 1]) / 2)), near);
+      const p = [q, rays[i + 1]].map(w => `${n1(line + L * Math.cos(w))} ${n1(fall + L * Math.sin(w))}`);
+      set('fan' + i, 'd', `M${line} ${n1(fall)}L${p[0]}A${n1(L)} ${n1(L)} 0 0 1 ${p[1]}Z`);
+    });
+
+    // 水たまりの輪
+    const w1 = ramp(t, 14.4, 16.6);
+    show('ring', w1 > 0 && w1 < 1);
+    if (w1 > 0 && w1 < 1) {
+      const R = 10 + 84 * (1 - (1 - w1) ** 2);
+      set('ring', 'd', `M${n1(line - R)} 502a${n1(R)} ${n1(R * .145)} 0 1 0 ${n1(2 * R)} 0a${n1(R)} ${n1(R * .145)} 0 1 0 ${n1(-2 * R)} 0Z`);
+      set('ring', 'stroke-width', n1(5 * (1 - w1)));
+    }
+
+    // つづく粒：前の粒が替えた色を、うしろの粒が受けつぐ
+    const from = 13.2, calm = 1 - step(t, 30.4, 31.6), slim = mix(15, 13.2, step(t, 21, 23));
+    const threads = RAINBOW.map(() => '');
+    for (let j = 0; j < 18; j++) {
+      const s = t - from - j, by = Math.max(48, 48 + s * speed), z = (by - top) / zone;
+      const size = slim * step(s, -.9, .1) * calm * (1 - step(by, 486, 500));
+      set('bead' + j, 'd', size > .3 ? disc(line, by, size) : '');
+      if (size <= .3) continue;
+      const soft = tint(WATER, '#B5E3DC', wide), glow = step(z, 0, .3) - step(z, 6.85, 7.15);
+      set('bead' + j, 'fill', z <= 0 || z >= 7.15 ? soft : glow < 1 ? tint(soft, colourAt(z), glow) : colourAt(z));
+      const g = glow * (1 - step(t, 20.6, 21.8));
+      if (z > 0 && z < 7 && g > .02) {
+        const p = [eye[0] + 48, eye[1]], u = [p[0] - line, p[1] - by], d = Math.hypot(...u), nx = -u[1] / d, ny = u[0] / d;
+        threads[Math.floor(z)] += `M${n1(line + nx * 7 * g)} ${n1(by + ny * 7 * g)}L${n1(p[0] + nx * 1.6)} ${n1(p[1] + ny * 1.6)}L${n1(p[0] - nx * 1.6)} ${n1(p[1] - ny * 1.6)}L${n1(line - nx * 7 * g)} ${n1(by - ny * 7 * g)}Z`;
+      }
+    }
+    threads.forEach((d, i) => set('thread' + i, 'd', d));
+
+    // 空いっぱいの粒。粒は落ちつづけ、色の帯は動かない
+    const rows = RAINBOW.map(() => '');
+    let mist = '';
+    if (t > 20 && t < 33) for (const f of field) {
+      const g = f.edge * (step(t, 20.8 + f.wait * 1.7, 21.9 + f.wait * 1.7) - step(t, 30 + (1 - f.wait) * .5, 31.4 + (1 - f.wait) * .5));
+      if (g < .02) continue;
+      const y = -24 + ((f.p + t * speed / 527) % 1) * 527, size = g * (1 - step(y, 478, 503));
+      const i = bandAt(f.x, y), lit = y > yT + (f.x - line) * slope && y < yB + (f.x - line) * slope;
+      if (i >= 0 && i < 7 && lit) rows[i] += disc(f.x, y, 13.2 * size); else mist += disc(f.x, y, 7.5 * size);
+    }
+    set('mist', 'd', mist); set('mist', 'fill', tint('#5DB2B4', '#B5E3DC', wide));
+    rows.forEach((d, i) => set('bow' + i, 'd', d));
+
+    // お姫様
+    const k = p => keys(t, p);
+    const follow = clamp((dy - 40) / 450);
+    const watch = t < 14.4 ? mix(-6, 4, follow) : 0;
+    const glad = hold(t, 14.6, 15.4, 16.6, 17.6), cheer = hold(t, 23, 24.4, 28.8, 30.4);
+    pose({...home,
+      hop: 5 * bump(t, 14.8, 15.5) + 7 * bump(t, 24, 24.8) + 5 * bump(t, 25, 25.7),
+      look: k([[0, 7], [14.6, 7], [15.4, 3], [16.6, 7], [34, 7]]),
+      down: t < 14.4 ? watch : k([[14.4, 4], [15.4, 0], [16.8, -5], [20.4, -3], [22.6, -5], [31, -5], [34, -6]]),
+      tilt: k([[0, 3], [3, 5], [8, 1], [12, 6], [14.4, 7], [15.6, 0], [17, 4], [20.6, 2], [23, 2], [30, 3], [34, 3]]) + 3.2 * (glad + cheer) * wave(t, 13),
+      brow: 3 * hold(t, 4, 5, 10.8, 12),
+      eyes: blink(t, 1.7, 5.6, 9, 12.9, 15.9, 18.6, 21.3, 26.2, 29.2, 32.3),
+      smile: k([[0, .7], [3.6, .5], [8, .7], [11.8, .9], [14.5, .7], [15.4, 1.25], [17, .8], [21, .7], [23.6, 1.35], [29, 1.3], [32, .8], [34, .7]]),
+      left: 6 + 4 * wave(t, 9) + 40 * glad + 60 * cheer,
+      right: 6 - 4 * wave(t, 9) + 26 * hold(t, 4, 5.2, 11.4, 12.6) + 46 * glad + 30 * hold(t, 17, 18, 21, 22) + 64 * cheer,
+      breath: .9 * wave(t, 10)});
+  }
+
+  // 画面が隠れている間は、お話の時間を止めておく。
+  let origin = performance.now(), last = origin;
+  function tick() {
+    const now = performance.now();
+    if (!document.hidden) draw(((now - origin) / 1000) % duration);
+    last = now;
+  }
+  function frame() {
+    tick();
+    requestAnimationFrame(frame);
+  }
+  let hiddenAt = document.hidden ? origin : null;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenAt = performance.now();
+    else if (hiddenAt !== null) {
+      origin += performance.now() - hiddenAt;
+      hiddenAt = null;
+      tick();
+    }
+  });
+  draw(0);
+  requestAnimationFrame(frame);
+  // 埋め込み表示でフレーム通知が止まる環境でも、絵が進むようにする。
+  setInterval(() => { if (!document.hidden && performance.now() - last > 90) tick(); }, 50);
+})();
+</script>
+</body>
+</html>
