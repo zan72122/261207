@@ -117,7 +117,7 @@ class Mesh:
         p = np.asarray(path, float); r = np.broadcast_to(np.asarray(rad, float), (len(p),)); t = unit(np.gradient(p, axis=0)); u = np.cross(t[0], (0, 1, 0)); u = unit(u) if np.linalg.norm(u) > .1 else A(1, 0, 0); F = []
         for k in range(len(p)): u = unit(u - t[k] * (u @ t[k])); F.append((u, np.cross(t[k], u)))
         a = np.linspace(0, TAU, n + 1); F = np.array(F); o = np.cos(a)[None, :, None] * F[:, None, 0] + np.sin(a)[None, :, None] * F[:, None, 1] * (1 if flat is None else flat); P = p[:, None] + o * r[:, None, None]; k = SIZE[mat]; L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); per = max(1, round(TAU * r.max() / k * 2) / 2) if uvv is None else uvv; uo = rng.random(2) * 5
-        uv = np.stack(np.broadcast_arrays(L[:, None] / k + uo[0], a[None] / TAU * per + uo[1]), -1); s.grid(P, mat, tint, uv, False, grp, closed=False, N=unit(o) if flat is None else None)
+        uv = np.stack(np.broadcast_arrays(L[:, None] / k + uo[0], a[None] / TAU * per + uo[1]), -1); s.grid(P, mat, tint, uv, True, grp, closed=False, N=-unit(o) if flat is None else None)  # u×v は内向きなので裏返す
         if cap:
             for e, sg in ((0, -1), (-1, 1)):
                 q = P[e, :-1]; c = q.mean(0); m = len(q); I = [(m, (j + 1) % m, j) if sg < 0 else (m, j, (j + 1) % m) for j in range(m)]; I = np.array(I); pts = np.concatenate([q, c[None]]); w = np.cross(pts[I[0, 1]] - pts[I[0, 0]], pts[I[0, 2]] - pts[I[0, 0]]); I = I if w @ (t[e] * sg) > 0 else I[:, ::-1]; s.add(pts, np.broadcast_to(t[e] * sg, pts.shape), np.concatenate([np.stack([np.cos(a[:-1]), np.sin(a[:-1])], 1), [[0, 0]]]) * r[e] / k + uo, I, mat, tint, grp)
