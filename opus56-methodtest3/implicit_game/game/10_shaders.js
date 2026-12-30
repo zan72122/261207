@@ -70,7 +70,7 @@ vec3 fallW(float y,float sid,float tm){ float y0=y>1.56?2.36:1.56; float h=max(y
 #ifdef INST
 uniform vec4 u_ic[14]; flat out vec4 v_ic;
 #endif
-uniform vec3 u_an[15]; uniform ivec2 u_anr; uniform highp vec3 u_eye; flat out float v_fd;
+uniform vec3 u_an[19]; uniform ivec2 u_anr; uniform highp vec3 u_eye; flat out float v_fd;
 /* centroid：縁の画素で値が三角形の外へ延長され、白い点線になるのを防ぐ */ centroid out highp vec3 v_p,v_o; centroid out vec3 v_n,v_t; centroid out vec4 v_c,v_m; centroid out vec3 v_g; centroid out vec3 v_x; flat out int v_det; flat out vec3 v_ax,v_az;
 void main(){
 #ifdef INST
