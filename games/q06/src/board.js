@@ -62,7 +62,7 @@ export function islandCells(stage) {
 
 // ---- 計数器。壁時計だけに頼らず、方式ごとの仕事量を比べるため -------------------
 export function newCost() {
-  return { boards: 0, landmarkDraws: 0, hiddenTests: 0, matchTests: 0, deadEnds: 0, solverRuns: 0, solverSteps: 0 };
+  return { boards: 0, cellTries: 0, landmarkDraws: 0, hiddenTests: 0, matchTests: 0, deadEnds: 0, solverRuns: 0, solverSteps: 0 };
 }
 
 // ---- 周囲を読む -----------------------------------------------------------
@@ -172,8 +172,9 @@ export function generateRandom(stage, seed, cost = newCost()) {
 // 前向きに遊んで i を探す瞬間に残っている砂山とちょうど同じ。だから、その場で
 // 「手がかり i が今埋まっている他の砂山に当てはまらない」ことを1回確かめれば、
 // その一手は前向きにも必ず一意に見つかる。これを n 手くり返す。
-// check:false は検査を外した対照実験用、visible:false は「隠れない」条件を外した費用比較用(どちらもゲームでは使わない)。
-export function generateReverse(stage, seed, cost = newCost(), { check = true, visible = check } = {}) {
+// check:false は検査を外した対照実験用、visible:false は「隠れない」条件を外した費用比較用、
+// oneTry:true は1手につき1マスしか試さない「本当の一発」を量る対照用(どれもゲームでは使わない)。
+export function generateReverse(stage, seed, cost = newCost(), { check = true, visible = check, oneTry = false } = {}) {
   const rng = makeRng(seed);
   for (;;) {
     cost.boards++;
@@ -189,7 +190,8 @@ export function generateReverse(stage, seed, cost = newCost(), { check = true, v
       let pick = -1;
       for (let k = 0; k < rest.length; k++) {
         if (!check) { pick = k; break; }
-        const cell = rest[k];
+        if (oneTry && k) break;
+        const cell = rest[k]; cost.cellTries++;
         if (visible && isHidden(landmarks, cell, cost)) continue;
         const clue = makeClue(landmarks, cell, stage.kinds[i]);
         if (clueIsEmpty(clue)) continue;

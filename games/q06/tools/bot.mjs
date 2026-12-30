@@ -1,9 +1,18 @@
 // 手がかりだけで遊ぶボット。正解(chain)は読まない。
 // 読むのは、画面に出ている切れ端の中身(描かれた目印と向き/鳴る音)と、島に見えている目印・砂山の位置だけ。
 // 位置から「となり」と向きを自分で求め、候補がちょうど1つの時だけタップする。
-//   node tools/bot.mjs <html> <段階> <盤面番号,...>
+//   node tools/bot.mjs <html> <段階> <盤面番号,...>   … 1段階だけ
+//   node tools/bot.mjs <html> all                     … 各段階5枚を通して遊び、data/bot.json に記録する
+import { execFile } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { open } from './play.mjs';
 const [, , html, stage = '0', boards = '0'] = process.argv; const out = [];
+if (stage === 'all') { // 2段階ずつ同時に動かす
+  const one = (s) => new Promise((ok, ng) => execFile(process.execPath, [fileURLToPath(import.meta.url), html, String(s), [10, 57, 101, 149, 188].map((b) => b + s).join(',')], (e, t) => e ? ng(e) : ok(JSON.parse(t))));
+  const r = [...await Promise.all([0, 1].map(one)), ...await Promise.all([2, 3].map(one))], all = r.flatMap((x) => x.out), errors = r.flatMap((x) => x.errors);
+  writeFileSync(new URL('../data/bot.json', import.meta.url), JSON.stringify(all, null, 1)); console.log(all.map((o) => `${o.stage}-${o.board} ${o.ok ? '完走' : '止まった'} 候補${o.candidates} 空振り${o.wrong}`).join('\n')); console.log('例外', errors.length, errors.slice(0, 3)); process.exit(all.every((o) => o.ok) && !errors.length ? 0 : 1);
+}
 const g = await open(html, { hash: `#test&s=${stage}&b=${boards.split(',')[0]}` });
 for (const [n, b] of boards.split(',').entries()) {
   if (n) await g.p.evaluate(([s, b]) => { const G = __q06.G; G.force = +b; G.jobs = []; G.busy = false; G.stats = { digs: 0, wrong: 0, free: 0 }; G.jewels.reset(); G.start(+s); }, [stage, b]);

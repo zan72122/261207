@@ -68,7 +68,7 @@ export class Hud {
   constructor(icons) { this.icons = icons; this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(0, 1, 0, -1, -100, 100); this.tex = []; this.resize(1194, 834); }
   resize(w, h) { this.w = w; this.h = h; this.u = Math.min(w / 1194, h / 834); Object.assign(this.cam, { left: 0, right: w, top: 0, bottom: -h }); this.cam.updateProjectionMatrix(); if (this.map) this.place(); }
   plane(cv, w, h, order) { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; this.tex.push(t); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.scale.set(w, h, 1); m.renderOrder = order; m.userData.t = t; m.userData.c = cv; this.scene.add(m); return m; }
-  clear() { this.tex.forEach((t) => t.dispose()); this.tex = []; this.scene.traverse((o) => { if (o.isMesh && !o.userData.keep) { o.geometry.dispose(); o.material.dispose(); } }); this.scene.clear(); this.loose = this.away = null; this.cards = []; }
+  clear() { this.tex.forEach((t) => t.dispose()); this.tex = []; this.scene.traverse((o) => { if (o.isMesh && !o.userData.keep) { o.geometry.dispose(); o.material.dispose(); } }); this.scene.clear(); this.loose = this.away = null; for (const c of [this.full, this.sheet, ...(this.cards || []).map((q) => q?.c)]) if (c) c.width = c.height = 0; this.cards = []; }
   // 段階の地図を用意する。切れ端は「掘る場所」を中心に分け、合わせると1枚になる。
   slide(k) { this.hide = k; this.map.position.y = -(this.h - 8 * this.u - this.mapH / 2) - k * 440 * this.u; } // 地図を下へしまう(0=出ている 1=画面の外)
   begin(B) { this.hide = 0; const G0 = B.T.splat.filter((_, i) => i % 4 === 0), T0 = B.T; B.grass = (x, z) => { const [u, v] = T0.idx(x, z), i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * T0.nx + i; return lerp(lerp(G0[q], G0[q + 1], a), lerp(G0[q + T0.nx], G0[q + T0.nx + 1], a), b); };
@@ -84,19 +84,24 @@ export class Hud {
   px(q) { return [this.mw / 2 + q.x * this.ms, this.mh / 2 + q.z * this.ms]; }
   // どの切れ端に入るか。境目をゆらして破れ目にする。
   owner(x, y) { let b = 0, bd = 1e9; const nx = (noise2(x * 0.03, y * 0.03) - 0.5) * 70 + (noise2(x * 0.14, y * 0.14) - 0.5) * 16, ny = (noise2(x * 0.03 + 40, y * 0.03) - 0.5) * 70 + (noise2(x * 0.14 + 9, y * 0.14) - 0.5) * 16; this.B.chain.forEach((s, i) => { const [a, c] = this.px(this.B.spots[s]), d = Math.hypot(a - x - nx, c - y - ny); if (d < bd) { bd = d; b = i; } }); return b; }
-  draw() {
-    const g = this.sheet.getContext('2d'), W = this.sheet.width, H = this.sheet.height, p = this.pad; g.clearRect(0, 0, W, H);
+  // 紙・抜き型・影つきの切れ端を作り置く。重いので、島を用意する時に1回だけ
+  cut() {
+    const W = this.sheet.width, H = this.sheet.height, p = this.pad; this.base = canvas(W, H); const g = this.base.getContext('2d');
     g.save(); g.shadowColor = 'rgba(40,30,70,.5)'; g.shadowBlur = 20; g.shadowOffsetY = 9; g.shadowOffsetX = 3; torn(g, W / 2, H / 2, W / 2 - 24, H / 2 - 24, 7, 220, 0.022, 9); g.fillStyle = css(PAPER_D); g.fill(); g.restore();
     g.save(); torn(g, W / 2, H / 2, W / 2 - 24, H / 2 - 24, 7, 220, 0.022, 9); g.clip(); const l = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.62); l.addColorStop(0, css(ok(0.87, 0.065, 80))); l.addColorStop(1, css(ok(0.72, 0.09, 66))); g.fillStyle = l; g.fillRect(0, 0, W, H); paperGrain(g, W, H, 0.35);
-    if (!this.mask) { // 切れ端ごとの抜き型
+    { // 切れ端ごとの抜き型
       const s = 4, w = Math.ceil(this.mw / s), h = Math.ceil(this.mh / s), ids = new Uint8Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) ids[j * w + i] = this.owner(i * s, j * s);
       this.mask = this.B.chain.map((_, k) => { const c = canvas(w, h), q = c.getContext('2d'), im = q.createImageData(w, h); for (let i = 0; i < w * h; i++) im.data[i * 4 + 3] = ids[i] === k ? 255 : 0; q.putImageData(im, 0, 0); return c; });
-      this.pieces = this.mask.map((m) => { const c = canvas(this.mw, this.mh), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(m, 0, 0, this.mw, this.mh); q.globalCompositeOperation = 'source-in'; q.drawImage(this.full, 0, 0); return c; });
     }
-    this.B.chain.forEach((_, i) => { if (this.got.includes(i)) return; g.save(); g.globalAlpha = 0.5; g.shadowColor = css(INK, 0.9); g.shadowBlur = 5; const t = canvas(this.mw, this.mh), q = t.getContext('2d'); q.drawImage(this.mask[i], 0, 0, this.mw, this.mh); q.globalCompositeOperation = 'source-in'; q.fillStyle = css(mixc(ok(0.78, 0.085, 70), ok(0.84, 0.075, 80), i % 2)); q.fillRect(0, 0, t.width, t.height); g.drawImage(t, p, p); t.width = t.height = 0; g.restore(); });
+    this.B.chain.forEach((_, i) => { g.save(); g.globalAlpha = 0.5; g.shadowColor = css(INK, 0.9); g.shadowBlur = 5; const t = canvas(this.mw, this.mh), q = t.getContext('2d'); q.drawImage(this.mask[i], 0, 0, this.mw, this.mh); q.globalCompositeOperation = 'source-in'; q.fillStyle = css(mixc(ok(0.78, 0.085, 70), ok(0.84, 0.075, 80), i % 2)); q.fillRect(0, 0, t.width, t.height); g.drawImage(t, p, p); t.width = t.height = 0; g.restore(); });
+    g.restore();
+    this.pieces = this.mask.map((m) => { const c = canvas(this.mw, this.mh), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(m, 0, 0, this.mw, this.mh); q.globalCompositeOperation = 'source-in'; q.drawImage(this.full, 0, 0); const o = canvas(W, H), h = o.getContext('2d'); h.shadowColor = 'rgba(70,40,20,.75)'; h.shadowBlur = 7; h.shadowOffsetY = 2; h.drawImage(c, p, p); c.width = c.height = 0; return o; });
+  }
+  draw() {
+    const g = this.sheet.getContext('2d'), W = this.sheet.width, H = this.sheet.height, p = this.pad; if (!this.mask) this.cut(); g.clearRect(0, 0, W, H); g.drawImage(this.base, 0, 0); g.save(); torn(g, W / 2, H / 2, W / 2 - 24, H / 2 - 24, 7, 220, 0.022, 9); g.clip();
     // まだ何も分からない地図の真ん中に、犬の足形を1つ。答えの場所とは関係のない飾り
     if (!this.got.length) { g.save(); g.translate(W / 2, H / 2); g.rotate(-0.18); g.scale(2.3, 2.3); g.fillStyle = css(INK, 0.15); for (const [x, y, a, b] of [[0, 12, 24, 18], [-26, -12, 9, 13], [-9, -26, 10, 14], [9, -26, 10, 14], [26, -12, 9, 13]]) { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, TAU); g.fill(); } g.restore(); }
-    for (const i of this.got) { g.save(); g.shadowColor = 'rgba(70,40,20,.75)'; g.shadowBlur = 7; g.shadowOffsetY = 2; g.drawImage(this.pieces[i], p, p); g.restore(); }
+    for (const i of this.got) g.drawImage(this.pieces[i], 0, 0);
     // 掘った順の道すじ
     const ord = this.got.slice().sort((a, b) => a - b); g.save(); g.translate(p, p); g.setLineDash([4, 17]); g.lineCap = 'round'; g.lineWidth = 9; g.strokeStyle = css(ok(0.55, 0.19, 28), 0.9); for (let k = 1; k < ord.length; k++) if (ord[k] === ord[k - 1] + 1) { const [a, b] = this.px(this.B.spots[this.B.chain[ord[k - 1]]]), [c, d] = this.px(this.B.spots[this.B.chain[ord[k]]]); g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo((a + c) / 2 + (d - b) * 0.16, (b + d) / 2 - (c - a) * 0.16, c, d); g.stroke(); } g.setLineDash([]);
     for (const i of ord) { const [x, y] = this.px(this.B.spots[this.B.chain[i]]); i === this.n - 1 ? cross(g, x, y, 25, css(ok(0.85, 0.16, 88)), css(ok(0.5, 0.13, 50))) : cross(g, x, y, 18, css(ok(0.6, 0.21, 27)), css(PAPER, 0.85)); } g.restore();
@@ -134,7 +139,7 @@ export class Hud {
   // 順番より先に見つけた切れ端。穴から地図へ飛んでいく
   *flyCard(i, x, y, tween) { const m = this.plane(this.card(i).c, 1, 1, 23), u = this.u, a = this.spotOnMap(i), cx = clamp(x, 420 * u, this.w - 160 * u), cy = Math.max(150 * u, y - 130 * u), put = (X, Y, s, r) => { const z = this.slot.s * s; m.scale.set(z, z, 1); m.position.set(X, -Y, 0); m.rotation.z = r; }; put(x, y, 0.05, 0); yield* tween(0.45, (k) => { const e = ease.back(k); put(lerp(x, cx, e), lerp(y, cy, e), lerp(0.05, 0.8, e), (1 - k) * 3); }); yield 0.35; yield* tween(0.5, (k) => { const e = ease.io(k); put(lerp(cx, a.x, e), lerp(cy, a.y, e) - Math.sin(k * Math.PI) * 60 * u, lerp(0.8, 0.2, e), Math.sin(k * Math.PI) * 0.3); }); this.scene.remove(m); m.userData.t.dispose(); m.geometry.dispose(); m.material.dispose(); }
   // 描画が戻った時に、絵を撮り直す
-  repaint() { if (!this.B) return; this.icons.cache = {}; this.cards = []; paintMap(this.full.getContext('2d'), this.mw, this.mh, 0, 0, this.ms, this.B); this.compass(this.full.getContext('2d'), this.mw - 78, 78, 46); this.resetMask(); this.draw(); this.prepare(); }
+  repaint() { if (!this.B) return; this.icons.cache = {}; this.cards = []; paintMap(this.full.getContext('2d'), this.mw, this.mh, 0, 0, this.ms, this.B); this.compass(this.full.getContext('2d'), this.mw - 78, 78, 46); this.resetMask(); this.draw(); this.prepare(); const L = this.loose; if (L) { const g = L.m.userData.c.getContext('2d'); g.clearRect(0, 0, L.N, L.N); g.drawImage(this.card(L.i).c, 0, 0); L.m.userData.t.needsUpdate = true; } }
   settle(i) { if (!this.got.includes(i)) this.got.push(i); this.draw(); const p = this.spotOnMap(i); this.flash.position.set(p.x, -p.y, 0); this.flash.userData.k = 1; }
   hitLoose(x, y) { const L = this.loose; return L && !L.busy && Math.max(Math.abs(x - L.x), Math.abs(y - L.y)) < this.slot.s * 0.47; }
   hitMap(x, y) { return Math.abs(x - this.map.position.x) < this.mapW / 2 && Math.abs(y + this.map.position.y) < this.mapH / 2; }
@@ -144,5 +149,5 @@ export class Hud {
     if (this.flash) { const k = (this.flash.userData.k = Math.max(0, (this.flash.userData.k || 0) - dt * 1.2)); this.flash.material.opacity = k; this.flash.scale.setScalar((0.6 + (1 - k)) * 230 * this.u); }
     if (this.map) this.map.rotation.z = 0.018 + Math.sin(t * 0.9) * 0.004 + (this.shake || 0) * Math.sin(t * 40) * 0.03; this.shake = Math.max(0, (this.shake || 0) - dt);
   }
-  resetMask() { this.mask = null; this.pieces = null; }
+  resetMask() { for (const c of [this.base, ...(this.mask || []), ...(this.pieces || [])]) if (c) c.width = c.height = 0; /* 端末の画用紙の上限に近づかないよう、すぐ手放す */ this.mask = this.pieces = this.base = null; }
 }
