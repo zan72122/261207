@@ -6,3 +6,5 @@
 - 12:50 `WORLDVIEW.md` を最初の成果物として作成。以後の実装はこれに照らす。
   - 道具: three r172 / esbuild / Blender(bpy 5.3, 手元の生成専用) / Playwright(SwiftShader)。
   - MapSynth: 公開リポジトリの取り込みがこの環境では許可されなかった。同じ考え方（高さ場 → 色・法線・粗さ・遮蔽）の生成器を `tools/` に自作して代替する。
+- 素材生成器 `tools/synth_maps.py`（建材16種・地面6種）、配置生成 `src/generate.js`、検査 `src/validate.js` を作成。町の家77軒＋砂の海の村123軒、`town.json` は gzip 約5.9KB（建物の配置だけなら 2.9KB）。検査が姫の家の水路はみ出しを検出し、水路の線を修正。
+- 二層の描画（遠景=9種の形の並べ描き / 近景=部品生成）が表示できた。

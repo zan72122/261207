@@ -1,0 +1,2 @@
+import {build} from 'esbuild'; import {fileURLToPath} from 'url'; const root=fileURLToPath(new URL('..',import.meta.url));
+const r=await build({entryPoints:[root+'src/main.js'],bundle:true,minify:!process.argv.includes('--dev'),format:'iife',target:['safari15'],outfile:root+'game.js',legalComments:'none',loader:{'.glsl':'text'},metafile:true,banner:{js:'/* three.js r172 (MIT, (c) 2010-2025 three.js authors) を同梱 */'}}); console.log('game.js',Object.values(r.metafile.outputs)[0].bytes,'B');
