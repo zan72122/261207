@@ -68,7 +68,7 @@ export class Hud {
   constructor(icons) { this.icons = icons; this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(0, 1, 0, -1, -100, 100); this.tex = []; this.resize(1194, 834); }
   resize(w, h) { this.w = w; this.h = h; this.u = Math.min(w / 1194, h / 834); Object.assign(this.cam, { left: 0, right: w, top: 0, bottom: -h }); this.cam.updateProjectionMatrix(); if (this.map) this.place(); }
   plane(cv, w, h, order) { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; this.tex.push(t); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.scale.set(w, h, 1); m.renderOrder = order; m.userData.t = t; m.userData.c = cv; this.scene.add(m); return m; }
-  clear() { this.tex.forEach((t) => t.dispose()); this.tex = []; this.scene.clear(); this.loose = null; }
+  clear() { this.tex.forEach((t) => t.dispose()); this.tex = []; this.scene.clear(); this.loose = this.away = null; }
   // 段階の地図を用意する。切れ端は「掘る場所」を中心に分け、合わせると1枚になる。
   begin(B) { const G0 = B.T.splat.filter((_, i) => i % 4 === 0), T0 = B.T; B.grass = (x, z) => { const [u, v] = T0.idx(x, z), i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * T0.nx + i; return lerp(lerp(G0[q], G0[q + 1], a), lerp(G0[q + T0.nx], G0[q + T0.nx + 1], a), b); };
     this.clear(); this.resetMask(); this.B = B; const L = layout(B.st), W = 840, ew = L.a * 2 + 1.7, eh = L.b * 2 + 1.7, H = Math.round(W * eh / ew), s = W / ew; this.mw = W; this.mh = H; this.ms = s; this.n = B.chain.length; this.got = [];
@@ -121,11 +121,12 @@ export class Hud {
   }
   // 音の手がかりを鳴らした時に、丸を声の色で灯す
   lightDot(k, color) { const L = this.loose; if (!L?.dots[k]) return; const g = L.m.userData.c.getContext('2d'), q = L.dots[k]; g.fillStyle = css(color); g.beginPath(); g.arc(q.x, q.y, 27, 0, TAU); g.fill(); g.strokeStyle = css(INK, 0.75); g.lineWidth = 5; g.stroke(); L.m.userData.t.needsUpdate = true; }
-  dropLoose() { const m = this.loose?.m; if (m) { this.scene.remove(m); m.userData.t.dispose(); m.geometry.dispose(); m.material.dispose(); } this.loose = null; }
+  dropLoose(L = this.loose) { const m = L?.m; if (m) { this.scene.remove(m); m.userData.t.dispose(); m.geometry.dispose(); m.material.dispose(); } if (L === this.loose) this.loose = null; if (L === this.away) this.away = null; }
   settle(i) { if (!this.got.includes(i)) this.got.push(i); this.draw(); const p = this.spotOnMap(i); this.flash.position.set(p.x, -p.y, 0); this.flash.userData.k = 1; }
   hitLoose(x, y) { const L = this.loose; return L && !L.busy && Math.max(Math.abs(x - L.x), Math.abs(y - L.y)) < this.slot.s * 0.47; }
   hitMap(x, y) { return Math.abs(x - this.map.position.x) < this.mapW / 2 && Math.abs(y + this.map.position.y) < this.mapH / 2; }
   update(dt, t) {
+    if (this.away) { const A = this.away, z = this.slot.s * A.s; A.m.scale.set(z, z, 1); A.m.position.set(A.x, -A.y, 0); A.m.rotation.z = A.rot; }
     const L = this.loose; if (L) { L.wob = Math.max(0, L.wob - dt * 1.3); const z = this.slot.s * L.s * (1 + Math.sin(L.wob * 18) * L.wob * 0.09); L.m.scale.set(z, z, 1); L.m.position.set(L.x, -(L.y + (L.busy ? 0 : Math.sin(t * 1.6) * 3 * this.u)), 0); L.m.rotation.z = L.rot + (L.busy ? 0 : Math.sin(t * 1.1) * 0.012); this.halo.position.set(L.x, -L.y, 0); this.halo.scale.setScalar(z * 1.45); this.halo.material.opacity = L.busy ? 0 : 0.42 + Math.sin(t * 2.4) * 0.12; } else if (this.halo) this.halo.material.opacity = 0;
     if (this.flash) { const k = (this.flash.userData.k = Math.max(0, (this.flash.userData.k || 0) - dt * 1.2)); this.flash.material.opacity = k; this.flash.scale.setScalar((0.6 + (1 - k)) * 230 * this.u); }
     if (this.map) this.map.rotation.z = 0.018 + Math.sin(t * 0.9) * 0.004 + (this.shake || 0) * Math.sin(t * 40) * 0.03; this.shake = Math.max(0, (this.shake || 0) - dt);

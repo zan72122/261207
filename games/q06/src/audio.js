@@ -40,7 +40,7 @@ export class Sound {
   env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
   out(node, { pan = 0, wet = 0.25, bus = this.fx }) { const c = this.ctx; let n = node; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; } n.connect(bus); if (wet) { const w = c.createGain(); w.gain.value = wet; n.connect(w); w.connect(this.wet); } }
   tone(t, f, d, v = 0.2, o = {}) {
-    const c = this.ctx; if (!c) return; const s = c.createOscillator(), g = c.createGain(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); for (const [q, x] of o.bend || []) s.frequency.exponentialRampToValueAtTime(Math.max(20, x), t + q);
+    const c = this.ctx; if (!c || f > 15000) return; const s = c.createOscillator(), g = c.createGain(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); for (const [q, x] of o.bend || []) s.frequency.exponentialRampToValueAtTime(Math.max(20, x), t + q);
     if (o.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(s.frequency); l.start(t); l.stop(t + d + 0.1); }
     let n = s; if (o.lp) { const q = c.createBiquadFilter(); q.type = o.ft || 'lowpass'; q.frequency.setValueAtTime(o.lp, t); if (o.lp2) q.frequency.exponentialRampToValueAtTime(o.lp2, t + d); q.Q.value = o.q || 0.8; n.connect(q); n = q; }
     n.connect(g); this.env(g, t, o.a ?? 0.004, d, v); this.out(g, o); s.start(t); s.stop(t + (o.a ?? 0.004) + d + 0.05);

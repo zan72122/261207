@@ -9,7 +9,7 @@ export const cellPos = (st, q) => ({ x: (q.c - (st.cols - 1) / 2) * CW, z: (q.r 
 // 朝 → 昼 → 夕 → 夜。段階が進むと一日が進む。
 export const THEMES = [
   { name: 'morning', sun: ok(0.97, 0.05, 85), sunI: 3.3, sunDir: [-5.5, 8.5, 4.6], hemiS: ok(0.86, 0.07, 235), hemiG: ok(0.8, 0.07, 75), hemiI: 0.75, envI: 0.5, exposure: 0.98,
-    skyT: ok(0.66, 0.13, 240), skyH: ok(0.93, 0.06, 65), skyG: ok(0.75, 0.06, 190), cloud: ok(0.99, 0.015, 60),
+    skyT: ok(0.66, 0.13, 240), skyH: ok(0.9, 0.06, 215), skyG: ok(0.75, 0.06, 190), cloud: ok(0.985, 0.035, 60),
     shallow: ok(0.87, 0.1, 186), mid: ok(0.73, 0.125, 205), deep: ok(0.5, 0.115, 238), foam: ok(0.99, 0.012, 200),
     sandA: ok(0.905, 0.075, 82), sandB: ok(0.84, 0.098, 72), wet: ok(0.67, 0.068, 68), dirt: ok(0.62, 0.075, 62), grassA: ok(0.76, 0.16, 128), grassB: ok(0.64, 0.14, 138), grass: 0.25, tuft: [ok(0.8, 0.17, 122), ok(0.7, 0.16, 135)], flowers: [ok(0.75, 0.17, 15), ok(0.93, 0.13, 95), ok(0.97, 0.02, 90)], glow: 0.6, stars: 0 },
   { name: 'noon', sun: ok(0.985, 0.03, 95), sunI: 3.4, sunDir: [-4.2, 10, 3.4], hemiS: ok(0.84, 0.09, 240), hemiG: ok(0.75, 0.1, 125), hemiI: 0.75, envI: 0.5, exposure: 0.95,
@@ -23,7 +23,7 @@ export const THEMES = [
   { name: 'night', sun: ok(0.86, 0.055, 245), sunI: 2.1, sunDir: [-5, 8.6, 5.2], hemiS: ok(0.66, 0.1, 268), hemiG: ok(0.52, 0.085, 215), hemiI: 1.35, envI: 0.75, exposure: 1.16,
     skyT: ok(0.24, 0.09, 275), skyH: ok(0.48, 0.12, 255), skyG: ok(0.3, 0.08, 240), cloud: ok(0.5, 0.09, 280),
     shallow: ok(0.68, 0.13, 195), mid: ok(0.44, 0.115, 232), deep: ok(0.26, 0.09, 268), foam: ok(0.86, 0.13, 195),
-    sandA: ok(0.76, 0.03, 285), sandB: ok(0.67, 0.045, 282), wet: ok(0.47, 0.06, 268), dirt: ok(0.4, 0.06, 285), grassA: ok(0.6, 0.12, 175), grassB: ok(0.48, 0.11, 200), grass: 0.9, tuft: [ok(0.68, 0.135, 170), ok(0.5, 0.12, 195)], flowers: [ok(0.85, 0.13, 200), ok(0.8, 0.15, 320), ok(0.9, 0.1, 110)], glow: 3.2, stars: 1 },
+    sandA: ok(0.76, 0.03, 285), sandB: ok(0.67, 0.045, 282), wet: ok(0.47, 0.06, 268), dirt: ok(0.34, 0.06, 300), grassA: ok(0.6, 0.12, 175), grassB: ok(0.48, 0.11, 200), grass: 0.9, tuft: [ok(0.68, 0.135, 170), ok(0.5, 0.12, 195)], flowers: [ok(0.85, 0.13, 200), ok(0.8, 0.15, 320), ok(0.9, 0.1, 110)], glow: 3.2, stars: 1 },
 ];
 
 // 岸からの内向きの距離。角の丸い島に、入り江のような揺らぎを足す。
@@ -59,7 +59,7 @@ export class Terrain {
       if (theme.grass < 0.6) g = Math.max(0, g - smooth(0.42, 0.62, fbm(x * 0.5 + 50, z * 0.5 + 20, 2)) * 0.6) * 1.6;
       if (onSpit) g = 0;
       let ao = 1;
-      for (const m of landmarks) { const r = Math.hypot(x - m.x, z - m.z); ao -= 0.42 * (1 - smooth(0.12, 0.72, r)); h = lerp(h, m.y0 ?? h, 0); }
+      for (const m of landmarks) { const r = Math.hypot(x - m.x, z - m.z); ao -= 0.24 * (1 - smooth(0.12, 0.72, r)); h = lerp(h, m.y0 ?? h, 0); }
       for (const s of spots) { const r = Math.hypot(x - s.x, (z - s.z) * 1.05), n = noise2(x * 4, z * 4) * 0.14; g *= smooth(0.5, 0.74, r + n - 0.07); h += 0.2 * Math.pow(1 - smooth(0.05, 0.58, r + n * 0.4), 1.1) - 0.02 * (1 - smooth(0.5, 0.75, Math.abs(r - 0.62) * 4)); }
       this.h[q] = h; this.splat[q * 4] = clamp(g); this.splat[q * 4 + 1] = d; this.splat[q * 4 + 2] = 0; this.splat[q * 4 + 3] = clamp(ao, 0.45, 1);
     }
@@ -95,7 +95,7 @@ export class Terrain {
       const w = r * (1 + (noise2(px * 5, pz * 5) - 0.5) * 0.3), t = w / R;
       const floor = this.base[q] - 0.62;
       this.h[q] = Math.max(floor, this.h[q] - depth * (1 - smooth(0.25, 1.02, t))) + depth * rim * Math.exp(-Math.pow((t - 1.2) / 0.22, 2)) * (0.7 + 0.6 * noise2(px * 7, pz * 7));
-      const k = q * 4; this.splat[k] *= smooth(0.95, 1.45, t); this.splat[k + 2] = Math.max(this.splat[k + 2], 1 - smooth(0.9, 1.4, t));
+      const k = q * 4; this.splat[k + 3] = Math.min(this.splat[k + 3], 1 - 0.5 * clamp((this.base[q] - this.h[q]) / 0.55)); this.splat[k] *= smooth(0.95, 1.45, t); this.splat[k + 2] = Math.max(this.splat[k + 2], 1 - smooth(0.9, 1.4, t));
     });
     this.refresh(...box); this.push(box); this.writeDepth(); return box;
   }
@@ -138,7 +138,7 @@ float line = sin(uT * .55 + n1.r * 9.) * .035; wetK = 1. - smoothstep(.02, .15, 
 vec3 col = mix(sand, uDirt * (1. + (n4.g - .5) * .5 + (n3.g - .5) * .4), dig * .85);
 col = mix(col, uWet * (1. + (n4.g - .5) * .16), wetK * .85); col = mix(col, grass, gMask * (1. - wetK));
 col = mix(col, col * vec3(.62, .58, .66), clamp(tr, 0., 1.) * .75 * (1. - gMask * .6));
-diffuseColor.rgb = col * mix(vec3(.55, .5, .66), vec3(1.), vS.w);`)
+diffuseColor.rgb = col * mix(vec3(.2, .16, .32), vec3(1.), vS.w);`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.95, .82, gMask), .32, wetK * (1. - smoothstep(-.02, -.12, vW.y)));')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { vec2 b = (n4.ba - .5) * mix(1.1, 1.7, gMask) * (1. - wetK * .8) + (n3.ba - .5) * .9 * (1. - wetK * .6); b += vec2(5., 9.) * cos(p.x * 5. + p.y * 9. + n1.r * 16. + n2.r * 5.) * .012 * (1. - gMask) * (1. - dig) * (1. - wetK); b -= tGrad * 2.2 * (1. - gMask * .7);
@@ -230,6 +230,11 @@ void main(){ vec3 d = normalize(vD); float y = d.y; vec3 c = mix(uH, uTop, pow(c
 }`,
   });
   const s = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), m); s.frustumCulled = false; s.renderOrder = -10; return s;
+}
+// おしまいの空にかかる虹
+export function makeRainbow() {
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: [25, 55, 95, 145, 235, 275, 315].map((h) => ok(0.78, 0.16, h)) }, a: { value: 0 } }, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 p; uniform vec3 c[7]; uniform float a; void main(){ float k = (20. - length(p)) / 3.6 * 7.; vec3 o = c[0]; for (int i = 1; i < 7; i++) o = mix(o, c[i], smoothstep(float(i) - .28, float(i) + .28, k)); float e = smoothstep(0., .7, k) * smoothstep(7., 6.3, k); float an = atan(p.y, p.x) / 3.14159; gl_FragColor = vec4(o, e * .62 * smoothstep(0., .14, p.y / 20.) * smoothstep(an - .08, an, a * 1.1));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  const r = new THREE.Mesh(new THREE.RingGeometry(16.3, 20.1, 90, 1, 0, Math.PI), m); r.renderOrder = -5; return r;
 }
 export function makeEnv(renderer, theme) {
   const sc = new THREE.Scene(), sky = makeSky(theme); sky.material.uniforms.uEnv.value = 1; sky.material.toneMapped = false; sc.add(sky);

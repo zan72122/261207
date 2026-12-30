@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { ok, Geo, sph, ell, cap, rbox, fn, box, cyl, ball, torus, lathe, tube, shape2, uber, TAU, rand, lerp, clamp, smooth, mixc, noise2, ease } from './kit.js';
 
 const C = {
-  wood: ok(0.62, 0.09, 58), woodL: ok(0.74, 0.09, 68), woodD: ok(0.45, 0.075, 48), rope: ok(0.84, 0.07, 80), gold: ok(0.84, 0.165, 84), goldD: ok(0.7, 0.15, 70),
+  wood: ok(0.62, 0.09, 58), woodL: ok(0.74, 0.09, 68), woodD: ok(0.45, 0.075, 48), rope: ok(0.84, 0.07, 80), gold: ok(0.83, 0.17, 78), goldD: ok(0.68, 0.155, 64),
   red: ok(0.62, 0.21, 27), cream: ok(0.955, 0.03, 85), white: ok(0.97, 0.012, 85), blue: ok(0.58, 0.14, 245), teal: ok(0.68, 0.12, 195), yellow: ok(0.87, 0.16, 90), green: ok(0.66, 0.17, 140), leaf: ok(0.6, 0.16, 142), leafL: ok(0.78, 0.18, 125), ink: ok(0.24, 0.035, 40), stone: ok(0.72, 0.03, 75), stoneD: ok(0.55, 0.035, 60), moss: ok(0.62, 0.12, 128), pink: ok(0.78, 0.13, 10),
 };
 export const PAL = C;
-export const GOLD = [0.3, 0.55, 0.07], WOOD = [0.72, 0, 0], CLAY = [0.5, 0, 0], WET = [0.16, 0, 0], EYE = [0.08, 0, 0];
+export const GOLD = [0.27, 0.28, 0.1], WOOD = [0.72, 0, 0], CLAY = [0.5, 0, 0], WET = [0.16, 0, 0], EYE = [0.08, 0, 0];
 const planks = (a, b, s = 7) => (p) => mixc(a, b, 0.5 + 0.5 * Math.sin(p.y * s * 3.1 + Math.sin(p.x * 9) * 0.7));
 
 function frond(g, a, len, droop, up, tone) {
