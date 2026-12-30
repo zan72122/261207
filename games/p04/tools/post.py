@@ -96,7 +96,9 @@ def geometry():
     for f in q: tr.append([s,int(f.size)]); s+=f.size
     put('t_idx',np.concatenate(q).astype(np.uint32))
     # 葉（四角形）: 中心・法線・大きさ・回転・種類・灯り16ch
-    import bake; Q,LN,LC,d=bake.leaf_quads(); L=np.fromfile(W+'/b_pts.f32',np.float32).reshape(-1,16); n=len(Q); o=np.arange(n); nt=int(d['ntree']); put('l_pos',(np.round(Q.reshape(-1,3)*1024)/1024).astype(np.float32)); put('l_nrm',pack8(np.repeat(LN,4,0))); put('l_col',np.c_[(np.repeat(np.clip(LC,0,1)**.5,4,0)*255+.5).astype(np.uint8),np.repeat((d['K']*60).astype(np.uint8),4)])
+    import bake; Q,LN,LC,d=bake.leaf_quads(); L=np.fromfile(W+'/b_pts.f32',np.float32).reshape(-1,16); n=len(Q); o=np.arange(n); nt=int(d['ntree']);
+    from scipy.spatial import cKDTree; sp=d['P'][nt:]; L=L.copy(); nb=cKDTree(sp).query_ball_point(sp,.17); L[nt:]=.4*L[nt:]+.6*np.array([L[nt:][q].mean(0) for q in nb])   # 株の中で光をならす（小枝ごとの白黒を防ぐ）
+    put('l_pos',(np.round(Q.reshape(-1,3)*1024)/1024).astype(np.float32)); put('l_nrm',pack8(np.repeat(LN,4,0))); put('l_col',np.c_[(np.repeat(np.clip(LC,0,1)**.5,4,0)*255+.5).astype(np.uint8),np.repeat((d['K']*60).astype(np.uint8),4)])
     put('l_day',np.repeat(np.c_[enc(L[:,:3],SD),(np.clip(L[:,3],0,1)*255).astype(np.uint8)],4,0)); put('l_ngt',np.repeat(np.c_[enc(L[:,4:7],SN),(np.clip(L[:,7],0,1)*255).astype(np.uint8)],4,0)); put('l_la',np.repeat(enc(L[:,8:12],SL),4,0)); put('l_lb',np.repeat(enc(L[:,12:16],SL),4,0)); i=(o*4)[:,None]; put('l_idx',np.concatenate([np.concatenate([i,i+1,i+2],1),np.concatenate([i,i+2,i+3],1)],1).reshape(-1).astype(np.uint32))
     # 歩行面
     S=320; wk=np.fromfile(W+'/b_walk.f32',np.float32).reshape(S,S,5); put('walk_h',(np.round(wk[...,0]*512)/512).astype(np.float32)); put('walk_v',(np.clip(wk[...,1:],0,1)*255+.5).astype(np.uint8))

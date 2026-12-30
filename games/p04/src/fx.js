@@ -29,11 +29,11 @@ export class Trail {
   build(cam) { const d = new THREE.Vector3(), s = new THREE.Vector3(); for (let i = 0; i < this.n; i++) { const a = this.pts[Math.max(0, i - 1)], b = this.pts[Math.min(this.n - 1, i + 1)]; d.subVectors(a, b); s.subVectors(this.pts[i], cam).cross(d); const l = s.length(); if (l > 1e-6) s.multiplyScalar(this.w * (1 - .7 * i / this.n) / l); const p = this.pts[i]; this.pos.set([p.x + s.x, p.y + s.y, p.z + s.z, p.x - s.x, p.y - s.y, p.z - s.z], i * 6); } this.m.geometry.attributes.position.needsUpdate = true; }
 }
 // ---- 星座 ----
-// 図は x右 y上、-1..1。線は星どうしの結び、絵は画面用の画布に描いた一筆の線画
+// 図は x右 y上、-1..1。c は絵全体（星・線画とも）を包む円の [中心x, 中心y, 半径]：望遠鏡の視野をこれに合わせる。線は星どうしの結び、絵は画面用の画布に描いた一筆の線画
 export const CONST = [
-  { id: 'usagi', az: 146, alt: 37, size: .30, s: [[-.52, -.42], [-.60, -.02], [-.30, .22], [.10, .16], [.34, .34], [.30, .86], [.52, .82], [.62, .22], [.36, -.06], [.30, -.48]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [6, 7], [7, 8], [8, 9], [9, 0]] },
-  { id: 'hakucho', az: 186, alt: 38, size: .33, s: [[.02, -.72], [.02, -.34], [0, .02], [.03, .40], [.16, .74], [-.42, .16], [-.86, .34], [.44, .10], [.88, .22]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 6], [2, 7], [7, 8]] },
-  { id: 'kujira', az: 224, alt: 35, size: .36, s: [[-.86, .04], [-.58, .34], [-.12, .42], [.30, .22], [.62, .06], [.80, .40], [.98, .10], [.30, -.20], [-.20, -.36], [-.66, -.26]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [4, 7], [7, 8], [8, 9], [9, 0]] },
+  { id: 'usagi', az: 146, alt: 37, size: .30, c: [0, .22, 1.0], s: [[-.52, -.42], [-.60, -.02], [-.30, .22], [.10, .16], [.34, .34], [.30, .86], [.52, .82], [.62, .22], [.36, -.06], [.30, -.48]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [6, 7], [7, 8], [8, 9], [9, 0]] },
+  { id: 'hakucho', az: 186, alt: 38, size: .33, c: [0, .20, 1.01], s: [[.02, -.72], [.02, -.34], [0, .02], [.03, .40], [.16, .74], [-.42, .16], [-.86, .34], [.44, .10], [.88, .22]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 6], [2, 7], [7, 8]] },
+  { id: 'kujira', az: 224, alt: 35, size: .36, c: [.06, .14, 1.05], s: [[-.86, .04], [-.58, .34], [-.12, .42], [.30, .22], [.62, .06], [.80, .40], [.98, .10], [.30, -.20], [-.20, -.36], [-.66, -.26]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [4, 7], [7, 8], [8, 9], [9, 0]] },
 ];
 function art(id) {
   const c = document.createElement('canvas'); c.width = c.height = 768; const g = c.getContext('2d'), X = x => (x * .46 + .5) * 768, Y = y => (.5 - y * .46) * 768; g.lineCap = g.lineJoin = 'round'; const P = (pts, close, fill) => { g.beginPath(); g.moveTo(X(pts[0][0]), Y(pts[0][1])); for (let i = 1; i < pts.length; i++) { const q = pts[i]; if (q.length === 6) g.bezierCurveTo(X(q[0]), Y(q[1]), X(q[2]), Y(q[3]), X(q[4]), Y(q[5])); else g.lineTo(X(q[0]), Y(q[1])); } if (close) g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } g.stroke(); }; const dot = (x, y, r) => { g.beginPath(); g.arc(X(x), Y(y), r, 0, 7); g.fillStyle = '#fff'; g.fill(); };

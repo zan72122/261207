@@ -79,16 +79,25 @@ def plaza():
         w=[.52,.62,.46,.70,.56,.50,.66][k%7]; r1=r+w
         n=int(round(2*pi*(r+w/2)/(.62+.22*((k*5)%3)/2))); a=rng.uniform(0,1); ws=1+rng.uniform(-.22,.22,n); ws=np.r_[0,np.cumsum(ws)]/ws.sum()*2*pi+a
         for i in range(n):
-            g=.012/ (r+w/2); y=.045+rng.uniform(-.010,.010); y=.0535+(y-.045)*.12 if 1.8<r+w/2<4.6 else y   # 方位の星をはめこむ輪は、石の高さをほぼそろえる
-            add(ring_stone(r+.006,r1-.006,ws[i]+g,ws[i+1]-g,-.12,y,.018),'plaza')
+            g=.012/ (r+w/2); y=.045+rng.uniform(-.010,.010); inl=1.8<r+w/2<4.6; y=.0530 if inl else y   # 方位の星をはめこむ輪は、石の上面を平らにそろえる
+            add(ring_stone(r+.006,r1-.006,ws[i]+g,ws[i+1]-g,-.12,y,.018,flat=0. if inl else .004),'plaza')
         r=r1; k+=1
-    # 真鍮の八方位の星（石にはめこんだ細い帯）
+    # 真鍮の八方位の星：泉から八方へのびる光の筋。稜線のある真鍮を、暗い石の縁取りごと床にはめこむ
+    for i in range(16): prism([(0,0),(1,0),(0,1)],0,.1,.002)   # 乱数の並びを保つ（ほかの石の並びを変えない）
+    slate=(.34,.37,.47)
+    def flat(P,y,C,layer,dens=.8):   # 平らな一枚（まん中の点から扇に張る）
+        P=np.array(P,float); c=P.mean(0); V=np.c_[np.r_[P[:,0],c[0]],np.full(len(P)+1,y),np.r_[P[:,1],c[1]]]; n=len(P); F=np.array([[n,k,(k+1)%n] for k in range(n)]); F=F if fnorm(V,F)[0][1]>0 else F[:,::-1]; add(part(V,F,np.tile([0,1.,0],(n+1,1)),V[:,[0,2]],C,layer),'plaza',dens=dens)
+    def band(q0,q1,y,C,layer):
+        a=np.linspace(0,2*pi,145); V=np.concatenate([np.stack([k*sin(a),0*a+y,k*cos(a)],1) for k in(q0,q1)]); i=np.arange(144); F=np.r_[np.stack([i,i+145,i+146],1),np.stack([i,i+146,i+1],1)]; F=F if fnorm(V,F)[0][1]>0 else F[:,::-1]; add(part(V,F,np.tile([0,1.,0],(290,1)),V[:,[0,2]],C,layer),'plaza',dens=.8)
+    for q in(2.52,3.98): band(q-.045,q+.085,.0550,slate,LY['flag']); band(q,q+.040,.0582,(1,.97,.90),LY['brass'])   # 星を結ぶ輪
     for i in range(8):
-        a=i*pi/4; L=1.55 if i%2==0 else 1.0; d=np.array([sin(a),cos(a)]); q=np.array([d[1],-d[0]]); c=d*3.05
-        for s in(1,-1):
-            tri=[c+d*L*.55,c+q*s*.12,c-d*L*.55] ; add(prism(tri,.0,.0565,.002,LY['brass'],(.92,.90,.86)),'plaza')
-    for q in(2.36,3.94):     # 星を結ぶ細い真鍮の輪：床の模様だと分かるように
-        a=np.linspace(0,2*pi,145); V=np.concatenate([np.stack([k*sin(a),0*a+.0562,k*cos(a)],1) for k in(q,q+.034)]); i=np.arange(144); F=np.r_[np.stack([i,i+145,i+146],1),np.stack([i,i+146,i+1],1)]; F=F if fnorm(V,F)[0][1]>0 else F[:,::-1]; add(part(V,F,np.tile([0,1.,0],(290,1)),V[:,[0,2]],(.92,.90,.86),LY['brass']),'plaza',dens=.8)
+        a=i*pi/4; d=np.array([sin(a),cos(a)]); q=np.array([d[1],-d[0]]); r0,rm,r1,w,hh=(1.69,2.18,3.90,.185,.0205) if i%2==0 else (1.69,2.06,3.20,.125,.0165); y=.0588
+        at=lambda r,t: d*r+q*t; m=.045; flat([at(r0,-w*.45-m),at(rm,-w-m),at(r1+m*4.2,0),at(rm,w+m),at(r0,w*.45+m)],.0566,slate,LY['flag'])
+        P=[at(r0,-w*.45),at(rm,-w),at(r1,0),at(rm,w),at(r0,w*.45)]; T=np.array([[p[0],y,p[1]] for p in P]); B=T-[0,.012,0]; c=np.array([*at(rm,0)]); c=np.array([c[0],y+hh,c[1]]); e=np.array([*at(r0,0)]); e=np.array([e[0],y+hh*.75,e[1]])
+        tri=[[T[0],T[1],e],[T[1],c,e],[T[1],T[2],c],[T[2],T[3],c],[T[3],e,c],[T[3],T[4],e]]
+        for k in range(4): tri+=[[T[k],B[k],B[k+1]],[T[k],B[k+1],T[k+1]]]
+        V=np.array(tri).reshape(-1,3); F=np.arange(len(V)).reshape(-1,3); up=np.r_[np.tile([0,1.,0],(6,1)),np.repeat([[*(at(1,s*.5)-at(1,0)),] for s in(-1,-1,1,1)],2,0)[:,[0,0,1]]*[1,0,1]] ; fn=fnorm(V,F); bad=(fn*up).sum(1)<0; F[bad]=F[bad][:,::-1]; fn=nrm(fnorm(V,F)); N=np.zeros_like(V); N[F.ravel()]=np.repeat(fn,3,0)
+        add(part(V,F,N,V[:,[0,2]]+V[:,[1,1]],(1,.97,.90),LY['brass']),'plaza',dens=1.2)
     # 泉の水盤
     add(lathe([(1.70,-.05),(1.70,.10),(1.62,.13),(1.56,.16),(1.53,.34),(1.56,.38),(1.62,.41),(1.64,.45),(1.62,.49),(1.56,.505),(1.34,.505),(1.30,.49),(1.29,.45),(1.28,.10),(1.0,.05),(0.0,.05)],72,LY['flag'],(1.08,1.06,1.03),crease=32),'plaza',dens=1.3)
     for i in range(24):   # 縁石のつなぎ目
@@ -625,14 +634,17 @@ def telescope():
     # 踏み台
     for k in range(2):
         w=.62-.04*k; at(xf(box((w,.045,.28),.012,LY['oak'],tint((.95,.86,.78),.05),0),None,(0,.13+.14*k,-1.62+.24*k*0-(.0 if k==0 else -.0)+(-.26 if k==0 else 0)))) if False else None
-SHRUB=[]
+SHRUB=[]; SPRIG=[]
 def shrubs():
-    """高原のヒース。葉と花の小片を焼き付け点として扱う"""
+    """高原のヒース。根もとから扇のように広がる小枝の束（1枚の板に、茎・細い葉・釣り鐘の花を描く）"""
     r=np.random.default_rng(31); spots=[(-5.6,-14.2),(-6.3,-15.1),(5.9,-13.6),(6.6,-14.6),(7.2,-15.4),(-8.6,-10.3),(9.4,-9.2),(10.2,-8.6),(-9.6,-7.6),(-14.4,-1.0),(-15.0,.0),(-13.8,-8.6),(-14.6,-9.4),(-16.1,-10.7),(3.4,12.2),(4.3,12.9),(-3.6,13.4),(-4.5,12.6),(5.6,15.4),(-5.9,15.6),(8.6,14.8),(9.8,9.6),(10.7,10.3),(13.2,8.4),(14.2,-2.6),(13.1,-3.4),(20.2,8.2),(21.2,7.4),(23.4,-4.2),(-17.6,7.2),(-18.4,8.4),(-17.0,12.6),(-22.6,-1.4),(-23.2,-.2),(-9.2,15.9),(16.2,12.4),(17.2,13.2),(11.4,-14.8),(12.4,-15.6),(-10.8,-18.6),(-11.8,-17.8),(9.2,-19.6),(-22.6,-12.6),(22.4,-12.0),(-1.6,-24.0),(24.0,9.0),(-4.0,21.6),(4.8,21.0),(-12.0,20.6),(10.8,19.8)]
     for k,(x,z) in enumerate(spots):
-        s=r.uniform(.38,.62); y=gy(x,z); col=1 if k%3 else 2
-        for _ in range(int(150*s/.5)):
-            d=nrm(r.standard_normal(3)*np.array([1,.75,1])); d[1]=abs(d[1]); rad=r.uniform(.55,1)**.5; p=np.array([x,y-.04,z])+d*rad*np.array([s,s*.72,s]); SHRUB.append((p,nrm(d+np.array([0,.3,0])+r.standard_normal(3)*.3),r.uniform(.038,.066),r.uniform(0,6.28),col if d[1]*rad>.38 and r.random()<.62 else 3,r.uniform(.75,1.2)))
+        s=r.uniform(.40,.62); col=1 if k%3 else 2; lean=r.uniform(-.15,.15,2)
+        for j in range(int(145*s/.5)):
+            t=r.uniform(0,2*pi); e=r.random()**.62; rad=e*s*.64; lay=r.random(); S=r.uniform(.105,.150)*(1-.18*e)*(.62 if lay<.30 else 1.)      # 外へ行くほど低く、寝かせる
+            bx,bz=x+rad*cos(t)+lean[0]*.2,z+rad*sin(t)+lean[1]*.2; ax=nrm(np.array([cos(t)*(.18+.95*e**1.5),1.05-.45*e,sin(t)*(.18+.95*e**1.5)])+r.standard_normal(3)*.13); h=(0 if lay<.30 else s*.60*(1-e**2.2)*r.uniform(.45,1.))
+            P=np.array([bx,gy(bx,bz)-.03+h,bz])+ax*S; f=nrm(np.cross(ax,nrm(r.standard_normal(3)))); dome=nrm(np.array([cos(t)*e*1.1,.75,sin(t)*e*1.1])+r.standard_normal(3)*.12)
+            SHRUB.append((P,dome,S,0.,3 if lay<.30 or r.random()<.16 else col,r.uniform(.82,1.18))); SPRIG.append((ax,f))
 if __name__=='__main__':
     ter=terrain(); plaza(); flagpath(PATHS[0],1.5,0,'gate',21); flagpath(PATHS[1],1.7,0,'obs_ext',22); flagpath(PATHS[2],1.0,0,'gazebo',23); flagpath(PATHS[3],1.0,0,'grotto',24); flagpath(PATHS[4],1.0,0,'hill',25); print('plaza/path',round(time.time()-T0,1))
     obs(); print('obs',round(time.time()-T0,1)); grotto(); print('grotto',round(time.time()-T0,1)); gazebo(); hill(); menhir_base(); gate(); perimeter(); props(); shrubs(); print('all',round(time.time()-T0,1))
@@ -645,6 +657,6 @@ if __name__=='__main__':
     print(dict(cnt)); area=np.linalg.norm(fnorm(V,F),axis=1).sum()/2; print('area',round(area),'leaves',len(LEAVES),'shrub',len(SHRUB))
     np.savez(W+'/parts.npz',V=V,N=np.concatenate(Ns),UV=np.concatenate(Us),C=np.concatenate(Cs),F=F,pid=np.concatenate(pid),nf=np.array([len(p['F']) for p in PARTS]))
     json.dump(meta,open(W+'/parts.json','w'))
-    lf=LEAVES+SHRUB; np.savez(W+'/leaves.npz',P=np.array([l[0] for l in lf]),N=np.array([l[1] for l in lf]),S=np.array([l[2] for l in lf]),A=np.array([l[3] for l in lf]),K=np.array([l[4] for l in lf]),T=np.array([l[5] for l in lf]),ntree=len(LEAVES))
+    lf=LEAVES+SHRUB; np.savez(W+'/leaves.npz',P=np.array([l[0] for l in lf]),N=np.array([l[1] for l in lf]),S=np.array([l[2] for l in lf]),A=np.array([l[3] for l in lf]),K=np.array([l[4] for l in lf]),T=np.array([l[5] for l in lf]),ntree=len(LEAVES),AX=np.array([q[0] for q in SPRIG]),AY=np.array([q[1] for q in SPRIG]))
     # 実行側と共有する配置
     json.dump(dict(O=O.tolist(),FLOOR=FLOOR,RI=RI,RO=RO,DOME_Y=DOME_Y,DR=DR,HILL=HILL.tolist(),GROT=GROT.tolist(),GAZ=GAZ.tolist(),GATE=GATE.tolist(),ARM=ARM.tolist(),LAMPS=[[x,(FLOOR if i==2 else gy(x,z)),z] for i,(x,z) in enumerate(LAMPS)],MENHIR=[[x,gy(x,z),z,h] for x,z,h in MENHIR],SHIFT=SLW+.10,PIV=PIV),open(W+'/layout.json','w'),indent=1,default=float)

@@ -7,8 +7,8 @@ SUN=np.array([-.80,.62,.28]); SUN/=np.linalg.norm(SUN); MOON=np.array([.52,.66,.
 SUN_E=np.array([4.9,4.35,3.45]); MOON_E=np.array([.40,.52,.78])
 MAT=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/materials.json')); MEAN=np.array([m['mean'] for m in MAT])
 LEAFC=[(.19,.30,.075),(.52,.24,.46),(.60,.36,.56),(.12,.20,.07)]
-def leaf_quads():
-    d=np.load(W+'/leaves.npz'); P,N,S,A,K,T=[d[k] for k in 'PNSAKT']; up=np.where(np.abs(N[:,1:2])<.9,[[0,1.,0]],[[1.,0,0]]); u=np.cross(up,N); u/=np.linalg.norm(u,axis=1,keepdims=True); v=np.cross(N,u); c,s=np.cos(A)[:,None],np.sin(A)[:,None]; a=u*c+v*s; b=-u*s+v*c; S=S[:,None]
+def leaf_quads(shrub=1.):   # shrub: 小枝の板の大きさ（影の計算では、すきまのぶん小さくする）
+    d=np.load(W+'/leaves.npz'); P,N,S,A,K,T=[d[k] for k in 'PNSAKT']; up=np.where(np.abs(N[:,1:2])<.9,[[0,1.,0]],[[1.,0,0]]); u=np.cross(up,N); u/=np.linalg.norm(u,axis=1,keepdims=True); v=np.cross(N,u); c,s=np.cos(A)[:,None],np.sin(A)[:,None]; a=u*c+v*s; b=-u*s+v*c; nt=int(d['ntree']); a[nt:]=d['AX']; b[nt:]=d['AY']; S=S.copy(); S[nt:]*=shrub; S=S[:,None]
     V=np.stack([P-a*S,P+b*S*.52+N*S*.10,P+a*S,P-b*S*.52+N*S*.10],1); return V,N,np.array(LEAFC)[K]*T[:,None],d
 def probes():
     from scene import ground,O,FLOOR,GROT
@@ -23,7 +23,7 @@ def pack():
     V=[t['V']];Vn=[t['V']];N=[t['N']];A=[t['alb']];LU=[t['UV2']];F=[t['F']];AT=[np.full(len(t['F']),1)];TR=[np.zeros(len(t['F']))];o=len(t['V'])
     pid=w['pid']; layer=np.array([m['layer'] for m in meta])[pid]; sh=np.array([m['shift'] or (0,0,0) for m in meta])[pid]; tr=np.array([m['trans'] for m in meta])
     V.append(w['V']);Vn.append(w['V']+sh);N.append(w['N']);A.append(np.clip(MEAN[layer]*w['C']*np.where(np.isin(layer,[6])[:,None],1.25,1.0),.01,.86));LU.append(w['LU']);F.append(w['F']+o);AT.append(np.full(len(w['F']),2));TR.append(tr[pid[w['F'][:,0]]]);o+=len(w['V'])
-    q,n,c,d=leaf_quads(); k=len(q); V.append(q.reshape(-1,3));Vn.append(q.reshape(-1,3));N.append(np.repeat(n,4,0));A.append(np.repeat(c,4,0));LU.append(np.zeros((k*4,2)));i=np.arange(k)[:,None]*4+o; F.append(np.concatenate([i+np.array([[0,1,2]]),i+np.array([[0,2,3]])]));AT.append(np.zeros(2*k));TR.append(np.full(2*k,.40)); o+=4*k
+    q,n,c,d=leaf_quads(.5); k=len(q); V.append(q.reshape(-1,3));Vn.append(q.reshape(-1,3));N.append(np.repeat(n,4,0));A.append(np.repeat(c,4,0));LU.append(np.zeros((k*4,2)));i=np.arange(k)[:,None]*4+o; F.append(np.concatenate([i+np.array([[0,1,2]]),i+np.array([[0,2,3]])]));AT.append(np.zeros(2*k));TR.append(np.full(2*k,.40)); o+=4*k
     # 影だけ落とす小物（天球儀の輪）
     from geo import torus,tube,rx,rz,xf
     ax,az=lay['ARM']
