@@ -1,0 +1,185 @@
+diff --git a/games/p02/src/engine/world.js b/games/p02/src/engine/world.js
+index c7e74bb..3c84146 100644
+--- a/games/p02/src/engine/world.js
++++ b/games/p02/src/engine/world.js
+@@ -12,6 +12,8 @@ export const MATS = {
+   leather: { t: 'leather' }, velvet: { t: 'linen', sheen: 1.1, tint: [1.2, 1.2, 1.2] }, linen: { t: 'linen' }, seed: { t: 'sand', tint: [.95, .82, .62] }, paper: { t: 'paper', flat: 1, rough: 1.15 }, globe: { t: 'globe', flat: 1, rough: .5 }, gold: { t: 'brass', metal: 1, metalK: .82, rough: .85, bump: .35, tint: [1.45, 1.28, .92] }, iron: { t: 'iron', flat: 1, rough: .8 }, copper: { t: 'copper' },
+   fern: { t: 'fiber', two: 1, trans: .8, bump: .5, tint: [1.35, 1.35, 1.35] }, cap: { t: 'cap', bump: .8, sheen: .25, tint: [1.25, 1.25, 1.25] }, fiber: { t: 'fiber', bump: .9, sheen: .3, tint: [1.2, 1.2, 1.2] }, coral: { t: 'sand', bump: 1.6, sheen: .6, tint: [1.5, 1.55, 1.75] }, shell: { t: 'sand', bump: .35, rough: .5, sheen: .4, two: 1, tint: [1.45, 1.6, 1.85] },
+ };
++// 珊瑚は粒の立つ肌、貝は細い成長線の通るつやのある肌（図版はきのこと同じもの）
++MATS.coral = { t: 'cap', rough: 1.7, bump: 1.6, sheen: .6, tint: [1.15, 1.03, .94] }; MATS.shell = { t: 'fiber', rough: .5, bump: .55, sheen: .4, two: 1, tint: [1.08, 1.07, 1.05] };
+ // 敷石の道がある所（1=庭 2=森 3=星）。向きと中心は tools/model の SPOT と同じ
+ const PATHS = { base: { k: 1, a: 0, d: 0, tint: [1, 1, 1] }, forest: { k: 2, a: Math.PI * 1.5, d: 30, tint: [1, 1, 1] }, star: { k: 3, a: Math.PI, d: 30.5, tint: [.52, .66, 1.05] } };
+ const CLAMP = new Set(['trim', 'dome_night', 'glass', 'panel', 'net', 'bindings']);
+diff --git a/games/p02/tools/model/islands.py b/games/p02/tools/model/islands.py
+index 3beccb2..82e62c6 100644
+--- a/games/p02/tools/model/islands.py
++++ b/games/p02/tools/model/islands.py
+@@ -195,47 +195,99 @@ def grass(I, h, rad, n, ok, avoid=(), kind=0):
+ 
+ 
+ # ==== 海 =========================================================================================
+-def coral(seed, H, spread=.7, r0=.07, gens=4):
+-    r = np.random.default_rng(seed); ps = []
++def coral(seed, H, spread=.7, r0=.07, gens=3):
++    """枝珊瑚。枝は先へ細り、先は丸くて色がうすい（育っている所）。肌には珊瑚虫の部屋の粒が立つ。t＝先ほど 1"""
++    r = np.random.default_rng(seed); ps, ts = [], []
+     def go(p, d, rad, L, g):
+-        k = 4; q = [p]
+-        for i in range(k): d = norm(d + r.normal(size=3) * .16 + np.array([0, .10, 0])); q.append(q[-1] + d * L / k)
+-        q = np.array(q); r1 = rad * (.74 if g < gens else .60); ps.append(tube(q, np.linspace(rad, r1, k + 1) * (1 + .07 * np.sin(np.arange(k + 1) * 2.1 + rad * 90)), n=8 if g < 2 else 6, uv=(1, 2))); b = ball(r1 * 1.05, 8 if g < 3 else 6, 6 if g < 3 else 4); ps.append(b.move(q[-1]))  # 節は玉でつなぎ、先は枝より細い丸で終わる
++        k = 7 if g < 3 else 5; q = [p]; n = 8 if g < 3 else 6
++        for i in range(k): d = norm(d + r.normal(size=3) * .11 + np.array([0, .10, 0])); q.append(q[-1] + d * L / k)
++        r1 = rad * (.46 if g < 3 else .52); f = np.radians([34, 64, 88]); q += [q[k] + d * r1 * 1.15 * np.sin(a) for a in f]; w = np.concatenate([lerp(rad * (1.3 if g == 1 else 1), r1, np.linspace(0, 1, k + 1) ** .8), r1 * np.cos(f)]); b = tube(q, w, n=n, uv=(1, 7)); q = np.array(q)
++        m = len(q); i, j = np.divmod(np.arange(m * (n + 1)), n + 1); j %= n; e = np.where((i + j) % 2, 1., -1.) * (i < m - 3); b.pos = (b.pos + b.nrm * (e * (w[i] * .06 + .0022))[:, None]).astype(np.float32); b.nrm = tri_normals(b.pos, b.tri); orient(b, q[i]); ps.append(b)
++        c = np.concatenate([np.linspace(0, .78, k + 1), [.9, 1, 1]])[i]; ts.append(np.clip((.55 * c if g == 1 else .15 + .85 * c ** 1.5) + .10 * e, 0, 1))
+         if g >= gens: return
+-        for j in range(r.integers(2, 4)): ax = norm(np.cross(d, r.normal(size=3))); d2 = rot_axis(d[None], ax, r.uniform(.35, .75) * spread * 1.3)[0]; go(q[-1] - d2 * rad * .25, d2, rad * .74, L * r.uniform(.66, .86), g + 1)
+-    for i in range(4): a = i / 4 * TAU + r.uniform(-.4, .4); go(np.array([np.sin(a) * r0, 0, np.cos(a) * r0]), norm(np.array([np.sin(a) * spread, 1, np.cos(a) * spread])), r0, H * .36, 1)
+-    g = join(ps); t = smooth(.2, 1.0, g.pos[:, 1:2] / H); return g, t
++        a0 = r.uniform(0, TAU); c = 4 if g == 1 else r.integers(2, 4)
++        for h in range(c): u = lerp(.30, .88, (h + r.uniform(.1, .9)) / c) * k; o = q[int(u)] + (q[int(u) + 1] - q[int(u)]) * (u % 1); a = h * 2.4 + a0; s = norm(np.cross(d, [np.sin(a), .1, np.cos(a)])); go(o, norm(d * .72 + s * spread * r.uniform(.8, 1.2)), rad * .70, L * r.uniform(.50, .72) * (1.18 - .35 * u / k), g + 1)
++    for i in range(5): a = i / 5 * TAU + r.uniform(-.4, .4); go(np.array([np.sin(a) * r0 * .9, -.02, np.cos(a) * r0 * .9]), norm(np.array([np.sin(a) * spread, 1.0, np.cos(a) * spread])), r0 * .82, H * r.uniform(.66, .84), 1)
++    g = join(ps); t = np.concatenate(ts); return g, (t * (.55 + .45 * smooth(0, .5, g.pos[:, 1] / H)))[:, None]
+ 
+ 
+ def table_coral(R, H, seed, col=(1, 1, 1)):
+-    """卓の珊瑚。薄い板がふちで反り返り、波うつ。ふちは育っている所なので白っぽい"""
+-    r = np.random.default_rng(900 + seed); ph = r.uniform(0, TAU, 6); a = np.linspace(0, TAU, 97); f = lambda a: 1 + .09 * np.sin(a * 3 + ph[0]) + .06 * np.sin(a * 7 + ph[1]) + .035 * np.sin(a * 13 + ph[2]) + .02 * np.sin(a * 24 + ph[3]); rr = R * f(a); rr[-1] = rr[0]
+-    q = np.linspace(0, 1, 15); A, Q = np.meshgrid(a, q, indexing='ij'); rad = rr[:, None] * Q; wav = R * Q ** 2.4 * (.07 * np.sin(A * 4 + ph[4]) + .035 * np.sin(A * 9 + ph[5])); top = H - .10 * R + .22 * R * Q ** 2.2 + wav + .006 * np.sin(Q * 30 + 2 * np.sin(A * 5)) + .010 * Q * np.sin(A * 48) * (Q > .2); th = .030 + .55 * R * (1 - Q) ** 2.6; bot = top - th
+-    e = np.linspace(0, np.pi, 7); lip = np.stack([np.stack([np.sin(a) * (rr + .016 * np.sin(k)), (top[:, -1] + bot[:, -1]) / 2 + .015 * np.cos(k), np.cos(a) * (rr + .016 * np.sin(k))], -1) for k in e], 1)
+-    P = np.concatenate([np.stack([np.sin(A) * rad, top, np.cos(A) * rad], -1), lip, np.stack([np.sin(A) * rad, bot, np.cos(A) * rad], -1)[:, ::-1]], 1); K = np.concatenate([Q, np.ones((97, 7)), Q[:, ::-1]], 1)
+-    ref = P * np.array([.97, 0, .97]); ref[..., 1] = np.concatenate([np.repeat((top + bot) / 2, 1, 1), np.repeat(((top + bot) / 2)[:, -1:], 7, 1), ((top + bot) / 2)[:, ::-1]], 1); m = orient(grid(P, np.stack([P[..., 0] * 2.2, P[..., 2] * 2.2 + P[..., 1]], -1)), ref)
+-    col = np.array(col, float); k = K.reshape(-1, 1); shade = np.concatenate([np.full((97, 15), 1.), np.full((97, 7), 1.), np.full((97, 15), .62)], 1).reshape(-1, 1); m.tint((col * (.72 + .28 * k) + (np.array([1.15, 1.08, 1.0]) - col) * smooth(.80, 1.0, k) * .55) * shade)
+-    st = lathe([(R * .30, 0), (R * .20, H * .22), (R * .16, H * .6), (R * .24, H - .20 * R)], n=20, uv=(1, 2)); st.tint(col * .62); return join([m, st])
++    """卓の珊瑚。皿のふちは指ほどの厚みで丸く、育っている所なので白っぽい。裏は柄からふちへ支えのひだが走る"""
++    r = np.random.default_rng(900 + seed); ph = r.uniform(0, TAU, 6); n = 104; a = np.linspace(0, TAU, n + 1); f = lambda a: 1 + .09 * np.sin(a * 3 + ph[0]) + .06 * np.sin(a * 7 + ph[1]) + .035 * np.sin(a * 13 + ph[2]) + .02 * np.sin(a * 26 + ph[3]); rr = R * f(a); rr[-1] = rr[0]
++    q = np.array([0, .12, .24, .36, .48, .58, .67, .75, .82, .88, .935, .975, 1]); A, Q = np.meshgrid(a, q, indexing='ij'); rad = rr[:, None] * Q; wav = R * Q ** 2.4 * (.07 * np.sin(A * 4 + ph[4]) + .035 * np.sin(A * 9 + ph[5])); mid = H - .10 * R + .22 * R * Q ** 2.2 + wav
++    gr = noise3(np.stack([np.sin(A) * rad * 26, 0 * A, np.cos(A) * rad * 26], -1), seed); top = mid + (.010 * np.sin(Q * 30 + 2 * np.sin(A * 5)) + .016 * gr * smooth(.55, .9, Q)) * smooth(.05, .3, Q); T = .062
++    q2 = np.array([1, .95, .87, .76, .62, .47, .33]); A2, Q2 = np.meshgrid(a, q2, indexing='ij'); m2 = H - .10 * R + .22 * R * Q2 ** 2.2 + R * Q2 ** 2.4 * (.07 * np.sin(A2 * 4 + ph[4]) + .035 * np.sin(A2 * 9 + ph[5])); rb = (.5 + .5 * np.cos(A2 * 26)) ** 1.6; bot = m2 - T - .55 * R * (1 - Q2) ** 2.6 - .075 * R * rb * smooth(1.0, .72, Q2) * smooth(.1, .5, Q2); h0 = H - .47 * R
++    rs = np.concatenate([R * lerp(1, f(a)[:, None], smooth(.1, .7, Q2)) * Q2, R * np.array([[.215, .165, .19, .30]]) * (1 + .07 * np.cos(a * 13 + ph[2])[:, None])], 1); ys = np.concatenate([bot, np.broadcast_to(h0 * np.array([[1, .62, .28, 0]]), (n + 1, 4))], 1)   # 裏の面はそのまま柄になって根もとで広がる
++    e = np.radians([25, 58, 90, 122, 155]); lump = .010 * gr[:, -1]; lip = np.stack([np.stack([np.sin(a) * (rr + (T * .62 + lump) * np.sin(k)), (top[:, -1] + bot[:, 0]) / 2 + (top[:, -1] - bot[:, 0]) / 2 * np.cos(k), np.cos(a) * (rr + (T * .62 + lump) * np.sin(k))], -1) for k in e], 1)
++    P = np.concatenate([np.stack([np.sin(A) * rad, top, np.cos(A) * rad], -1), lip, np.stack([np.sin(a)[:, None] * rs, ys, np.cos(a)[:, None] * rs], -1)], 1); P[-1] = P[0]; mm = np.concatenate([mid - T / 2, np.repeat(mid[:, -1:] - T / 2, 5, 1), m2 - T / 2, ys[:, 7:]], 1); kk = np.concatenate([np.full(25, .97), np.zeros(4)]); ref = np.stack([P[..., 0] * kk, mm, P[..., 2] * kk], -1); s = np.concatenate([q, 1 + .02 * np.arange(1, 6), 2.1 - q2, 2.0 + .3 * np.arange(4)]); m = orient(grid(P, np.stack(np.broadcast_arrays(a[:, None] / TAU * 5 * max(1, round(R / .7 * 1)), s[None] * R * 2.4), -1)), ref)
++    col = np.array(col, float); k = np.concatenate([Q, np.ones((n + 1, 5)), Q2, np.full((n + 1, 4), .3)], 1).reshape(-1, 1); sh = np.concatenate([.92 + .16 * gr, np.ones((n + 1, 5)), .50 + .18 * (1 - rb) + .20 * smooth(.7, 1, Q2), np.full((n + 1, 4), .72)], 1).reshape(-1, 1); return m.tint((col * (.70 + .28 * k) + (np.array([1.15, 1.08, 1.0]) - col) * smooth(.80, 1.0, k) * .60) * sh)
++
++
++def clam_parts(R, up):
++    """大きな二枚貝の片側の面。q＝殻頂 0→ふち 1、u＝ふちに沿って -1→1。
++    ふちの波は上下とも同じ一本の線なので、閉じると肋と溝がかみ合う"""
++    s = 1 if up else -1; rib = lambda u: np.cos(np.pi * 4.4 * (u + .05 * np.sin(2.3 * u + .9) - .04)); am = lambda u: (1 - .60 * np.abs(u) ** 3) * (1 + .16 * np.sin(5.1 * u + 1.0))
++    def base(u, q, a):
++        an = 1.74 * u; r = R * (1 - .40 * np.abs(u) ** 3.2) * (1 + .035 * np.abs(rib(u)) * q ** 4) * q; dome = np.clip(1 - np.abs(u) ** 5, 0, 1) ** .5 * (1 - .22 * u ** 2) * 1.52 * q ** .55 * np.clip(1 - q ** 2.2, 0, 1) ** .9
++        return np.stack([np.sin(an) * r, s * (.38 if up else .42) * R * dome + a * rib(u) * am(u), np.cos(an) * r - .17 * R * np.sin(np.pi * np.clip(q / .46, 0, 1))], -1)
++    K = np.array([0, s * .06 * R, .44 * R])
++    def inner(u, q): p = base(u, q, .112 * R * q ** 2.4); d = K - p; L = np.linalg.norm(d, axis=-1, keepdims=True); return p + d / np.maximum(L, 1e-6) * np.minimum((R * (.036 + .055 * (1 - q) + .022 * np.sin(np.pi * q)))[..., None], L * .9)
++    return s, rib, base, inner, K
+ 
+ 
+ def clam_half(R, up=True):
+-    """大きな二枚貝の片側。蝶番が原点、口は +z。放射状の太いひだと、波うつ厚い縁を持つ"""
+-    u = np.linspace(-1, 1, 73); t = np.linspace(0, 1, 18); U, T = np.meshgrid(u, t, indexing='ij'); an = U * 1.42; rib = np.cos(U * np.pi * 4.5); Rr = R * (.90 + .10 * np.cos(U * 1.4)) * (1 + .075 * rib * T ** 2.5); hw = .30 * R * (1 - T) ** 1.2   # 蝶番に幅を持たせる
+-    X = np.sin(an) * Rr * T * 1.10 + U * hw; Z = np.cos(an) * Rr * T + .10 * R * T; body = np.sin(np.clip(T * 1.02, 0, 1) ** .72 * np.pi) ** .85 * (1 - .50 * U ** 2); Y = R * (.40 * body + .055 * rib * T ** 1.1 * (1 - .15 * T)); Y += .030 * R * (1 if up else -1) * rib * T ** 8
+-    P = np.stack([X, Y, Z], -1); UV = np.stack([U * 2, T * 2], -1); P[..., 1] = np.maximum(P[..., 1], .004); N0 = grid(P, UV).nrm.reshape(P.shape); N0 *= np.sign(N0[..., 1].mean()); th = R * (.050 - .012 * T); In = P - np.array([0, 1.0, 0]) * th[..., None] * .9 - N0 * th[..., None] * .25
+-    o = orient(grid(P, UV), (0, -5 * R, .4 * R)); g_ = T.ravel(); lines = .82 + .13 * np.sin(g_ * 58 + np.sin(U.ravel() * 9) * .8) * smooth(.12, .4, g_) + .06 * rib.ravel(); o.tint(lerp(np.array([.80, .66, .50]), np.array([1.0, .93, .80]), smooth(0, .8, g_)[:, None]) * lines[:, None])
+-    i = orient(grid(In, UV), (0, 5 * R, .4 * R)); i.tint(lerp(np.array([1.06, .74, .72]), np.array([1.16, 1.06, .98]), smooth(.25, .95, g_)[:, None])); e = np.linspace(0, 1, 4); C, D = P[:, -1], In[:, -1]; rim = np.stack([lerp(C, D, k) + np.stack([np.sin(an[:, -1]), 0 * an[:, -1], np.cos(an[:, -1])], 1) * np.sin(k * np.pi) * .018 * R for k in e], 1); w = orient(grid(rim, np.stack(np.broadcast_arrays(u[:, None] * 2, e[None] * .1), -1)), np.broadcast_to((C * .7)[:, None], rim.shape)); w.tint((1.12, 1.02, .90)); g = join([o, i, w])
+-    if not up: g.pos[:, 1] *= -1; g.nrm[:, 1] *= -1; g.tri = g.tri[:, ::-1].copy()
+-    return g
++    """外側は太い放射の肋に、うろこのように立つ成長の段。内側は真珠の層。蝶番が原点、口は +z"""
++    s, rib, base, inner, K = clam_parts(R, up); q, w = [0, .035, .085, .15, .22], [0.] * 5; e = np.linspace(.27, 1, 9) ** .92
++    for a, b in zip(e[:-1], e[1:]): q += [a, lerp(a, b, .55), lerp(a, b, .96)]; w += [0, .45, 1]   # 段の根・中ほど・めくれた端
++    q[-1], w[-1] = 1.0, 0; u = np.linspace(-1, 1, 81); U, Q = np.meshgrid(u, np.array(q), indexing='ij'); W = np.broadcast_to(np.array(w), Q.shape); P = base(U, Q, .112 * R * Q ** 1.25); UV = np.stack([Q * 1.5, U * 1.3], -1); N = orient(grid(P, UV), K).nrm.reshape(P.shape); cr = smooth(-.25, .95, s * rib(U))
++    h = W * (.007 + .036 * cr * smooth(.2, .8, Q) * (1 - .5 * U ** 2)) * R * (1 + .45 * noise3(np.stack([U * 7, Q * 9, 0 * U + 3], -1), 5 + s)); h = h * smooth(1, .92, np.abs(U)); O = P + N * h[..., None] + np.stack([np.sin(1.74 * U), 0 * U, np.cos(1.74 * U)], -1) * (h * .5)[..., None]; k, c = Q.ravel()[:, None], cr.ravel()[:, None]
++    o = orient(grid(O, UV), K); o.tint(lerp(lerp(np.array([.55, .42, .32]), np.array([.88, .77, .62]), smooth(.05, .75, k)), np.array([1.0, .95, .86]), .6 * c * smooth(.3, 1, k)) * (1 - .30 * (W.ravel()[:, None] < .1) * (k > .25) * (k < .99)) * (.84 + .16 * c))
++    ui, qi = np.linspace(-1, 1, 41), np.array([0, .10, .24, .40, .56, .70, .82, .92, 1.0]); Ui, Qi = np.meshgrid(ui, qi, indexing='ij'); I = inner(Ui, Qi); i = orient(grid(I, np.stack([Ui * .05, Qi * .05], -1)), K); i.tri = i.tri[:, ::-1].copy(); i.nrm = -i.nrm
++    ph = (Qi * 8 + np.sin(Ui * 5) * .8 + Ui * 2).ravel()[:, None]; i.tint(lerp(np.array([.98, .72, .64]), np.array([.94, .90, .86]) + .06 * np.cos(ph + np.array([0, 2.1, 4.2])), smooth(.1, .7, Qi.ravel())[:, None]))
++    # ふちの厚みと蝶番の板：外と内のへりをぐるりとつなぐ
++    m = np.arange(0, 29, 2); m[-1] = 28; at = lambda uu, qq: np.stack([np.interp(qq, qi, I[0 if uu < 0 else -1, :, j]) for j in range(3)], -1); C = np.concatenate([O[0, m], O[1:-1, -1], O[-1, m[::-1]]]); D = np.concatenate([at(-1, np.array(q)[m]), np.stack([np.interp(u[1:-1], ui, I[:, -1, j]) for j in range(3)], -1), at(1, np.array(q)[m[::-1]])]); ot = norm((C - K) * np.array([1, 0, 1]))
++    lip = np.concatenate([0 * m, np.ones(79), 0 * m]); rim = np.stack([lerp(C, D, x) + ot * np.sin(x * np.pi) * .012 * R * lip[:, None] for x in np.linspace(0, 1, 4)], 1); x = np.repeat(np.linspace(0, 6, len(C))[:, None], 4, 1); b = orient(grid(rim, np.stack([0 * x, x * .2], -1)), np.repeat((C + np.array([0, s * .5 * R, 0]) - ot * .2 * R)[:, None], 4, 1)); b.tint(lerp(np.array([.86, .75, .61]), np.array([1.0, .94, .86]), np.clip(x.reshape(-1, 1) * 0 + np.tile([0, .7, 1, 1], len(C))[:, None] + .8 * np.repeat(lip, 4)[:, None], 0, 1))); return join([o, i, b])
+ 
+ 
+-def conch(s, seed=0):
+-    """巻き貝"""
+-    n = 90; t = np.linspace(0, 1, n); a = t * TAU * 4.2; rr = s * .34 * t ** 1.7; c = np.stack([np.cos(a) * rr, s * (1 - t ** 1.15) * .95 + .02, np.sin(a) * rr], 1); g = tube(c, s * (.012 + .36 * t ** 1.8), n=12, uv=(1, 2)); g.tint(lerp(np.array([1.0, .74, .52]), np.array([1.1, 1.0, .88]), (.5 + .5 * np.sin(np.repeat(t, 13) * 60))[:, None])); return g.tilt((1, 0, .3), 1.35)
++def clam_bed(R):
++    """下の殻の中のやわらかい床（外套膜）。ふちは殻の波に沿い、まん中に本がのる。うしろに蝶番の靭帯"""
++    s, rib, base, inner, K = clam_parts(R, False); u, k = np.linspace(-1, 1, 41), np.array([0, .3, .55, .75, .88, .96, 1.0]); E = inner(u, 0 * u + .93); C = np.array([0, -.045 * R, .46 * R]); P = C + (E[:, None] - C) * k[None, :, None]; P[..., 1] = lerp(C[1], E[:, 1:2] - .01 * R, k[None] ** 3) + .055 * R * np.sin(np.pi * k[None] ** 2.2) ; g = grid(P, np.stack(np.broadcast_arrays(u[:, None] * .4, k[None] * .1), -1)); orient(g, (0, -9, 0)); x = np.broadcast_to(k[None], (41, 7)).reshape(-1, 1); g.tint(lerp(np.array([.96, .66, .60]), np.array([.42, .66, .66]), smooth(.55, .95, x)))
++    t = np.linspace(-1, 1, 11); li = tube(np.stack([t * .36 * R, 0 * t + .01 * R, -.150 * R - .03 * R * (1 - t ** 2)], 1), .046 * R * (1 - .75 * np.abs(t) ** 2.5), n=8, uv=(1, 2)); return [g, li.tint((.34, .20, .12))]
+ 
+ 
+-def starfish(s):
+-    a = np.linspace(0, TAU, 61); t = np.linspace(0, 1, 6); rr = s * (.36 + .64 * (np.abs(np.cos(a * 2.5)) ** 3.2)); P = np.stack([np.sin(a)[:, None] * rr[:, None] * t[None], s * .20 * (1 - t[None] ** 1.6) * (.5 + .5 * (rr[:, None] / s)) + 0 * a[:, None], np.cos(a)[:, None] * rr[:, None] * t[None]], -1); return orient(grid(P, P[..., [0, 2]] * 4), (0, -5, 0))
++def conch(s, seed=0):
++    """巻貝。母線を一周ごとに K 倍に太らせながら巻く（対数らせん）。前の巻きの肩に次の巻きが乗った所が縫合線。
++    殻口は外へ張り出して厚く反る。貝は横に寝て、口をななめ上へ向ける。原点は砂から s*.32 の高さ"""
++    r = np.random.default_rng(40 + seed); K = 1.72; E = TAU * 5; c = np.array([(.56, -1.105), (.70, -1.13), (.87, -1.22), (.98, -1.40), (1.0, -1.63), (.965, -1.90), (.87, -2.20), (.72, -2.52), (.55, -2.84), (.40, -3.12), (.28, -3.38), (.19, -3.58), (.05, -3.70)]); nk = 7 + seed % 2
++    def shell(th, n):
++        j = np.arange(n); T, J = np.meshgrid(th, j, indexing='ij'); S = K ** ((T - E) / TAU); f = smooth(E - 1.5, E, T) ** 2; g = np.sin(np.pi * np.clip(J / 12, 0, 1)) ** .6; kn = np.exp(-((J - 2.6) / .9) ** 2) * np.maximum(np.cos(T * nk), 0) ** 1.5 * (1 - f); rr = c[J, 0] + .50 * f * g + .34 * kn + .012 * np.cos(J * np.pi) * (J > 3); yy = c[J, 1] * (1 + (1 / S - 1) * smooth(4.5, 11, J) * smooth(E - TAU - 1.2, E - TAU - .3, T)) + .10 * kn + .42 * f * np.exp(-((J - 2.2) / 2.2) ** 2) * (J > 0)
++        return np.stack([np.cos(T) * rr * S, yy * S, np.sin(T) * rr * S], -1), T, J
++    a1 = E - TAU - .35; th0 = E - TAU * np.concatenate([np.linspace(4.6, 3, 14)[:-1], np.linspace(3, 2, 19)[:-1], np.linspace(2, 1.02, 27)]); ps = []
++    for th, n in ((th0, 7), (np.linspace(a1, E, 50), 13)):
++        P, T, J = shell(th, n); g = orient(grid(P, np.stack([T * .9, J * .12], -1)), np.stack([0 * P[..., 0], P[..., 1], 0 * P[..., 2]], -1)); w = noise3(np.stack([np.cos(T) * 2.2, J * .9, np.sin(T) * 2.2 + T * .3], -1), seed).reshape(-1, 1); j = J.reshape(-1, 1); t = T.reshape(-1, 1); band = smooth(-.1, .5, w + .35 * np.sin(j * 1.7 + 1))
++        g.tint(lerp(lerp(np.array([.98, .90, .76]), np.array([.72, .42, .22]), band * .75), np.array([.62, .36, .22]), .55 * np.exp(-(j / .7) ** 2)) * (.72 + .28 * smooth(E - 4.4 * TAU, E - 2 * TAU, t))); ps.append(g); O, G = P, g
++    pink = np.array([1.0, .56, .48]); m = np.repeat(np.arange(50), 13)[:, None]; G.col = lerp(lerp(pink, np.array([1, .8, .7]), .25), G.col, smooth(5, 10, m + 3. * (np.tile(np.arange(13), 50)[:, None] < 2))).astype(np.float32)   # 口の奥に見える前の巻き：つやのある桃色
++    # 厚く反った唇：外の面から丸く折り返し、内の面が奥へ続く
++    N = G.nrm.reshape(O.shape); v = np.arange(1, 13); eg = O[-1, v]; n1 = N[-1, v]; tg = norm(O[-1, v] - O[-3, v]); tk = .15 * np.sin(np.pi * np.clip((v - .2) / 12, .05, 1)) ** .5; L = [eg + (tg * np.sin(p) * 1.5 + n1 * (np.sin(p) * .9 + (np.cos(p) - 1))) * tk[:, None] for p in np.linspace(0, np.pi, 7)]; L += [O[-k, v] - N[-k, v] * tk[:, None] * 2 * (1 - .1 * i) for i, k in enumerate((3, 6, 10, 15))]
++    L = np.stack(L); g = grid(L, np.stack(np.meshgrid(np.linspace(0, .3, len(L)), v * .05, indexing='ij'), -1)); mid = np.concatenate([np.repeat((eg - n1 * tk[:, None])[None] - tg * .3, 7, 0), L[7:] + 5 * (L[7:] - np.array([0, 1, 0]) * 0) * 0 + N[[-3, -6, -10, -15]][:, v] * .3]); g = orient(g, mid); i = np.repeat(np.arange(len(L)), len(v))[:, None]; g.tint(lerp(np.array([1.0, .90, .78]), lerp(np.array([1.0, .70, .60]), pink * .92, smooth(5, 10, i)), smooth(1, 4.5, i))); ps.append(g)
++    g = join(ps).scale(s * .37).tilt((0, 0, 1), -1.75).tilt((1, 0, 0), -.70); a, b = g.pos.min(0), g.pos.max(0); return g.move(-(a[0] + b[0]) / 2, -a[1] - s * .32 - s * .10, -(a[2] + b[2]) / 2)
++
++
++def starfish(s, seed=0):
++    """ひとで。まん中の盤から 5 本の腕が厚みを持って細り、背すじと両わきに白っぽい粒が並ぶ"""
++    r = np.random.default_rng(seed); x = np.array([0, .13, .24, .2797, .40, .54, .68, .80, .89, .95, .985, 1]); v = np.array([-1, -.93, -.72, -.38, 0, .38, .72, .93, 1]); d5 = np.arange(5) * TAU / 5; L = r.uniform(.90, 1.08, 5); B = r.uniform(-.45, .45, 5); ps = []
++    wd = lambda x: .072 + .131 * ((1 - x) / .72) ** 1.7
++    def high(X, Z):   # 5 本の腕のふくらみを重ねた高さ。となりの腕と境目がそろう
++        y = 0
++        for b in d5: al = X * np.cos(b) + Z * np.sin(b); w = (wd(np.clip(al, 0, 1)) + .002) * np.sqrt(np.clip((1 - al) / .12, 0, 1)); y = y + np.where(al > -.12, np.sqrt(np.clip(1 - ((-X * np.sin(b) + Z * np.cos(b)) / np.maximum(w, 1e-3)) ** 2, 0, 1)) * np.minimum(w, .20 - .11 * al), 0) ** 5
++        return y ** .2 * .82
++    X, V = np.meshgrid(x, v, indexing='ij'); Z = V * np.minimum(X * np.tan(np.pi / 5), wd(X) * np.sqrt(np.clip((1 - X) / .12, 0, 1)))
++    for i, a in enumerate(d5):
++        def put(X, Z, y): t = a + B[i] * np.maximum(X - .36, 0) ** 2; k = X * (1 + (L[i] - 1) * smooth(.33, .8, X)); return np.stack([np.sin(t) * k + np.cos(t) * Z, y, np.cos(t) * k - np.sin(t) * Z], -1) * s
++        P = put(X, Z, high(X, Z)); g = orient(grid(P, P[..., [0, 2]] * 5), (0, -9, 0)); g.tint(.62 + .38 * smooth(0, .10, P[..., 1].reshape(-1, 1) / s)); ps.append(g)
++        for f, n, z in ((0, 9, .019), (-.52, 7, .014), (.52, 7, .014)):   # 粒：低い六角の山
++            for c in np.linspace(.06 if f == 0 else .30, .93, n): w = wd(c) * np.sqrt(min(1, (1 - c) / .12)); q = np.arange(6) * TAU / 6 + c * 9; e = z * (1.15 - .5 * c) * r.uniform(.85, 1.2); cx = np.append(c + np.cos(q) * e, c); cz = np.append(f * w + np.sin(q) * e, f * w); y = high(cx, cz); y[:6] -= .006; y[6] += e * .62; Q = put(cx, cz, y); b = Patch(Q, norm(Q - (Q[6] - [0, e * s * 1.6, 0])), Q[:, [0, 2]] * 5, [(j, (j + 1) % 6, 6) for j in range(6)]); ps.append(b.tint((1.5, 1.7, 1.7)))
++    return join(ps)
+ 
+ 
+ def sea(I):
+@@ -244,13 +296,15 @@ def sea(I):
+     # 潟（まん中のやや奥）と、奥へこぼれる流れ
+     lx, lz, lr = 0.4, -2.2, 3.3
+     def pool(x, z): a = np.arctan2(x - lx, z - lz); d = np.hypot(x - lx, (z - lz) * 1.12); return d - lr * (1 + .07 * np.sin(a * 3 + 1) + .05 * np.sin(a * 5))
+-    def h(x, z):
++    stones = [(-4.4, 5.6, .6), (4.6, 5.2, .7), (7.4, .8, 1.0), (-7.3, -1.2, .95), (-6.0, -5.4, 1.1), (6.2, -5.2, 1.05), (2.4, -8.3, .8), (-.8, -8.2, .7), (-3.9, 6.0, .3), (7.2, 1.9, .45)]
++    def h0(x, z):
+         d = np.hypot(x, z); q = pool(x, z); ch = np.maximum(np.abs(x - .9) - .75, z + 3.6)   # 溝
+         q2 = np.minimum(q, ch); base = .16 + .26 * smooth(5.0, 8.3, d) * (.55 + .45 * np.sin(np.arctan2(x, z) * 2 + 2)) + .015 * np.sin((x * .6 + z) * 7) * smooth(0, .8, q2); path = np.exp(-(x / 1.4) ** 2) * smooth(3, 5, z); base = base * (1 - .75 * path); return lerp(-.55 * smooth(.15, -1.6, q2), base * smooth(-.25, 1.0, q2), smooth(-.45, .45, q2))
++    def h(x, z): return h0(x, z) + np.max([.15 * s * smooth(1.8, .75, np.hypot(x - a, z - b) / s) for a, b, s in stones + [(3.72, 1.80, .80)]], axis=0)   # 風と波が、岩と貝の根もとに砂を寄せる
+     def wet(p):   # 水ぎわの濡れた砂は暗く、水の底は青みを帯びる
+         q = np.minimum(pool(p[:, 0], p[:, 2]), np.maximum(np.abs(p[:, 0] - .9) - .75, p[:, 2] + 3.6)); k = smooth(.75, .12, q)[:, None]; u = smooth(.05, -.9, q)[:, None]; return lerp(lerp(np.array([1., 1., 1.]), np.array([.60, .56, .52]), k), np.array([.52, .74, .74]), u)
+     ground(I, h, rad, 'sand', 1.6, .8, nr=56, na=168, tint=wet); hall.underside(I.sc, rad, 9.5, 31, -.45, I.c[0], I.c[2], I.c[1], 'sea', na=96, nt=20, moss=.12, base=(1.25, 1.08, .86))
+-    scatter_rocks(I, h, [(-4.4, 5.6, .6), (4.6, 5.2, .7), (7.4, .8, 1.0), (-7.3, -1.2, .95), (-6.0, -5.4, 1.1), (6.2, -5.2, 1.05), (2.4, -8.3, .8), (-.8, -8.2, .7), (-3.9, 6.0, .3), (7.2, 1.9, .45)], moss=.12, seed=9)
++    scatter_rocks(I, lambda x, z: h0(x, z) - .10, stones, moss=.12, seed=9)
+     # 水面：潟＋溝＋滝
+     # 砂の下まで続く一枚の面にして、水ぎわは砂との交わりで決まるようにする。uv.x＝深さ、uv.y＝流れ
+     ez = float(-rad(np.array(np.pi)) - .1); gx = np.union1d(np.linspace(lx - 4.7, lx + 4.7, 61), [-.10, 1.90]); gz = np.linspace(ez, 2.2, 76); X, Z = np.meshgrid(gx, gz, indexing='ij'); ch = np.maximum(np.abs(X - .9) - .75, Z + 3.6); q2 = np.minimum(pool(X, Z), ch); keep = (q2 < .80) & ~((Z < -5.9) & (np.abs(X - .9) > 1.001)); fl = smooth(-4.2, -5.6, Z) * smooth(1.1, .5, np.abs(X - .9)); Y = .055 - .10 * smooth(ez + 1.2, ez, Z); dep = np.clip(Y - h(X, Z), -.06, .6); w = grid(np.stack([X, Y, Z], -1), np.stack([dep, fl], -1)); w = orient(w, (0, -9, 0)); k = keep.ravel(); w.tri = w.tri[k[w.tri].all(1)]
+@@ -267,16 +321,17 @@ def sea(I):
+     cx, cz = -4.3, 1.9; y0 = float(h(np.array(cx), np.array(cz))) - .03
+     tops = []   # 皿の上の面の点（本をその高さに置く）
+     def on(j, x, z): p = tops[j]; d = np.hypot(p[:, 0] - x, p[:, 2] - z); i = np.argsort(d)[:6]; return float(p[i, 1].mean())
+-    for j, (dx, dz, Rr, H) in enumerate([(0, 0, .72, .52), (-.35, -.25, .62, .98), (.12, -.42, .55, 1.42)]): g = table_coral(Rr, H, 7 + j, [(1.0, .55, .42), (1.05, .70, .46), (.92, .46, .52)][j]); g.move(cx + dx, y0, cz + dz); tops.append(g[0].pos[g[0].nrm[:, 1] > .5] if isinstance(g, list) else g.pos[g.nrm[:, 1] > .5]); I.add(g, 'coral', 2, anchor=(cx, y0, cz))
++    for j, (dx, dz, Rr, H) in enumerate([(0, 0, .72, .52), (-.35, -.25, .62, .98), (.12, -.42, .55, 1.42)]): g = table_coral(Rr, H, 7 + j, [(1.0, .55, .42), (1.05, .70, .46), (.92, .46, .52)][j]); g.move(cx + dx, y0, cz + dz); tops.append(g.pos[(g.nrm[:, 1] > .5) & (g.pos[:, 1] > y0 + H * .6)]); I.add(g, 'coral', 2, anchor=(cx, y0, cz))
+     for j, (dx, dz, H, n) in enumerate([(-.42, -.30, 1.05, 5), (.05, -.45, 1.49, 6)]):
+         bx = cx + dx - .20
+         for i in range(n): th = r.uniform(.032, .055); bh = r.uniform(.20, .27); I.put('books_sea', [(bx + th / 2, on(j + 1, bx + th / 2, cz + dz + .05) - .006 + bh / 2, cz + dz + .05, I.yaw + .1, 0, th, bh, .19, r.integers(0, 16), 0, -2)]); bx += th + .002
+     I.sc.data['coralbook'] = [(*I.W((cx + .12, on(0, cx + .12, cz + .22) + .150, cz + .22)), I.yaw + .35)]; I.block(cx, cz, .95); I.touch('coralshelf', 'coralshelf', (cx, y0 + .85, cz), r=.95, stand=(cx + 1.65, 0, cz + .75))
+     # 大きな二枚貝：砂の上、潟のほとり
+-    kx, kz = 4.0, 1.6; y0 = float(h(np.array(kx), np.array(kz))) + .10; ky = -.95; I.node('clamLow', (kx, y0 + .13, kz), ky, [(clam_half(.82, False), 'shell'), (ball(.50, 28, 12, .26).move(0, -.13, .46).tint((1.05, .80, .78)), 'shell')]); I.node('clamUp', (kx, y0 + .13, kz), ky, [(clam_half(.82, True), 'shell')]); I.sc.data['clam'] = [(*I.W((kx, y0 + .10, kz)), I.yaw + ky)]; I.block(kx + .1, kz + .25, .95); d = rot_y(np.array([0, 0, .5]), ky); I.touch('clam', 'clam', (kx + d[0], y0 + .28, kz + d[2]), r=.95, stand=(kx + d[0] * 3.3, 0, kz + d[2] * 3.3))
++    kx, kz = 4.0, 1.6; y0 = float(h0(np.array(kx), np.array(kz))) + .10; ky = -.95; X = (1, 0, 0); I.node('clamLow', (kx, y0 + .13, kz), ky, [(p.tilt(X, -.20), 'shell') for p in [clam_half(.82, False), *clam_bed(.82)]]); I.node('clamUp', (kx, y0 + .13, kz), ky, [(clam_half(.82, True).tilt(X, -.20 + .085), 'shell')])   # 口をすこし上げて砂に据わる。上の殻は things.js が .09〜.23 開けて待つので、そのぶん深く閉じておく
++    I.sc.data['clam'] = [(*I.W((kx, y0 + .10, kz)), I.yaw + ky)]; I.block(kx + .1, kz + .25, .95); d = rot_y(np.array([0, 0, .5]), ky); I.touch('clam', 'clam', (kx + d[0], y0 + .28, kz + d[2]), r=.95, stand=(kx + d[0] * 3.3, 0, kz + d[2] * 3.3))
+     # 貝・ひとで
+     for i, (x, z, s) in enumerate([(-1.9, 4.8, .22), (2.3, 5.5, .17), (-3.4, 4.0, .15), (5.7, 4.6, .20), (-6.6, 4.6, .18)]): y0 = float(h(np.array(x), np.array(z))); I.node(f'conch{i}', (x, y0 + s * .32, z), i * 1.7, [(conch(s, i), 'shell')]); I.touch(f'conch{i}', 'shell', (x, y0 + .15, z), r=.34, stand=(x * .8, 0, z * .8 + .3), node=f'conch{i}')
+-    for i, (x, z, s, c) in enumerate([(-2.6, 3.4, .20, (1.1, .42, .20)), (3.0, 3.8, .17, (.95, .30, .34)), (5.9, 1.5, .22, (1.1, .62, .22)), (-5.0, 5.5, .18, (.70, .34, .60)), (1.6, 6.8, .13, (1.1, .5, .25))]): y0 = float(h(np.array(x), np.array(z))); I.add(starfish(s).turn(i).move(x, y0 + .01, z).tint(c), 'coral', 3, anchor=(x, y0, z))
++    for i, (x, z, s, c) in enumerate([(-2.6, 3.4, .20, (1.1, .42, .20)), (3.0, 3.8, .17, (.95, .30, .34)), (5.9, 1.5, .22, (1.1, .62, .22)), (-5.0, 5.5, .18, (.70, .34, .60)), (1.6, 6.8, .13, (1.1, .5, .25))]): y0 = float(h(np.array(x), np.array(z))); I.add(starfish(s, i).turn(i).move(x, y0 + .01, z).tint(c), 'coral', 3, anchor=(x, y0, z))
+     # 流木と灯り
+     lantern(I, (-3.0, 1.75, 5.9), 3, 'lanternS0', (-2.2, 0, 5.0), (-3, 0, 5.9)); lantern(I, (6.3, 1.9, 2.0), 3, 'lanternS1', (5.2, 0, 1.9), (6.3, 0, 2)); lantern(I, (-6.6, 1.95, -1.9), 3, 'lanternS2', (-5.3, 0, -1.6), (-6.6, 0, -1.9))
+     I.touch('lagoon', 'water', (lx, .06, lz), cyl=(lr * .92, .25), base=I.W((lx, 0, lz)), stand=(lx, 0, lz + 4.35)); I.sc.data['lagoon'] = [(*I.W((lx, .055, lz)), lr)]; I.sc.data['whale'] = [(*I.W((2.0, 1.5, -21.0)), I.yaw)]; I.sc.data['bubble'] = [(*I.W((-1.6, 1.15, 3.0)), 0.0)]; I.touch('bubble', 'bubble', (-1.6, 1.15, 3.0), r=.72, stand=(-.9, 0, 4.1)); I.touch('whale', 'whale', (2.0, 1.5, -21.0), r=5.0, stand=(-2.9, 0, -5.8), far=1)

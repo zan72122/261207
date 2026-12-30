@@ -1,0 +1,179 @@
+diff --git a/games/p02/src/engine/shading.js b/games/p02/src/engine/shading.js
+index bc6eb44..ad61e72 100644
+--- a/games/p02/src/engine/shading.js
++++ b/games/p02/src/engine/shading.js
+@@ -207,12 +207,18 @@ void main(){ vec4 w = modelMatrix * vec4(position, 1.);
+   gl_Position = projectionMatrix * viewMatrix * w; }
+ `;
+ 
+-// 灯りの玉・色ガラス
++// 油灯のほや（すりガラスの筒）と中の炎・色ガラス。vQ＝炎の中心から見た位置（tools/model の chimney が図版の座標に入れた太さと高さから）、vF＝触れられた灯りの勢い
++export const FLARE = { value: new Float32Array(48) };
+ export function lampGlass(level, grow) {
+-  return program(VERT_STATIC, /* glsl */`
+-in vec3 vP, vN, vC, vL3; in vec2 vUv; uniform float uOn; out vec4 outC;
+-void main(){ vec3 N = normalize(vN), V = normalize(uCam - vP); float nv = max(dot(N, V), 0.); vec3 glow = vec3(1., .66, .30) * (1.4 + 4.2 * pow(nv, 1.6)) * uOn; float f = .04 + .96 * pow(1. - nv, 5.);
+-  vec3 c = glow + vec3(.62, .58, .52) * (vL3.r * uSky + vL3.b * uLamp) * .8 + envAt(vP, reflect(-V, N), .12) * f; outC = fogged(c, vP); }`, { defines: grow ? { GROW: 1 } : {}, uniforms: { uOn: level, uGrow: grow ?? { value: 1 } } });
++  return program(VERT_STATIC.replace('void main(){', 'uniform float uFlare[48]; out vec3 vQ; out float vF;\nvoid main(){ vQ = vec3(normalize(normal.xz) * uv.x, uv.y - .06).xzy; vF = uFlare[int(color.r * 255. + .5)];'), /* glsl */`
++in vec3 vP, vN, vC, vL3, vQ; in float vF; in vec2 vUv; uniform float uOn; out vec4 outC;
++void main(){ vec3 N = normalize(vN), V = normalize(uCam - vP); float nv = max(dot(N, V), 0.), on = uOn * uOn; vec2 w = normalize(V.xz), ph = (vP.xz - vQ.xz) * vec2(3., 5.);
++  // 炎：目の線が、芯を通ってこちらを向く面と交わる所にしずく形を描く
++  vec3 q = vQ - V * dot(vQ.xz, w) / max(length(V.xz), .3); float s = (.62 + .38 * on) * (1. + .5 * vF) * (.97 + .03 * sin(uTime * 7. + ph.x)), u = (q.y + .025) / (.060 * s), h = clamp(u, 0., 1.), x = q.x * w.y - q.z * w.x + .005 * h * h * sin(uTime * 2.1 + ph.y), b = .032 * s * sqrt(h) * (1. - h) - .04 * abs(u - h) - abs(x);
++  float fl = smoothstep(-.0035, .0025, b), up = smoothstep(.02, .15, vQ.y), rim = 1. - exp(-.17 / (nv + .05)), halo = exp(-600. * (x * x + q.y * q.y * .5)), e = (.22 + 1.5 * on) * (1. + vF);
++  vec3 c = mix(vec3(1.7, .62, .13), vec3(3.6, 2.5, 1.15), smoothstep(0., .008, b)) * fl * (.45 + .75 * on + vF) + mix(vec3(1., .58, .23), vec3(.48, .18, .05), up) * ((.25 + 2.4 * rim) / (1. + 420. * dot(vQ, vQ)) + halo) * e;
++  float a = clamp(.26 + .66 * rim + .16 * up + .5 * fl, 0., 1.); c += vec3(.60, .55, .48) * (vL3.r * uSky + vL3.b * uLamp) * a * .55 + envAt(vP, reflect(-V, N), .12) * (.04 + .96 * pow(1. - nv, 5.));
++  outC = vec4(mix(c, uFog * a, 1. - exp(-distance(vP, uCam) * uFogK)), a); }`, { defines: grow ? { GROW: 1 } : {}, uniforms: { uOn: level, uFlare: FLARE, uGrow: grow ?? { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+ }
+ export function windowGlass(map) {
+   return program(VERT_STATIC, /* glsl */`
+diff --git a/games/p02/src/engine/world.js b/games/p02/src/engine/world.js
+index c7e74bb..ec41a77 100644
+--- a/games/p02/src/engine/world.js
++++ b/games/p02/src/engine/world.js
+@@ -54,7 +54,7 @@ export class World {
+       else {
+         this.R.scene.add(o); (this.groups[area] ??= []).push(o);
+         if (m.mat === 'glass') { o.layers.enable(L_GLASS); o.userData.tint = tintMaterial(this.tex.glass_c); this.R.glass.push(o); }
+-        else if (m.mat === 'water' || m.mat === 'fall') { o.renderOrder = m.mat === 'fall' ? 62 : 55; } else { o.layers.enable(L_STATIC); o.userData.depth = depthMaterial(DEPTH_STATIC, grow ? { GROW: 1 } : {}, grow ? { uGrow: grow } : {}); this.R.statics.push(o); }
++        else if (m.mat === 'water' || m.mat === 'fall') { o.renderOrder = m.mat === 'fall' ? 62 : 55; } else { if (m.mat === 'lampglass') o.renderOrder = 70; /* 雲と水のあと */ o.layers.enable(L_STATIC); o.userData.depth = depthMaterial(DEPTH_STATIC, grow ? { GROW: 1 } : {}, grow ? { uGrow: grow } : {}); this.R.statics.push(o); }
+       } }
+     }
+   }
+diff --git a/games/p02/src/game/critters.js b/games/p02/src/game/critters.js
+index 6bdd12b..a6f261d 100644
+--- a/games/p02/src/game/critters.js
++++ b/games/p02/src/game/critters.js
+@@ -1,6 +1,6 @@
+ // 魚の群れ・くじら・ふくろう・森のほたる・降りて来た星・灯りの炎
+ import * as THREE from 'three';
+-import { U } from '../engine/shading.js';
++import { U, FLARE } from '../engine/shading.js';
+ import { FishMesh, Whale, Owl } from './creatures.js';
+ import { Glows, SPARK } from './fx.js';
+ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+@@ -16,7 +16,7 @@ export class Critters {
+     this.whale = new Whale(R, cast); this.whale.mesh.visible = false; this.whaleOn = 0; this.wa = -.5; this.whaleP = V(51, .95, 2); this.whaleV = 1;
+     const o = D.owl[0]; this.owl = new Owl(R, cast); this.owl.group.position.set(o[0], o[1], o[2]); this.owl.group.rotation.y = o[3]; this.owlLook = null; this.owlT = 0;
+     const g = this.glow = new Glows(R, 260); // 灯りの炎 40、ほたる 46、星 70、魔法の本の後光 16 …
+-    this.lampG = world.info.lamps.map((l) => ({ i: g.add(0), p: V(l[0], l[1], l[2]), k: 0, s: l[4] ?? .08 }));
++    this.lampG = world.info.lamps.map((l, n) => ({ n, i: g.add(0), p: V(l[0], l[1], l[2]), k: 0, s: l[4] ?? .08 }));
+     let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); this.fire = Array.from({ length: 46 }, () => { const a = rnd() * TAU, r = 2 + rnd() * 6.4; return { i: g.add(0), x: -30 + Math.cos(a) * r, y: 1.0 + rnd() * 2.2, z: Math.sin(a) * r, s: rnd() * 9 }; }); this.fireK = 0;
+     this.starN = 0; this.starDone = 0; this.stars = Array.from({ length: 74 + EXTRA }, (_, k) => { const a = rnd() * TAU, r = 1.2 + rnd() * 7.8; return { i: g.add(1), x: Math.cos(a) * r, y: 2.5 + rnd() * 3.4, z: -30.8 + Math.sin(a) * r, s: rnd() * 9, big: k % 5 === 0 || k >= 74, on: k < 74 ? 1 : 0, f: 1 }; }); this.starK = 0; this.starSpin = 0; this.starTw = 0;
+     this.aura = Array.from({ length: 16 }, () => g.add(0)); this.con = (D.stars ?? []).map((s) => ({ a: g.add(1), b: g.add(0), p: V(s[0], s[1], s[2]), k: 0 })); this.conK = 0; this.line = Array.from({ length: 22 }, () => g.add(0)); this.lineK = 0; this.bub = g.add(8); this.bubP = V(...D.bubble[0].slice(0, 3)); this.bubK = 0; this.bubOn = false; this.hole = g.add(0); this.holeK = 0;
+@@ -39,7 +39,7 @@ export class Critters {
+     // ふくろう
+     this.owlT -= dt; this.owl.update(dt, this.owlT > 0 && this.owlLook ? this.owlLook : F.copy(P).setY(P.y + 1.1));
+     // 灯り
+-    for (const l of this.lampG) { l.k = damp(l.k, 0, .9, dt); const e = G.lampVisible(l.p) ? G.sky.lampOn.value : 0, fl = .93 + .05 * Math.sin(t * 7 + l.p.x * 3) + .03 * Math.sin(t * 17 + l.p.z); g.set(l.i, l.p.x, l.p.y, l.p.z, (.30 + l.k * .55) * (.6 + .4 * e), 1.0 * fl, .50 * fl, .17 * fl, (.10 + .55 * nite) * e + l.k * 1.5 * (e > 0 ? 1 : 0)); }
++    for (const l of this.lampG) { FLARE.value[l.n] = l.k = damp(l.k, 0, .9, dt); const e = G.lampVisible(l.p) ? G.sky.lampOn.value : 0, fl = .93 + .05 * Math.sin(t * 7 + l.p.x * 3) + .03 * Math.sin(t * 17 + l.p.z); g.set(l.i, l.p.x, l.p.y, l.p.z, (.30 + l.k * .55) * (.6 + .4 * e), 1.0 * fl, .50 * fl, .17 * fl, (.10 + .55 * nite) * e + l.k * 1.5 * (e > 0 ? 1 : 0)); }
+     this.fireK = damp(this.fireK, G.grown('forest') * (.35 + .65 * nite), .7, dt); for (const f of this.fire) { const a = t * .3 + f.s; g.set(f.i, f.x + Math.sin(a * 1.3) * .9, f.y + Math.sin(a * 1.9 + f.s) * .45, f.z + Math.cos(a) * .9, .085, 1.5, 1.7, .35, this.fireK * smooth(.1, .8, Math.sin(t * 1.3 + f.s * 5)) * 1.6); }
+     this.starK = damp(this.starK, G.grown('star') * (.25 + .75 * Math.max(nite, .15)), .6, dt); this.starTw = damp(this.starTw, 0, .7, dt); this.starSp = damp(this.starSp ?? 0, 0, .35, dt); this.starSpin += dt * (.012 + this.starSp); const lk = this.dimK = damp(this.dimK ?? 0, G.things && G.story.asleepAt('constellation') ? 1 : 0, 1, dt), dimS = 1 - .45 * lk, dimI = 1 - .55 * lk; const cs = Math.cos(this.starSpin), sn = Math.sin(this.starSpin); while (this.starDone < Math.min(this.starN, EXTRA)) { const s = this.stars[74 + this.starDone++]; s.on = 1; } for (const s of this.stars) { if (!s.on) { g.set(s.i, 0, -60, 0, .01, 0, 0, 0, 0); continue; } if (s.f < 1) { s.f = Math.min(1, s.f + dt / 1.6); if (Math.random() < dt * 30) G.fx.add(SPARK, { x: s.wx, y: s.wy, z: s.wz }, { jit: .06, sp: .15, s: .10, c: [2.6, 2.1, 1.3], life: 1.0 }); } const dz = s.z + 31.5, x = s.x * cs - dz * sn, z = s.x * sn + dz * cs - 31.5, tw = .6 + .4 * Math.sin(t * (1.4 + (s.s % 1.3)) + s.s * 7) + this.starTw * 1.4; s.wx = x; s.wz = z; s.wy = s.y + Math.sin(t * .5 + s.s) * .12 + (1 - s.f) ** 2 * 11; g.set(s.i, x, s.wy, z, (s.big ? .30 : .16) * (1 + this.starTw * .5) * dimS, 1.7, 1.45, .95, this.starK * tw * 1.5 * dimI, t * .1 + s.s); }
+     this.conK = damp(this.conK, G.grown('star'), 1, dt); this.con.forEach((c, i) => { const b = .5 + .5 * Math.sin(t * 2.4 + i * 2); const un = G.things?.lit[i] ? 0 : lk, pu = Math.pow(.5 + .5 * Math.sin(t * 3.6 - i * 1.4), 2) * un; if (un > .5 && this.conK > .5 && Math.random() < dt * 5) G.fx.add(SPARK, c.p, { jit: .2, sp: .35, s: .10, c: [2.6, 2.1, 1.3], life: 1.6, drag: 1.2, v: c.p.clone().set(0, -.35, 0) }); const e = this.conK * (.8 + .5 * b + c.k * 1.6 + pu * .8); g.set(c.a, c.p.x, c.p.y + Math.sin(t * .8 + i) * .05, c.p.z, .34 + .12 * c.k + un * .16 + pu * .34, 2.0, 1.6, .9, Math.min(1.6, e), .1 * Math.sin(t + i)); g.set(c.b, c.p.x, c.p.y + Math.sin(t * .8 + i) * .05, c.p.z, .36 + un * .20 + pu * .30, .9, .6, .28, Math.min(1.2, e) * .7); });
+diff --git a/games/p02/tools/model/hall.py b/games/p02/tools/model/hall.py
+index c65b002..2a9bfd9 100644
+--- a/games/p02/tools/model/hall.py
++++ b/games/p02/tools/model/hall.py
+@@ -373,14 +373,38 @@ def open_book(w=.24, h=.32, th=.035):
+     return ps
+ 
+ 
++def bow(a, b, c, d, m, x=0.0):
++    """腕の曲がり（三次の曲線）。点は（高さ, 前後）"""
++    t = np.linspace(0, 1, m + 1)[:, None]; q = (1 - t) ** 3 * v(*a) + 3 * t * (1 - t) ** 2 * v(*b) + 3 * t ** 2 * (1 - t) * v(*c) + t ** 3 * v(*d); return np.stack([np.full(m + 1, x), q[:, 0], q[:, 1]], 1)
++
++
++# 油灯。どれも炎の中心が原点（sc.lamps の位置）
++HOYA = np.array([(.030, -.053), (.0315, -.042), (.044, -.021), (.0505, .001), (.048, .024), (.039, .052), (.032, .080), (.0285, .112), (.0275, .142), (.0305, .151), (.0275, .153)])
++
++
++def chimney(i, k=1.0, n=14):
++    """ほや（ガラスの筒）：炎のまわりがふくらみ、上へ細って口が開く。図版の座標に（太さ, 高さ）、色の赤に灯りの番号 i を入れておき、中の炎は shading.js の lampGlass が描く"""
++    g = lathe(HOYA * k, n=n); g.uv = np.tile(HOYA + (0, .06), (n + 1, 1)).astype(np.float32); return g.tint(((i / 255) ** 2, 1, 1))
++
++
++def font(prof, hard, k=1.0, n=12, knob=True):
++    """油つぼと口金：つぼの首、ほやを受ける皿、芯の筒。knob は芯を上げるつまみ"""
++    ps = lathe_hard(np.array(prof + [(.038, -.064), (.041, -.056), (.041, -.044), (.036, -.044), (.034, -.055), (.008, -.050), (.0065, -.025), (0, -.024)]) * k, hard + [len(prof) + j for j in (1, 2, 3, 4, 5, 6)], n=n, uv=(.4, 1)); q = join(ps); q.tint(np.where((q.pos[:, 1] > -.030 * k)[:, None], v(.22, .15, .12), 1.0))   # 芯の先は焦げて黒い
++    if knob: q = join([q, tube(np.array([(.015, -.082, 0), (.052, -.082, 0)]) * k, .0028 * k, n=4, uv=(.05, 1))] + [p.tilt((0, 0, 1), -np.pi / 2).move(.052 * k, -.082 * k, 0) for p in lathe_hard(np.array([(0, -.003), (.011, -.003), (.011, .003), (0, .0035)]) * k, [1, 2], n=8, uv=(.1, 1))])
++    return q
++
++
+ def candle_lamp():
+-    """卓上ランプ：真鍮の足とすりガラスの球"""
+-    b = lathe([(.085, 0), (.085, .012), (.060, .024), (.022, .034), (.016, .06), (.026, .075), (.014, .09), (.012, .20), (.022, .21), (.040, .222), (.042, .232), (.02, .236)], n=24, uv=(.8, 1)); g = ball(.075, 24, 14, 1.08).move(0, .305, 0); return b, g
++    """卓上の油灯：重い足、細い首、油つぼ"""
++    foot = lathe_hard([(.080, 0), (.084, .006), (.080, .013), (.060, .020), (.028, .033), (.015, .054), (.012, .080), (.019, .090), (.019, .099), (.012, .109), (.012, .134)], [2, 3], n=18, uv=(.8, 1)); return join(foot + [font([(.010, -.174), (.024, -.166), (.050, -.146), (.058, -.122), (.048, -.102), (.021, -.090), (.021, -.078)], [5, 6], n=18).move(0, .305, 0)])
+ 
+ 
+ def sconce():
+-    q = np.linspace(0, 1, 13); arm = np.stack([0 * q, -.16 * np.sin(q * np.pi) + .02 * q, .02 + .22 * q], 1); pl = lathe([(.0, .03), (.05, .025), (.07, .010), (.07, 0)][::-1], n=20, uv=(.5, 1)).tilt((1, 0, 0), np.pi / 2)
+-    cup = lathe([(.014, -.03), (.02, -.01), (.050, .012), (.056, .026), (.03, .03)], n=20, uv=(.5, 1)).move(0, .02, .24); return join([tube(arm, np.full(13, .012), n=8, uv=(.1, 1)), pl, cup]), ball(.075, 24, 14, 1.1).move(0, .125, .24)
++    """壁の油灯：ねじで留めた厚い座から、曲がった腕とその下の支えが油つぼを受ける。炎は (0, .125, .24)"""
++    pl = join(lathe_hard([(.060, 0), (.060, .009), (.050, .015), (.026, .020), (.017, .036), (0, .038)], [1, 2, 3], n=14, uv=(.5, 1))).tilt((1, 0, 0), np.pi / 2); pl.pos[:, 1] *= 1.4
++    sw = [lathe([(.009, .012), (.006, .018), (0, .0195)], n=5, uv=(.1, 1)).tilt((1, 0, 0), np.pi / 2).move(0, y, 0) for y in (-.064, .064)]
++    arm = tube(bow((0, .030), (-.012, .13), (-.155, .238), (-.046, .24), 9), np.linspace(.0115, .0095, 10), n=7, uv=(.1, 1)); st = tube(bow((-.052, .012), (-.075, .075), (-.135, .11), (-.072, .165), 5), np.linspace(.0075, .0055, 6), n=4, uv=(.06, 1))
++    return join([pl, arm, st] + sw + [font([(.010, -.174), (.018, -.164), (.040, -.146), (.048, -.123), (.040, -.102), (.020, -.090), (.020, -.078)], [1, 5, 6]).move(0, .125, .24)])
+ 
+ 
+ def furniture(sc, nav):
+@@ -396,7 +420,7 @@ def furniture(sc, nav):
+         c = polar(a, 6.9); yaw = a; sc.add(table(1.5, .82, .66).turn(yaw).move(c), 'oak'); nav.block_rect(c[0], c[2], .95, .62, yaw)
+         for s, (dx, dz) in enumerate(((-.35, -.72), (.42, .70))):
+             w, cu = chair(); y2 = 0 if s == 0 else np.pi; q = rot_y(v(dx, 0, dz), yaw) + c; [sc.add(p.turn(y2 + yaw + (.12 if s else -.1)).move(q), m, 'vl', tint=t) for p, m, t in ((w, 'oak', (.8, .72, .62)), (cu, 'velvet', (.45, .06, .09)))]; nav.block_disk(q[0], q[2], .34)
+-        b, g = candle_lamp(); lp = rot_y(v(.52, .66, -.18), yaw) + c; sc.add(b.move(lp), 'brass'); sc.add(g.move(lp), 'lampglass'); sc.lamps.append((*(lp + v(0, .305, 0)), 1.0, .075)); sc.touch(f'desklamp{i}', 'lamp', lp + v(0, .22, 0), r=.24, stand=rot_y(v(0, 0, -1.25), yaw) + c, lamp=len(sc.lamps) - 1)
++        b = candle_lamp(); lp = rot_y(v(.52, .66, -.18), yaw) + c; sc.add(b.turn(yaw + 2.2).move(lp), 'brass'); sc.add(chimney(len(sc.lamps)).move(lp + v(0, .305, 0)), 'lampglass'); sc.lamps.append((*(lp + v(0, .305, 0)), 1.0, .075)); sc.touch(f'desklamp{i}', 'lamp', lp + v(0, .22, 0), r=.24, stand=rot_y(v(0, 0, -1.25), yaw) + c, lamp=len(sc.lamps) - 1)
+         for m, p in open_book(): sc.add(p.turn(yaw + np.pi + .15).move(rot_y(v(-.18, .66, -.05), yaw) + c), m, 'vl', tint=(.30, .07, .05) if m == 'leather' else None)
+         sc.touch(f'deskbook{i}', 'pagebook', rot_y(v(-.18, .72, -.05), yaw) + c, r=.30, stand=rot_y(v(-.1, 0, -1.25), yaw) + c)
+         stack(sc, rot_y(v(.45, .66, .20), yaw) + c, 4, 60 + i, yaw)
+@@ -407,10 +431,10 @@ def furniture(sc, nav):
+     stack(sc, polar(5 * d45 + .13, 6.9), 6, 71, .3); nav.block_disk(*polar(5 * d45 + .13, 6.9)[[0, 2]], .28)
+     # 床の燭台
+     for i, a in enumerate((d45 + .30, 3 * d45 - .30, 5 * d45 - .30, 7 * d45 - .30)):
+-        c = polar(a, 5.55); st = lathe([(.17, 0), (.17, .02), (.13, .045), (.04, .07), (.025, .12), (.034, .16), (.018, .20), (.016, .70), (.034, .73), (.016, .76), (.014, 1.18), (.03, 1.20), (.05, 1.23), (.02, 1.25)], n=20, uv=(.8, 1)); sc.add(st.move(c), 'brass')
++        c = polar(a, 5.55); st = join(lathe_hard([(.172, 0), (.177, .010), (.172, .022), (.132, .032), (.120, .046), (.046, .066), (.024, .11), (.034, .145), (.018, .18), (.0155, .68), (.032, .705), (.015, .73), (.0135, 1.06), (.028, 1.072), (.028, 1.118), (.013, 1.135), (.024, 1.175), (.012, 1.215), (0, 1.222)], [2, 3, 4, 12, 13, 14], n=14, uv=(.8, 1))); sc.add(st.move(c), 'brass')
+         for j in range(4):
+-            aa = j / 4 * TAU; q = np.linspace(0, 1, 9); arm = np.stack([.22 * q, 1.12 - .10 * np.sin(q * np.pi) + .06 * q, 0 * q], 1); arm = rot_y(arm, aa) + c; sc.add(tube(arm, np.full(9, .008), n=6, uv=(.1, 1)), 'brass'); e = arm[-1]
+-            sc.add(lathe([(.03, -.005), (.034, .006), (.012, .008)], n=12, uv=(.2, 1)).move(e), 'brass'); sc.add(ball(.046, 16, 10, 1.15).move(e + v(0, .055, 0)), 'lampglass')
++            aa = j / 4 * TAU; arm = rot_y(bow((1.095, .022), (1.075, .11), (.985, .218), (1.152, .22), 8), aa) + c; sc.add(tube(arm, np.linspace(.0095, .008, 9), n=6, uv=(.1, 1)), 'brass'); e = rot_y(v(0, 1.235, .22), aa) + c
++            sc.add(font([(.009, -.112), (.032, -.104), (.040, -.088), (.020, -.074)], [1], .8, 9, False).turn(aa).move(e), 'brass'); sc.add(chimney(len(sc.lamps), .8, 12).move(e), 'lampglass')
+         sc.lamps.append((c[0], 1.25, c[2], 1.1, .20)); nav.block_disk(c[0], c[2], .26); sc.touch(f'candle{i}', 'lamp', c + v(0, .95, 0), cyl=(.30, 1.5), base=c, stand=polar(a, 4.75), lamp=len(sc.lamps) - 1)
+     # はしご（レールつき、動く）
+     a = 2 * BAY; pivot = polar(a, 7.86); L = []
+@@ -533,9 +557,9 @@ def lawn(sc):
+ 
+ 
+ def lamps(sc):
+-    b, g = sconce(); cols = [(k + .5) * BAY for k in range(12)]
++    b = sconce(); g = lambda: chimney(len(sc.lamps)).move(0, .125, .24); cols = [(k + .5) * BAY for k in range(12)]
+     for i, a in enumerate(cols):
+-        T = lambda p: p.copy().turn(a + np.pi).move(polar(a, 8.47, 2.75)); sc.add(T(b), 'brass'); sc.add(T(g), 'lampglass'); q = polar(a, 8.23, 2.875); sc.lamps.append((*q, 1.35, .075)); sc.touch(f'sconce{i}', 'lamp', q, r=.30, stand=polar(a - .2618 if i in (1, 10) else a, 7.3), lamp=len(sc.lamps) - 1)
++        T = lambda p: p.copy().turn(a + np.pi).move(polar(a, 8.47, 2.75)); sc.add(T(b), 'brass'); sc.add(T(g()), 'lampglass'); q = polar(a, 8.23, 2.875); sc.lamps.append((*q, 1.35, .075)); sc.touch(f'sconce{i}', 'lamp', q, r=.30, stand=polar(a - .2618 if i in (1, 10) else a, 7.3), lamp=len(sc.lamps) - 1)
+     for a in (0, np.pi / 2, np.pi, np.pi * 1.5):  # 外の入口
+         for s in (-1, 1):
+-            aa = a + s * .245; sc.add(b.copy().turn(aa).move(polar(aa, 10.24, 2.6)), 'brass'); sc.add(g.copy().turn(aa).move(polar(aa, 10.24, 2.6)), 'lampglass'); q = polar(aa, 10.48, 2.725); sc.lamps.append((*q, 1.0, .075))
++            aa = a + s * .245; sc.add(b.copy().turn(aa).move(polar(aa, 10.24, 2.6)), 'brass'); sc.add(g().turn(aa).move(polar(aa, 10.24, 2.6)), 'lampglass'); q = polar(aa, 10.48, 2.725); sc.lamps.append((*q, 1.0, .075))
+diff --git a/games/p02/tools/model/islands.py b/games/p02/tools/model/islands.py
+index 3beccb2..8daa17d 100644
+--- a/games/p02/tools/model/islands.py
++++ b/games/p02/tools/model/islands.py
+@@ -173,11 +173,15 @@ def forest(I):
+ 
+ 
+ def lantern(I, p, step, id, stand, foot):
+-    """曲がった鉄の竿に下がる灯り"""
+-    x, y, z = p; fx, _, fz = foot; d = norm(np.array([-x, 0, -z])) * .34; q = np.linspace(0, 1, 15); pole = np.stack([x + d[0] * np.sin(q ** 3 * np.pi / 2) - d[0], (y + .42) * np.minimum(q * 1.02, 1) + .10 * np.sin(np.clip(q - .8, 0, .2) * 15) - .0, z + d[2] * np.sin(q ** 3 * np.pi / 2) - d[2]], 1)
+-    I.add(tube(pole, np.linspace(.030, .014, 15), n=7, uv=(.1, 1)), 'brass', step, anchor=(x, 0, z)); I.add(tube(np.array([(x, y + .36, z), (x, y + .24, z)]), .006, n=5, uv=(.1, 1)), 'brass', step, anchor=(x, 0, z))
+-    cap = lathe([(.115, .115), (.10, .15), (.055, .20), (.02, .225), (.014, .25)], n=16, uv=(.5, 1)); bt = lathe([(.0, -.145), (.05, -.14), (.085, -.12), (.10, -.115), (.10, -.10)], n=16, uv=(.5, 1)); orient(bt, (0, .1, 0)); I.add(join([cap, bt] + [tube(np.array([(np.sin(a) * .095, -.11, np.cos(a) * .095), (np.sin(a) * .112, 0, np.cos(a) * .112), (np.sin(a) * .10, .12, np.cos(a) * .10)]), .006, n=4, uv=(.05, 1)) for a in np.arange(6) / 6 * TAU]).move(x, y, z), 'brass', step, anchor=(x, 0, z))
+-    I.add(ball(.088, 16, 10, 1.15).move(x, y, z), 'lampglass', step, anchor=(x, 0, z)); I.lamp((x, y, z), 1.5, .09); I.touch(id, 'lamp', (x, y, z), r=.42, stand=stand, lamp=len(I.sc.lamps) - 1)
++    """曲がった竿のかぎに輪で下がる油灯：屋根、四本の柱、油つぼを兼ねた底"""
++    x, y, z = p; d = norm(np.array([-x, 0, -z])); w = np.arctan2(d[0], d[2]); t, u = np.linspace(np.pi, 0, 9), np.linspace(-.6, -3.6, 5)
++    q = np.concatenate([[(-.34, 0), (-.34, .34), (-.34, 1.1)], np.stack([-.156 + .184 * np.cos(t), y + .352 + .150 * np.sin(t)], 1), np.stack([.028 * np.cos(u), y + .346 + .028 * np.sin(u)], 1)]); r = np.concatenate([[.046, .028, .025], np.linspace(.023, .011, 9), np.linspace(.0095, .005, 5)])
++    pole = tube(np.stack([x + d[0] * q[:, 0], q[:, 1], z + d[2] * q[:, 0]], 1), r, n=6, uv=(.1, 1)); a = np.arange(7) / 6 * TAU; ring = tube(np.stack([.019 * np.cos(a), .300 + .019 * np.sin(a), 0 * a], 1), .004, n=3, uv=(.05, 1))
++    cap = lathe_hard([(.034, .186), (.112, .122), (.121, .107), (.123, .114), (.104, .141), (.060, .184), (.034, .200), (.034, .220), (.041, .224), (.020, .246), (.006, .262), (.006, .288)], [1, 2, 3, 6, 7, 8], n=11, uv=(.5, 1))
++    body = lathe_hard([(0, -.156), (.080, -.148), (.111, -.134), (.111, -.120), (.064, -.114), (.048, -.094), (.029, -.084), (.044, -.068), (.047, -.060), (.047, -.050), (.041, -.050), (.039, -.063), (.009, -.057), (.0075, -.029), (0, -.028)], [1, 2, 3, 6, 8, 9, 10, 11, 12, 13], n=11, uv=(.5, 1))
++    bars = [tube(np.array([(np.sin(b) * .103, -.124, np.cos(b) * .103), (np.sin(b) * .110, .124, np.cos(b) * .110)]), .0065, n=5, uv=(.05, 1)) for b in (np.arange(4) + .5) / 4 * TAU]
++    I.add([pole, join([ring] + cap + body + bars).turn(w).move(x, y, z)], 'brass', step, anchor=(x, 0, z))
++    I.add(hall.chimney(len(I.sc.lamps), 1.15, 12).move(x, y, z), 'lampglass', step, anchor=(x, 0, z)); I.lamp((x, y, z), 1.5, .09); I.touch(id, 'lamp', (x, y, z), r=.42, stand=stand, lamp=len(I.sc.lamps) - 1)
+ 
+ 
+ def grass(I, h, rad, n, ok, avoid=(), kind=0):

@@ -1,0 +1,195 @@
+diff --git a/games/p02/src/engine/nature.js b/games/p02/src/engine/nature.js
+index 9b99e0a..79fb4fc 100644
+--- a/games/p02/src/engine/nature.js
++++ b/games/p02/src/engine/nature.js
+@@ -27,10 +27,14 @@ void main(){ float d = vUv.y - 9.; float w = vUv.x / (.86 * (1. + .75 * pow(clam
+   float br = smoothstep(.25, 1., d / 13.); float a = smoothstep(.30 + br * .32, .85, n + .35 * (1. - br)) * smoothstep(1., .78, abs(w) + (n - .5) * .3) * smoothstep(1., .45, d / 15.); a = max(a, (1. - smoothstep(0., 1.6, d)) * .6 * smoothstep(1., .9, abs(w)));
+   vec3 l = uSky * .75 + uBounce * .1 + uSunCol * .28; vec3 c = mix(vC, vec3(.94, .97, 1.), smoothstep(.2, .8, n) * .75 + .1) * l; outC = vec4(c * a, a); }`, { defines: grow ? { GROW: 1 } : {}, uniforms: { uGrow: grow ?? { value: 1 } }, side: THREE.DoubleSide, ...BLEND });
+ }
+-export function moonMaterial(glow) {
++export function moonMaterial(glow) {   // 真珠母のように淡く透ける石。くぼみ（クレーター）は月と一緒に動く座標で彫る。vUv と vC.b＝月の中の位置
+   return program(VERT_STATIC, /* glsl */`in vec3 vP, vN, vC, vL3; in vec2 vUv; uniform float uGlow; out vec4 outC;
+-void main(){ vec3 N = normalize(vN), V = normalize(uCam - vP); float n = vnoise(vP * 7.) * .6 + vnoise(vP * 17.) * .3 + vnoise(vP * 39.) * .15; float cr = smoothstep(.42, .5, vnoise(vP * 11. + 3.)) ; vec3 c = mix(vec3(.80, .66, .40), vec3(1., .90, .66), n) * (.82 + .18 * cr); float nv = max(dot(N, V), 0.);
+-  outC = fogged(c * (vL3.r * uSky + uLamp * .3) + c * uGlow * (.55 + .9 * nv), vP); }`, { uniforms: { uGlow: glow } });
++const vec4 CR[9] = vec4[9](vec4(.174, -.459, .122, .058), vec4(-.074, -.283, .131, .040), vec4(-.321, -.343, .137, .080), vec4(-.364, -.071, .131, .046), vec4(-.514, .083, .107, .036), vec4(.033, -.449, -.143, .062), vec4(-.176, -.247, -.140, .044), vec4(-.401, -.271, -.128, .076), vec4(-.465, .039, -.122, .040));
++void main(){ vec3 p = vec3(vUv - 1., (vC.b - .5) / 1.6), N = normalize(vN), V = normalize(uCam - vP); float n = vnoise(p * 6. + 4.) * .65 + vnoise(p * 19.) * .35, h = (n - .5) * .010, tn = .60 + .52 * smoothstep(.25, .68, n);
++  for (int i = 0; i < 9; i++) { float d = distance(p, CR[i].xyz) / CR[i].w; if (d > 1.5) continue; float in1 = max(1. - d * d, 0.), rim = max(1. - abs(d - 1.08) * 2.6, 0.); h += CR[i].w * (.13 * rim * rim - .26 * in1); tn += .20 * rim * rim - .24 * smoothstep(0., .5, in1); }
++  vec3 px = dFdx(vP), py = dFdy(vP), r1 = cross(py, N), r2 = cross(N, px); float dt = dot(px, r1); vec3 M = normalize(abs(dt) * N - sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2)); float nv = max(dot(M, V), 0.);
++  Surf s; s.ng = N; s.n = M; s.metal = 0.; s.rough = .34; s.trans = 0.; s.sheen = 0.; s.specK = 1.4; s.l3 = vL3 + vec3(0., 0., .10); s.alb = vec3(.70, .60, .45) * tn * (.90 + .16 * cos(6.283 * (nv * 1.1 + p.y * .8 + vec3(0., .33, .67))));
++  outC = fogged(lit(s, vP) * .85 + s.alb * vec3(1.32, 1.10, .80) * uGlow * (.22 + 1.05 * nv * nv) * (.55 + .55 * dot(M, vec3(.28, .84, .46))), vP); }`, { uniforms: { uGlow: glow } });
+ }
+ 
+ // ---- 葉・草・花 ----------------------------------------------------------------------------------
+@@ -57,7 +61,7 @@ void main(){ vec3 N = normalize(vN); vec3 V = normalize(uCam - vP); if (dot(N, V
+ export class Nature {
+   constructor(W) {
+     this.W = W; this.shakes = [0, 1, 2].map(() => new THREE.Vector4(0, 0, -99, 1)); this.si = 0; this.hallGrow = { value: 1 }; this.bloom = Array.from({ length: 11 }, () => new THREE.Vector2(-99, 0)); // x=咲き始めた時刻 y=1 なら開いている
+-    const big = sprig(7, .15, .30, 3, .9), small = sprig(6, .12, .30, 8, .9), cy = sprig(7, .15, .11, 5, 1.4);
++    const big = sprig(7, .15, .30, 3, .9), small = sprig(6, .12, .30, 8, .9), cy = sprig(7, .115, .17, 5, 1.6);
+     this.leaves('tree_leaves', big, 1.25, this.hallGrow, [[.050, .115, .020], [.095, .190, .030], [.22, .20, .04]]); this.leaves('leaves_forest', small, 1.35, W.growU('forest.2'), [[.040, .100, .018], [.085, .165, .028], [.16, .17, .035]]); this.leaves('leaves_star', cy, 1.5, W.growU('star.2'), [[.020, .055, .040], [.040, .085, .058], [.05, .10, .09]]);
+     this.grass(); this.flowers();
+   }
+diff --git a/games/p02/tools/model/islands.py b/games/p02/tools/model/islands.py
+index 3beccb2..8cbce77 100644
+--- a/games/p02/tools/model/islands.py
++++ b/games/p02/tools/model/islands.py
+@@ -291,6 +291,75 @@ def sea(I):
+ 
+ 
+ # ==== 星 =========================================================================================
++# 敷石の図版 flags の中の、石 1 個ぶんの内側（u0,u1,v0,v1）。踏み石 1 枚に石 1 個の面を貼る
++FACES = np.array([(.19, .46, .77, .98), (.50, .81, .77, .98), (.30, .60, .52, .73), (.65, .92, .52, .73), (.15, .43, .27, .48), (.48, .78, .27, .48), (.29, .60, .02, .23), (.65, .87, .02, .23)])
++
++
++def cuts(edges, r, seg=4, gap=.011, closed=False):
++    """弧の石割り：角度、石の番号、石の中の位置 0..1、継ぎ目 1（弧の両はしは .5）"""
++    A, K, S, J = [], [], [], []; n = len(edges) - 1
++    for k in range(n):
++        g = gap / (r * (edges[k + 1] - edges[k])); q = np.concatenate([[0], np.linspace(g, 1 - g, seg + 1), [1]]); A.append(lerp(edges[k], edges[k + 1], q)); K.append(np.full(len(q), k)); S.append(q); j = np.zeros(len(q)); j[0] = 1 if k or closed else .5; j[-1] = 1 if k < n - 1 or closed else .5; J.append(j)
++    return [np.concatenate(x) for x in (A, K, S, J)]
++
++
++def masonry(pr, B, seed, cut=.012, wob=.004, chip=.012):
++    """断面 pr=[(r, y, 引っこむ向き dr, dy)] を石割り B に沿って並べる。継ぎ目は V に引っこみ、石ごとに少しずれ、角が欠ける"""
++    A, K, S, J = B; g = np.random.default_rng(seed); pr = np.array(pr, float); n = K.max() + 1; d = pr[:, 2:]; w = np.hypot(d[:, 0], d[:, 1])[:, None]; near = (J == 0) & ((np.roll(J, 1) > 0) | (np.roll(J, -1) > 0))
++    q = pr[None, :, :2] + d[None] * (J[:, None] * cut + near[:, None] * chip * g.random((len(A), len(pr))) ** 4)[..., None] + (J == 0)[:, None, None] * g.normal(size=(n, 1, 2))[K] * wob * w[None]
++    C = 1 + g.normal(size=(n, 1)) * .055 + g.normal(size=(n, 3)) * .014; return polar(A[:, None], q[..., 0], q[..., 1]), np.where(J[:, None] == 1, C[K] * np.array([.42, .38, .38]), C[K])
++
++
++def strips(P, C, vs, u, core, tone=None):
++    """断面の辺ごとに図版 trim の 1 列を貼る。core=(r, y) は中身の点"""
++    out = []; a = np.arctan2(P[:, 0, 0], P[:, 0, 2]); ref = np.repeat(polar(a, core[0], core[1])[:, None], 2, 1)
++    for j, t in enumerate(vs):
++        lo, hi = t if isinstance(t, tuple) else TRIM[t]; q = grid(P[:, j:j + 2], np.stack(np.broadcast_arrays(np.asarray(u)[:, None], np.array([lo + .004, hi - .004])[None]), -1)); q.col = np.repeat(C, 2, 0).astype(np.float32); q.tint(np.tile(np.array(tone, float)[j:j + 2], len(P))[:, None]) if tone is not None else 0; out.append(orient(q, ref))
++    return out
++
++
++def rockface(L, out, seed, bulge):
++    """割り肌の端面：ふちだけ平らに仕上げ、まん中は割ったままふくらませる。L=ふちの点（凸）、out=外の向き"""
++    g = np.random.default_rng(seed); L = np.concatenate([np.linspace(a, b, max(1, round(np.linalg.norm(b - a) / .09)), endpoint=False) for a, b in zip(L, np.roll(L, -1, 0))]); c = L.mean(0); s = norm(np.cross(out, [0, 1.0, 0])); I = L + norm(c - L) * .030; q = np.stack([(I - c) @ s, I[:, 1] - c[1]], 1); X = []
++    for p in g.uniform(q.min(0), q.max(0), (400, 2)):   # 割れた面の角になる点を、間をあけて散らす
++        if np.hypot(*(q - p).T).min() > .034 and all(np.hypot(*(p - o)) > .060 for o in X): X.append(p)
++    T = __import__('scipy.spatial', fromlist=['Delaunay']).Delaunay(np.concatenate([q, X])).simplices; X = np.array(X); m = np.concatenate([I, c + X[:, :1] * s + X[:, 1:] * np.array([0, 1.0, 0]) + out * (bulge * g.uniform(.55, 1.25, len(X)))[:, None]]); uv = lambda p: np.stack([p @ s * .5, .74 + (p[..., 1] - 3.2) * .4], -1); m = Patch(m, m * 0, uv(m), T); fr = np.stack([np.concatenate([L, L[:1]]), np.concatenate([I, I[:1]])], 1); fr = grid(fr, uv(fr)); m.nrm = tri_normals(m.pos, m.tri)
++    for p in (m, fr): w = np.cross(p.pos[p.tri[:, 1]] - p.pos[p.tri[:, 0]], p.pos[p.tri[:, 2]] - p.pos[p.tri[:, 0]]) @ out < 0; p.tri = p.tri.copy(); p.tri[w] = p.tri[w][:, ::-1]
++    return hard(join([fr, m]), 14).tint((.90, .87, .85))
++
++
++def pillar(h, r, cap, base, seed, flutes=12):
++    """展望台の柱：基壇、つぎ石 3 つの溝彫りの胴、厚みのある葉と渦の柱頭、内へ反った冠板"""
++    g = np.random.default_rng(seed); ps = []; to = lambda R, y, q, k: [(R + np.cos(t) * q, y + np.sin(t) * q) for t in np.linspace(-np.pi / 2, np.pi / 2, k)]
++    pr = np.array([(.275, 0), (.275, .070), (.264, .081), (.226, .083)] + to(.221, .113, .029, 5)[1:] + [(.196, .152), (.190, .180)] + to(.188, .202, .017, 4)[1:] + [(r, base)]); ps.append(hard(lathe(pr, n=16, uv=(2, np.linspace(.72, .97, len(pr)))), 38))
++    y0, y1 = base, h - cap; rt = r * .86; f = (np.arange(flutes)[:, None] + np.array([-.17, .17, .5])).ravel() / flutes * TAU; A = np.append(f, f[0] + TAU); dep = np.append(np.tile([0, 0, .023], flutes), 0); jy = [lerp(y0, y1, k) + g.uniform(-.09, .09) for k in (.34, .68)]
++    Y = np.array([y0, y0 + .016, y0 + .055] + [y + d for y in jy for d in (-.008, 0, .008)] + [y1 - .055, y1 - .016, y1]); full = np.ones(len(Y)); full[[0, 1, -1, -2]] = 0; J = np.zeros(len(Y)); J[[4, 7]] = 1
++    R = lerp(r, rt, ((Y - y0) / (y1 - y0)) ** 1.6)[None] - dep[:, None] * full[None] - .010 * J[None]; q = grid(polar(A[:, None], R, Y[None]), np.stack(np.broadcast_arrays(A[:, None] / TAU, np.linspace(.71, .99, len(Y))[None]), -1)); drum = np.cumsum(J) - J * .5; tn = 1 + g.normal(size=4) * .05
++    q.tint(np.tile(np.where(J > 0, .50, tn[np.round(drum).astype(int)]), len(A))[:, None]); ps.append(hard(q, 24))
++    ps.append(lathe(to(rt, y1 + .022, .023, 4), n=16, uv=(2, np.linspace(0, .07, 4)))); k = np.linspace(0, 1, 4); ps.append(lathe(np.stack([rt * (1 + .34 * k ** 2.4), y1 + .03 + (cap - .10) * k], 1), n=14, uv=(1, np.linspace(.72, .86, 4))))
++    for cnt, hh, ww, y, off, out, cl in ((8, cap * .44, .064, y1 + .035, 0, rt + .008, .080), (8, cap * .76, .060, y1 + .04, .5, rt + .012, .105)):   # 葉：先は外へ巻いて垂れ、ふちを裏へ折って厚みを出す
++        U = np.array([-1, -1, 0, 1, 1]); w = ww * np.array([.80, 1.0, .90, .58, .14]); Yy = hh * np.array([0, .34, .70, .96, .90]) + 0 * U[:, None]; Z = cl * np.array([0, .05, .22, .64, 1.0]) + .015 * (1 - np.abs(U[:, None])) + 0 * w; Z[[0, -1]] -= np.array([.03, .03, .028, .020, .012]); X = U[:, None] * w
++        lf = hard(orient(grid(np.stack([X, Yy, Z], -1), np.stack([X * .3 + .5, .72 + .2 * Yy / hh], -1)), (0, hh * .5, -.3)), 50); lf.tint(lerp(.70, 1.0, smooth(0, hh * .7, lf.pos[:, 1]))[:, None]); ps += [lf.copy().move(0, y, out).turn((i + off) / cnt * TAU) for i in range(cnt)]
++    a = np.linspace(-.3, TAU * 1.0, 8); rr = .050 * (1 - (a + .3) / 7.8); c = np.stack([0 * a, np.sin(a) * rr, np.cos(a) * rr], 1) * np.array([1, 1, 1.0]); st = np.stack([np.zeros(4), np.linspace(-cap * .50, -.02, 4), -.105 + .155 * np.linspace(0, .85, 4) ** 1.7], 1)
++    vo = tube(np.concatenate([st, c]), np.concatenate([np.linspace(.013, .024, 4), np.linspace(.025, .014, 8)]), n=5, uv=(.3, .1), up=(1, 0, 0)); vo.uv[:, 1] = vo.uv[:, 1] % .2 + .74; vo.pos[:, 0] *= 1.25; ps += [vo.copy().move(0, h - .112, rt + .083).turn((i + .5) / 4 * TAU) for i in range(4)]
++    x = np.array([-.190, -.10, 0, .10, .190]); s = np.concatenate([rot_y(np.stack([x, 0 * x, .184 + .036 * (x / .19) ** 2], 1), i / 4 * TAU) for i in range(4)]); s = np.concatenate([s, s[:1]]); pr = [(.45, -.060), (.90, -.060), (.93, -.046), (1.0, -.034), (1.0, -.006), (.985, 0)]; P = np.stack([s * k + np.array([0, h + y, 0]) for k, y in pr], 1)
++    ab = hard(orient(grid(P, np.stack(np.broadcast_arrays(np.linspace(0, .9, len(s))[:, None], np.linspace(.73, .97, 6)[None]), -1)), (0, h - .03, 0)), 38); ps.append(ab); o = join(ps); o.tint(STONE); return o
++
++
++def hoop(rr, w, th, n=48, ax=2, rim=True, marks=0, inner=False):
++    """真鍮の環：断面は 軸の向き±w × 半径の向き±th。外の面は、ふちを残して一段さげ、そこに目盛りを刻む。ax=環の軸"""
++    a = np.linspace(0, TAU, n + 1); E = lambda t: np.stack([np.cos(t), np.sin(t), 0 * t], -1); pr = [(-w, -th), (w, -th), (w, th)] + ([(w - .007, th), (w - .010, th - .004), (-w + .010, th - .004), (-w + .007, th)] if rim else []) + [(-w, th), (-w, -th)]; pr = np.array(pr); c = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))])
++    P = E(a)[:, None] * (rr + pr[None, :, 1:2]) + np.array([0, 0, 1.0]) * pr[None, :, :1]; ps = [hard(orient(grid(P, np.stack(np.broadcast_arrays(a[:, None] * rr * 2, c[None] * 2), -1)), np.broadcast_to((E(a) * rr)[:, None], P.shape)))]
++    if marks:   # 目盛り：6 本ごとに長く
++        t = np.arange(marks) / marks * TAU; ln = np.where(np.arange(marks) % 6 == 0, 1.0, np.where(np.arange(marks) % 3 == 0, .62, .38)); f = w - .012 if rim else th - .003
++        for sg in ((1,) if rim else (1, -1)):
++            for k, L in zip(t, ln):
++                e = E(k + np.array([-.0026, .0026]) / rr); s0, s1 = -f, -f + 2 * f * L; z = np.array([0, 0, 1.0])
++                Q = np.stack([e * (rr + th - .0028) + z * s0, e * (rr + th - .0028) + z * s1], 1) if rim else np.stack([e * (rr - s0) + z * sg * (w + .0012), e * (rr - s1) + z * sg * (w + .0012)], 1)
++                q = grid(Q, np.zeros((2, 2, 2)) + .1); ps.append(orient(q, e.mean(0) * (rr if not rim else rr - .2) - (0 if rim else z * sg)).tint((.13, .075, .035)))
++    q = join(ps); return q.tilt((1, 0, 0), np.pi / 2) if ax == 1 else q
++
++
+ def star(I):
+     r = I.r; R = I.R
+     rad = lambda a: R + .40 * np.sin(np.asarray(a) * 4 + .5) + .25 * np.sin(np.asarray(a) * 9 + 2)
+@@ -300,28 +369,50 @@ def star(I):
+     ground(I, h, rad, 'meadow', 2.0, .8, tint=(.52, .66, 1.05), r0=F - .3); hall.underside(I.sc, rad, 11.0, 47, -.45, I.c[0], I.c[2], I.c[1], 'star', na=96, nt=20)
+     # 石の基壇：一段上がった丸い床
+     A = np.linspace(0, TAU, 97); Rr = np.linspace(0, 2.75, 9); P = polar(A[:, None], Rr[None], .16); I.add(grid(P, P[..., [0, 2]] / 5.5 + .5, flip=True), 'star_floor', 0, 'lm', density=1.4)
+-    I.add(ring(2.75, 3.10, .16, turns=26, n=96, rows=1, mat_tile=1.0), 'setts', 0, 'lm', tint=(.62, .60, .72)); I.add(ring(3.10, F, .16, turns=12, n=96, rows=4), 'flags', 0, 'lm'); I.add([band(F, 0, F, .10, 'plain'), band(F, .10, F + .05, .13, 'balls'), band(F + .05, .13, F - .02, .162, 'ogee')], 'trim', 0); I.add([ring(F - .1, F + .55, .06, turns=14, n=96, rows=2)], 'flags', 0, 'lm'); I.add([band(F + .55, -.06, F + .55, .062, 'plain')], 'trim', 0)
++    I.add(ring(2.75, 3.10, .16, turns=26, n=96, rows=1, mat_tile=1.0), 'setts', 0, 'lm', tint=(.62, .60, .72)); I.add(ring(3.10, 3.88, .16, turns=7, n=96, rows=1, mat_tile=3.12, vshift=.0064), 'flags', 0, 'lm')
++    # 段：一枚ずつ据えた踏み石。上の段は柱をのせる台石、下の段は草に埋まる。踏み面は敷石の図版、蹴上げは trim
++    dn, bk = (0, -1), (-.8, -.6)
++    for n, off, pr, nt, core, tone in ((24, -np.pi / 24, [(3.88, .16, 0, -.5), (4.30, .16, *dn), (4.722, .16, *dn), (4.744, .154, *bk), (4.752, .138, *bk), (4.752, .080, -1, 0), (4.734, .055, -1, 0)], 3, (4.4, .06), [1, 1, 1, 1.04, 1.0, .90, .55]), (28, .05, [(4.70, .062, 0, 0), (5.215, .060, *dn), (5.240, .053, *bk), (5.250, .036, *bk), (5.250, -.08, -1, 0)], 2, (4.9, -.1), [.55, 1, 1.03, 1, .52])):
++        B = cuts(np.linspace(0, TAU, n + 1) + off, 4.9, 3, closed=True); P, C = masonry(pr, B, 60 + n, cut=.013, wob=.0035, chip=.018); A, K, q, J = B; g = np.random.default_rng(n); f = FACES[g.integers(0, 8, n)][K]; m = g.random(n)[K] < .5; u = np.where(m, lerp(f[:, 1], f[:, 0], q), lerp(f[:, 0], f[:, 1], q)); t = np.linspace(0, 1, nt)
++        g = grid(P[:, :nt], np.stack([np.repeat(u[:, None], nt, 1), f[:, 2:3] + (f[:, 3:4] - f[:, 2:3]) * t[None]], -1)); orient(g, g.pos - np.array([0, 1, 0], np.float32)); g.col = (np.repeat(C, nt, 0) * np.tile(tone[:nt], len(A))[:, None]).astype(np.float32); I.add(g, 'flags', 0, 'lm')
++        I.add(hard(join(strips(P[:, nt - 1:], C, [(.90, .915), (.915, .93), (.74, .86), (.71, .74)][:len(pr) - nt], A * 2.4 + K * .37, core, tone[nt - 1:])), 34), 'trim', 0, tint=(.80, .77, .76))
+     path_strip(I, [(0, R - .1), (0, 7.0), (0, F + .45)], 1.6, h, 'mossstone')
+     # 柱と、星を吊る輪
+-    col = column(3.1, .17, cap=.36, base=.24, flutes=12, simple=True); n = 7
++    n = 7
+     for i in range(n):
+-        a = (i + 1) / (n + 1) * TAU; q = polar(a, F - .42); I.add(col.copy().move(q[0], .16, q[2]), 'trim', 1, anchor=(q[0], .16, q[2])); I.block(q[0], q[2], .36)
+-    a0, a1 = 1 / (n + 1) * TAU, n / (n + 1) * TAU
+-    for p in (band(F - .24, 3.26, F - .24, 3.44, 'plain', n=72, a0=a0 - .05, a1=a1 + .05), band(F - .24, 3.44, F - .20, 3.60, 'roses', n=72, a0=a0 - .05, a1=a1 + .05), band(F - .20, 3.60, F - .10, 3.70, 'ogee', n=72, a0=a0 - .05, a1=a1 + .05), band(F - .60, 3.26, F - .60, 3.60, 'vine', n=72, a0=a0 - .05, a1=a1 + .05, inside=True), band(F - .60, 3.60, F - .74, 3.70, 'ogee', n=72, a0=a0 - .05, a1=a1 + .05, inside=True)): I.add(p, 'trim', 1, anchor=(0, .1, 0))
+-    I.add(ring(F - .74, F - .10, 3.70, n=72, a0=a0 - .05, a1=a1 + .05, rows=1), 'trim', 1, anchor=(0, .1, 0)); g = ring(F - .60, F - .24, 3.26, n=72, a0=a0 - .05, a1=a1 + .05, rows=1); orient(g, (0, 9, 0)); I.add(g, 'trim', 1, anchor=(0, .1, 0))
+-    for a in (a0 - .05, a1 + .05):  # 端のふた
+-        q = np.array([[polar(a, F - .60, 3.26), polar(a, F - .60, 3.62)], [polar(a, F - .24, 3.26), polar(a, F - .22, 3.62)]]); g = grid(q, np.array([[[0, .72], [0, .9]], [[.2, .72], [.2, .9]]])); orient(g, polar(np.pi, F, 3.4)); I.add(g, 'trim', 1, anchor=(0, .1, 0))
++        a = (i + 1) / (n + 1) * TAU; q = polar(a, F - .42); I.add(pillar(3.1, .17, .36, .24, 20 + i).turn(a).move(q[0], .16, q[2]), 'trim', 1, anchor=(q[0], .16, q[2])); I.block(q[0], q[2], .36)
++    # 梁：下の石は柱の芯で継ぎ、上の回り縁は継ぎ目をずらしてのせる。両はしは割り肌
++    a0, a1 = 1 / (n + 1) * TAU - .05, n / (n + 1) * TAU + .05; o, z, up = (4.28, 3.5), (0, 0), (0, -1); Q = []
++    for e, seg, pr, vs, c, sd in ((np.concatenate([[a0], np.arange(2, 7) / 8 * TAU, [a1]]), 9, [(4.10, 3.600, *z), (4.10, 3.262, .7, .7), (4.46, 3.262, -.7, .7), (4.46, 3.425, -1, 0), (4.476, 3.440, -1, 0), (4.466, 3.600, *z)], ['vine', (.72, .84), (.86, .97), (.71, .73), 'roses'], (4.28, 3.43), 5), (np.linspace(a0, a1, 13), 4, [(4.466, 3.600, *z), (4.585, 3.662, -.5, .8), (4.600, 3.705, -.7, -.7), (4.28, 3.718, *up), (3.96, 3.705, .7, -.7), (3.975, 3.662, .5, .8), (4.10, 3.600, *z)], ['ogee', (.90, .94), (.72, .84), (.84, .96), (.90, .94), 'ogee'], (4.28, 3.64), 6)):
++        B = cuts(e, 4.4, seg); P, C = masonry(pr, B, sd, cut=.015, wob=.003, chip=.022); Q.append(P); I.add(hard(join(strips(P, C, vs, (B[0] - a0) / (a1 - a0) * 13, c)), 40), 'trim', 1, anchor=(0, .1, 0))
++    for k, a, sg in ((0, a0, -1), (-1, a1, 1)): I.add([rockface(p[k], norm(polar(a + .01, 1.0) - polar(a - .01, 1.0)) * sg, 8 + sg, b) for p, b in zip(Q, (.042, .012))], 'trim', 1, anchor=(0, .1, 0))
+     # 天球儀
+-    ax, az = 0.0, -1.0; base = lathe([(.62, 0), (.62, .12), (.50, .16), (.34, .24), (.22, .40), (.18, .62), (.24, .74), (.30, .78)], n=40, uv=(1, np.linspace(.72, .98, 8))); I.add(base.move(ax, .16, az), 'trim', 2, anchor=(ax, .16, az)); C = 1.95
+-    def hoop(rr, w, th, n=72): a = np.linspace(0, TAU, n + 1); return orient(sweep([(-w, -th), (w, -th), (w, th), (-w, th), (-w, -th)], np.stack([np.cos(a) * rr, np.sin(a) * rr, 0 * a], 1), up=np.stack([np.cos(a), np.sin(a), 0 * a], 1), uv=(1, 1)), np.broadcast_to(np.stack([np.cos(a) * rr, np.sin(a) * rr, 0 * a], 1)[:, None], (n + 1, 5, 3))) if True else None
+-    st = join([tube(np.array([(ax + s * .22, .90, az), (ax + s * .62, 1.05, az), (ax + s * .98, 1.45, az), (ax + s * 1.06, C, az)]), .035, n=8, uv=(.2, 1)) for s in (-1, 1)]); I.add(st, 'brass', 2, anchor=(ax, .16, az))
+-    I.node('arm0', (ax, C, az), 0, [(hard(hoop(1.02, .045, .014)), 'gold')]); I.node('arm1', (ax, C, az), .6, [(hard(hoop(.90, .035, .012)), 'gold')]); I.node('arm2', (ax, C, az), 1.4, [(hard(hoop(.78, .060, .010)), 'gold')]); I.node('armCore', (ax, C, az), 0, [(ball(.17, 28, 16), 'gold'), (tube(np.array([(0, -.98, 0), (0, .98, 0)]), .010, n=6, uv=(.1, 1)), 'brass')])
++    ax, az = 0.0, -1.0; C = 1.95; G = dict(anchor=(ax, .16, az)); pr = np.array([(.62, 0), (.62, .080), (.608, .094), (.555, .097)] + [(.548 + .030 * np.cos(t), .126 + .029 * np.sin(t)) for t in np.linspace(-1.2, np.pi / 2, 4)] + [(.500, .160), (.415, .180), (.345, .222), (.315, .250), (.300, .258), (.296, .440), (.312, .446), (.326, .458), (.318, .472), (.300, .478), (.318, .505), (.356, .524), (.362, .530), (.362, .566), (.352, .576), (.200, .576)]); k = np.linspace(.72, .98, len(pr))
++    bs = hard(join([lathe(pr[:13], n=26, uv=(3, k[:13])), lathe(pr[12:14], n=26, uv=(5 / 3, [.324, .496])), lathe(pr[13:], n=26, uv=(2, k[13:]))]), 30); bs.tint(lerp(.78, 1.0, smooth(0, .12, bs.pos[:, 1]))[:, None]); I.add(bs.move(ax, .16, az), 'trim', 2, **G)   # 石の台：基壇、つる草の胴、冠板
++    # 台の金具：つば・びょう・受け。二本の腕が水平の環を持ち、受けが子午線の環を立てて持つ（どちらも動かない）
++    fx = [hard(lathe([(.300, .735), (.300, .752), (.286, .762), (.232, .764), (.215, .790), (.222, .806), (.205, .820), (.120, .826), (.0, .826)], n=22, uv=(2, 2)), 30)]; MY = np.pi / 2 - 1.1 - np.pi; fx += [hard(lathe([(.016, .760), (.013, .772), (.0, .777)], n=6, uv=(.1, 1))).move(np.sin(a) * .262, 0, np.cos(a) * .262) for a in np.arange(6) / 6 * TAU + .2]; fx.append(rbox(.17, .052, .058, .008).move(0, .850, 0).turn(-MY))
++    fx.append(hoop(1.085, .0065, .024, 60, rim=False, marks=36).turn(-MY).move(0, C, 0)); fx.append(hoop(1.150, .0085, .036, 60, ax=1, rim=False, marks=36).move(0, C, 0)); fx += [rbox(.050, .046, .034, .007).move(s * 1.112, C, 0).turn(-MY) for s in (-1, 1)]
++    for a in (np.pi / 2, -np.pi / 2):   # 正面を空けて左右で受ける
++        t = np.linspace(.200, np.pi / 2, 10); pa = np.stack([0 * t, C - np.cos(t) * 1.150, np.sin(t) * 1.150], 1); pa[-1, 1] -= .010; arm = sweep([(-.021, -.007), (.021, -.007), (.024, .0), (.021, .007), (-.021, .007), (-.024, 0), (-.021, -.007)], pa, up=(0, 1, .01), uv=(1, 1), scale=np.linspace(1.75, 1.05, 10)); fx.append(hard(arm, 30).turn(a)); fx.append(hard(lathe([(.020, -.026), (.024, -.012), (.024, -.008)], n=8, uv=(.1, 1))).move(0, C, 1.150).turn(a)); fx.append(hard(lathe([(.022, .008), (.022, .016), (.012, .022), (.013, .032), (.0, .040)], n=8, uv=(.1, 1))).move(0, C, 1.150).turn(a))
++    I.add([p.move(ax, 0, az) for p in fx], 'gold', 2, **G)
++    def pins(rr): return [hard(lathe([(.020, rr - .030), (.030, rr - .014), (.030, rr + .013), (.012, rr + .018)], n=8, uv=(.1, 1))).tilt((1, 0, 0), t) for t in (0, np.pi)]   # 軸受け
++    I.node('arm0', (ax, C, az), 0, [(hoop(1.02, .045, .012, marks=36), 'gold')] + [(p, 'gold') for p in pins(1.02)]); I.node('arm1', (ax, C, az), .6, [(hoop(.90, .035, .011, marks=36), 'gold')] + [(p, 'gold') for p in pins(.90)]); I.node('arm2', (ax, C, az), 1.4, [(hoop(.78, .060, .010, marks=36), 'gold')] + [(p, 'gold') for p in pins(.78)])
++    gb = ball(.165, 26, 14); gb.uv = gb.uv / np.array([gb.uv[:, 0].max(), gb.uv[:, 1].max()]); I.node('armCore', (ax, C, az), 0, [(gb, 'globe'), (hard(lathe([(.0, -1.064), (.013, -1.060), (.013, -.215), (.024, -.205), (.034, -.166), (.034, -.158)], n=8, uv=(.1, 1))), 'gold'), (hard(lathe([(.034, .158), (.034, .166), (.024, .205), (.013, .215), (.013, 1.060), (.0, 1.064)], n=8, uv=(.1, 1))), 'gold'), (hard(lathe([(.166, -.006), (.176, -.005), (.176, .005), (.166, .006)], n=26, uv=(1, 1))), 'gold')])
+     I.block(ax, az, 1.05); I.touch('armillary', 'armillary', (ax, C, az), r=1.10, stand=(ax, .16, az + 2.0)); I.sc.data['armillary'] = [(*I.W((ax, C, az)), I.yaw)]
+     # 望遠鏡
+-    tx, tz = 3.0, 1.5; y0 = .16; legs = [tube(np.array([(tx + np.sin(a) * .50, y0, tz + np.cos(a) * .50), (tx + np.sin(a) * .06, y0 + 1.05, tz + np.cos(a) * .06)]), .028, n=7, uv=(.2, .6)) for a in np.arange(3) / 3 * TAU + .4]; I.add(legs, 'oak', 2, anchor=(tx, y0, tz)); I.add(lathe([(.09, 1.0), (.10, 1.04), (.07, 1.10), (.05, 1.16)], n=20, uv=(.5, 1)).move(tx, y0, tz), 'brass', 2, anchor=(tx, y0, tz))
+-    tb = lathe([(.0, -.62), (.030, -.62), (.034, -.56), (.030, -.54), (.030, -.42), (.052, -.40), (.052, -.10), (.060, -.09), (.060, -.05), (.056, -.04), (.056, .28), (.074, .30), (.074, .62), (.086, .64), (.086, .70), (.074, .70), (.070, .66)], n=28, uv=(.6, 1)).tilt((1, 0, 0), np.pi / 2); lens = lathe([(.072, .665), (.0, .672)], n=20, uv=(.2, 1)).tilt((1, 0, 0), np.pi / 2); I.node('scope', (tx, y0 + 1.22, tz), 2.4, [(hard(tb, 35), 'brass'), (lens.tint((.10, .14, .22)), 'globe')]); I.block(tx, tz, .62); I.touch('scope', 'telescope', (tx, y0 + 1.1, tz), r=.75, stand=(tx - .95, .16, tz + .25)); I.sc.data['scope'] = [(*I.W((tx, y0 + 1.22, tz)), I.yaw + 2.4)]
++    tx, tz = 3.0, 1.5; y0 = .16; G = dict(anchor=(tx, y0, tz)); legs, fx = [], [hard(lathe([(.0, .795), (.016, .806), (.020, .822), (.011, .842), (.026, .860), (.030, .905), (.078, .925), (.092, .940), (.092, .985), (.080, 1.0), (.044, 1.012), (.032, 1.035), (.032, 1.062), (.050, 1.085), (.066, 1.125), (.066, 1.138), (.058, 1.142)], n=13, uv=(.5, 1)), 34), hard(lathe([(.030, .438), (.054, .444), (.054, .456), (.030, .462)], n=12, uv=(.3, 1)), 30)]
++    for a in np.arange(3) / 3 * TAU + .4:   # 樫の脚：先に真鍮の沓、上は蝶番の金具、中ほどを開き止めの棒でつなぐ
++        p = np.array([(0, .965, .100), (0, .47, .311), (0, .10, .465)]); b = np.array([-1, -1, -.55, .55, 1, 1, .55, -.55, -1]) * .022, np.array([-.5, .5, 1, 1, .5, -.5, -1, -1, -.5]) * .015; lg = sweep(np.stack(b, 1), p, up=(0, .4, 1), uv=(.6, np.linspace(.02, .10, 9)), scale=[1.12, 1.0, .82]); legs.append(hard(lg, 30).turn(a))
++        fx += [tube(np.array([(0, .175, .4338), (0, .165, .438), (0, .055, .4837), (0, .030, .494), (0, 0, .5065)]), [.019, .023, .020, .011, .003], n=6, uv=(.1, 1), up=(1, 0, 0)).turn(a), rbox(.056, .070, .044, .008).tilt((1, 0, 0), -.40).move(0, .955, .106).turn(a), rbox(.052, .034, .040, .006).tilt((1, 0, 0), -.40).move(0, .47, .311).turn(a), tube(np.array([(0, .45, .04), (0, .47, .30)]), .0065, n=5, uv=(.1, 1)).turn(a)]
++    I.add([p.move(tx, y0, tz) for p in legs], 'oak', 2, **G); I.add([p.move(tx, y0, tz) for p in fx], 'gold', 2, **G)
++    # 筒：引き出し二段と本筒。革を巻き、継ぎ目は真鍮の口金。支点の玉が受け皿の中でまわる
++    tz_ = lambda p: p.tilt((1, 0, 0), np.pi / 2); tb = [hard(lathe(q, n=18, uv=(.6, 1)), 32) for q in ([(.010, -.606), (.030, -.622), (.037, -.612), (.037, -.592), (.026, -.580), (.026, -.468), (.034, -.464), (.036, -.446), (.031, -.440), (.031, -.330), (.048, -.324), (.053, -.312), (.053, -.284), (.048, -.278)], [(.049, -.106), (.054, -.100), (.054, -.082), (.046, -.074)], [(.046, .074), (.060, .084), (.060, .104), (.055, .110)], [(.055, .268), (.061, .274), (.068, .300), (.079, .312), (.079, .334), (.074, .340)], [(.074, .556), (.079, .562), (.079, .590), (.074, .598), (.074, .640), (.086, .648), (.086, .700), (.080, .706), (.075, .700), (.073, .640), (.070, .636)])] + [lathe([(.046, -.082)] + [(.098 * np.cos(t), .098 * np.sin(t)) for t in np.linspace(-.90, .90, 8)] + [(.046, .082)], n=18, uv=(.6, 1)), hard(lathe([(.007, .030), (.007, .046), (.017, .048), (.017, .062), (.0, .064)], n=10, uv=(.1, 1))).tilt((0, 0, 1), -np.pi / 2).move(0, -.386, 0)]
++    hide = [lathe(q, n=18, uv=(1, 2)) for q in ([(.0505, -.280), (.0505, -.104)], [(.0565, .108), (.0565, .270)], [(.0755, .338), (.0755, .558)])]
++    for q in hide: q.tint((.34, .085, .055))
++    lens = lathe([(.071, .640), (.060, .650), (.035, .660), (.0, .664)], n=18, uv=(.2, 1)); lens.uv = lens.uv * .1 + np.array([.40, .30]); lens.tint(lerp(np.array([.16, .22, .40]), np.array([.85, 1.0, 1.35]), smooth(.030, .071, np.hypot(lens.pos[:, 0], lens.pos[:, 2]))[:, None] ** 2)); I.node('scope', (tx, y0 + 1.22, tz), 2.4, [(tz_(p), 'gold') for p in tb] + [(tz_(p), 'leather') for p in hide] + [(tz_(lens), 'globe')]); I.block(tx, tz, .62); I.touch('scope', 'telescope', (tx, y0 + 1.1, tz), r=.75, stand=(tx - .95, .16, tz + .25)); I.sc.data['scope'] = [(*I.W((tx, y0 + 1.22, tz)), I.yaw + 2.4)]
+     # 三日月（低く降りて来た月）
+-    mx, mz = -3.0, .9; t = np.linspace(-1.25, 1.25, 41); cen = np.stack([-np.cos(t) * .62 + .30, np.sin(t) * .62, 0 * t], 1); w = .21 * np.cos(t / 1.25 * np.pi / 2) ** .75 + .004; mo = tube(cen, w, n=16, uv=(1, 1), up=(0, 0, 1)); mo.pos[:, 2] *= .62; mo.nrm = tri_normals(mo.pos, mo.tri); orient(mo, np.repeat(cen, 17, 0)); I.node('moon', (mx, 1.45, mz), .7, [(mo.tilt((0, 0, 1), .95), 'moon')]); I.sc.data['moon'] = [(*I.W((mx, 1.45, mz)), I.yaw + .7)]; I.touch('moon', 'moon', (mx, 1.35, mz), r=.85, stand=(mx + 1.15, .16, mz + .55)); I.lamp((mx, 1.45, mz), 1.6, .25)
++    mx, mz = -3.0, .9; t = np.linspace(-1.25, 1.25, 45); cen = np.stack([-np.cos(t) * .62 + .30, np.sin(t) * .62, 0 * t], 1); w = .21 * np.cos(t / 1.25 * np.pi / 2) ** .75 + .004; q = np.linspace(0, TAU, 19); e = np.stack([-np.cos(t), np.sin(t), 0 * t], 1); c = np.cos(q); P = cen[:, None] + (e[:, None] * c[None, :, None] + np.array([0, 0, 1.0]) * (np.sin(q) * (.62 + .30 * smooth(-.35, .9, c)))[None, :, None]) * w[:, None, None]   # 座る内側はもとの曲線のまま、背の側だけ厚くする
++    mo = orient(grid(P, np.zeros((45, 19, 2))), np.repeat(cen, 19, 0)).tilt((0, 0, 1), .95); mo.uv = mo.pos[:, :2] + 1; mo.col = np.stack([0 * mo.pos[:, 2] + 1, 0 * mo.pos[:, 2] + 1, .5 + mo.pos[:, 2] * 1.6], 1).astype(np.float32); I.node('moon', (mx, 1.45, mz), .7, [(mo, 'moon')]); I.sc.data['moon'] = [(*I.W((mx, 1.45, mz)), I.yaw + .7)]; I.touch('moon', 'moon', (mx, 1.35, mz), r=.85, stand=(mx + 1.15, .16, mz + .55)); I.lamp((mx, 1.45, mz), 1.6, .25)
+     # 星座：触れる三つの星と、それを支える細い竿はない（宙に浮く＝本からこぼれたもの）
+     S = [(-2.2, 1.55, 3.3), (-1.35, 2.05, 3.75), (1.55, 1.35, 3.7)]; S = [(-3.3, 1.55, -2.4), (-2.0, 2.55, -3.5), (2.3, 1.65, -3.1)]
+     I.sc.data['stars'] = [(*I.W(p), 0) for p in S]
+@@ -330,13 +421,14 @@ def star(I):
+     for i, (x, z) in enumerate([(-5.9, 3.6), (6.0, 3.2), (6.0, -3.6), (-6.2, -3.0)]): lantern(I, (x, 1.9, z), 3, f'lanternN{i}', (x * .86, 0, z * .86), (x, 0, z))
+     scatter_rocks(I, h, [(-6.9, 1.2, .8), (7.0, .4, .7), (-4.6, -6.0, .9), (4.4, -6.3, .85), (-4.6, 6.0, .5), (4.8, 6.0, .55), (.6, -7.4, .7)], seed=14, moss=.5)
+     for i, (x, z, H) in enumerate([(-6.7, -4.0, 4.6), (6.9, -2.4, 5.2), (-7.0, 2.6, 3.8), (3.2, -7.0, 4.4), (-2.6, -7.2, 5.0), (6.6, 4.4, 3.6)]):   # 糸杉
+-        y0 = float(h(np.array(x), np.array(z))); I.add(tube(np.array([(x, y0 - .1, z), (x + .03, y0 + H * .5, z), (x, y0 + H, z)]), [.11, .07, .01], n=8, uv=(1, .45)), 'bark', 2, anchor=(x, y0, z)); L = []
++        y0 = float(h(np.array(x), np.array(z))); I.add(tube(np.array([(x, y0 - .1, z), (x + .01, y0 + .25, z), (x + .03, y0 + H * .3, z)]), [.12, .095, .07], n=8, uv=(1, .45)), 'bark', 2, anchor=(x, y0, z)); L = []
++        f = np.array([.035, .07, .14, .25, .40, .56, .72, .87, .985]); a = np.linspace(0, TAU, 10); P = polar(a[:, None], H * .125 * (1 - f) ** .62 * np.minimum(1, .35 + f * 5) * .76 * (1 + .16 * np.sin(a[:, None] * 3 + f * 9 + i) + .10 * np.sin(a[:, None] * 2 - f * 23)), y0 + .22 + f * (H - .1)) + np.array([x, 0, z]); I.add(grid(P, np.stack(np.broadcast_arrays(a[:, None] / TAU * 2, f[None] * H * .8), -1)).tint((.10, .30, .32)), 'bark', 2, anchor=(x, y0, z))   # 茂みの芯：すき間から空が透けないように
+         for k in range(int(H * 95)):
+             f = r.uniform(.03, 1.0); aa = r.uniform(0, TAU); rr = H * .125 * (1 - f) ** .62 * min(1, .35 + f * 5) * r.uniform(.72, 1.04); L.append((x + np.sin(aa) * rr, y0 + .22 + f * (H - .1), z + np.cos(aa) * rr, *norm(np.array([np.sin(aa) * .6, 1.0, np.cos(aa) * .6])), r.uniform(.8, 1.2) * .9))
+-        I.leaves(np.array(L), 'leaves_star'); I.block(x, z, .5); I.touch(f'cypress{i}', 'treeShake', (x, y0 + 1.6, z), cyl=(.6, 3.0), base=I.W((x, y0, z)), stand=(x * .82, 0, z * .82), k=i)
++        I.leaves(np.array(L)[np.arange(len(L)) % 10 != 9], 'leaves_star'); I.block(x, z, .5); I.touch(f'cypress{i}', 'treeShake', (x, y0 + 1.6, z), cyl=(.6, 3.0), base=I.W((x, y0, z)), stand=(x * .82, 0, z * .82), k=i)
+     beds = [(-5.7, 1.0), (5.8, 1.2), (3.6, -5.3)]; fl = []
+     for b, (x, z) in enumerate(beds):
+         for i in range(24): d = .20 * np.sqrt(i + .5) * 1.05; a = i * 2.39996; xx, zz = x + np.cos(a) * d, z + np.sin(a) * d; fl.append((xx, float(h(np.array(xx), np.array(zz))), zz, r.uniform(.8, 1.25), r.uniform(0, TAU), b + 4, i, r.uniform(0, 1)))
+         I.touch(f'bed{b + 4}', 'flowers', (x, .25, z), r=1.0, stand=(x * .84, 0, z * .84), bed=b + 4)
+     I.put('flowers', fl); grass(I, h, rad, 3000, lambda x, z: (np.hypot(x, z) > F + .75) and (abs(x) > 1.0 or z < 0), kind=1)
+-    I.walk(lambda x, z: np.hypot(x, z) < 7.3, lambda x, z: np.where(np.hypot(x, z) < F, .16, np.where(np.hypot(x, z) < F + .55, .07, h(x, z))))
++    I.walk(lambda x, z: np.hypot(x, z) < 7.3, lambda x, z: np.where(np.hypot(x, z) < F, .16, np.where(np.hypot(x, z) < F + .55, .062, h(x, z))))

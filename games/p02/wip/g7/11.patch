@@ -1,0 +1,164 @@
+diff --git a/games/p02/src/engine/render.js b/games/p02/src/engine/render.js
+index 2af3520..864c29f 100644
+--- a/games/p02/src/engine/render.js
++++ b/games/p02/src/engine/render.js
+@@ -4,6 +4,7 @@ import { U, COMMON } from './shading.js';
+ 
+ export const L_STATIC = 1, L_DYN = 2, L_GLASS = 3, L_NOENV = 4;
+ const HF = THREE.HalfFloatType;
++const OUT = [[0, 3, 17.5], [-27.6, 3, 0], [27.4, 2.6, .6], [0, 3.7, -28]]; // 外の映りこみを撮る所：広場・森・海・星
+ 
+ const QUAD_VS = 'in vec3 position; out vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
+ const fsq = (frag, uniforms, head = '') => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'precision highp float;' + QUAD_VS, fragmentShader: (head || 'precision highp float; precision highp sampler2D;') + 'in vec2 vUv; out vec4 o;' + frag, uniforms, depthTest: false, depthWrite: false });
+@@ -23,7 +24,7 @@ export class Renderer {
+     const cube = (n) => new THREE.WebGLCubeRenderTarget(n, { type: HF, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+     this.envA = cube(128); this.envB = cube(128); this.dummyCube = cube(2); U.uEnvIn.value = this.dummyCube.texture; U.uEnvOut.value = this.dummyCube.texture;
+     this.quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))); this.quad.frustumCulled = false; this.qcam = new THREE.Camera();
+-    this.shadowDirty = true; this.envDirty = true; this.focus = new THREE.Vector3(); this.shadowR = 7;
++    this.shadowDirty = true; this.envDirty = true; this.focus = new THREE.Vector3(); this.shadowR = 7; this.lampOn = { value: 1 };
+     this._mats();
+   }
+ 
+@@ -42,11 +43,11 @@ void main(){ vec4 h = uIP * vec4(vUv * 2. - 1., 1., 1.); vec3 d = normalize((uIV
+     this.mFinal = fsq(/* glsl */`
+ uniform sampler2D tCol, tBloom, tAdapt, tRays; uniform float uExp, uFade, uBloomK, uTime, uAd; uniform vec3 uGrade; uniform vec2 uPx;
+ vec3 aces(vec3 c){ const mat3 a = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777), b = mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); c = a * c; vec3 n = c * (c + .0245786) - .000090537, d = c * (.983729 * c + .4329510) + .238081; return clamp(b * (n / d), 0., 1.); }
+-vec3 tone(vec3 c){ float l = max(c.r, max(c.g, c.b)); vec3 a = aces(c * 1.35); float m = 1.35 * l; float n = (m * (m + .0245786) - .000090537) / (m * (.983729 * m + .4329510) + .238081); vec3 h = l > 0. ? c / l * n * .96 : vec3(0.); h = mix(h, vec3(n), smoothstep(.75, 1.05, n) * .55); return mix(a, h, .55); }
++uniform vec2 uTone; vec3 tone(vec3 c){ float l = max(c.r, max(c.g, c.b)); vec3 a = aces(c * 1.35); float m = 1.35 * l; float n = (m * (m + .0245786) - .000090537) / (m * (.983729 * m + .4329510) + .238081); vec3 h = l > 0. ? c / l * n * .96 : vec3(0.); h = mix(h, vec3(n), smoothstep(.75, 1.05, n) * uTone.x); return mix(a, h, uTone.y); }
+ void main(){ vec3 c = texture(tCol, vUv).rgb; c += texture(tRays, vUv).rgb; vec3 b = texture(tBloom, vUv).rgb; c = mix(c, b, uBloomK); float ad = texture(tAdapt, vec2(.5)).r; c *= uExp * pow(.16 / max(ad, .012), uAd);
+   c = tone(c); vec2 q = vUv - .5; c *= 1. - dot(q, q) * .32; float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.06); c = c + (uGrade * .5) * (1. - l) * (1. - l) * .08; c = max(c - vec3(.010, .011, .008), 0.) * 1.012;
+   c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); c = mix(c, c * c * (3. - 2. * c), .30); float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); c += (n - .5) / 255.; c = mix(vec3(.98, .955, .90), c, uFade); o = vec4(c, 1.); }`,
+-      { tCol: T(), tBloom: T(), tAdapt: T(), tRays: T(), uExp: { value: 1 }, uFade: { value: 1 }, uBloomK: { value: .075 }, uTime: U.uTime, uGrade: { value: new THREE.Vector3(.4, .3, .9) }, uPx: { value: new THREE.Vector2() }, uAd: { value: .60 } });
++      { tCol: T(), tBloom: T(), tAdapt: T(), tRays: T(), uExp: { value: 1 }, uFade: { value: 1 }, uBloomK: { value: .075 }, uTime: U.uTime, uGrade: { value: new THREE.Vector3(.4, .3, .9) }, uPx: { value: new THREE.Vector2() }, uAd: { value: .60 }, uTone: { value: new THREE.Vector2(.55, .55) } });
+   }
+ 
+   size(w, h, dpr) { this.css = [w, h]; this.dpr = dpr; this.maxScale = Math.min(dpr, 1.6); this.scale = Math.min(this.scale, this.maxScale); this.r.setSize(Math.round(w * this.maxScale), Math.round(h * this.maxScale), false); this.r.domElement.style.width = w + 'px'; this.r.domElement.style.height = h + 'px'; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this._targets(); }
+@@ -74,7 +75,7 @@ void main(){ vec3 c = texture(tCol, vUv).rgb; c += texture(tRays, vUv).rgb; vec3
+     const auto = this.scene.matrixWorldAutoUpdate; this.scene.matrixWorldAutoUpdate = false;
+     if (this.shadowDirty) { this.shadowDirty = false; this._fit(this.camS, this.worldC ?? new THREE.Vector3(0, 0, 0), this.worldR ?? 40, 0, 140, U.uShSM.value); this._depth(this.statics, this.camS, this.shS); this.camG.copy(this.camS, false); this.camG.layers.set(L_GLASS); this._depth2(); }
+     if (U.uSunCol.value.lengthSq() > 1e-4) { this._fit(this.camD, this.focus, this.shadowR, 0, 60, U.uShDM.value); this._depth(this.dynamics, this.camD, this.shD); }
+-    if (this.envDirty && !this._envQ?.length) { this.envDirty = false; if (this.spread && this._envC) this._envQ = [...Array(12).keys()]; else this._env(); } if (this._envQ?.length) this._envFace(this._envQ.shift());
++    this._outAt(); if (this.envDirty && !this._envQ?.length) { this.envDirty = false; if (this.spread && this._envC) this._envQ = [...Array(12).keys()]; else this._env(); } if (this._envQ?.length) this._envFace(this._envQ.shift());
+     this._targets();
+     r.setRenderTarget(this.main); r.clear(true, true, false); r.render(this.scene, cam); this.drawInfo = { calls: r.info.render.calls, tris: r.info.render.triangles };
+     // 光の筋
+@@ -91,9 +92,11 @@ void main(){ vec3 c = texture(tCol, vUv).rgb; c += texture(tRays, vUv).rgb; vec3
+   _depth2() { const keep = []; for (const m of this.glass) { keep.push(m.material); m.material = m.userData.tint; } this.r.setRenderTarget(this.tint); this.r.setClearColor(0xffffff, 1); this.r.clear(true, true, false); this.r.render(this.scene, this.camG); this.r.setClearColor(0, 0); this.glass.forEach((m, i) => { m.material = keep[i]; }); }
+   // 映りこみ用の全天。遊んでいる間は 1 コマに 1 面だけ描いて、12 コマで入れかえる
+   _env() { for (let i = 0; i < 12; i++) this._envFace(i); }
++  // 外の映りこみは、カメラのいる島で撮る。星の島の金物に、図書館の庭が映らないように
++  _outAt() { if (this._envQ?.length) return; const c = U.uCam.value, far = (o) => Math.hypot(c.x - o[0], c.z - o[2]), was = this.outAt; if (was && was !== OUT[0] && far(was) < 15) return; const q = OUT.find((o, i) => i && far(o) < 12) ?? OUT[0]; if (q === was) return; this.outAt = q; if (!was || this.envDirty) return; const Q = [0, 1, 2, 3, 4, 5]; if (this.spread) this._envQ = Q; else Q.forEach((i) => this._envFace(i)); }
+   _envFace(i) {
+-    const C = this._envC ??= [[this.envB, [0, 3.0, 17.5]], [this.envA, [0, 2.6, 5.4]]].map(([rt, p]) => { const c = new THREE.CubeCamera(.1, 400, rt); c.position.set(...p); c.children.forEach((k) => { k.layers.disableAll(); k.layers.enable(0); k.layers.enable(L_STATIC); k.layers.enable(L_GLASS); }); c.coordinateSystem = this.r.coordinateSystem; c.updateCoordinateSystem(); c.updateMatrixWorld(true); return { c, rt, p }; });
+-    const { c, rt, p } = C[i / 6 | 0], f = i % 6, keep = U.uCam.value.clone(), a = U.uEnvIn.value, b = U.uEnvOut.value; U.uEnvIn.value = U.uEnvOut.value = this.dummyCube.texture; U.uCam.value.set(...p); rt.texture.generateMipmaps = f === 5; this.r.setRenderTarget(rt, f); this.r.clear(true, true, false); this.r.render(this.scene, c.children[f]); U.uCam.value.copy(keep); U.uEnvIn.value = a; U.uEnvOut.value = b;
++    const C = this._envC ??= [[this.envB, OUT[0]], [this.envA, [0, 2.6, 5.4]]].map(([rt, p]) => { const c = new THREE.CubeCamera(.1, 400, rt); c.position.set(...p); c.children.forEach((k) => { k.layers.disableAll(); k.layers.enable(0); k.layers.enable(L_STATIC); k.layers.enable(L_GLASS); }); c.coordinateSystem = this.r.coordinateSystem; c.updateCoordinateSystem(); c.updateMatrixWorld(true); return { c, rt, p }; });
++    const { c, rt } = C[i / 6 | 0], p = i < 6 ? this.outAt : C[1].p, f = i % 6, on = this.lampOn, on0 = on.value, keep = U.uCam.value.clone(), a = U.uEnvIn.value, b = U.uEnvOut.value; U.uEnvIn.value = U.uEnvOut.value = this.dummyCube.texture; U.uCam.value.set(...p); c.position.set(...p); c.updateMatrixWorld(true); on.value *= 1 + 12 * U.uEnvK.value.z; /* 小さな炎が、粗い金属の上でも消えない明るさで映るように */ rt.texture.generateMipmaps = f === 5; this.r.setRenderTarget(rt, f); this.r.clear(true, true, false); this.r.render(this.scene, c.children[f]); U.uCam.value.copy(keep); on.value = on0; U.uEnvIn.value = a; U.uEnvOut.value = b;
+     if (i === 5) U.uEnvOut.value = this.envB.texture; if (i === 11) U.uEnvIn.value = this.envA.texture;
+   }
+   // 動きを見て解像度を決める（1 秒ごと）
+diff --git a/games/p02/src/engine/shading.js b/games/p02/src/engine/shading.js
+index bc6eb44..4cfeb4a 100644
+--- a/games/p02/src/engine/shading.js
++++ b/games/p02/src/engine/shading.js
+@@ -10,7 +10,6 @@ export const U = {
+   uFog: { value: v3() }, uFogK: { value: 0.0016 },
+   uShS: { value: null }, uShSM: { value: new THREE.Matrix4() }, uShD: { value: null }, uShDM: { value: new THREE.Matrix4() }, uTint: { value: null },
+   uEnvIn: { value: null }, uEnvOut: { value: null }, uEnvK: { value: v3(1, 1, 0) },
+-  uPL: { value: [0, 1, 2].map(() => new THREE.Vector4(0, -99, 0, 1)) }, uPLC: { value: [v3(), v3(), v3()] },
+   uProbe: { value: null }, uProbeK: { value: new THREE.Vector4() },
+   uWind: { value: 0.5 }, uLift: { value: 0 }, uFeet: { value: new THREE.Vector4(0, -99, 0, .4) },
+ };
+@@ -41,7 +40,7 @@ vec3 probe(vec3 p, vec3 n){
+ 
+ // 群れて動くもの・人・木の葉などの頂点側は各ファイルが VERT_MAIN を差し替える
+ export const LIGHT_FRAG = /* glsl */`
+-uniform sampler2DShadow uShS, uShD; uniform sampler2D uTint; uniform mat4 uShSM, uShDM; uniform samplerCube uEnvIn, uEnvOut; uniform vec4 uPL[3]; uniform vec3 uPLC[3];
++uniform sampler2DShadow uShS, uShD; uniform sampler2D uTint; uniform mat4 uShSM, uShDM; uniform samplerCube uEnvIn, uEnvOut;
+ float shadowS(vec3 p, vec3 n){
+   vec3 q = (uShSM * vec4(p + n * .055 + uSunDir * .03, 1.)).xyz; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) return 1.;
+   vec2 t = 1. / vec2(textureSize(uShS, 0)); q.z -= .00035;
+@@ -67,7 +66,7 @@ vec3 dominant(vec3 p){ float ins = smoothstep(9.9, 8.9, length(p.xz)) * step(p.y
+ struct Surf { vec3 alb; vec3 n; vec3 ng; float rough; float metal; vec3 l3; float trans; float sheen; float specK; };
+ vec3 lit(Surf s, vec3 p){
+   vec3 V = normalize(uCam - p); float nv = max(dot(s.n, V), 1e-3); vec3 dn = dFdx(s.n), dm = dFdy(s.n); float r2 = s.rough * s.rough; float a = sqrt(min(r2 * r2 + min(.5 * (dot(dn, dn) + dot(dm, dm)), .16), 1.)); float rough = sqrt(a);
+-  vec3 f0 = mix(vec3(.04) * s.specK, s.alb, s.metal), dif = s.alb * (1. - s.metal);
++  vec3 f0 = mix(vec3(.04) * s.specK, s.alb, s.metal), dif = s.alb * mix(vec3(1.), s.alb * uEnvK.z / (1. + 4. * s.l3.b), s.metal); /* uEnvK.z：夜の金属は、磨き傷の中で二度はね返った灯りと月も受ける（二度なので金の色が濃い） */
+   // 焼いた光。細かい凹凸は「光の来る向き」に対する傾きで効かせる
+   vec3 dom = dominant(p); float k = clamp(1. + 1.15 * (dot(s.n, dom) - dot(s.ng, dom)), .35, 1.8);
+   vec3 E = s.l3.r * uSky + s.l3.g * uBounce + s.l3.b * uLamp; E *= k;
+@@ -77,10 +76,9 @@ vec3 lit(Surf s, vec3 p){
+   if (s.trans > 0.) { float b = max(-dot(s.ng, uSunDir), 0.) * .75 + .25; c += dif * vec3(1.05, 1.15, .55) * sun * s.trans * b * (.4 + .6 * pow(max(dot(-V, uSunDir), 0.), 3.)); }
+   vec3 H = normalize(V + uSunDir); float nh = max(dot(s.n, H), 0.), vh = max(dot(V, H), 0.); vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.);
+   c += F * sun * d * ggx(nh, max(a, .02)) * vis(nv, max(nl, 1e-3), a);
+-  for (int i = 0; i < 3; i++) { vec3 q = uPL[i].xyz - p; float r = dot(q, q); float w = uPL[i].w; float f = 1. - clamp(r / (w * w), 0., 1.); if (f <= 0.) continue; vec3 l = q / sqrt(r + 1e-4); float at = f * f / (r + .06); float nd = max(dot(s.n, l) * .75 + .25, 0.); vec3 h2 = normalize(V + l); c += uPLC[i] * at * (dif * nd + f0 * nd * ggx(max(dot(s.n, h2), 0.), max(a, .12)) * .25); }
+   if (s.sheen > 0.) { float f = pow(1. - nv, 2.5); c += s.sheen * f * (E + sun * (.25 + .75 * max(nl, 0.))) * mix(vec3(dot(s.alb, vec3(.33))), s.alb, .5); }
+   float eo = clamp(dot(s.l3, vec3(1.6, 1.2, 1.6)), 0., 1.); float inside = smoothstep(10.0, 9.2, length(p.xz)); float so = mix(clamp(pow(nv + eo, exp2(-10. * rough - 1.)) - 1. + eo, 0., 1.), clamp(eo * 5., .15, 1.), inside);
+-  vec3 R = reflect(-V, s.n); c += envAt(p, R, rough) * envBRDF(f0, rough, nv) * so;
++  vec3 R = reflect(-V, s.n); c += (envAt(p, R, rough) * envBRDF(f0, rough, nv) + uSky * (s.l3.r * s.metal * uEnvK.z * (1. - nv))) * so;
+   return c; }
+ vec4 fogged(vec3 c, vec3 p){ float d = distance(p, uCam); float f = 1. - exp(-d * uFogK); return vec4(mix(c, uFog, f), d); }
+ `;
+diff --git a/games/p02/src/engine/sky.js b/games/p02/src/engine/sky.js
+index e341b3b..7d8d907 100644
+--- a/games/p02/src/engine/sky.js
++++ b/games/p02/src/engine/sky.js
+@@ -6,13 +6,13 @@ const c3 = (r, g, b) => new THREE.Vector3(r, g, b);
+ const dir = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return c3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };
+ const LOW = dir(60, 14.5), HIGH = dir(-50, 48);
+ 
+-// sky=空の光, bounce=照り返し, lamp=灯り。lampOn は灯りの玉の明るさ
++// sky=空の光, bounce=照り返し, lamp=灯り。lampOn は灯りの玉の明るさ。mist=もやの濃さ, gold=金属が受けるにじんだ光, tone=[明るい所が白へ寄る強さ, 色を保つ強さ]
+ export const HOURS = {
+-  morning: { sun: LOW, sunCol: c3(4.2, 3.15, 2.15), sky: c3(.72, .88, 1.10), bounce: c3(1.75, 1.45, 1.15), lamp: c3(1.05, .60, .28), lampOn: .75, zen: c3(.12, .36, .84), hor: c3(.80, .90, 1.02), glow: c3(1.5, 1.10, .74), cSun: c3(2.2, 1.78, 1.42), cSky: c3(.58, .70, .94), cUnd: c3(.07, .08, .10), low: 1, stars: 0, fog: c3(.68, .76, .86), exp: 1.02, grade: c3(.35, .35, .6), dust: .72 },
+-  noon: { sun: HIGH, sunCol: c3(5.2, 4.5, 3.2), sky: c3(.66, .92, 1.16), bounce: c3(1.9, 1.75, 1.2), lamp: c3(.62, .38, .19), lampOn: .45, zen: c3(.055, .27, .86), hor: c3(.62, .90, 1.16), glow: c3(1.2, 1.1, .8), cSun: c3(2.5, 2.35, 2.05), cSky: c3(.62, .82, 1.12), cUnd: c3(.04, .10, .08), low: 0, stars: 0, fog: c3(.60, .74, .84), exp: 1.0, grade: c3(.25, .45, .45), dust: .9 },
+-  afternoon: { sun: dir(-58, 36), sunCol: c3(5.0, 3.85, 2.35), sky: c3(.60, .84, 1.16), bounce: c3(2.0, 1.6, 1.05), lamp: c3(.72, .43, .21), lampOn: .5, zen: c3(.030, .22, .84), hor: c3(.52, .86, 1.20), glow: c3(1.8, 1.25, .7), cSun: c3(2.7, 2.2, 1.6), cSky: c3(.54, .76, 1.14), cUnd: c3(.03, .10, .14), low: 0, stars: 0, fog: c3(.56, .72, .88), exp: 1.0, grade: c3(.2, .35, .75), dust: 1 },
+-  night: { sun: dir(-38, 40), sunCol: c3(.24, .32, .56), sky: c3(.050, .072, .165), bounce: c3(.10, .12, .20), lamp: c3(1.55, .84, .36), lampOn: 1, zen: c3(.006, .011, .040), hor: c3(.030, .046, .115), glow: c3(.06, .08, .16), cSun: c3(.125, .165, .30), cSky: c3(.024, .034, .080), cUnd: c3(.012, .010, .026), low: 0, stars: 1, fog: c3(.028, .040, .092), exp: .84, grade: c3(.1, .15, .9), dust: .7 },
+-  dawn: { sun: LOW, sunCol: c3(6.4, 3.3, 1.25), sky: c3(.86, .66, .80), bounce: c3(2.5, 1.45, .7), lamp: c3(1.1, .62, .28), lampOn: .8, zen: c3(.13, .24, .56), hor: c3(1.35, .74, .36), glow: c3(3.6, 1.60, .42), cSun: c3(2.7, 1.25, .48), cSky: c3(.62, .46, .60), cUnd: c3(.16, .07, .07), low: 1, stars: 0, fog: c3(.92, .68, .58), exp: 1.04, grade: c3(.7, .25, .5), dust: .8 },
++  morning: { sun: LOW, sunCol: c3(4.2, 3.15, 2.15), sky: c3(.72, .88, 1.10), bounce: c3(1.75, 1.45, 1.15), lamp: c3(1.05, .60, .28), lampOn: .75, zen: c3(.12, .36, .84), hor: c3(.80, .90, 1.02), glow: c3(1.5, 1.10, .74), cSun: c3(2.2, 1.78, 1.42), cSky: c3(.58, .70, .94), cUnd: c3(.07, .08, .10), low: 1, stars: 0, fog: c3(.68, .76, .86), exp: 1.02, grade: c3(.35, .35, .6), dust: .72, mist: 1.6, gold: 0, tone: [.55, .55] },
++  noon: { sun: HIGH, sunCol: c3(5.2, 4.5, 3.2), sky: c3(.66, .92, 1.16), bounce: c3(1.9, 1.75, 1.2), lamp: c3(.62, .38, .19), lampOn: .45, zen: c3(.055, .27, .86), hor: c3(.62, .90, 1.16), glow: c3(1.2, 1.1, .8), cSun: c3(2.5, 2.35, 2.05), cSky: c3(.62, .82, 1.12), cUnd: c3(.04, .10, .08), low: 0, stars: 0, fog: c3(.60, .74, .84), exp: 1.0, grade: c3(.25, .45, .45), dust: .9, mist: 1.6, gold: 0, tone: [.55, .55] },
++  afternoon: { sun: dir(-58, 36), sunCol: c3(5.0, 3.85, 2.35), sky: c3(.60, .84, 1.16), bounce: c3(2.0, 1.6, 1.05), lamp: c3(.72, .43, .21), lampOn: .5, zen: c3(.030, .22, .84), hor: c3(.52, .86, 1.20), glow: c3(1.8, 1.25, .7), cSun: c3(2.7, 2.2, 1.6), cSky: c3(.54, .76, 1.14), cUnd: c3(.03, .10, .14), low: 0, stars: 0, fog: c3(.56, .72, .88), exp: 1.0, grade: c3(.2, .35, .75), dust: 1, mist: 1.6, gold: 0, tone: [.55, .55] },
++  night: { sun: dir(-38, 40), sunCol: c3(.24, .32, .56), sky: c3(.050, .072, .165), bounce: c3(.10, .12, .20), lamp: c3(1.55, .84, .36), lampOn: 1, zen: c3(.006, .011, .040), hor: c3(.030, .046, .115), glow: c3(.06, .08, .16), cSun: c3(.125, .165, .30), cSky: c3(.024, .034, .080), cUnd: c3(.012, .010, .026), low: 0, stars: 1, fog: c3(.028, .040, .092), exp: .84, grade: c3(.1, .15, .9), dust: .7, mist: 1.6, gold: .5, tone: [.55, .55] },
++  dawn: { sun: LOW, sunCol: c3(6.4, 3.3, 1.25), sky: c3(.86, .66, .80), bounce: c3(2.5, 1.45, .7), lamp: c3(1.1, .62, .28), lampOn: .8, zen: c3(.13, .24, .56), hor: c3(1.35, .74, .36), glow: c3(3.6, 1.60, .42), cSun: c3(2.7, 1.25, .48), cSky: c3(.62, .46, .60), cUnd: c3(.16, .07, .07), low: 1, stars: 0, fog: c3(.92, .68, .58), exp: 1.04, grade: c3(.7, .25, .5), dust: .8, mist: 1.6, gold: .15, tone: [.55, .55] },
+ };
+ 
+ const VS = COMMON + /* glsl */`in vec3 position; uniform mat4 viewMatrix, projectionMatrix; out vec3 vD; void main(){ vec4 h = inverse(projectionMatrix) * vec4(position.xy, 1., 1.); vD = transpose(mat3(viewMatrix)) * (h.xyz / h.w); gl_Position = vec4(position.xy, 1., 1.); }`;
+@@ -35,7 +35,7 @@ void main(){ vec3 d = normalize(vD); float el = asin(clamp(d.y, -1., 1.)) * 57.2
+ export class Sky {
+   constructor(R, tex) {
+     this.R = R; const u = this.u = { uSky0: { value: tex.sky0 }, uSky1: { value: tex.sky1 }, uZen: { value: c3() }, uHor: { value: c3() }, uGlow: { value: c3() }, uCSun: { value: c3() }, uCSky: { value: c3() }, uCUnd: { value: c3() }, uLow: { value: 1 }, uStars: { value: 0 }, uLiftK: { value: 0 }, uAurora: { value: 0 }, uMoon: { value: 0 } };
+-    this.lampOn = { value: 1 }; this.puffU = { uMap: { value: tex.puff }, uCSun: u.uCSun, uCSky: u.uCSky, uHor: u.uHor };
++    this.lampOn = R.lampOn = { value: 1 }; this.puffU = { uMap: { value: tex.puff }, uCSun: u.uCSun, uCSky: u.uCSky, uHor: u.uHor };
+     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+     const m = this.mesh = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: { ...U, ...u }, depthWrite: false, depthFunc: THREE.LessEqualDepth })); m.frustumCulled = false; m.renderOrder = 50; R.scene.add(m);
+     this.cur = null; this.puffs(tex);
+@@ -57,6 +57,6 @@ export class Sky {
+     const far = A.sun.distanceTo(B.sun) > .3 && k > 0 && k < 1; if (far) { const w = Math.abs(k * 2 - 1); U.uSunCol.value.multiplyScalar(w * w); }
+     const s2 = far ? (k < .5 ? A.sun : B.sun) : (k < 1 ? A.sun : B.sun).clone(); if (far || U.uSunDir.value.distanceTo(k < 1 && !far ? sd : s2) > .002) { const d = far ? s2 : sd; if (U.uSunDir.value.distanceTo(d) > .002) { U.uSunDir.value.copy(d); this.R.shadowDirty = true; } }
+     u.uZen.value.copy(mx('zen')); u.uHor.value.copy(mx('hor')); u.uGlow.value.copy(mx('glow')); u.uCSun.value.copy(mx('cSun')); u.uCSky.value.copy(mx('cSky')); u.uCUnd.value.copy(mx('cUnd')); u.uLow.value = f('low'); u.uStars.value = f('stars') ** 2; u.uMoon.value = (a === 'night' ? 1 - k : 0) + (b === 'night' ? k : 0); if (a === b) u.uMoon.value = a === 'night' ? 1 : 0; u.uAurora.value = u.uMoon.value;
+-    this.R.exposure = f('exp'); this.R.mFinal.uniforms.uGrade.value.copy(mx('grade')); this.R.mRays.uniforms.uDust.value = f('dust'); this.R.envDirty = true;
++    this.R.exposure = f('exp'); this.R.mFinal.uniforms.uGrade.value.copy(mx('grade')); this.R.mFinal.uniforms.uTone.value.set(A.tone[0] + (B.tone[0] - A.tone[0]) * k, A.tone[1] + (B.tone[1] - A.tone[1]) * k); this.R.mRays.uniforms.uDust.value = f('dust'); U.uFogK.value = f('mist') * .001; U.uEnvK.value.z = f('gold'); this.R.envDirty = true;
+   }
+ }
+diff --git a/games/p02/tools/bake/src/clouds.rs b/games/p02/tools/bake/src/clouds.rs
+index 52ca1fb..1a6aa73 100644
+--- a/games/p02/tools/bake/src/clouds.rs
++++ b/games/p02/tools/bake/src/clouds.rs
+@@ -71,14 +71,14 @@ fn main() {
+     // --- single clouds
+     let n = a.get(4).map_or(512usize, |s| s.parse().unwrap()); let mut puff = vec![[0.0f32; 4]; n * n * 4]; let rows = std::sync::atomic::AtomicUsize::new(0); let ptr = puff.as_mut_ptr() as usize;
+     std::thread::scope(|s| { for _ in 0..nt { s.spawn(|| loop { let y = rows.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if y >= n { break; }
+-        for c in 0..4usize { let mut balls: Vec<(V, f32)> = Vec::new(); for i in 0..26 { let r = |k: u32| hf(hash(i, c as i32, 0, 100 + k)); let u = r(1) * 2.0 - 1.0; let up = r(2); balls.push(([u * 0.66, -0.27 + (1.0 - u * u).powf(1.3) * (0.30 + 0.22 * ((c * 7 + 3) as f32).sin()) * up, (r(3) - 0.5) * 0.46 * (1.0 - 0.5 * up)], (0.19 - 0.09 * up) * (0.7 + 0.6 * r(4)) * (1.0 - 0.45 * u.abs()))); }
++        for c in 0..4usize { let mut balls: Vec<(V, f32)> = Vec::new(); for i in 0..26 { let r = |k: u32| hf(hash(i, c as i32, 0, 100 + k)); let u = r(1) * 2.0 - 1.0; let up = r(2); balls.push(([u * 0.66, -0.27 + (1.0 - u * u).powf(1.3) * (0.30 + 0.22 * ((c * 7 + 3) as f32).sin()) * up, (r(3) - 0.5) * 0.46 * (1.0 - 0.5 * up)], (0.20 - 0.09 * up) * (0.7 + 0.6 * r(4)) * (1.0 - 0.45 * u.abs()))); }
+             let dens = |p: V, cheap: bool| -> f32 {
+                 let mut m = 0.0f32; for (q, r) in &balls { let d = sub(p, *q); let r = r * 2.0; m = m.max(1.0 - dot(d, d) / (r * r)); } if m <= 0.0 { return 0.0; }
+-                let env = m.sqrt() * ss(-0.42, -0.27, p[1] + 0.025 * (p[0] * 11.0 + c as f32).sin()); let o = c as f32 * 0.31;
++                let env = m.powf(0.85) * ss(-0.52, -0.16, p[1] + 0.05 * (p[0] * 9.0 + c as f32).sin()); let o = c as f32 * 0.31;
+                 let b = base.at([p[0] * 0.80 + o, p[1] * 0.80 + 0.2, p[2] * 0.80 + o]) * 0.62 + fine.at([p[0] * 0.95 + o, p[1] * 0.95, p[2] * 0.95]) * 0.38;
+                 let c0 = 1.0 - env * 0.86; let mut d = ((b - c0 * 0.86) / (1.0 - c0 * 0.86)).max(0.0) * 1.8;
+-                if !cheap && d > 0.0 { let e = fine.at([p[0] * 2.6 + o, p[1] * 2.6, p[2] * 2.6]) * 0.6 + fine.at([p[0] * 6.1, p[1] * 6.1 + o, p[2] * 6.1]) * 0.4; d = (d - (1.0 - e) * 0.40).max(0.0) * 1.7; } d.min(1.0) };
+-            let (ll, lr) = (norm([-0.75, 0.55, 0.30]), norm([0.75, 0.55, 0.30])); let sg = 17.0f32; let shade = |p: V, l: V| -> f32 { let mut od = 0.0; let mut s = 0.022; let mut q = p; for _ in 0..6 { q = add(q, mul(l, s)); od += dens(q, true) * s; s *= 1.6; } od * sg };
++                if !cheap && d > 0.0 { let e = fine.at([p[0] * 2.6 + o, p[1] * 2.6, p[2] * 2.6]) * 0.6 + fine.at([p[0] * 6.1, p[1] * 6.1 + o, p[2] * 6.1]) * 0.4; let w = 0.30 + 0.55 * (1.0 - m.min(1.0)); /* ふちほど大きくけずって、綿でなく湯気のようにほどけさせる */ d = (d - (1.0 - e) * w).max(0.0) * 1.5; } d.min(1.0) };
++            let (ll, lr) = (norm([-0.75, 0.55, 0.30]), norm([0.75, 0.55, 0.30])); let sg = 11.0f32; let shade = |p: V, l: V| -> f32 { let mut od = 0.0; let mut s = 0.022; let mut q = p; for _ in 0..6 { q = add(q, mul(l, s)); od += dens(q, true) * s; s *= 1.6; } od * sg };
+             for x in 0..n { let px = (x as f32 + 0.5) / n as f32 * 2.0 - 1.0; let py = 1.0 - (y as f32 + 0.5) / n as f32 * 2.0; let (mut tr, mut r, mut g, mut b) = (1.0f32, 0.0f32, 0.0f32, 0.0f32); let st = 0.016; let mut z = 0.62 - st * hf(hash(x as i32, y as i32, c as i32, 9)); let edge = ss(1.0, 0.86, px.abs()) * ss(1.0, 0.86, py.abs());
+                 while z > -0.62 && tr > 0.01 { let p = [px, py * 0.9, z]; let d = dens(p, false) * edge; if d > 0.0 { let a = 1.0 - (-d * sg * st).exp(); let w = |od: f32| (-od).exp() * 0.9 + 0.42 * (-od * 0.32).exp() + 0.18 * (-od * 0.1).exp(); let k = tr * a; r += k * w(shade(p, ll)); b += k * w(shade(p, lr)); g += k * (0.42 + 0.58 * ss(-0.45, 0.42, p[1])); tr *= 1.0 - a; } z -= st; }
+                 // SAFETY: one thread per row, cells do not overlap.

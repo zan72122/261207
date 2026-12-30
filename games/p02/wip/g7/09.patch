@@ -1,0 +1,206 @@
+diff --git a/games/p02/src/engine/nature.js b/games/p02/src/engine/nature.js
+index 9b99e0a..fcc14a0 100644
+--- a/games/p02/src/engine/nature.js
++++ b/games/p02/src/engine/nature.js
+@@ -68,16 +68,26 @@ export class Nature {
+     const m = new THREE.Mesh(g, program(LEAF_XF + `out vec3 vP, vN, vL3; void main(){ vec3 n; vP = leafP(n); vN = n; vL3 = probe(iA.xyz, normalize(iB.xyz)) * (.62 + .38 * fract(vK * 5.)); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`, LEAF_FRAG, { probe: true, uniforms, side: THREE.DoubleSide }));
+     g.computeBoundingSphere = () => {}; { const b = new THREE.Box3(); const t = new THREE.Vector3(); for (let i = 0; i < s.n; i++) b.expandByPoint(t.set(s.a[i * 7], s.a[i * 7 + 1], s.a[i * 7 + 2])); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += .5; } m.name = name; m.layers.enable(L_STATIC); m.userData.depth = depthMaterial(LEAF_XF + 'void main(){ vec3 n; vec3 p = leafP(n); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }', {}, uniforms); this.W.R.scene.add(m); this.W.R.statics.push(m); (this.leafMeshes ??= {})[name] = m;
+   }
++  // 草：1株27面（長く曲がる葉3・折れる葉6・短い葉6）。position=葉の幅,高さ,倒れ  part=根もとの x,z・葉の向き・根もと0→先1。iB.y=種類（0草 1星の島 2浜）
+   grass() {
+-    const r = rng(5), P = [], C = [], I = []; for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * .11, x = Math.cos(a) * d, z = Math.sin(a) * d, H = .09 + r() * .12, le = r() * .08 + .02, b = r() * 6.28, w = .0062, sx = Math.cos(b) * w, sz = Math.sin(b) * w, lx = -Math.sin(b) * le, lz = Math.cos(b) * le, k = P.length / 3; const put = (px, py, pz, t) => { P.push(px, py, pz); C.push(-Math.sin(b), .7, Math.cos(b), t); }; put(x - sx, 0, z - sz, 0); put(x + sx, 0, z + sz, 0); put(x - sx * .8 + lx * .35, H * .55, z - sz * .8 + lz * .35, .55); put(x + sx * .8 + lx * .35, H * .55, z + sz * .8 + lz * .35, .55); put(x + lx, H, z + lz, 1); I.push(k, k + 1, k + 3, k, k + 3, k + 2, k + 2, k + 3, k + 4); }
+-    const base = geo(P, C, I); for (const [name, area, grow] of [['grass_base', null, { value: 1 }], ['grass_forest', 'forest', this.W.growU('forest.1')], ['grass_sea', 'sea', this.W.growU('sea.2')], ['grass_star', 'star', this.W.growU('star.1')]]) {
+-      const s = this.W.inst(name); if (!s) continue; const g = new THREE.InstancedBufferGeometry(); for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); const a = new Float32Array(s.n * 4), b = new Float32Array(s.n * 2), or = Uint32Array.from({ length: s.n }, (_, i) => i), rs = rng(11), ct = new THREE.Vector3(); for (let i = s.n - 1; i > 0; i--) { const j = rs() * (i + 1) | 0, q = or[i]; or[i] = or[j]; or[j] = q; } /* 遠くではまばらに描けるように、順番を混ぜておく */ for (let i = 0; i < s.n; i++) { const o = or[i] * 6; a.set([s.a[o], s.a[o + 1], s.a[o + 2], s.a[o + 3]], i * 4); b.set([s.a[o + 4], s.a[o + 5]], i * 2); ct.x += s.a[o] / s.n; ct.y += s.a[o + 1] / s.n; ct.z += s.a[o + 2] / s.n; } g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 2)); g.instanceCount = s.n; g.boundingSphere = new THREE.Sphere(area ? ct : new THREE.Vector3(), area ? 11 : 26); (this.lods ??= []).push({ g, n: s.n, c: g.boundingSphere.center, r: area ? 9 : 19 });
+-      const m = new THREE.Mesh(g, program(/* glsl */`in vec3 position; in vec4 part, iA; in vec2 iB; uniform float uGrow; uniform vec4 uFoot; uniform mat4 viewMatrix, projectionMatrix; out vec3 vP, vN, vL3, vC; out float vT;
+-void main(){ float c = cos(iB.x), s = sin(iB.x); mat2 M = mat2(c, s, -s, c); vec3 p = position * iA.w * vec3(1., 1.15, 1.); p.xz = M * p.xz; vec3 n = part.xyz; n.xz = M * n.xz; float id = h13(iA.xyz * 3.1); p *= smoothstep(id * .6, id * .6 + .4, uGrow); vT = part.w; float w = sin(uTime * 1.6 + iA.x * .9 + iA.z * .5) * .5 + sin(uTime * 2.9 + iA.x * 2.) * .2; p.xz += vec2(1., .5) * w * .05 * vT * vT * uWind * 2.; vec3 q = iA.xyz + p; vec2 f = q.xz - uFoot.xz; float d = length(f); q.xz += normalize(f + 1e-4) * smoothstep(.55, .1, d) * .16 * vT * step(abs(uFoot.y - iA.y), .8); q.y -= smoothstep(.5, .1, d) * .06 * vT;
+-  vP = q; vN = normalize(mix(vec3(0., 1., 0.), n, .45)); vL3 = probe(iA.xyz + vec3(0., .1, 0.), vec3(0., 1., 0.)) * mix(.42, 1.05, vT); vec3 a = iB.y < .5 ? mix(vec3(.030, .068, .012), vec3(.135, .235, .040), vT) : iB.y < 1.5 ? mix(vec3(.018, .045, .045), vec3(.085, .165, .150), vT) : mix(vec3(.14, .13, .05), vec3(.36, .34, .15), vT); vC = a * (.75 + .5 * id); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }`, /* glsl */`in vec3 vP, vN, vL3, vC; in float vT; out vec4 outC; void main(){ Surf s; s.n = s.ng = normalize(vN); s.metal = 0.; s.rough = .62; s.sheen = 0.; s.specK = .5; s.trans = .55 * vT; s.alb = vC; s.l3 = vL3; outC = fogged(lit(s, vP), vP); }`, { probe: true, side: THREE.DoubleSide, uniforms: { uGrow: grow, uFoot: (this.foot ??= { value: new THREE.Vector4(0, -99, 0, 0) }) } })); m.name = name; this.W.R.scene.add(m);
++    for (const l of Object.values(this.W.groups)) for (const o of l) if (o.userData.mat === 'meadow') { const m = o.material; m.defines.TURF = 1; m.uniforms.uK.value.set(1.1, .35, 0, .5); } // 地面の側も芝の見えにする
++    const r = rng(5), P = [], C = [], I = []; for (let i = 0; i < 15; i++) { const n = i < 3 ? 3 : i < 9 ? 2 : 1, a = i * 2.4 + r() * .8, d = Math.sqrt((i * 7 % 15 + .5) / 15) * .18, H = [0, .050, .090, .140][n] * (1 + .5 * r()), le = H * (.15 + .7 * r()), w = .0055 * (.75 + .5 * r()), b = r() * 6.283, k = P.length / 3, put = (s, t) => { P.push(s * w, H * t, le * t * t); C.push(Math.cos(a) * d, Math.sin(a) * d, b, t); };
++      if (n === 3) { put(-.75, 0); put(.75, 0); put(-1, .5); put(1, .5); put(0, 1); I.push(k, k + 1, k + 3, k, k + 3, k + 2, k + 2, k + 3, k + 4); } else if (n === 2) { put(0, 0); put(-1, .42); put(1, .42); put(0, 1); I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } else { put(-.9, 0); put(.9, 0); put(0, 1); I.push(k, k + 1, k + 2); } }
++    const base = geo(P, C, I); this.lods = []; for (const [name, area, grow] of [['grass_base', null, { value: 1 }], ['grass_forest', 'forest', this.W.growU('forest.1')], ['grass_sea', 'sea', this.W.growU('sea.2')], ['grass_star', 'star', this.W.growU('star.1')]]) {
++      const s = this.W.inst(name); if (!s) continue; const id = Array.from({ length: s.n }, (_, i) => i), cx = area ? id.reduce((v, i) => v + s.a[i * 6], 0) / s.n : 0, cz = area ? id.reduce((v, i) => v + s.a[i * 6 + 2], 0) / s.n : 0, cells = [];
++      for (const i of id) { const x = s.a[i * 6] - cx, z = s.a[i * 6 + 2] - cz, a = Math.atan2(x, -z); (cells[area === 'sea' ? 0 : area || Math.abs(a) < 2.5 ? Math.min(2, (a / (area ? 3.1416 : 2.5) + 1) * 1.5 | 0) : 3 + (x > 0) + (z > 18.7) * 2] ??= []).push(i); } // 島は扇形に3つ、南の庭は4つに分けて、画面の外を描かない
++      for (const o of cells) { // 並び順は混ぜてあり（hall.py の tufts）、遠いほど先頭だけをまばらに描く
++        const n = o.length, a = new Float32Array(n * 4), b = new Float32Array(n * 2), bx = new THREE.Box3(), v = new THREE.Vector3(); o.forEach((q, i) => { q *= 6; a.set([s.a[q], s.a[q + 1], s.a[q + 2], s.a[q + 3]], i * 4); b.set([s.a[q + 4], s.a[q + 5]], i * 2); bx.expandByPoint(v.set(s.a[q], s.a[q + 1], s.a[q + 2])); });
++        const g = new THREE.InstancedBufferGeometry(); for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 2)); g.instanceCount = n; g.boundingSphere = bx.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += .3; const uN = { value: new THREE.Vector2(1 / n, 1) }; this.lods.push({ g, n, bx, uN });
++        const m = new THREE.Mesh(g, program(/* glsl */`in vec3 position; in vec4 part, iA; in vec2 iB; uniform float uGrow; uniform vec2 uN; uniform vec4 uFoot; uniform mat4 viewMatrix, projectionMatrix; out vec3 vP, vN, vL3, vC; out float vT;
++void main(){ float id = h13(iA.xyz * 3.1), d = distance(iA.xyz, uCam), far = clamp((d - 3.) / 19., 0., 1.), t = part.w, a = iB.x + part.z, c = cos(a), s = sin(a), e = cos(iB.x), h = sin(iB.x); float g = iA.w * smoothstep(id * .6, id * .6 + .4, uGrow) * smoothstep(0., .12, (.14 + .98 * (1. - far) * (1. - far)) * uN.y - float(gl_InstanceID) * uN.x), bl = step(id, .05) * step(iB.y, .5);
++  vec3 p = position * vec3(min(g * 2., 1.) * (.8 + .4 * id) * (1. + d * .06), g, g) * mix(vec3(1.), vec3(2.2, .6, 1.5), bl); /* 広い葉の草を少し */ p.xz = mat2(c, s, -s, c) * p.xz; float w = sin(uTime * 1.6 + iA.x * .9 + iA.z * .5) * .5 + sin(uTime * 2.9 + iA.x * 2.) * .2; p.xz += mat2(e, h, -h, e) * part.xy + (vec2(.10, .05) * w * uWind + vec2(sin(iA.x * .7 + iA.z * .4), cos(iA.z * .6 - iA.x * .3)) * .05) * t * t * g; /* 群れごとに倒れる向きがそろう */ vec3 q = iA.xyz + p; q.y -= .012; vec2 f = q.xz - uFoot.xz; float k = length(f), n = step(abs(uFoot.y - iA.y), .8); q.xz += normalize(f + 1e-4) * smoothstep(.55, .1, k) * .16 * t * n; q.y -= smoothstep(.5, .1, k) * .6 * p.y * n;
++  vP = q; vec3 N = vec3(sign(position.x) * .4, .6, -1.); N.xz = mat2(c, s, -s, c) * N.xz; vN = normalize(mix(vec3(0., 1., 0.), N, (.12 + .22 * min(g, 1.)) * (1. - .6 * bl))); t = mix(t, .62, far * .8); vT = t; vL3 = probe(iA.xyz + vec3(0., .1, 0.), vec3(0., 1., 0.)) * mix(.42, 1.05, t);
++  vC = (iB.y < .5 ? mix(vec3(.030, .062, .012), vec3(.150, .238, .044), t) : iB.y < 1.5 ? mix(vec3(.018, .045, .045), vec3(.085, .165, .150), t) : mix(vec3(.14, .13, .05), vec3(.36, .34, .15), t)) * (iB.y < 1.5 ? turfC(turf(iA.xz)) : vec3(1.)) * (.8 + .4 * id); vC *= 1. - .15 * bl; if (id > .95) vC = mix(vC, vec3(.24, .21, .08), .6 * t); /* 枯れた株を少し */ gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }`, /* glsl */`in vec3 vP, vN, vL3, vC; in float vT; out vec4 outC; void main(){ Surf s; s.n = s.ng = normalize(vN); s.metal = 0.; s.rough = .62; s.sheen = 0.; s.specK = .5; s.trans = .8 * vT; s.alb = vC; s.l3 = vL3; outC = fogged(lit(s, vP), vP); }`, { probe: true, side: THREE.DoubleSide, uniforms: { uN, uGrow: grow, uFoot: (this.foot ??= { value: new THREE.Vector4(0, -99, 0, 0) }) } })); m.name = name; this.W.R.scene.add(m);
++      }
+     }
+   }
+-  lod(p) { for (const l of this.lods ?? []) { const d = Math.hypot(p.x - l.c.x, p.y - l.c.y, p.z - l.c.z) - l.r; l.g.instanceCount = l.n * [1, .62, .36][this.W.R.level] * Math.min(1, Math.max(.16, 1 - (d - 3) / 20)) | 0; } }
++  lod(p) { const lv = [1, .62, .36][this.W.R.level]; for (const l of this.lods) { const k = 1 - Math.min(1, Math.max(0, (l.bx.distanceToPoint(p) - 3) / 19)); l.uN.value.y = lv; l.g.instanceCount = Math.min(l.n, Math.ceil(l.n * lv * (.14 + .98 * k * k))); } }
+   flowers() {
+     // part: 0 茎 1 葉 2 花びら 3 芯
+     const P = [], C = [], I = [], n = 9; const tri = (...v) => I.push(...v); for (let i = 0; i <= 4; i++) { const t = i / 4; for (const s of [-1, 1]) { P.push(s * .5, t, 0); C.push(0, 0, t, s); } if (i < 4) { const k = i * 2; tri(k, k + 1, k + 3, k, k + 3, k + 2); } }
+diff --git a/games/p02/src/engine/shading.js b/games/p02/src/engine/shading.js
+index bc6eb44..0226d6e 100644
+--- a/games/p02/src/engine/shading.js
++++ b/games/p02/src/engine/shading.js
+@@ -24,6 +24,9 @@ float h11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fra
+ float h13(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+ float vnoise(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+   return mix(mix(mix(h13(i), h13(i + vec3(1,0,0)), f.x), mix(h13(i + vec3(0,1,0)), h13(i + vec3(1,1,0)), f.x), f.y), mix(mix(h13(i + vec3(0,0,1)), h13(i + vec3(1,0,1)), f.x), mix(h13(i + vec3(0,1,1)), h13(i + vec3(1,1,1)), f.x), f.y), f.z); }
++// 芝の1〜4mのむら。0=短く乾いた所、1=長く茂った所（tools/model/hall.py の turf と同じ式。草の丈と地面の色がそろう）
++float turf(vec2 p){ return smoothstep(-1.2, 1.2, sin(p.x * .83 + p.y * .41 + 1.7 * sin(p.y * .67 - p.x * .21)) + .7 * sin(p.y * 1.61 - p.x * .93 + 1.4 * sin(p.x * 1.17 + .5))); }
++vec3 turfC(float m){ return mix(vec3(1.10, 1.05, .92), vec3(.78, .94, .82), m); }
+ `;
+ 
+ export const PROBE_VERT = /* glsl */`
+@@ -125,6 +128,10 @@ uniform sampler2D uNrm;
+ #endif
+ uniform vec4 uK; // rough の倍率, 法線の強さ, 光沢の布, 自分の光
+ uniform vec3 uTintC; uniform float uWake;
++#if defined(TURF) || defined(STONES)
++// 芝の地面：むらの色と、日の反対へのびる草の影。近くは根もとの暗がり、遠くは草の先の色になる
++vec3 lawn(vec3 p, sampler2D t){ vec2 S = normalize(uSunDir.xz); float h = texture(t, vec2(dot(p.xz, S) * uSunDir.y, dot(p.xz, vec2(-S.y, S.x))) * .7, 1.8).g; float m = turf(p.xz); return turfC(m) * mix(mix(.66 - .28 * m, 1., smoothstep(.135, .185, h)), .95, smoothstep(4., 20., distance(p, uCam))); }
++#endif
+ #ifdef STONES
+ // 道の敷石：中心が道の中に入る石だけをまるごと残し、ほかは草地にする。石が一直線に断ち切られない
+ uniform highp sampler2D uStone; uniform sampler2D uMoss; uniform vec4 uPath; uniform vec3 uMossT;
+@@ -145,7 +152,10 @@ void main(){
+ #ifdef TWO
+   if (!gl_FrontFacing) N = -N;
+ #endif
+-  vec2 uv = vec2(vUv.x, 1. - vUv.y); vec3 alb = texture(uMap, uv).rgb * vC * uTintC; Surf s; s.ng = N; s.metal = 0.; float ro = .75;
++  vec2 uv = vec2(vUv.x, 1. - vUv.y); vec3 alb = texture(uMap, uv).rgb * vC * uTintC; Surf s; s.ng = N; s.metal = 0.; float ro = .75, tr = uK.w;
++#ifdef TURF
++  alb *= lawn(vP, uMap);
++#endif
+ #ifdef NMAP
+   vec3 t = texture(uNrm, uv).rgb;
+  #ifdef METALPACK
+@@ -158,14 +168,14 @@ void main(){
+  #endif
+   vec2 xy = (t.rg * 2. - 1.) * uK.y;
+ #ifdef STONES
+-  { vec2 w = vP.xz - uPath.zw, L = vec2(w.x * uPath.x + w.y * uPath.y, w.y * uPath.x - w.x * uPath.y), q = fract(uv) * 256.; ivec2 T = ivec2(q); vec2 o = floor(texelFetch(uStone, T, 0).rg * 255. + .5) - 128., e = (vec2(T) + o + .5 - q) * (2.4 / 256.); if (inPath(L + vec2(e.x, -e.y)) < 0.) { alb = texture(uMoss, vec2(L.x, -L.y) * .5).rgb * vC * uMossT; xy *= .35; ro = .85; } }
++  { vec2 w = vP.xz - uPath.zw, L = vec2(w.x * uPath.x + w.y * uPath.y, w.y * uPath.x - w.x * uPath.y), q = fract(uv) * 256.; ivec2 T = ivec2(q); vec2 o = floor(texelFetch(uStone, T, 0).rg * 255. + .5) - 128., e = (vec2(T) + o + .5 - q) * (2.4 / 256.); if (inPath(L + vec2(e.x, -e.y)) < 0.) { alb = texture(uMoss, vec2(L.x, -L.y) * .5).rgb * vC * uMossT * lawn(vP, uMoss); xy *= .35; ro = .85; tr = .5; } }
+ #endif
+   N = normalize(frame(N, vP, vUv) * vec3(xy, 1.));
+ #endif
+ #ifdef WAKE
+   float lu = dot(alb, vec3(.3, .55, .15)); alb = mix(vec3(lu) * vec3(1.35, 1.30, 1.22) + .05, alb, uWake);
+ #endif
+-  s.alb = alb; s.n = N; s.rough = clamp(ro * uK.x, .05, 1.); s.trans = uK.w; s.sheen = uK.z; s.specK = 1.;
++  s.alb = alb; s.n = N; s.rough = clamp(ro * uK.x, .05, 1.); s.trans = tr; s.sheen = uK.z; s.specK = 1.;
+ #ifdef LM
+   vec3 q = texture(uLight, vLuv).rgb; s.l3 = q * q * ${LSCALE};
+ #else
+diff --git a/games/p02/tools/model/hall.py b/games/p02/tools/model/hall.py
+index c65b002..5b14f90 100644
+--- a/games/p02/tools/model/hall.py
++++ b/games/p02/tools/model/hall.py
+@@ -505,26 +505,37 @@ def birds_place(sc, nav):
+     sc.data['perch'] = P
+ 
+ 
++def turf(x, z):
++    """芝の1〜4mのむら。0=短く乾いた所、1=長く茂った所。src/engine/shading.js の turf と同じ式（世界座標）"""
++    return smooth(-1.2, 1.2, np.sin(x * .83 + z * .41 + 1.7 * np.sin(z * .67 - x * .21)) + .7 * np.sin(z * 1.61 - x * .93 + 1.4 * np.sin(x * 1.17 + .5)))
++
++
++def tufts(g, rim=()):
++    """描く順に並べる：遠くでは先頭だけを描くので、順番は混ぜ、縁（rim）の草は残りやすくする。桁もそろえて、詰めたときに小さくする"""
++    r = np.random.default_rng(11); k = np.concatenate([r.random(len(g)), r.random(len(rim)) * .35]); g = np.array(list(g) + list(rim), float)[np.argsort(k)]; q = np.array([128, 512, 128, 64, 32, 1]); return np.round(g * q) / q
++
++
+ def lawn(sc):
+-    r = np.random.default_rng(8); g, fl = [], []; beds = [(-.36, 19.6), (.34, 20.4), (-1.25, 14.0), (2.2, 13.95)]
+-    while len(g) < 5200:
+-        a = r.uniform(-np.pi, np.pi) if r.random() < .35 else r.normal() * .34; R1 = float(island_radius(a)); d = np.sqrt(r.uniform(13.25 ** 2, (R1 - .15) ** 2)); x, z = np.sin(a) * d, np.cos(a) * d
++    r = np.random.default_rng(8); g, rim, fl = [], [], []; beds = [(-.36, 19.6), (.34, 20.4), (-1.25, 14.0), (2.2, 13.95)]
++    while len(g) < 5400:
++        a = r.uniform(-np.pi, np.pi) if r.random() < .28 else r.uniform(-.62, .62); R1 = float(island_radius(a)); d = np.sqrt(r.uniform(13.2 ** 2, (R1 - .15) ** 2)); x, z = np.sin(a) * d, np.cos(a) * d
+         if z > 0 and abs(x) < 1.25 or np.hypot(x, z - 18.7) < 2.5: continue
+         if any(abs((a - k * np.pi / 2 + np.pi) % TAU - np.pi) < .12 for k in (1, 2, 3)): continue
+-        if r.random() > .55 + .45 * smooth(1.6, 4, abs(x)): continue
+-        g.append((x, .05 - YDROP * max(0, ((d - 13.04) / (R1 - 13.04) - .90) / .10) ** 2, z, r.uniform(.45, 1.0), r.uniform(0, TAU), 0))
++        m = float(turf(x, z)); w = max(0, min(abs(x) - 1.25 if z > 0 else 9, np.hypot(x, z - 18.7) - 2.5)); w = float(smooth(0, 1.5, w))   # 道と広場のそばは踏まれて短い
++        if r.random() > (.75 + .25 * m) * (.7 + .3 * w): continue
++        g.append((x, .05 - YDROP * max(0, ((d - 13.04) / (R1 - 13.04) - .90) / .10) ** 2, z, r.uniform(.8, 1.25) * lerp(.58, 1.05, m) * lerp(.65, 1, w), r.uniform(0, TAU), 0))
+     for a in np.linspace(-np.pi, np.pi, 620): # 縁から垂れる草
+         a = a + r.normal() * .01; R1 = float(island_radius(a)); q = r.random(); d = R1 - .02 - .75 * q
+         if abs(np.sin(a) * d) < 1.0 and np.cos(a) > 0 or any(abs((a - k * np.pi / 2 + np.pi) % TAU - np.pi) < .10 for k in (1, 2, 3)): continue
+-        g.append((np.sin(a) * d, .05 - YDROP * max(0, ((d - 13.04) / (R1 - 13.04) - .90) / .10) ** 2, np.cos(a) * d, r.uniform(.6, 1.15), r.uniform(0, TAU), 0))
++        rim.append((np.sin(a) * d, .05 - YDROP * max(0, ((d - 13.04) / (R1 - 13.04) - .90) / .10) ** 2, np.cos(a) * d, r.uniform(.8, 1.4), r.uniform(0, TAU), 0))
+     # 小道のふち：石の切れ目に草がかぶさる
+     for i in range(900):
+         z = r.uniform(13.1, 21.5); s = r.choice([-1, 1]); x = s * (1.20 + .10 * np.sin(z * 2.3 + s) + r.normal() * .13); d = np.hypot(x, z - 18.7)
+         if d < 2.5: k = r.uniform(0, TAU); q = 2.38 + r.normal() * .12 + .08 * np.sin(k * 5); x, z = np.sin(k) * q, 18.7 + np.cos(k) * q
+         if abs(x) < .98 and z < 21.0: continue
+-        g.append((x, .035, z, r.uniform(.42, .85), r.uniform(0, TAU), 0))
++        g.append((x, .035, z, r.uniform(.45, 1.0) * lerp(.7, 1.25, float(turf(x * 1.7, z * 1.7))), r.uniform(0, TAU), 0))
+     for i in range(110): g.append((r.uniform(-1.15, 1.15), .03, 21.38 + r.normal() * .07, r.uniform(.4, .8), r.uniform(0, TAU), 0))
+-    sc.inst['grass_base'] = np.array(g)
++    sc.inst['grass_base'] = tufts(g, rim)
+     for b, (a, d) in enumerate(beds):
+         c = polar(a, d); k = 1.15 if d > 16 else .72
+         for i in range(24): q = .20 * np.sqrt(i + .5) * k; t = i * 2.39996; fl.append((c[0] + np.cos(t) * q, .05, c[2] + np.sin(t) * q, r.uniform(.8, 1.2), r.uniform(0, TAU), b + 7, i, r.uniform(0, 1)))
+diff --git a/games/p02/tools/model/islands.py b/games/p02/tools/model/islands.py
+index 3beccb2..103fe21 100644
+--- a/games/p02/tools/model/islands.py
++++ b/games/p02/tools/model/islands.py
+@@ -49,8 +49,8 @@ def path_strip(isl, pts, w, h, mat, step=0, lift=.022, tile=2.4):
+     P = np.stack([XZ[..., 0], h(XZ[..., 0], XZ[..., 1]) + lift - .03 * np.abs(u)[None] ** 6, XZ[..., 1]], -1); isl.add(orient(grid(P, P[..., [0, 2]] / tile), P - np.array([0, 1, 0])), mat, step, 'lm')
+     if isl.name != 'sea':   # ふちと終わりに草をかぶせて、石の途中で切れた線を隠す
+         g = np.random.default_rng(len(pts) * 7 + int(w * 10)); G = []; n = int(np.linalg.norm(np.diff(C, axis=0), axis=1).sum() * 42)
+-        for _ in range(n): j = g.integers(0, 34); s = g.choice([-1, 1]); e = s * wid[j] * (1.06 + g.normal() * .11) + s * .02; x, z = C[j] + N[j] * e + T[j] * g.uniform(-.15, .15); G.append((x, float(h(np.array(x), np.array(z))), z, g.uniform(.40, .85), g.uniform(0, TAU), int(isl.name == 'star')))
+-        for _ in range(60): u_ = g.uniform(-1, 1); x, z = C[-1] + N[-1] * u_ * wid[-1] + T[-1] * g.normal() * .06; G.append((x, float(h(np.array(x), np.array(z))), z, g.uniform(.4, .8), g.uniform(0, TAU), int(isl.name == 'star')))
++        for _ in range(n): j = g.integers(0, 34); s = g.choice([-1, 1]); e = s * wid[j] * (1.06 + g.normal() * .11) + s * .02; x, z = C[j] + N[j] * e + T[j] * g.uniform(-.15, .15); G.append((x, float(h(np.array(x), np.array(z))) + .015, z, g.uniform(.40, .85), g.uniform(0, TAU), int(isl.name == 'star')))
++        for _ in range(60): u_ = g.uniform(-1, 1); x, z = C[-1] + N[-1] * u_ * wid[-1] + T[-1] * g.normal() * .06; G.append((x, float(h(np.array(x), np.array(z))) + .015, z, g.uniform(.4, .8), g.uniform(0, TAU), int(isl.name == 'star')))
+         isl.edge = getattr(isl, 'edge', []) + G
+ 
+ 
+@@ -168,7 +168,7 @@ def forest(I):
+     # 灯り：木の枝に吊るしたランタン
+     for i, (x, z) in enumerate([(-6.2, 2.7), (5.7, 3.6), (6.1, -.6), (-6.0, -2.0)]):
+         y0 = float(h(np.array(x), np.array(z))) + 1.9; lantern(I, (x, y0, z), 3, f'lantern{i}', (x * .78, 0, z * .78), (x, 0, z))
+-    grass(I, h, rad, 4600, lambda x, z: (np.abs(x) > .95) | (z < -2.4), avoid=[(tx, tz, 1.9), (sx, sz, 1.4)])
++    grass(I, h, rad, 5000, lambda x, z: (np.abs(x) > .95) | (z < -2.4), avoid=[(tx, tz, 1.9), (sx, sz, 1.4)])
+     I.walk(lambda x, z: np.hypot(x, z) < 7.55 + .55 * np.sin(np.arctan2(x, z) * 3 + .8), h)
+ 
+ 
+@@ -181,17 +181,18 @@ def lantern(I, p, step, id, stand, foot):
+ 
+ 
+ def grass(I, h, rad, n, ok, avoid=(), kind=0):
+-    r = I.r; out = []
++    r = I.r; out, rim = [], []
+     while len(out) < n:
+         a, d = r.uniform(0, TAU), np.sqrt(r.uniform(0, 1)); d *= float(rad(np.array(a))) - .25; x, z = np.sin(a) * d, np.cos(a) * d
+         if not ok(x, z) or any(np.hypot(x - ax, z - az) < ar for ax, az, ar in avoid): continue
+-        if r.random() > .35 + .65 * smooth(2.5, 6.5, d): continue
+-        out.append((x, float(h(np.array(x), np.array(z))) - hall.YDROP * max(0, (d / float(rad(np.array(a))) - .93) / .07) ** 2, z, r.uniform(.45, 1.05) * (.7 + .5 * smooth(4, 8, d)), r.uniform(0, TAU), kind))
++        w = I.W((x, 0, z)); m = float(hall.turf(w[0], w[2]))   # むらは世界座標（地面の色とそろえる）
++        if r.random() > (.35 + .65 * smooth(2.5, 6.5, d)) * (.75 + .25 * m): continue
++        out.append((x, float(h(np.array(x), np.array(z))) - hall.YDROP * max(0, (d / float(rad(np.array(a))) - .93) / .07) ** 2, z, r.uniform(.8, 1.25) * lerp(.58, 1.10, m) * (.75 + .4 * smooth(4, 8, d)), r.uniform(0, TAU), kind))
+     for a in np.linspace(0, TAU, 460): # 縁から垂れる草
+         a = a + r.normal() * .01; R1 = float(rad(np.array(a))); d = R1 - .02 - .60 * r.random(); x, z = np.sin(a) * d, np.cos(a) * d
+         if abs(x) < .95 and z > 0: continue
+-        out.append((x, float(h(np.array(x), np.array(z))) - hall.YDROP * max(0, (d / R1 - .93) / .07) ** 2, z, r.uniform(.6, 1.1), r.uniform(0, TAU), kind))
+-    I.put('grass_' + I.name, out + getattr(I, 'edge', []))
++        rim.append((x, float(h(np.array(x), np.array(z))) - hall.YDROP * max(0, (d / R1 - .93) / .07) ** 2, z, r.uniform(.6, 1.1), r.uniform(0, TAU), kind))
++    I.put('grass_' + I.name, hall.tufts(out + getattr(I, 'edge', []), rim))
+ 
+ 
+ # ==== 海 =========================================================================================
+@@ -287,7 +288,7 @@ def sea(I):
+         a, d = r.uniform(0, TAU), r.uniform(5.2, 8.9); x, z = np.sin(a) * d, np.cos(a) * d
+         if abs(x) < 1.1 and z > 0 or pool(x, z) < .4 or abs(x - .9) < 1.1 and z < -3: continue
+         if r.random() < .45: beach.append((x, float(h(np.array(x), np.array(z))), z, r.uniform(.6, 1.1), r.uniform(0, TAU), 2))
+-    I.put('grass_sea', beach)
++    I.put('grass_sea', hall.tufts(beach))
+ 
+ 
+ # ==== 星 =========================================================================================
+@@ -338,5 +339,5 @@ def star(I):
+     for b, (x, z) in enumerate(beds):
+         for i in range(24): d = .20 * np.sqrt(i + .5) * 1.05; a = i * 2.39996; xx, zz = x + np.cos(a) * d, z + np.sin(a) * d; fl.append((xx, float(h(np.array(xx), np.array(zz))), zz, r.uniform(.8, 1.25), r.uniform(0, TAU), b + 4, i, r.uniform(0, 1)))
+         I.touch(f'bed{b + 4}', 'flowers', (x, .25, z), r=1.0, stand=(x * .84, 0, z * .84), bed=b + 4)
+-    I.put('flowers', fl); grass(I, h, rad, 3000, lambda x, z: (np.hypot(x, z) > F + .75) and (abs(x) > 1.0 or z < 0), kind=1)
++    I.put('flowers', fl); grass(I, h, rad, 3400, lambda x, z: (np.hypot(x, z) > F + .75) and (abs(x) > 1.0 or z < 0), kind=1)
+     I.walk(lambda x, z: np.hypot(x, z) < 7.3, lambda x, z: np.where(np.hypot(x, z) < F, .16, np.where(np.hypot(x, z) < F + .55, .07, h(x, z))))

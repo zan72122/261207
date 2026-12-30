@@ -1,0 +1,1001 @@
+diff --git a/games/p02/bench/core.js b/games/p02/bench/core.js
+index 089f3f1..b581b1a 100644
+--- a/games/p02/bench/core.js
++++ b/games/p02/bench/core.js
+@@ -16,10 +16,29 @@ export const CONDITIONS = {
+   slotsN:      { label: '密集・到着位置 N か所（1羽1か所）', feed: true, slots: (n) => n },
+   slotsNland:  { label: '同上＋止まった鳥を計算から外す（ゲームの設計）', feed: true, slots: (n) => n, landing: true },
+   pointCap:    { label: '密集・1点＋近傍12羽で打ち切り（対案）', feed: true, slots: () => 1, cap: 12 },
++  // ここから下は、上の 8 つに足した比べ（more）。どれも、餌場に近い鳥から順に、近い餌場の近い場所へ割り当てる（ゲームの feed と同じ）
++  near:        { more: 'base', label: '餌場1つ・一斉に呼ぶ（ゲームと同じ割り当て）', feed: true, slots: (n) => n, landing: true },
++  land2:       { more: 'feeders', label: '餌場2つ・1羽1か所', feed: true, slots: (n) => n, landing: true, feeders: 2 },
++  land4:       { more: 'feeders', label: '餌場4つ・1羽1か所', feed: true, slots: (n) => n, landing: true, feeders: 4 },
++  point2:      { more: 'feeders', label: '餌場2つ・それぞれ1点', feed: true, slots: () => 1, feeders: 2 },
++  point4:      { more: 'feeders', label: '餌場4つ・それぞれ1点', feed: true, slots: () => 1, feeders: 4 },
++  wave1:       { more: 'wave', label: '餌場1つ・1秒に分けて呼ぶ', feed: true, slots: (n) => n, landing: true, wave: 1 },
++  wave2:       { more: 'wave', label: '餌場1つ・2秒に分けて呼ぶ', feed: true, slots: (n) => n, landing: true, wave: 2 },
++  wave4:       { more: 'wave', label: '餌場1つ・4秒に分けて呼ぶ', feed: true, slots: (n) => n, landing: true, wave: 4 },
++  rings:       { more: 'layout', label: '同心円', feed: true, slots: (n) => n, landing: true, layout: 'rings' },
++  grid:        { more: 'layout', label: '正方格子', feed: true, slots: (n) => n, landing: true, layout: 'grid' },
+ };
++export const MAIN = Object.keys(CONDITIONS).filter((c) => !CONDITIONS[c].more), MORE = (...k) => Object.keys(CONDITIONS).filter((c) => k.includes(CONDITIONS[c].more));
++export const APART = 12; // 餌場を2つ・4つに分けるときの、まん中からの距離（m）。1600 羽でも円盤どうしは重ならない
+ 
+-export function makeFlock(n, cond, search) {
+-  const c = CONDITIONS[cond], r = rng(7);
++// ひまわり並びと同じ密度（1 羽あたり (0.93 × 間隔)²）の、別の並べ方
++const LAYOUT = {
++  rings(n, gap) { const g = gap * 0.93, o = [0, 0]; for (let r = 1; o.length < n * 2; r++) { const m = Math.floor(2 * Math.PI * r); for (let i = 0; i < m && o.length < n * 2; i++) { const a = (i / m) * 2 * Math.PI + r * 0.7; o.push(Math.cos(a) * r * g, Math.sin(a) * r * g); } } return o; },
++  grid(n, gap) { const g = gap * 0.93, m = Math.ceil(Math.sqrt(n)), o = []; for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) o.push([i * g, j * g]); return o.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)).slice(0, n).flat(); },
++};
++
++export function makeFlock(n, cond, search, seed = 7) {
++  const c = CONDITIONS[cond], r = rng(seed);
+   const f = new Flock(n, { search, landing: !!c.landing, neighborCap: c.cap ?? 0 });
+   for (let i = 0; i < n; i++) {
+     // ゲームと同じ広さ：図書館のまわり 60 x 16 x 60 m。8 つの錨に分かれて回る
+@@ -30,10 +49,30 @@ export function makeFlock(n, cond, search) {
+   }
+   return f;
+ }
++// 呼ぶ。時刻をずらす条件では、あとから呼ぶぶんを [呼ぶ時刻, 羽, x, z] の列で返す（call で順に出す）
+ export function feed(f, cond, gap = GAP) {
+-  const c = CONDITIONS[cond]; if (!c.feed) return;
++  const c = CONDITIONS[cond]; if (!c.feed) return [];
++  if (c.more) return feedNear(f, c, gap);
+   const k = c.slots(f.n), pts = sunflower(k, gap);
+   for (let i = 0; i < f.n; i++) { const s = i % k; f.goTo(i, pts[s * 2], 0.1, pts[s * 2 + 1]); }
++  return [];
++}
++function feedNear(f, c, gap) {
++  const n = f.n, F = c.feeders ?? 1, room = Math.ceil(n / F), C = F === 1 ? [[0, 0]] : [[-APART, 0], [APART, 0], [0, -APART], [0, APART]].slice(0, F), L = [], late = [], used = new Uint8Array(n), cnt = C.map(() => 0);
++  for (let i = 0; i < n; i++) C.forEach(([x, z], j) => L.push([(f.px[i] - x) ** 2 + (f.pz[i] - z) ** 2, i, j])); L.sort((a, b) => a[0] - b[0]);
++  const k = c.slots(room), pts = c.layout ? LAYOUT[c.layout](k, gap) : sunflower(k, gap);
++  for (const [, i, j] of L) { if (used[i] || cnt[j] >= room) continue; used[i] = 1; const q = cnt[j]++, s = q % k; late.push([(q / room) * (c.wave ?? 0), i, C[j][0] + pts[s * 2], C[j][1] + pts[s * 2 + 1]]); }
++  late.sort((a, b) => a[0] - b[0]); call(f, late, 0); return late;
++}
++export function call(f, late, t) { while (late.length && late[0][0] <= t + 1e-9) { const [, i, x, z] = late.shift(); f.goTo(i, x, 0.1, z); } }
++
++// 時計を使わない数え上げ。計算機の混み具合に左右されず、何度回しても同じ値になる
++export function tally(n, cond, seed = 7) {
++  const f = makeFlock(n, cond, 'hash', seed), dt = 1 / 60, P = []; for (let i = 0; i < 180; i++) f.step(dt);
++  const late = feed(f, cond), end = 480 + (CONDITIONS[cond].wave ?? 0) * 60; let down = null;
++  for (let i = 0; i < end; i++) { if (late.length) call(f, late, i * dt); f.step(dt); P.push(f.pairs); if (down === null && CONDITIONS[cond].landing) { let k = 0; for (let j = 0; j < n; j++) if (f.state[j] === LANDED) k++; if (k >= n * 0.95) down = (i + 1) * dt; } }
++  let maxPairs = 0, at = 0; for (let i = 0; i + 30 <= P.length; i++) { let s = 0; for (let k = i; k < i + 30; k++) s += P[k]; if (s / 30 > maxPairs) { maxPairs = s / 30; at = (i + 15) * dt; } }
++  return { n, cond, seed, maxPairs: Math.round(maxPairs), at, down, ...crowding(f) };
+ }
+ 
+ // 近くの鳥がどれくらい重なっているか（見た目の質の目安）
+@@ -65,10 +104,11 @@ export function measure(n, cond, search, opt = {}) {
+   const warm0 = now();
+   const free0 = []; for (let i = 0; i < settle && now() - warm0 < limit; i++) { const a = now(); f.step(dt); free0.push(now() - a); }
+   const free = trim(free0.slice(-90)); // 集まる直前の、散らばって飛んでいるときの値
+-  feed(f, cond, opt.gap);
++  const late = feed(f, cond, opt.gap), wait = (CONDITIONS[cond].wave ?? 0) * 60; // 分けて呼ぶ条件は、そのぶん長く追う
+   const all = [], pairs = []; let worst = [], win = [], landed = 0;
+   const t0 = now();
+-  for (let i = 0; i < gather + hold; i++) {
++  for (let i = 0; i < gather + wait + hold; i++) {
++    if (late.length) call(f, late, i * dt);
+     const a = now(); f.step(dt); const b = now() - a;
+     all.push(b); pairs.push(f.pairs);
+     if (now() - t0 > limit && i > 30) break;
+diff --git a/games/p02/bench/game.mjs b/games/p02/bench/game.mjs
+index 334ffd9..465b2f1 100644
+--- a/games/p02/bench/game.mjs
++++ b/games/p02/bench/game.mjs
+@@ -1,24 +1,64 @@
+-// 実ゲームの中での計測。本物の世界・歩行・物語・360 羽の状態で、1 コマぶんの計算時間を測る。
+-// node bench/game.mjs OUT.json [羽数,羽数…]   描画（GPU）はこの環境では測れないので含めない
+-import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url'; import { writeFileSync } from 'node:fs';
++// 実ゲームの中での計測。本物の世界・歩行・物語・360 羽の状態で、1 コマぶんの JavaScript の時間を測る。
++// node bench/game.mjs OUT.json [羽数,羽数…,life] [step|frame|both|pairs]
++//   step  … 更新処理（G.step）だけ。四つの呼び方
++//   frame … 更新処理＋描画の命令を出すまで（G.draw）。GPU の仕事は含めない（下の「描く数を 0 に」）
++//   pairs … 時計を使わず、調べた組の数だけ。呼ぶ時刻を 0・1・2・4 秒に分けて比べる（混んだ計算機でも使える）
++// 羽数は「全員が外を飛んでいて、全員が来る」いちばんきびしい場合。life は、物語を終えた 361 羽が輪や枝で休んでいる、ふだんの遊びの場合
++import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url'; import { writeFileSync } from 'node:fs'; import os from 'node:os';
+ let chromium; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { ({ chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright')); }
+-const root = join(dirname(fileURLToPath(import.meta.url)), '..'), port = +(process.env.PORT ?? 8127), out = process.argv[2], Ns = (process.argv[3] ?? '100,200,361,800').split(',').map(Number); const srv = spawn('node', [join(root, 'tools/serve.mjs'), join(root, 'dist'), port]); await new Promise((r) => srv.stdout.once('data', r)); process.on('exit', () => srv.kill());
+-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const rows = [];
+-for (const n of Ns) { const p = await b.newPage({ viewport: { width: 480, height: 336 } }); await p.goto(`http://localhost:${port}/?still&new&dpr=1&cap=${n}`); await p.waitForFunction('window.__p02?.ready', null, { timeout: 90000 });
+-  rows.push(...await p.evaluate((n) => {
+-    const P = __p02, G = P.G, B = G.birds, f = B.f; G.noSave = true; G.tap(1, 1); P.run(3.2); G.restore({ k: G.story.B.map((b) => b.id), s: 4, f: true }); f.n = Math.min(f.n, n); for (let i = f.n; i < n; i++) B.add(i % 4, Math.sin(i) * 20, 8 + i % 5, Math.cos(i) * 20); for (let i = 0; i < f.n; i++) { B._free(i, 1e6); B.inn[i] = 0; const a = i * 2.4; f.px[i] = Math.sin(a) * 20; f.pz[i] = Math.cos(a) * 20; f.py[i] = 6 + i % 7; }
+-    G.cam.play = () => {}; const c = { x: 0, y: 0, z: 18.7 }; G.princess.pos.set(-2.2, 0, 17.6); const DT = 1 / 60, out = [], med = (a) => { const s = [...a].sort((x, y) => x - y), k = Math.floor(s.length * .1), t = s.slice(k, s.length - k); return t.reduce((x, y) => x + y, 0) / t.length; }, p95 = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length * .95)]; };
+-    const flock = { v: 0 }; const st = f.step.bind(f); f.step = (dt) => { const a = performance.now(); st(dt); flock.v = performance.now() - a; };
+-    const run = (sec) => { const T = [], F = []; for (let i = 0; i < sec * 60; i++) { B.excite = Math.max(B.excite, .1); const a = performance.now(); G.step(DT); T.push(performance.now() - a); F.push(flock.v); } return { T, F }; };
+-    const peak = (a) => { let m = 0; for (let i = 0; i + 30 <= a.length; i++) { let s = 0; for (let k = 0; k < 30; k++) s += a[i + k]; m = Math.max(m, s / 30); } return m; };
++const root = join(dirname(fileURLToPath(import.meta.url)), '..'), port = +(process.env.PORT ?? 8127), out = process.argv[2], Ns = (process.argv[3] ?? '100,200,361,800,life').split(',').map((v) => +v || v), what = process.argv[4] ?? 'both'; const srv = spawn('node', [join(root, 'tools/serve.mjs'), join(root, 'dist'), port]); await new Promise((r) => srv.stdout.once('data', r)); process.on('exit', () => srv.kill());
++const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const rows = [], frame = [], pairs = [], load0 = os.loadavg()[0]; let clock = 0;
++for (const n of Ns) { const p = await b.newPage({ viewport: { width: 480, height: 360 } }); p.on('pageerror', (e) => { console.error(e.stack); process.exit(1); });
++  // この 2 つの見出しを付けると、ブラウザの時計が 0.1 ms 刻みから 0.005 ms 刻みになる
++  await p.route((u) => u.pathname === '/', async (r) => { const x = await r.fetch(); await r.fulfill({ response: x, headers: { ...x.headers(), 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' } }); });
++  await p.goto(`http://localhost:${port}/?still&new&dpr=1&cap=${n === 'life' ? 400 : n}`); await p.waitForFunction('window.__p02?.ready', null, { timeout: 200000 });
++  // ---- 支度：物語を終えた夜明け。姫は種の鉢の前 ----
++  clock = await p.evaluate((n) => {
++    const P = __p02, G = P.G, B = G.birds, f = B.f, R = P.R; G.noSave = true; G.tap(1, 1); P.run(3.2); G.restore({ k: G.story.B.map((b) => b.id), s: 4, f: true }); const life = n === 'life', out = () => { for (let i = 0; i < f.n; i++) { B._free(i, 1e6); B.inn[i] = 0; const a = i * 2.4; f.px[i] = Math.sin(a) * 20; f.pz[i] = Math.cos(a) * 20; f.py[i] = 6 + i % 7; } }; if (!life) { f.n = Math.min(f.n, n); for (let i = f.n; i < n; i++) B.add(i % 4, Math.sin(i) * 20, 8 + i % 5, Math.cos(i) * 20); out(); }
++    G.cam.play = () => {}; const c = { x: 0, y: 0, z: 18.7 }; G.princess.pos.set(-2.2, 0, 17.6); const DT = 1 / 60; const T = window.__t = { DT, c, life, out };
++    T.med = (a) => { const s = [...a].sort((x, y) => x - y), k = Math.floor(s.length * .1), t = s.slice(k, s.length - k); return t.reduce((x, y) => x + y, 0) / t.length; }; T.p95 = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length * .95)]; }; T.mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
++    T.peakAt = (a) => { let m = -1, at = 0; for (let i = 0; i + 30 <= a.length; i++) { let s = 0; for (let k = 0; k < 30; k++) s += a[i + k]; if (s / 30 > m) { m = s / 30; at = i; } } return [m, at]; }; T.peak = (a) => T.peakAt(a)[0];
++    const flock = T.flock = { v: 0 }; const st = f.step.bind(f); f.step = (dt) => { const a = performance.now(); st(dt); flock.v = performance.now() - a; };
++    let late = []; T.tick = () => { if (!life) B.excite = Math.max(B.excite, .1); T.now += DT; while (late.length && late[0][0] <= T.now) { const [, i, x, y, z] = late.shift(); B.mode[i] = 4; B.t[i] = 0; f.goTo(i, x, y, z); } }; T.now = 0;
++    T.free = () => { late = []; f.landing = true; B.feedOff = 0; B.rise(!life); if (!life) for (let i = 0; i < f.n; i++) B._free(i, 1e6); B.excite = 0; };
++    // 呼ぶ。設計どおりに feed を通してから、比べる呼び方では目的地や呼ぶ時刻を書きかえる
++    T.call = (d) => { const t0 = performance.now(), k = B.feed(c, 60, 4000), ms = performance.now() - t0; T.now = 0;
++      if (d.startsWith('wave')) { for (let i = 0; i < f.n; i++) if (B.mode[i] === 4) { const q = Math.round(-B.t[i] / .01) / k * d.slice(4); if (q > 0) late.push([q, i, f.tx[i], f.ty[i], f.tz[i]]); } late.sort((a, b) => a[0] - b[0]); for (const [, i] of late) B._free(i, 1e6); }
++      else if (d !== 'design') { f.landing = false; const m = d === 'point' ? 1 : 32; for (let i = 0; i < f.n; i++) if (B.mode[i] === 4) { const j = i % m, r = .34 * .93 / Math.sqrt(Math.PI) * Math.sqrt(j + .5) * (m > 1), a = j * 2.39996; f.tx[i] = c.x + Math.cos(a) * r; f.ty[i] = .1; f.tz[i] = c.z + Math.sin(a) * r; } } return { k, ms }; };
++    let a = performance.now(), g = 1e9; for (let i = 0; i < 1e5; i++) { const q = performance.now(); if (q > a) { g = Math.min(g, q - a); a = q; } } return +g.toFixed(4);
++  }, n);
++  // ---- 更新処理だけ ----
++  if (/step|both/.test(what) && n !== 'life') { rows.push(...await p.evaluate(() => {
++    const G = __p02.G, B = G.birds, f = B.f, { DT, med, p95, mid, peak, flock, tick, free, call } = __t, out = [];
++    const run = (sec) => { const T = [], F = [], N = []; for (let i = 0; i < sec * 60; i++) { tick(); const a = performance.now(); G.step(DT); T.push(performance.now() - a); F.push(flock.v); N.push(f.pairs); } return { T, F, N }; };
+     run(4);
+-    // 暖機：着地したあとの処理まで含めて、三つの呼び方を一通り 2 周してから測る。測る順は周ごとにずらし、5 周の中央値をとる。
++    // 暖機：着地したあとの処理まで含めて、四つの呼び方を一通り 2 周してから測る。測る順は周ごとにずらし、5 周の中央値をとる。
+     // 呼んだ瞬間（到着位置を敷く feed）の手間は、コマの中では 1 回だけなので別に測る
+-    const D = ['design', 'slots32', 'point'], raw = {}; for (const d of D) raw[d] = [];
+-    for (let round = -2; round < 5; round++) for (let q = 0; q < 3; q++) { const d = D[(q + round + 6) % 3];
+-      f.landing = true; B.rise(true); for (let i = 0; i < f.n; i++) B._free(i, 1e6); B.excite = 0; const s = run(round < 0 ? 2.5 : 3.5); const free = { T: s.T.slice(-90), F: s.F.slice(-90) };
+-      const t0 = performance.now(), k = B.feed(c, 60, 4000), call = performance.now() - t0; if (d !== 'design') { f.landing = false; const m = d === 'point' ? 1 : 32; for (let i = 0; i < f.n; i++) if (B.mode[i] === 4) { const j = i % m, r = .34 * .93 / Math.sqrt(Math.PI) * Math.sqrt(j + .5) * (m > 1), a = j * 2.39996; f.tx[i] = c.x + Math.cos(a) * r; f.ty[i] = .1; f.tz[i] = c.z + Math.sin(a) * r; } }
+-      const g = run(7), h = run(1.5); if (round < 0) continue; raw[d].push({ call, freeFlock: med(free.F), freeStep: med(free.T), peakFlock: peak(g.F), peakStep: peak(g.T), p95Step: p95(g.T), holdFlock: med(h.F), holdStep: med(h.T), pairs: f.pairs, landed: B.landed(), called: k }); }
+-    const mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1]; for (const d of D) { const o = { n: f.n, design: d, runs: raw[d].length }; for (const k in raw[d][0]) o[k] = mid(raw[d].map((r) => r[k])); o.peakStepAll = raw[d].map((r) => +r.peakStep.toFixed(3)); out.push(o); }
+-    return out; }, n)); await p.close(); for (const r of rows.slice(-3)) console.log(JSON.stringify(r)); }
+-await b.close(); srv.kill(); if (out) writeFileSync(out, JSON.stringify(rows, null, 1)); process.exit(0);
++    const D = ['design', 'slots32', 'point', 'wave2'], raw = {}; for (const d of D) raw[d] = [];
++    for (let round = -2; round < 5; round++) for (let q = 0; q < D.length; q++) { const d = D[(q + round + 8) % D.length];
++      free(); const s = run(round < 0 ? 2.5 : 3.5), fr = { T: s.T.slice(-90), F: s.F.slice(-90), N: s.N.slice(-90) }, { k, ms } = call(d);
++      const g = run(7), h = run(1.5); if (round < 0) continue; raw[d].push({ call: ms, freeFlock: med(fr.F), freeStep: med(fr.T), peakFlock: peak(g.F), peakStep: peak(g.T), p95Step: p95(g.T), holdFlock: med(h.F), holdStep: med(h.T), pairs: f.pairs, freePairs: peak(fr.N), peakPairs: peak(g.N), landed: B.landed(), called: k }); }
++    for (const d of D) { const o = { n: f.n, design: d, runs: raw[d].length }; for (const k in raw[d][0]) o[k] = mid(raw[d].map((r) => r[k])); o.peakStepAll = raw[d].map((r) => +r.peakStep.toFixed(3)); out.push(o); }
++    return out; })); for (const r of rows.slice(-4)) console.log(JSON.stringify(r)); }
++  // ---- 1 コマの JavaScript 全体（更新＋描画の命令を出すまで） ----
++  // 描く数を 0 に：描画の命令（drawElements など）は、three.js もブラウザもふだんどおり通すが、渡す頂点の数だけ 0 にする。GPU の仕事が無くなるので、
++  // 行列の計算・見えるかの判定・値の受け渡し・命令の発行という JavaScript 側の時間だけが残る。コマごとに 1 画素を読み返し（時間には入れない）、残りの仕事を次のコマへ持ちこさない
++  if (/frame|both/.test(what)) { frame.push(...await p.evaluate((check) => {
++    const P = __p02, G = P.G, B = G.birds, f = B.f, R = P.R, { DT, med, mid, peakAt, tick, free, call, life } = __t, gl = R.r.getContext(), px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); let zero = true;
++    for (const [k, at] of [['drawArrays', 2], ['drawElements', 1], ['drawArraysInstanced', 2], ['drawElementsInstanced', 1]]) { const o = gl[k]; gl[k] = (a, b, c, d, e) => { if (zero) { if (at === 1) b = 0; else c = 0; } o.call(gl, a, b, c, d, e); }; }
++    const K = ['all', 'step', 'bird', 'render'], run = (sec) => { const o = { all: [], step: [], bird: [], render: [], tris: [], calls: [] }; for (let i = 0; i < sec * 60; i++) { tick(); const a = performance.now(); G.step(DT); const b = performance.now(); B.draw(R.cam); const c = performance.now(); P.world.nature.lod(R.cam.position); R.render(DT); const d = performance.now(); sync(); o.all.push(d - a); o.step.push(b - a); o.bird.push(c - b); o.render.push(d - c); o.tris.push(R.r.info.render.triangles); o.calls.push(R.r.info.render.calls); } return o; };
++    const bare = (sec) => { for (let i = 0; i < sec * 60; i++) { tick(); G.step(DT); } }, avg = (a, i) => a.slice(i, i + 30).reduce((x, y) => x + y, 0) / 30; bare(4); run(2);
++    const D = life ? ['design'] : ['design', 'point'], raw = {}, out = []; for (const d of D) raw[d] = [];
++    for (let round = -1; round < 3; round++) for (let q = 0; q < D.length; q++) { const d = D[(q + round + 2) % D.length]; free(); bare(life ? 25 : 2); const s = run(1.5); const { k } = call(d), g = run(6.5), [, i] = peakAt(g.all); if (round < 0) continue; const r = { called: k, peakAt: i / 60 }; for (const k of K) { r['free_' + k] = med(s[k]); r['peak_' + k] = avg(g[k], i); } r.over8 = g.all.filter((v) => v > 8.33).length / g.all.length; r.freeTris = mid(s.tris); r.peakTris = Math.max(...g.tris); r.calls = mid(g.calls); raw[d].push(r); }
++    for (const d of D) { const o = { n: f.n, life, design: d, runs: raw[d].length }; for (const k in raw[d][0]) o[k] = mid(raw[d].map((r) => r[k])); o.peakAll = raw[d].map((r) => +r.peak_all.toFixed(3)); out.push(o); }
++    if (check) { free(); bare(2); const z = run(1).render; zero = false; const r = run(.2).render; zero = true; out[0].check = { zero: mid(z), zeroMin: Math.min(...z), real: mid(r), realMin: Math.min(...r) }; } // 数を 0 にした命令と、ほんとうに描く命令とで、JavaScript 側の時間が同じか
++    return out; }, n === 361)); for (const r of frame.slice(n === 'life' ? -1 : -2)) console.log(JSON.stringify(r)); }
++  // ---- 組の数だけ ----
++  if (what === 'pairs') { pairs.push(...await p.evaluate(() => {
++    const G = __p02.G, B = G.birds, f = B.f, { DT, mid, peakAt, tick, free, call, life, out: far } = __t, D = ['design', 'wave1', 'wave2', 'wave4'], raw = {}, res = []; for (const d of D) raw[d] = [];
++    const run = (sec) => { const N = [], E = []; for (let i = 0; i < sec * 60; i++) { tick(); G.step(DT); N.push(f.pairs); let e = 0; for (let j = 0; j < f.n; j++) e += B.mode[j] === 5; E.push(e); } return { N, E }; };
++    for (let round = 0; round < 5; round++) for (const d of D) { free(); if (!life) far(); run(life ? 30 : 8); const s = run(4), { k } = call(d), g = run(8 + (+d.slice(4) || 0)), [m, i] = peakAt(g.N), down = (q) => (g.E.findIndex((e) => e >= q * k) + 1) / 60; raw[d].push({ called: k, free: peakAt(s.N)[0], pairs: m, at: i / 60, down10: down(.1), down50: down(.5), down95: down(.95) }); }
++    for (const d of D) { const o = { n: f.n, life, design: d, runs: raw[d].length }; for (const k in raw[d][0]) o[k] = +mid(raw[d].map((r) => r[k])).toFixed(2); const P = raw[d].map((r) => r.pairs); o.min = Math.round(Math.min(...P)); o.max = Math.round(Math.max(...P)); res.push(o); }
++    return res; })); for (const r of pairs.slice(-4)) console.log(JSON.stringify(r)); }
++  await p.close(); }
++await b.close(); srv.kill(); if (out) writeFileSync(out, JSON.stringify(what === 'pairs' ? { rows: pairs } : { load: [load0, os.loadavg()[0]], clock, rows, frame }, null, 1)); process.exit(0);
+diff --git a/games/p02/bench/pairs.mjs b/games/p02/bench/pairs.mjs
+new file mode 100644
+index 0000000..1c81eb6
+--- /dev/null
++++ b/games/p02/bench/pairs.mjs
+@@ -0,0 +1,6 @@
++// 時計を使わない比べ：距離を調べた組の数（連続 30 ステップの平均のいちばん重い所）と、降り終わるまでの秒。混んだ計算機でも同じ値になる。
++// node bench/pairs.mjs OUT.json   はじめの散らばり方を 5 通りに変えて、まん中の値をとる
++import { writeFileSync } from 'node:fs'; import { tally, MORE } from './core.js';
++const mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1], rows = [];
++for (const n of [100, 200, 400, 800, 1600]) for (const c of ['spread', 'point', 'slotsNland', ...MORE('base', 'feeders', 'wave', 'layout')]) { const R = [7, 1, 2, 3, 4].map((s) => tally(n, c, s)), P = R.map((r) => r.maxPairs); const o = { n, cond: c, pairs: mid(P), min: Math.min(...P), max: Math.max(...P), at: +mid(R.map((r) => r.at)).toFixed(2), down: R[0].down === null ? null : +mid(R.map((r) => r.down ?? 99)).toFixed(2), overlap: mid(R.map((r) => r.overlap)) }; rows.push(o); console.log(JSON.stringify(o)); }
++writeFileSync(process.argv[2], JSON.stringify({ seeds: 5, rows }, null, 1));
+diff --git a/games/p02/bench/results/game_pairs.json b/games/p02/bench/results/game_pairs.json
+new file mode 100644
+index 0000000..eaa9df2
+--- /dev/null
++++ b/games/p02/bench/results/game_pairs.json
+@@ -0,0 +1,124 @@
++{
++ "rows": [
++  {
++   "n": 361,
++   "life": false,
++   "design": "design",
++   "runs": 5,
++   "called": 360,
++   "free": 7335.23,
++   "pairs": 12415.27,
++   "at": 2.28,
++   "down10": 3.18,
++   "down50": 5.57,
++   "down95": 0,
++   "min": 11045,
++   "max": 14072
++  },
++  {
++   "n": 361,
++   "life": false,
++   "design": "wave1",
++   "runs": 5,
++   "called": 360,
++   "free": 6986.43,
++   "pairs": 11547.53,
++   "at": 2.45,
++   "down10": 3.03,
++   "down50": 6,
++   "down95": 0,
++   "min": 9530,
++   "max": 11810
++  },
++  {
++   "n": 361,
++   "life": false,
++   "design": "wave2",
++   "runs": 5,
++   "called": 360,
++   "free": 7281.33,
++   "pairs": 10792.67,
++   "at": 2.7,
++   "down10": 3.35,
++   "down50": 6.45,
++   "down95": 0,
++   "min": 9767,
++   "max": 11756
++  },
++  {
++   "n": 361,
++   "life": false,
++   "design": "wave4",
++   "runs": 5,
++   "called": 360,
++   "free": 7298.63,
++   "pairs": 9542.57,
++   "at": 1.65,
++   "down10": 2.95,
++   "down50": 7.17,
++   "down95": 0,
++   "min": 8917,
++   "max": 11256
++  },
++  {
++   "n": 361,
++   "life": true,
++   "design": "design",
++   "runs": 5,
++   "called": 225,
++   "free": 778.73,
++   "pairs": 2702.87,
++   "at": 1.27,
++   "down10": 3,
++   "down50": 6.57,
++   "down95": 0,
++   "min": 2562,
++   "max": 2769
++  },
++  {
++   "n": 361,
++   "life": true,
++   "design": "wave1",
++   "runs": 5,
++   "called": 225,
++   "free": 830.23,
++   "pairs": 2633.9,
++   "at": 2.28,
++   "down10": 3.08,
++   "down50": 7.03,
++   "down95": 0,
++   "min": 2467,
++   "max": 2756
++  },
++  {
++   "n": 361,
++   "life": true,
++   "design": "wave2",
++   "runs": 5,
++   "called": 225,
++   "free": 870.17,
++   "pairs": 2561.43,
++   "at": 2.28,
++   "down10": 3.17,
++   "down50": 7.32,
++   "down95": 0,
++   "min": 2515,
++   "max": 2942
++  },
++  {
++   "n": 361,
++   "life": true,
++   "design": "wave4",
++   "runs": 5,
++   "called": 225,
++   "free": 889.6,
++   "pairs": 2545.57,
++   "at": 1.62,
++   "down10": 3.43,
++   "down50": 8.37,
++   "down95": 0,
++   "min": 2478,
++   "max": 2692
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/games/p02/bench/results/pairs.json b/games/p02/bench/results/pairs.json
+new file mode 100644
+index 0000000..2bf2476
+--- /dev/null
++++ b/games/p02/bench/results/pairs.json
+@@ -0,0 +1,655 @@
++{
++ "seeds": 5,
++ "rows": [
++  {
++   "n": 100,
++   "cond": "spread",
++   "pairs": 1309,
++   "min": 1236,
++   "max": 1369,
++   "at": 6.33,
++   "down": null,
++   "overlap": 0
++  },
++  {
++   "n": 100,
++   "cond": "point",
++   "pairs": 12479,
++   "min": 12257,
++   "max": 12614,
++   "at": 7.48,
++   "down": null,
++   "overlap": 1
++  },
++  {
++   "n": 100,
++   "cond": "slotsNland",
++   "pairs": 1383,
++   "min": 1316,
++   "max": 1410,
++   "at": 3.35,
++   "down": 6.53,
++   "overlap": 0
++  },
++  {
++   "n": 100,
++   "cond": "near",
++   "pairs": 1340,
++   "min": 1244,
++   "max": 1409,
++   "at": 3.52,
++   "down": 6.82,
++   "overlap": 0
++  },
++  {
++   "n": 100,
++   "cond": "land2",
++   "pairs": 1253,
++   "min": 1230,
++   "max": 1287,
++   "at": 1.9,
++   "down": 6.75,
++   "overlap": 0
++  },
++  {
++   "n": 100,
++   "cond": "land4",
++   "pairs": 1241,
++   "min": 1240,
++   "max": 1253,
++   "at": 2,
++   "down": 5.25,
++   "overlap": 0
++  },
++  {
++   "n": 100,
++   "cond": "point2",
++   "pairs": 5914,
++   "min": 5886,
++   "max": 6022,
++   "at": 7.73,
++   "down": null,
++   "overlap": 1
++  },
++  {
++   "n": 100,
++   "cond": "point4",
++   "pairs": 2853,
++   "min": 2786,
++   "max": 2907,
++   "at": 7.75,
++   "down": null,
++   "overlap": 0.98
++  },
++  {
++   "n": 100,
++   "cond": "wave1",
++   "pairs": 1271,
++   "min": 1242,
++   "max": 1303,
++   "at": 3.3,
++   "down": 7.85,
++   "overlap": 0
++  },
++  {
++   "n": 100,
++   "cond": "wave2",
++   "pairs": 1251,
++   "min": 1208,
++   "max": 1272,
++   "at": 1.47,
++   "down": 8.48,
++   "overlap": 0
++  },
++  {
++   "n": 100,
++   "cond": "wave4",
++   "pairs": 1236,
++   "min": 1214,
++   "max": 1287,
++   "at": 2.7,
++   "down": 9.52,
++   "overlap": 0
++  },
++  {
++   "n": 100,
++   "cond": "rings",
++   "pairs": 1314,
++   "min": 1295,
++   "max": 1369,
++   "at": 3.47,
++   "down": 6.8,
++   "overlap": 0
++  },
++  {
++   "n": 100,
++   "cond": "grid",
++   "pairs": 1354,
++   "min": 1308,
++   "max": 1390,
++   "at": 3.43,
++   "down": 6.83,
++   "overlap": 0
++  },
++  {
++   "n": 200,
++   "cond": "spread",
++   "pairs": 2832,
++   "min": 2806,
++   "max": 2861,
++   "at": 6.8,
++   "down": null,
++   "overlap": 0
++  },
++  {
++   "n": 200,
++   "cond": "point",
++   "pairs": 50853,
++   "min": 50419,
++   "max": 51327,
++   "at": 7.27,
++   "down": null,
++   "overlap": 1
++  },
++  {
++   "n": 200,
++   "cond": "slotsNland",
++   "pairs": 3131,
++   "min": 2938,
++   "max": 3420,
++   "at": 3.57,
++   "down": 6.52,
++   "overlap": 0
++  },
++  {
++   "n": 200,
++   "cond": "near",
++   "pairs": 3089,
++   "min": 2892,
++   "max": 3232,
++   "at": 3.35,
++   "down": 6.98,
++   "overlap": 0
++  },
++  {
++   "n": 200,
++   "cond": "land2",
++   "pairs": 2715,
++   "min": 2640,
++   "max": 3055,
++   "at": 1.95,
++   "down": 6.23,
++   "overlap": 0
++  },
++  {
++   "n": 200,
++   "cond": "land4",
++   "pairs": 2818,
++   "min": 2694,
++   "max": 2850,
++   "at": 2.13,
++   "down": 5.22,
++   "overlap": 0
++  },
++  {
++   "n": 200,
++   "cond": "point2",
++   "pairs": 24543,
++   "min": 24483,
++   "max": 24841,
++   "at": 7.5,
++   "down": null,
++   "overlap": 1
++  },
++  {
++   "n": 200,
++   "cond": "point4",
++   "pairs": 11798,
++   "min": 11558,
++   "max": 11920,
++   "at": 6.1,
++   "down": null,
++   "overlap": 0.99
++  },
++  {
++   "n": 200,
++   "cond": "wave1",
++   "pairs": 2903,
++   "min": 2614,
++   "max": 3090,
++   "at": 3.3,
++   "down": 7.98,
++   "overlap": 0
++  },
++  {
++   "n": 200,
++   "cond": "wave2",
++   "pairs": 2788,
++   "min": 2599,
++   "max": 2946,
++   "at": 3.55,
++   "down": 8.68,
++   "overlap": 0
++  },
++  {
++   "n": 200,
++   "cond": "wave4",
++   "pairs": 2698,
++   "min": 2624,
++   "max": 2701,
++   "at": 2.3,
++   "down": 9.67,
++   "overlap": 0
++  },
++  {
++   "n": 200,
++   "cond": "rings",
++   "pairs": 3027,
++   "min": 2875,
++   "max": 3429,
++   "at": 3.42,
++   "down": 6.85,
++   "overlap": 0
++  },
++  {
++   "n": 200,
++   "cond": "grid",
++   "pairs": 3075,
++   "min": 2849,
++   "max": 3252,
++   "at": 3.38,
++   "down": 6.97,
++   "overlap": 0
++  },
++  {
++   "n": 400,
++   "cond": "spread",
++   "pairs": 6484,
++   "min": 6183,
++   "max": 6530,
++   "at": 6.02,
++   "down": null,
++   "overlap": 0
++  },
++  {
++   "n": 400,
++   "cond": "point",
++   "pairs": 186038,
++   "min": 185707,
++   "max": 186763,
++   "at": 7.75,
++   "down": null,
++   "overlap": 0.9825
++  },
++  {
++   "n": 400,
++   "cond": "slotsNland",
++   "pairs": 7871,
++   "min": 7474,
++   "max": 8363,
++   "at": 3.67,
++   "down": 6.47,
++   "overlap": 0
++  },
++  {
++   "n": 400,
++   "cond": "near",
++   "pairs": 7363,
++   "min": 6842,
++   "max": 7932,
++   "at": 3.77,
++   "down": 7.17,
++   "overlap": 0
++  },
++  {
++   "n": 400,
++   "cond": "land2",
++   "pairs": 6995,
++   "min": 6790,
++   "max": 7277,
++   "at": 2.85,
++   "down": 6.38,
++   "overlap": 0
++  },
++  {
++   "n": 400,
++   "cond": "land4",
++   "pairs": 7081,
++   "min": 6989,
++   "max": 7295,
++   "at": 2.62,
++   "down": 5.23,
++   "overlap": 0
++  },
++  {
++   "n": 400,
++   "cond": "point2",
++   "pairs": 96292,
++   "min": 95769,
++   "max": 96604,
++   "at": 7.7,
++   "down": null,
++   "overlap": 1
++  },
++  {
++   "n": 400,
++   "cond": "point4",
++   "pairs": 45883,
++   "min": 45365,
++   "max": 46371,
++   "at": 7.75,
++   "down": null,
++   "overlap": 0.985
++  },
++  {
++   "n": 400,
++   "cond": "wave1",
++   "pairs": 6547,
++   "min": 6287,
++   "max": 7508,
++   "at": 3.48,
++   "down": 7.97,
++   "overlap": 0
++  },
++  {
++   "n": 400,
++   "cond": "wave2",
++   "pairs": 6145,
++   "min": 5837,
++   "max": 6847,
++   "at": 3.35,
++   "down": 8.72,
++   "overlap": 0
++  },
++  {
++   "n": 400,
++   "cond": "wave4",
++   "pairs": 6012,
++   "min": 5582,
++   "max": 6306,
++   "at": 3.32,
++   "down": 9.77,
++   "overlap": 0
++  },
++  {
++   "n": 400,
++   "cond": "rings",
++   "pairs": 7564,
++   "min": 6766,
++   "max": 7803,
++   "at": 3.4,
++   "down": 7.17,
++   "overlap": 0
++  },
++  {
++   "n": 400,
++   "cond": "grid",
++   "pairs": 7576,
++   "min": 6794,
++   "max": 7805,
++   "at": 3.52,
++   "down": 7.2,
++   "overlap": 0
++  },
++  {
++   "n": 800,
++   "cond": "spread",
++   "pairs": 15306,
++   "min": 14903,
++   "max": 15582,
++   "at": 7.17,
++   "down": null,
++   "overlap": 0
++  },
++  {
++   "n": 800,
++   "cond": "point",
++   "pairs": 748822,
++   "min": 747158,
++   "max": 752138,
++   "at": 7.55,
++   "down": null,
++   "overlap": 0.9825
++  },
++  {
++   "n": 800,
++   "cond": "slotsNland",
++   "pairs": 22966,
++   "min": 21239,
++   "max": 25578,
++   "at": 4.12,
++   "down": 6.48,
++   "overlap": 0
++  },
++  {
++   "n": 800,
++   "cond": "near",
++   "pairs": 19856,
++   "min": 19404,
++   "max": 21406,
++   "at": 3.6,
++   "down": 7.48,
++   "overlap": 0.0075
++  },
++  {
++   "n": 800,
++   "cond": "land2",
++   "pairs": 18928,
++   "min": 17687,
++   "max": 19013,
++   "at": 2.82,
++   "down": 6.58,
++   "overlap": 0
++  },
++  {
++   "n": 800,
++   "cond": "land4",
++   "pairs": 19940,
++   "min": 18575,
++   "max": 20349,
++   "at": 2.72,
++   "down": 5.25,
++   "overlap": 0
++  },
++  {
++   "n": 800,
++   "cond": "point2",
++   "pairs": 389371,
++   "min": 388754,
++   "max": 390895,
++   "at": 7.75,
++   "down": null,
++   "overlap": 0.9925
++  },
++  {
++   "n": 800,
++   "cond": "point4",
++   "pairs": 187937,
++   "min": 186649,
++   "max": 188810,
++   "at": 7.75,
++   "down": null,
++   "overlap": 0.9925
++  },
++  {
++   "n": 800,
++   "cond": "wave1",
++   "pairs": 17270,
++   "min": 16848,
++   "max": 18716,
++   "at": 3.55,
++   "down": 8.3,
++   "overlap": 0.005
++  },
++  {
++   "n": 800,
++   "cond": "wave2",
++   "pairs": 15995,
++   "min": 15844,
++   "max": 16569,
++   "at": 3.53,
++   "down": 9.03,
++   "overlap": 0
++  },
++  {
++   "n": 800,
++   "cond": "wave4",
++   "pairs": 14534,
++   "min": 14027,
++   "max": 15370,
++   "at": 3.6,
++   "down": 10.15,
++   "overlap": 0
++  },
++  {
++   "n": 800,
++   "cond": "rings",
++   "pairs": 20280,
++   "min": 18722,
++   "max": 20798,
++   "at": 3.55,
++   "down": 7.37,
++   "overlap": 0
++  },
++  {
++   "n": 800,
++   "cond": "grid",
++   "pairs": 20785,
++   "min": 19293,
++   "max": 21535,
++   "at": 3.65,
++   "down": 7.5,
++   "overlap": 0.005
++  },
++  {
++   "n": 1600,
++   "cond": "spread",
++   "pairs": 40576,
++   "min": 39022,
++   "max": 42483,
++   "at": 7.58,
++   "down": null,
++   "overlap": 0
++  },
++  {
++   "n": 1600,
++   "cond": "point",
++   "pairs": 3009200,
++   "min": 3002500,
++   "max": 3010210,
++   "at": 7.47,
++   "down": null,
++   "overlap": 0.96
++  },
++  {
++   "n": 1600,
++   "cond": "slotsNland",
++   "pairs": 67266,
++   "min": 64546,
++   "max": 70792,
++   "at": 4.38,
++   "down": 6.72,
++   "overlap": 0
++  },
++  {
++   "n": 1600,
++   "cond": "near",
++   "pairs": 53412,
++   "min": 51429,
++   "max": 55427,
++   "at": 3.6,
++   "down": 7.82,
++   "overlap": 0.0175
++  },
++  {
++   "n": 1600,
++   "cond": "land2",
++   "pairs": 53052,
++   "min": 51014,
++   "max": 54738,
++   "at": 2.82,
++   "down": 6.6,
++   "overlap": 0
++  },
++  {
++   "n": 1600,
++   "cond": "land4",
++   "pairs": 56843,
++   "min": 55532,
++   "max": 58282,
++   "at": 2.6,
++   "down": 5.28,
++   "overlap": 0
++  },
++  {
++   "n": 1600,
++   "cond": "point2",
++   "pairs": 1570974,
++   "min": 1569226,
++   "max": 1571231,
++   "at": 7.75,
++   "down": null,
++   "overlap": 0.975
++  },
++  {
++   "n": 1600,
++   "cond": "point4",
++   "pairs": 758702,
++   "min": 755121,
++   "max": 760181,
++   "at": 7.75,
++   "down": null,
++   "overlap": 0.985
++  },
++  {
++   "n": 1600,
++   "cond": "wave1",
++   "pairs": 44720,
++   "min": 43594,
++   "max": 45199,
++   "at": 3.63,
++   "down": 8.65,
++   "overlap": 0.01
++  },
++  {
++   "n": 1600,
++   "cond": "wave2",
++   "pairs": 41035,
++   "min": 40318,
++   "max": 41864,
++   "at": 3.43,
++   "down": 9.35,
++   "overlap": 0.0075
++  },
++  {
++   "n": 1600,
++   "cond": "wave4",
++   "pairs": 36503,
++   "min": 36011,
++   "max": 38323,
++   "at": 3.57,
++   "down": 10.55,
++   "overlap": 0
++  },
++  {
++   "n": 1600,
++   "cond": "rings",
++   "pairs": 54399,
++   "min": 52372,
++   "max": 57102,
++   "at": 3.67,
++   "down": 7.8,
++   "overlap": 0.0225
++  },
++  {
++   "n": 1600,
++   "cond": "grid",
++   "pairs": 54784,
++   "min": 52318,
++   "max": 56016,
++   "at": 3.55,
++   "down": 7.8,
++   "overlap": 0.0175
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/games/p02/bench/run.mjs b/games/p02/bench/run.mjs
+index 6ef310e..00fdb6c 100644
+--- a/games/p02/bench/run.mjs
++++ b/games/p02/bench/run.mjs
+@@ -1,11 +1,13 @@
+-// 群れの正式計測（Node）。1 条件ずつ別プロセスで測り、3 回の中央値を取る。
+-// node bench/run.mjs OUT.json [組] 組 = main | brute | gap
++// 群れの正式計測（Node）。1 条件ずつ別プロセスで測り、3 回の中央値を取る。3 回は、全部の条件をひと回りしてから次の回へ進む（途中で計算機の調子が変わっても、条件どうしの比べが傾かない）
++// node bench/run.mjs OUT.json [組] 組 = main | brute | gap | more
+ import { execFileSync } from 'node:child_process'; import { writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import os from 'node:os';
+ const self = fileURLToPath(import.meta.url);
+ if (process.argv[2] === '--one') { const { measure } = await import('./core.js'); const [n, c, s, gap] = process.argv.slice(3); const o = gap ? { gap: +gap } : {}; measure(300, 'spread', s, { limitMs: 250 }); measure(300, 'point', s, { limitMs: 250 }); measure(300, 'slotsNland', s, { limitMs: 250 }); console.log(JSON.stringify(measure(+n, c, s, { limitMs: 20000, ...o }))); process.exit(0); }
+-const [out, set = 'main'] = process.argv.slice(2); const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1]; const J = [];
+-if (set === 'main') for (const n of [100, 200, 400, 800, 1600]) for (const c of ['spread', 'point', 'slots8', 'slots32', 'slotsN4', 'slotsN', 'slotsNland', 'pointCap']) J.push([n, c, 'hash']);
++const { MAIN, MORE } = await import('./core.js'); const [out, set = 'main'] = process.argv.slice(2); const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1]; const J = [];
++if (set === 'main') for (const n of [100, 200, 400, 800, 1600]) for (const c of MAIN) J.push([n, c, 'hash']);
+ if (set === 'brute') for (const n of [100, 200, 400, 800, 1600]) for (const c of ['spread', 'point']) J.push([n, c, 'brute']);
+ if (set === 'gap') for (const g of [.10, .17, .25, .34, .50, .70]) for (const c of ['slotsN', 'slotsNland']) J.push([800, c, 'hash', g]);
+-const R = []; for (const j of J) { const r = [0, 1, 2].map(() => JSON.parse(execFileSync(process.execPath, [self, '--one', ...j.map(String)], { encoding: 'utf8' }))); const m = { ...r[0] }; for (const k of ['mean', 'p95', 'peak', 'hold', 'free', 'peakPairs']) m[k] = med(r.map((x) => x[k])); m.spreadOfRuns = Math.max(...r.map((x) => x.peak)) / Math.min(...r.map((x) => x.peak)); if (j[3]) m.gap = j[3]; R.push(m); console.log(j.join(' '), 'free', m.free.toFixed(3), 'peak', m.peak.toFixed(3), 'hold', m.hold.toFixed(3), 'pairs', m.peakPairs, 'near', m.nearest.toFixed(2), 'overlap', (m.overlap * 100).toFixed(0) + '%'); }
+-writeFileSync(out, JSON.stringify({ host: `${os.cpus()[0].model} ×${os.cpus().length}`, node: process.version, set, rows: R }, null, 1));
++if (set === 'more') for (const n of [400, 800, 1600]) for (const c of MORE('base', 'feeders', 'wave')) J.push([n, c, 'hash']); // 100・200 羽は組の数（pairs.mjs）に差が出ないので、時間は測らない
++const load0 = os.loadavg()[0], runs = J.map(() => []); for (let k = 0; k < 3; k++) J.forEach((j, i) => runs[i].push(JSON.parse(execFileSync(process.execPath, [self, '--one', ...j.map(String)], { encoding: 'utf8' }))));
++const R = J.map((j, i) => { const r = runs[i], m = { ...r[0] }; for (const k of ['mean', 'p95', 'peak', 'hold', 'free', 'peakPairs']) m[k] = med(r.map((x) => x[k])); m.spreadOfRuns = Math.max(...r.map((x) => x.peak)) / Math.min(...r.map((x) => x.peak)); if (j[3]) m.gap = j[3]; console.log(j.join(' '), 'free', m.free.toFixed(3), 'peak', m.peak.toFixed(3), 'hold', m.hold.toFixed(3), 'pairs', m.peakPairs, 'near', m.nearest.toFixed(2), 'overlap', (m.overlap * 100).toFixed(0) + '%', '幅', m.spreadOfRuns.toFixed(2)); return m; });
++writeFileSync(out, JSON.stringify({ host: `${os.cpus()[0].model} ×${os.cpus().length}`, node: process.version, set, load: [load0, os.loadavg()[0]], rows: R }, null, 1));

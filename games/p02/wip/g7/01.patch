@@ -1,0 +1,453 @@
+diff --git a/games/p02/tools/model/arch.py b/games/p02/tools/model/arch.py
+index ecdbb96..6092dbf 100644
+--- a/games/p02/tools/model/arch.py
++++ b/games/p02/tools/model/arch.py
+@@ -73,41 +73,53 @@ def archivolt(ac, op, r, sgn, prof, trim, foot=0.0):
+     return g
+ 
+ 
+-def leaf_shape(w, h, curl, cup=.25, nu=4, nv=6):
++def leaf_shape(w, h, curl, cup=.25, nu=4, nv=6, blunt=0):
+     """柱頭の葉。根元が原点、+Y へ伸び +Z へ反る"""
+     u = np.linspace(-1, 1, nu + 1); t = np.linspace(0, 1, nv + 1); U, T = np.meshgrid(u, t, indexing='ij')
+     wid = w * (np.sin(np.pi * np.clip(T * .86 + .14, 0, 1)) ** .7) * (1 - .10 * np.abs(np.sin(T * np.pi * 3.5)))
++    if blunt: wid = w * np.sin(np.pi * (T * lerp(.86, .78, blunt) + .14)) ** .5 * (1 - .16 * np.abs(np.sin(T * np.pi * 3)))
+     a = T ** 1.6 * curl; X = U * wid; Y = h * np.where(T < .6, T, .6 + .4 * np.sin((T - .6) / .4 * 1.2) / np.sin(1.2) * .8); Z = h * .42 * T ** 3 * curl + cup * wid * (1 - np.abs(U) ** 1.5) * .5
+     return X, Y, Z
+ 
+ 
+-def column(h, r=.25, n=36, flutes=18, cap=.5, base=.3, mat_tint=STONE, simple=False):
++def column(h, r=.25, n=36, flutes=18, cap=.5, base=.3, mat_tint=STONE, simple=False, drums=0):
+     """基壇つきの溝彫り円柱と葉の柱頭。原点は床。simple は遠い上の階用"""
+-    ps = []; N = 16 if simple else 28
++    ps = []; N = 16 if simple else 28; hide = dict(a0=.87, a1=TAU - .87) if drums else {}; N = 20 if drums else N   # drums の柱は壁を背負うので、裏（+Z）を省く
+     b = r * 1.0
+     prof = [(b * 1.62, 0), (b * 1.62, base * .30), (b * 1.60, base * .32)]
+-    ps += [('trim', lathe([(b * 1.62, 0), (b * 1.62, base * .34)], n=N, uv=(2, [.86, .90])))]
+-    ps += [('trim', lathe([(b * 1.62, base * .34), (b * 1.30, base * .36)], n=N, uv=(2, [.90, .92])))]
+-    t = np.linspace(-np.pi / 2, np.pi / 2, 7); ps.append(('trim', lathe(np.stack([b * 1.30 + np.cos(t) * base * .12, base * (.48 + .12 * np.sin(t))], 1), n=N, uv=(2, np.linspace(.72, .76, 7)))))
+-    ps.append(('trim', lathe([(b * 1.30, base * .60), (b * 1.13, base * .66), (b * 1.10, base * .74), (b * 1.16, base * .80)], n=N, uv=(2, np.linspace(.76, .80, 4)))))
+-    ps.append(('trim', lathe(np.stack([b * 1.12 + np.cos(t) * base * .07, base * (.86 + .07 * np.sin(t))], 1), n=N, uv=(2, np.linspace(.72, .76, 7)))))
++    ps += [('trim', lathe([(b * 1.62, 0), (b * 1.62, base * .34)], n=N, **hide, uv=(2, [.86, .90])))]
++    ps += [('trim', lathe([(b * 1.62, base * .34), (b * 1.30, base * .36)], n=N, **hide, uv=(2, [.90, .92])))]
++    t = np.linspace(-np.pi / 2, np.pi / 2, 7); ps.append(('trim', lathe(np.stack([b * 1.30 + np.cos(t) * base * .12, base * (.48 + .12 * np.sin(t))], 1), n=N, **hide, uv=(2, np.linspace(.72, .76, 7)))))
++    ps.append(('trim', lathe([(b * 1.30, base * .60), (b * 1.13, base * .66), (b * 1.10, base * .74), (b * 1.16, base * .80)], n=N, **hide, uv=(2, np.linspace(.76, .80, 4)))))
++    ps.append(('trim', lathe(np.concatenate([np.stack([b * 1.12 + np.cos(t) * base * .07, base * (.86 + .07 * np.sin(t))], 1), [(b * .88, base * .945)]]), n=N, **hide, uv=(2, np.linspace(.72, .77, 8)))))   # 胴との間のすき間もふさぐ
+     y0, y1 = base * .94, h - cap
+-    m = flutes * (2 if simple else 4); A = np.linspace(0, TAU, m + 1); Y = np.concatenate([[y0, y0 + .05], np.linspace(y0 + .12, y1 - .12, 3 if simple else 6), [y1 - .05, y1]])
+-    f = np.abs(np.sin(A * flutes / 2)) ** .7; fade = np.ones(len(Y)); fade[[0, 1, -1, -2]] = 0
+-    R = lerp(r, r * .86, ((Y - y0) / (y1 - y0)) ** 1.6)[None] * (1 - .075 * (1 - f)[:, None] * 0 - .085 * f[:, None] * fade[None])
+-    P = polar(A[:, None], R, Y[None]); ps.append(('trim', grid(P, np.stack(np.broadcast_arrays(A[:, None] / TAU * 1.0, .72 + .26 * ((Y[None] * .35) % 1.0) * 0 + np.linspace(.71, .99, len(Y))[None]), -1))))
++    if drums:
++        # 胴：平らな畝と深い溝。drums 個の輪を目地で継ぎ、壁に隠れる裏（+Z）は省く
++        w = TAU / flutes; k = np.arange(flutes * 4 + 1); A = (k // 4 + np.array([0, .20, .42, .78])[k % 4]) * w; dp = np.array([0, 0, .105, .105])[k % 4]; k = (A > 2.2 * w) & (A < TAU - 1.9 * w); A, dp = A[k], dp[k]
++        rd = np.random.default_rng(31); Z = np.linspace(y0, y1, drums + 1); lo, hi = PLAIN
++        for i, (za, zb) in enumerate(zip(Z[:-1], Z[1:])):
++            yy = np.array([za, za + .010] + ([za + .06, za + .11] if i == 0 else []) + ([zb - .11, zb - .06] if i == drums - 1 else []) + [zb - .010, zb]); fd = np.ones(len(yy)); q = np.ones(len(yy)); q[[0, -1]] = 1 - .012 / r
++            if i == 0: fd[:3] = 0
++            if i == drums - 1: fd[-3:] = 0
++            R = lerp(r, r * .86, ((yy - y0) / (y1 - y0)) ** 1.6) * q; ps.append(('trim', grid(polar(A[:, None], R[None] * (1 - dp[:, None] * fd[None]), yy[None]), np.stack(np.broadcast_arrays(A[:, None] * r / 2 + rd.random(), lerp(lo, hi, (yy - za) / (zb - za))[None]), -1)).tint(shade(rd, .035))))
++    else:
++        m = flutes * (2 if simple else 4); A = np.linspace(0, TAU, m + 1); Y = np.concatenate([[y0, y0 + .05], np.linspace(y0 + .12, y1 - .12, 3 if simple else 6), [y1 - .05, y1]])
++        f = np.abs(np.sin(A * flutes / 2)) ** .7; fade = np.ones(len(Y)); fade[[0, 1, -1, -2]] = 0
++        R = lerp(r, r * .86, ((Y - y0) / (y1 - y0)) ** 1.6)[None] * (1 - .075 * (1 - f)[:, None] * 0 - .085 * f[:, None] * fade[None])
++        P = polar(A[:, None], R, Y[None]); ps.append(('trim', grid(P, np.stack(np.broadcast_arrays(A[:, None] / TAU * 1.0, .72 + .26 * ((Y[None] * .35) % 1.0) * 0 + np.linspace(.71, .99, len(Y))[None]), -1))))
+     # 柱頭
+-    rt = r * .86; ps.append(('trim', lathe(np.stack([rt + np.cos(t) * .022, y1 + .02 + .022 * np.sin(t)], 1), n=N, uv=(2, np.linspace(.0, .07, 7)))))
+-    q = np.linspace(0, 1, 8); ps.append(('trim', lathe(np.stack([rt * (1.0 + .55 * q ** 2.6), y1 + .03 + (cap - .11) * q], 1), n=N, uv=(1, np.linspace(.72, .86, 8)))))
++    rt = r * .86; ps.append(('trim', lathe(np.stack([rt + np.cos(t) * .022, y1 + .02 + .022 * np.sin(t)], 1), n=N, **hide, uv=(2, np.linspace(.0, .07, 7)))))
++    q = np.linspace(0, 1, 8); ps.append(('trim', lathe(np.stack([rt * (1.0 + .55 * q ** 2.6), y1 + .03 + (cap - .11) * q], 1), n=N, **hide, uv=(1, np.linspace(.72, .86, 8)))))
+     lv = []
+     for tier, (cnt, hh, ww, y, off, out) in enumerate([(8, cap * .46, r * .40, y1 + .035, 0, rt + .004), (8, cap * .76, r * .42, y1 + .04, .5, rt + .012)]):
+-        X, Yy, Z = leaf_shape(ww, hh, 1.0)
++        X, Yy, Z = leaf_shape(ww * (1.5 if drums else 1), hh, 1.35 if drums else 1.0, blunt=1 if drums else 0)
+         g = grid(np.stack([X, Yy, Z], -1), np.stack([X * .3 + .5, .72 + .2 * Yy / hh], -1), flip=False)
+         bk = g.copy(); bk.tri = bk.tri[:, ::-1]; bk.nrm = -bk.nrm; bk.pos = bk.pos - g.nrm * .004
+         for i in range(cnt):
+-            for s in ((g,) if simple else (g, bk)): lv.append(s.copy().move(0, y, out).turn((i + off) / cnt * TAU))
++            if drums and np.cos((i + off) / cnt * TAU) > .64: continue
++            for s in ((g,) if simple or drums else (g, bk)): lv.append(s.copy().move(0, y, out).turn((i + off) / cnt * TAU))
+     # 四隅の渦
+-    for i in range(4):
++    for i in ((1, 2) if drums else range(4)):
+         a = np.linspace(0, TAU * 1.35, 16); rr = .052 * (1 - a / a[-1] * .8); c = np.stack([np.zeros_like(a), np.sin(a - .4) * rr, np.cos(a - .4) * rr], 1)
+         stem = np.stack([np.zeros(8), np.linspace(-cap * .5, 0, 8), np.linspace(-.12, 0, 8) ** 1], 1)
+         p = tube(np.concatenate([stem + c[0], c[1:]]), np.concatenate([np.linspace(.010, .017, 8), np.linspace(.017, .008, 15)]), n=5, uv=(.3, .1)); p.uv[:, 1] = p.uv[:, 1] % .2 + .74
+@@ -117,19 +129,116 @@ def column(h, r=.25, n=36, flutes=18, cap=.5, base=.3, mat_tint=STONE, simple=Fa
+     out = join([p for _, p in ps]); out.tint(mat_tint); return out
+ 
+ 
+-def baluster(h=.62, r=.055, n=8, lod=0):
+-    p = np.array([(1.0, 0), (1.0, .06), (.55, .09), (.50, .13), (.95, .30), (1.0, .38), (.80, .52), (.42, .72), (.40, .80), (.70, .84), (.70, .88), (.45, .90), (.95, .94), (.95, 1.0)])
+-    if lod: p = p[[1, 2, 4, 6, 8, 10, 12]]
+-    p = p * np.array([r, h]); g = lathe(p, n=6 if lod else n, uv=(.3, np.linspace(.72, .98, len(p)))); return g
++# ---- 石積み：1 個ずつの石を目地で分け、色と模様をずらす ------------------------------------------
++PLAIN = (.715, .985)              # trim の図版のうち、のみ跡のある無地の所（2 m で 1 枚ぶん）
++def shade(r, k=.05): return np.clip(np.clip(.94 + r.normal() * k, .82, 1.0) * (1 + np.array([.02, 0, -.045]) * r.normal()), 0, 1)
++def plainuv(p, r):
++    """面の向きごとに実寸で貼る。帯の高さに収まらない石は縮める"""
++    lo, hi = PLAIN; uv = boxuv(p.pos, p.nrm, 2.0); a = np.argmax(np.abs(p.nrm), 1); o = r.uniform(0, 1, 3)
++    for k in range(3):
++        m = a == k
++        if m.any(): q = uv[m, 1]; w = max(np.ptp(q), 1e-6); f = min(1, (hi - lo) / w); uv[m, 1] = lo + (q - q.min()) * f + (hi - lo - w * f) * o[k]; uv[m, 0] += o[k]
++    p.uv = uv.astype(np.float32); return p
++def stone(sx, sy, sz, b=.022, seed=0, seg=(1, 1, 1), chip=1):
++    """面取りした切り石。chip 個の角を欠けさせる"""
++    st = rng.bit_generator.state; p = rbox(sx, sy, sz, b, seg=seg); rng.bit_generator.state = st; r = np.random.default_rng(seed); h = np.array([sx, sy, sz]) / 2
++    for _ in range(chip):
++        c = r.choice([-1, 1], 3) * h; c[1] = abs(c[1]) if r.random() < .75 else c[1]; k = r.uniform(.5, 1.3, 3) * b; w = np.clip(1 - np.linalg.norm(p.pos - c, axis=1) / (b * 3), 0, 1); p.pos -= (np.sign(c) * k * w[:, None]).astype(np.float32)
++    return plainuv(p, r).tint(shade(r))
++def off2(prof, g, closed):
++    """断面を内側へ g だけ縮める（反時計回りが外向き）"""
++    q = np.asarray(prof, float); e = np.roll(q, -1, 0) - np.roll(q, 1, 0) if closed else np.gradient(q, axis=0); n = norm(np.stack([e[:, 1], -e[:, 0]], 1)); return q - n * g
++def coursed(prof, cuts, g=.012, r0=None, seed=0, closed=False, mid=0, ang=35, uv=2.0):
++    """断面 prof=[(半径, 高さ)]（外が右、下から上）を角度 cuts で切り、V の目地を入れて回す"""
++    prof = np.asarray(prof, float); inn = off2(prof, g, closed); r = np.random.default_rng(seed); r0 = r0 or prof[:, 0].mean(); ps = []
++    if closed: prof, inn = np.concatenate([prof, prof[:1]]), np.concatenate([inn, inn[:1]])
++    c = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(prof, axis=0), axis=1))]) / uv; k = min(1, (PLAIN[1] - PLAIN[0]) / c[-1])
++    for a0, a1 in zip(cuts[:-1], cuts[1:]):
++        d = np.sign(a1 - a0) * g / r0; A = np.concatenate([[a0, a0 + d], np.linspace(a0, a1, mid + 2)[1:-1], [a1 - d, a1]]); P = np.stack([polar(a, q[:, 0], q[:, 1]) for a, q in zip(A, [inn] + [prof] * (mid + 2) + [inn])])
++        p = grid(P, np.stack(np.broadcast_arrays(((A - a0) * r0 / uv + r.random())[:, None], (PLAIN[0] + c * k + r.random() * (PLAIN[1] - PLAIN[0] - c[-1] * k))[None]), -1)); ps.append(p.tint(shade(r)))
++    return hard(join(ps), ang)
++def pier(lv, seed=0, c=.018, back=True, cap=True):
++    """角柱：lv=[[(高さ, 幅の半分, 奥行きの半分)…], …] の 1 組が石 1 個。角は c だけ落とす。back=False なら奥（-Z）の面を省く"""
++    r = np.random.default_rng(seed); ps = []
++    for L in lv:
++        P = []
++        for y, w, d in L: q = np.array([(w, -d), (w, d - c), (w - c, d), (c - w, d), (-w, d - c), (-w, -d)] if not back else [(w - c, -d), (w, c - d), (w, d - c), (w - c, d), (c - w, d), (-w, d - c), (-w, c - d), (c - w, -d), (w - c, -d)]); P.append(np.stack([q[:, 0], np.full(len(q), y), q[:, 1]], 1))
++        P = np.stack(P, 1); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P.mean(1), axis=0), axis=1))]) / 2; t = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P.mean(0) + np.array([1, 0, 0]) * np.array([[w] for _, w, _ in L]), axis=0), axis=1))]) / 2; k = min(1, (PLAIN[1] - PLAIN[0]) / t[-1])
++        g = grid(P, np.stack(np.broadcast_arrays((s + r.random())[:, None], (PLAIN[0] + t * k + r.random() * (PLAIN[1] - PLAIN[0] - t[-1] * k))[None]), -1)); orient(g, (0, (L[0][0] + L[-1][0]) / 2, -.2 if not back else 0)); ps.append(g.tint(shade(r)))
++    if cap: q = P[:, -1]; q = q[:-1] if back else q; m = len(q); f = Patch(q, np.broadcast_to([0., 1, 0], (m, 3)), q[:, [0, 2]] / 2 + np.array([.5, .85]), np.array([(0, i, i + 1) for i in range(1, m - 1)])); a, b, e = f.pos[f.tri[0]]; f.tri = f.tri if np.cross(b - a, e - a)[1] > 0 else f.tri[:, ::-1].copy(); ps.append(f.tint(shade(r)))
++    return hard(join(ps), 35)
++def joints(y0, y1, n, w, d, g=.012):
++    """pier 用：y0〜y1 を n 段に積み、段ごとに目地をへこませる"""
++    Y = np.linspace(y0, y1, n + 1); return [[(a, w - g, d - g), (a + g, w, d), (b - g, w, d), (b, w - g, d - g)] for a, b in zip(Y[:-1], Y[1:])]
++def spline(p, n):
++    """輪郭の点をなめらかにつなぐ（はみ出さない 3 次）"""
++    p = np.asarray(p, float); t = np.arange(len(p)); m = np.gradient(p, axis=0); d = np.diff(p, axis=0); m[1:-1] = np.where(d[:-1] * d[1:] > 0, m[1:-1], 0); x = np.linspace(0, len(p) - 1, n); i = np.minimum(x.astype(int), len(p) - 2); f = (x - i)[:, None]
++    return (2 * f ** 3 - 3 * f ** 2 + 1) * p[i] + (f ** 3 - 2 * f ** 2 + f) * m[i] + (3 * f ** 2 - 2 * f ** 3) * p[i + 1] + (f ** 3 - f ** 2) * m[i + 1]
+ 
+ 
+-def balustrade(sc, r, y, a0, a1, h=.72, step=.27, group=None, light='vl', lod=0, seg=.5):
+-    L = r * abs(a1 - a0); n = max(1, round(L / step)); A = (np.arange(n) + .5) / n * (a1 - a0) + a0
+-    b = baluster(h - .17, lod=lod); al = [b.copy().move(0, y + .08, r).turn(a) for a in A]; sc.add(join(al), 'trim', light, group)
+-    m = max(6, int(L / seg))
+-    for prof, vr in (([(-.10, 0), (-.10, .08), (-.085, .085), (.085, .085), (.10, .08), (.10, 0)], (.72, .80)), ([(-.09, h - .09), (-.115, h - .07), (-.115, h - .02), (-.09, h), (.09, h), (.115, h - .02), (.115, h - .07), (.09, h - .09), (-.09, h - .09)], (.80, .95))):
+-        P = polar(np.linspace(a0, a1, m + 1)[:, None], r + np.array(prof)[None, :, 0], y + np.array(prof)[None, :, 1])
+-        c = np.linspace(vr[0], vr[1], len(prof)); g = grid(P, np.stack(np.broadcast_arrays(np.linspace(0, L / 2, m + 1)[:, None], c[None]), -1), flip=False); pr = np.array(prof); orient(g, np.broadcast_to(polar(np.linspace(a0, a1, m + 1)[:, None], r + 0 * pr[None, :, 0], y + pr[:, 1].mean()), P.shape)); hard(g); sc.add(g, 'trim', light, group)
++def voussoirs(ac, op, r, sgn, w=.27, d=.14, nj=6, na=13, g=.012, seed=0, key=True):
++    """開口部を縁取る迫石：両わきに nj 段、弧に na 個。まん中は大きな要石"""
++    w2, sill, spring = op; rd = np.random.default_rng(seed); ps = []; H = spring - sill; arc = np.pi * w2
++    def at(l):
++        if l <= H: return np.array([-w2, sill + l]), np.array([-1., 0])
++        if l >= H + arc: return np.array([w2, spring - (l - H - arc)]), np.array([1., 0])
++        a = np.pi - (l - H) / w2; n = np.array([np.cos(a), np.sin(a)]); return np.array([0, spring]) + n * w2, n
++    cuts = np.concatenate([np.linspace(0, H, nj + 1), H + np.linspace(0, arc, na + 1)[1:], H + arc + np.linspace(0, H, nj + 1)[1:]])
++    for i, (l0, l1) in enumerate(zip(cuts[:-1], cuts[1:])):
++        kz = key and i == nj + na // 2; W, D = (w + .17, d + .07) if kz else (w, d + rd.uniform(-.008, .008)); pr = np.array([(-.012, -.02), (-.012, D - .03), (.02, D), (W - .03, D), (W, D - .03), (W, -.01)]); fl = .055 if kz else 0
++        c = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))]) / 2; uv0, v0 = rd.random(), PLAIN[0] + rd.random() * max(0, PLAIN[1] - PLAIN[0] - c[-1]); S = []; Y = []; R = []; U = []
++        for l, q, e in ((l0, g, -1), (l0 + g, 0, -1)) + (((l0 + l1) / 2, 0, 0),) * (nj <= i < nj + na) + ((l1 - g, 0, 1), (l1, g, 1)):
++            p, n = at(l); t = np.array([n[1], -n[0]]); o = pr[:, :1] - q * np.array([-1, -1, 0, 0, 1, 1])[:, None] * .5; f = p + n * o + t * e * fl * (pr[:, :1] / W); S.append(f[:, 0]); Y.append(f[:, 1]); R.append(pr[:, 1] - q); U.append(np.full(6, l / 2 + uv0))
++        p = grid(onwall(ac, np.array(S), np.array(Y), r + sgn * np.array(R)), np.stack([np.array(U), np.broadcast_to(v0 + c, (len(U), 6))], -1)); m = p.pos.mean(0) - polar(ac, sgn * .3); orient(p, m); ps.append(p.tint(shade(rd)))
++    return hard(join(ps), 35)
++
++
++def grain(p):
++    """木の管・ろくろ物の木目を長手に沿わせる（図版の木目は u の向き）"""
++    p.uv = p.uv[:, ::-1].copy(); return p
++def timber(path, w, h, b=.014, uv=1.6, up=(0, 1, 0)):
++    """角材：path に沿う w×h の断面（h は節ごとに変えてよい。path は材の上の線）。両端も閉じる"""
++    path = np.asarray(path, float); h = np.broadcast_to(np.asarray(h, float), (len(path),)); _, s, u = frames(path, up); P = []
++    for p, a, c, k in zip(path, s, u, h): P.append([p + a * x + c * y for x, y in ((w / 2 - b, 0), (-w / 2 + b, 0), (-w / 2, -b), (-w / 2, b - k), (b - w / 2, -k), (w / 2 - b, -k), (w / 2, b - k), (w / 2, -b), (w / 2 - b, 0))])
++    P = np.array(P); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]) / uv; c = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[0], axis=0), axis=1))]) / uv; mid = path - u * h[:, None] / 2
++    ps = [hard(orient(grid(P, np.stack(np.broadcast_arrays(L[:, None], c[None]), -1)), np.broadcast_to(mid[:, None], P.shape)), 30)]
++    for e, q in ((0, P[0]), (-1, P[-1])): n = norm(path[e] - path[1 if e == 0 else -2]); T = np.array([(0, i, i + 1) for i in range(1, 7)]); f = np.cross(q[1] - q[0], q[2] - q[0]) @ n; ps.append(Patch(q[:8], np.broadcast_to(n, (8, 3)), np.stack([(q[:8] - path[e]) @ u[e], (q[:8] - path[e]) @ s[e]], 1) / uv + .3, T if f > 0 else T[:, ::-1]))
++    return join(ps)
++
++
++def console(d=.34, h=.34, t=.22, seed=0):
++    """腰かけを受ける石の足：くびれた渦の輪郭を厚み t で。+Z が前"""
++    q = np.array([(-.50, 0), (.46, 0), (.50, .10), (.40, .20), (.27, .34), (.24, .50), (.30, .66), (.44, .78), (.50, .88), (.50, 1), (-.50, 1)]) * np.array([d, h]); p = extrude(q, t, .016); p.turn(-np.pi / 2); r = np.random.default_rng(seed); p.uv = p.uv * .8 + np.array([r.random(), PLAIN[0] + .02], np.float32); return p.tint(shade(r))
++def bench(w, top, d=.44, th=.12, seed=0):
++    """石の腰かけ：厚い座の石・くびれた足・地面に据えた台石"""
++    ps = [stone(w, th, d, .026, seed, seg=(5, 1, 1), chip=2).move(0, top - th / 2, 0)]; f = .09
++    for i, s in enumerate((-1, 1)): x = s * (w / 2 - .30); ps += [stone(.34, f + .04, d - .02, .02, seed * 7 + i).move(x, f / 2 - .02, 0), console(d - .10, top - th - f + .01, .22, seed * 5 + i).move(x, f - .005, 0)]
++    return join(ps)
++
++
++def baluster(h=.62, r=.068, n=9, lod=0):
++    """手すり子：四角い台石 → 首 → 壺 → 首 → 四角い受け石。上下は四角なので、台からはみ出さず平らに据わる"""
++    b = np.array([(.84, .085), (.86, .115), (.56, .15), (.92, .29), (1.0, .375), (.84, .49), (.56, .66), (.46, .81), (.76, .85), (.72, .89), (.56, .925)])
++    if lod: b = b[[1, 2, 4, 5, 7, 8, 10]] if lod == 1 else b[[2, 4, 7, 10]]
++    if lod == 2: b[0, 1] = 0; b[-1, 1] = 1
++    b = b * np.array([r, h]); lo, hi = PLAIN; g = lathe(b, n=(n, 7, 6)[lod], uv=(.25, lerp(lo, hi, b[:, 1] / h)))
++    if lod == 2: return g
++    q = r * 1.36 * 2 ** .5; ps = [g]
++    for pr in ([(q, 0), (q, .088 * h), (q * .5, .104 * h)], [(q * .5, .904 * h), (q, .922 * h), (q, h)]): k = lathe(pr, n=4, a0=np.pi / 4, a1=TAU + np.pi / 4, uv=(.25, [lo + .02, lo + .05, lo + .08])); ps.append(hard(k, 30))
++    return join(ps)
++
++
++def balustrade(sc, r, y, a0, a1, h=.72, step=.27, group=None, light='vl', lod=0, seg=.9, die=0, seed=0):
++    """欄干：切り石を継いだ地覆と笠石、その間に手すり子。die 本ごとに 1 本を太い束石に替える"""
++    L = r * abs(a1 - a0); n = max(1, round(L / step)); A = (np.arange(n) + .5) / n * (a1 - a0) + a0; rd = np.random.default_rng(seed + 5)
++    lo, up = (.10, .12) if lod < 2 else (.08, .10); H = h - lo - up; b = baluster(H + .01, lod=lod); al = []
++    for i, a in enumerate(A):
++        if die and i % die == die // 2 and 1 < i < n - 2: q = pier([[(0, .125, .095), (H + .01, .125, .095)]], seed + i, cap=False)
++        else: q = b.copy().tint(shade(rd, .035))
++        al.append(q.move(0, y + lo - .005, r).turn(a))
++    sc.add(join(al), 'trim', light, group); m = max(4, round(L / seg)); cuts = np.linspace(a0, a1, m + 1); cuts[1:-1] += rd.uniform(-.12, .12, m - 1) * (a1 - a0) / m
++    foot = [(r + .135, y), (r + .135, y + lo - .025), (r + .11, y + lo), (r - .11, y + lo), (r - .135, y + lo - .025), (r - .135, y)]; rail = [(r - .095, y + h - up), (r + .095, y + h - up), (r + .105, y + h - .09), (r + .135, y + h - .075), (r + .135, y + h - .03), (r + .105, y + h), (r - .105, y + h), (r - .135, y + h - .03), (r - .135, y + h - .075), (r - .105, y + h - .09)]
++    for i, p in enumerate((foot, rail)): sc.add(coursed(p, cuts, .010, r, seed + i, closed=i > 0, uv=3.4, mid=int(L / m / .75)), 'trim', light, group)
+ 
+ 
+ def hard(p, ang=40):
+diff --git a/games/p02/tools/model/hall.py b/games/p02/tools/model/hall.py
+index c65b002..e518c84 100644
+--- a/games/p02/tools/model/hall.py
++++ b/games/p02/tools/model/hall.py
+@@ -32,18 +32,22 @@ def garden_h(x, z):
+ def shell(sc):
+     for k in range(12):
+         ac = k * BAY; door = k in OPEN
+-        for p in wall_bay(ac, RI, 0, 4.42, DOOR if door else None): sc.add(p, 'ashlar', 'lm')
++        for p in wall_bay(ac, RI, 0, 4.46, DOOR if door else None): sc.add(p, 'ashlar', 'lm')
+         for p in wall_bay(ac, RO, 0, 5.2, DOOR if door else None, inside=False): sc.add(p, 'ashlar', 'lm', density=.6)
+         for p in wall_bay(ac, RI, 5.42, 9.32, WIN): sc.add(p, 'ashlar', 'lm', density=.7)
+         for p in wall_bay(ac, RO, 5.2, 9.5, WIN, inside=False): sc.add(p, 'ashlar', 'lm', density=.5)
+         if door:
+             sc.add(reveal(ac, DOOR, RI, RO), 'ashlar', 'lm')
+             for r, s in ((RI, -1), (RO, 1)):
+-                sc.add(archivolt(ac, DOOR, r, s, [(0, -.01), (0, .10), (.05, .13), (.20, .13), (.26, .09), (.26, -.01)], 'balls'), 'trim', 'vl')
++                sc.add(voussoirs(ac, DOOR, r, s, seed=k * 2 + (s > 0)), 'trim', 'vl')
++                for e in (-1, 1): b = pier([[(0, .30, .10), (.28, .30, .10), (.32, .285, .075)]], k * 4 + s + e + 10, .02); a = e * (DOOR[0] + .285) / REF; sc.add(b.move(0, 0, r + s * .10).turn(ac + a), 'trim', 'vl')   # 迫石を受ける台石
+                 sc.add(archivolt(ac, DOOR, r, s, [(.26, .0), (.26, .06), (.30, .09), (.52, .09), (.56, .05), (.56, 0)], 'vine'), 'trim', 'vl')
+         sc.add(reveal(ac, WIN, RI, RO), 'ashlar', 'lm', density=.5)
+         for r, s in ((RI, -1), (RO, 1)):
+             sc.add(archivolt(ac, WIN, r, s, [(0, -.01), (0, .07), (.04, .10), (.17, .10), (.22, .06), (.22, 0)], 'roses'), 'trim', 'vl')
++        # 窓台：前へ張り出した厚い石
++        for r, s, w in ((RI, -1, 1.10), (RO, 1, 1.16)):
++            pr = np.array([(-.03, -.19), (.10, -.19), (.12, -.16), (.17, -.13), (.17, -.03), (.14, 0), (-.59, .012)]); pr = pr if s > 0 else (pr * np.array([-1, 1]))[::-1]; sc.add(coursed(pr + np.array([r, WIN[1]]), ac + np.linspace(-w, w, 4) / REF, .010, r, k * 2 + (s > 0)), 'trim', 'vl')
+         # 色ガラス：窓ごとに図柄を変える
+         pts, _ = outline(*WIN); s = np.cos(np.linspace(np.pi, 0, 15)) * WIN[0]; t = np.linspace(0, 1, 10)
+         top = WIN[2] + np.sqrt(np.maximum(WIN[0] ** 2 - s * s, 0)); S = np.repeat(s[:, None], 10, 1); Y = lerp(WIN[1], top[:, None], t[None])
+@@ -58,24 +62,24 @@ def shell(sc):
+     # 内側の梁と回廊
+     for p in (band(8.86, 4.42, 8.80, 4.60, 'plain', inside=True), band(8.80, 4.60, 8.76, 4.94, 'vine', inside=True), band(8.76, 4.94, 8.58, 5.08, 'dentil', inside=True), band(8.58, 5.08, 8.06, 5.20, 'ogee', inside=True, curve=-.05), band(8.06, 5.20, 8.00, 5.42, 'balls', inside=True)):
+         sc.add(p, 'trim', 'lm', density=.8)
+-    sc.add(ring(8.0, 9.02, 5.42, n=72), 'flags', 'lm', density=.4); g = ring(8.78, 9.10, 4.43, n=72, rows=1); sc.add(orient(g, (0, 9, 0)), 'trim', 'vl')
++    sc.add(ring(7.995, 9.02, 5.42, n=96), 'flags', 'lm', density=.4); g = ring(8.78, 9.10, 4.43, n=96, rows=1); sc.add(orient(g, (0, 9, 0)), 'trim', 'vl')
+     # 梁を受ける持ち送り
+     q = np.linspace(0, 1, 9); prof = [(0, 0), (.62, 0), (.62, -.10)] + [(.62 - .50 * t - .10 * np.sin(t * np.pi * 2), -.10 - .52 * t) for t in q] + [(0, -.66)]
+-    c = extrude(np.array(prof)[::-1], .16, .012, 2.0); c.uv = c.uv * .35 + np.array([0, .74]); c.turn(-np.pi / 2); c.pos[:, 2] *= 1
++    c = extrude(np.array(prof)[::-1], .16, .012, 2.0); c.uv = c.uv * .32 + np.array([0, .97 - .32 * c.uv[:, 1].max()]); c.turn(-np.pi / 2); c.pos[:, 2] *= 1
+     for k in range(24):
+         a = (k + .5) * TAU / 24 + (0 if True else 0)
+         if k % 2 == 0: a = (k // 2) * BAY + BAY / 2 - .165
+         else: a = (k // 2) * BAY + BAY / 2 + .165
+         q = c.copy(); q.turn(np.pi); q.move(0, 5.08, 8.84); q.turn(a); sc.add(q, 'trim', 'vl')
+     # 柱
+-    col = column(4.42, .24); up = column(3.95, .13, base=.18, cap=.34, flutes=12, simple=True)
++    col = column(4.42, .24, flutes=16, drums=6); up = column(3.95, .13, base=.18, cap=.34, flutes=12, simple=True)
+     for k in range(12):
+         a = (k + .5) * BAY
+         sc.add(col.copy().move(0, 0, 8.70).turn(a), 'trim'); sc.add(up.copy().move(0, 5.42, 8.82).turn(a), 'trim')
+     # 窓の上の帯
+     for p in (band(9.03, 9.26, 8.92, 9.62, 'roses', inside=True), band(8.92, 9.62, 8.74, 9.74, 'dentil', inside=True), band(8.74, 9.74, 8.60, 9.86, 'ogee', inside=True, curve=-.03), band(8.60, 9.86, 8.96, 9.90, 'plain', inside=True)):
+         sc.add(p, 'trim', 'lm', density=.6)
+-    balustrade(sc, 8.14, 5.42, 0, TAU, h=.78, step=.28, lod=1, seg=.8)
++    balustrade(sc, 8.14, 5.42, 0, TAU, h=.78, step=.36, lod=1, seg=1.2, die=12)
+ 
+ 
+ def dome_prof(t, r0=9.0, r1=3.0, y0=9.88, h=4.9):
+@@ -106,12 +110,12 @@ def dome(sc):
+ def floor(sc, nav):
+     sc.add(ring(2.04, 4.62, 0, turns=9, n=144, rows=6), 'flags', 'lm', density=1.25)
+     sc.add(ring(4.62, 5.02, 0, turns=40, n=144, rows=2, mat_tile=1.0), 'setts', 'lm', tint=(.62, .60, .66))
+-    sc.add(ring(5.02, 8.98, 0, turns=18, n=144, rows=8, vshift=.31), 'flags', 'lm', density=1.25)
++    sc.add(ring(5.02, 9.04, 0, turns=18, n=144, rows=8, vshift=.31), 'flags', 'lm', density=1.25)
+     for k in OPEN:
+         a = k * BAY; h = 1.42 / 9.6; sc.add(ring(8.92, 10.26, .002, n=6, a0=a - h, a1=a + h, turns=1, rows=3), 'flags', 'lm')
+     # 鉢：木の根もとを囲む石の縁
+-    for p in (band(2.06, 0, 2.02, .06, 'plain'), band(2.02, .06, 2.0, .36, 'vine'), band(2.0, .36, 2.08, .46, 'ogee', curve=.02)): sc.add(p, 'trim', 'vl')
+-    sc.add(ring(1.70, 2.08, .46, rows=2), 'trim', 'vl')
++    for p in (band(2.06, 0, 2.02, .06, 'plain'), band(2.02, .06, 2.0, .36, 'vine')): sc.add(p, 'trim', 'vl')
++    sc.add(coursed([(1.99, .355), (2.05, .365), (2.10, .395), (2.10, .445), (2.07, .47), (1.76, .47), (1.72, .43)], np.linspace(0, TAU, 13), .012, 2.0, 5, mid=5), 'trim', 'vl')   # 笠石 12 個
+     A = np.linspace(0, TAU, 73); R = np.linspace(.2, 1.74, 10); P = polar(A[:, None], R[None], .40 + .16 * np.cos(R[None] / 1.74 * np.pi / 2) + .05 * fbm3(np.stack([np.sin(A)[:, None] * R[None], 0 * A[:, None] * R[None], np.cos(A)[:, None] * R[None]], -1) * 2.2, 3))
+     sc.add(grid(P, P[..., [0, 2]] / 2.0, flip=True), 'woodland', 'vl')
+ 
+@@ -151,9 +155,9 @@ def case():
+         else: o = np.array([0, 0, 1.0])
+         P.append([p + o * a + np.array([0, b, 0]) for a, b in pr])
+     P = np.array(P); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]); c = np.linspace(0, .16, len(pr)); g = grid(P, np.stack(np.broadcast_arrays(L[:, None] / 1.6, c[None]), -1)); ps.append((WOOD, hard(g, 35)))
+-    # 中央の彫り板
+-    lo, hi = TRIM['roses']; pan = extrude(np.array([(-.62, 0), (.62, 0), (.56, .08), (.34, .12), (.22, .30), (0, .40), (-.22, .30), (-.34, .12), (-.56, .08)]), .06, .012); f = pan.nrm[:, 2] > .9; pan.uv[f] = pan.pos[f][:, :2] / 1.24 * np.array([.8, .8]) + np.array([.5, .12]); 
+-    ps.append(('panel', pan.tint(WOODCARVE).move(0, H + .43, D / 2 + .02)))
++    # 中央の飾り：低い弓形の板と縁、まん中に丸い鋲
++    q = np.linspace(-1, 1, 13); top = np.stack([q * .78, .06 + .17 * np.cos(q * np.pi / 2)], 1); ps.append((WOOD, extrude(np.concatenate([[(-.78, 0), (.78, 0)], top[::-1]]), .05, .008).move(0, H + .434, D / 2 + .06)))
++    ps.append((WOOD, sweep([(-.045, -.012), (.045, -.012), (.055, .008), (.045, .026), (-.045, .026), (-.045, -.012)], np.concatenate([top, 0 * top[:, :1]], 1) * np.array([1.03, 1, 1]) + np.array([0, H + .434, D / 2 + .06]), up=(0, 1, 0), uv=(.6, .6)))); ps.append((WOOD, ball(.05, 10, 6).move(0, H + .434 + .115, D / 2 + .075)))
+     return ps
+ 
+ 
+@@ -213,11 +217,11 @@ def outside(sc, nav):
+     for k in range(12):
+         ac = k * BAY; seg = [(ac - BAY / 2, ac + BAY / 2)] if k not in OPEN else [(ac - BAY / 2, ac - h), (ac + h, ac + BAY / 2)]
+         for a0, a1 in seg:
+-            sc.add(band(10.44, 0, 10.44, .36, 'plain', n=8, a0=a0, a1=a1), 'trim', 'vl'); sc.add(band(10.44, .36, 10.20, .48, 'ogee', n=8, a0=a0, a1=a1), 'trim', 'vl')
++            sc.add(coursed([(10.47, 0), (10.47, .10), (10.44, .13), (10.44, .35), (10.41, .385), (10.19, .49)], np.linspace(a0, a1, max(2, round((a1 - a0) * 10.4 / .92)) + 1), .014, 10.44, int(k * 3 + a0 * 9 + 20)), 'trim', 'vl')
+         a = ac + BAY / 2
+-        # 控え柱
+-        for (w, d, y0, y1, m) in ((.62, .42, 0, .5, 'plain'), (.46, .30, .5, 5.0, 'plain'), (.62, .42, 5.0, 5.55, 'plain'), (.40, .24, 5.55, 9.3, 'plain')):
+-            b = rbox(w, y1 - y0, d, .02, seg=(1, 5, 1)); b.uv = b.uv * .22 + np.array([0, .82]); sc.add(b.move(0, (y0 + y1) / 2, 10.2 + d / 2 - .04).turn(a), 'trim', 'vl')
++        # 控え柱：外壁と同じ高さで目地を切った積み石（奥は壁の中。中心が r=10.2）
++        lv = [[(0, .34, .38), (.14, .34, .38), (.17, .31, .35), (.50, .31, .35), (.56, .235, .28)]] + joints(.56, 5.0, 11, .23, .26) + [[(5.0, .23, .26), (5.05, .31, .38), (5.46, .31, .38), (5.60, .20, .22)]] + joints(5.60, 9.3, 9, .20, .20)
++        sc.add(pier(lv, 40 + k, .022, back=False, cap=False).move(0, 0, 10.2).turn(a), 'trim', 'vl')
+         if k not in OPEN:
+             # 彫り板とベンチ
+             n = 10; S, Y = np.meshgrid(np.linspace(-.86, .86, n), np.linspace(1.75, 3.47, n), indexing='ij'); P = onwall(ac, S, Y, 10.235)
+@@ -228,23 +232,21 @@ def outside(sc, nav):
+                 m0, m1 = p0 + 0, p1 + 0; C = lerp(p0, p1, t[:, None]); ext = (t * 2 - 1)[:, None] * d
+                 Q = C[:, None] + nn[None, None] * pr[None, :, :1] + ext[:, None] * pr[None, :, :1]
+                 g = grid(onwall(ac, Q[..., 0], Q[..., 1], 10.2 + pr[None, :, 1]), np.stack(np.broadcast_arrays(t[:, None] * .86, np.linspace(.505, .595, 5)[None]), -1), flip=False); sc.add(g, 'trim', 'vl')
+-            be = rbox(2.3, .12, .46, .03, seg=(6, 1, 1)); be.uv = be.uv * .4 + np.array([0, .8]); sc.add(be.move(0, .46, 10.60).turn(ac), 'trim', 'vl')
+-            for s in (-.85, .85): 
+-                lg = rbox(.22, .40, .38, .03); lg.uv = lg.uv * .4 + np.array([0, .8]); sc.add(lg.move(s, .20, 10.60).turn(ac), 'trim', 'vl')
++            sc.add(bench(2.3, .50, .44, .13, seed=k).move(0, 0, 10.70).turn(ac), 'trim', 'vl')
+             nav.block_rect(*polar(ac, 10.6)[[0, 2]], 1.25, .38, ac)
+     for p in (band(10.24, 5.02, 10.36, 5.12, 'ogee'), band(10.36, 5.12, 10.36, 5.40, 'roses'), band(10.36, 5.40, 10.18, 5.50, 'plain'), band(10.24, 9.30, 10.30, 9.62, 'vine'), band(10.30, 9.62, 10.44, 9.80, 'dentil'), band(10.44, 9.80, 10.72, 10.02, 'ogee', curve=.04), band(10.72, 10.02, 10.72, 10.14, 'plain')):
+         sc.add(p, 'trim', 'vl')
+     sc.add(ring(9.85, 10.72, 10.14, rows=1), 'trim', 'vl')
+-    balustrade(sc, 10.45, 10.14, 0, TAU, h=.70, step=.40, lod=1, seg=1.0)
++    balustrade(sc, 10.45, 10.14, 0, TAU, h=.70, step=.46, lod=2, seg=2.2)
+     # テラスの手すり：橋（東・北・西）と南の庭は空ける
+     gap = 1.25 / RT; S = .56
+     for a0, a1 in ((S, np.pi / 2 - gap), (np.pi / 2 + gap, np.pi - gap), (np.pi + gap, np.pi * 1.5 - gap), (np.pi * 1.5 + gap, TAU - S)):
+-        balustrade(sc, RT, 0, a0, a1, h=.74, step=.29)
++        balustrade(sc, RT, 0, a0, a1, h=.74, step=.36, die=9, seed=int(a0 * 10))
+         for a in (a0, a1):
+-            for (w, y0, y1) in ((.46, 0, .12), (.36, .12, .84), (.50, .84, .94)):
+-                b = rbox(w, y1 - y0, w, .02); b.uv = b.uv * .3 + np.array([0, .82]); sc.add(b.move(0, (y0 + y1) / 2, RT).turn(a), 'trim', 'vl')
+-            f = ball(.19, 20, 12); f.uv = f.uv * np.array([.4, .15]) + np.array([0, .82]); sc.add(f.move(*polar(a, RT, 1.14)), 'trim', 'vl'); p = lathe([(.10, .94), (.07, .97), (.09, 1.0)], n=14, uv=(.2, [.8, .85, .9])); sc.add(p.move(*polar(a, RT)), 'trim', 'vl')
++            sc.add(pier([[(0, .25, .25), (.13, .25, .25), (.17, .205, .205)], [(.16, .185, .185), (.18, .195, .195), (.49, .195, .195), (.50, .185, .185)], [(.50, .185, .185), (.51, .195, .195), (.80, .195, .195), (.82, .215, .215)], [(.82, .22, .22), (.85, .255, .255), (.92, .255, .255), (.96, .19, .19)]], int(a * 100), .02).move(0, 0, RT).turn(a), 'trim', 'vl')
++            f = ball(.19, 20, 12); f.uv = f.uv * np.array([.5, .40]) + np.array([0, .72]); sc.add(f.move(*polar(a, RT, 1.16)), 'trim', 'vl'); p = lathe([(.15, .945), (.15, .965), (.10, .985), (.10, 1.01)], n=14, uv=(.3, [.8, .82, .85, .87])); sc.add(p.move(*polar(a, RT)), 'trim', 'vl')
+     for a in (np.pi / 2, np.pi, np.pi * 1.5): sc.add(ring(13.0, 13.97, .0, n=8, a0=a - .105, a1=a + .105, turns=1, rows=2), 'setts', 'lm', density=.8)
++    rng.random((96, 2))   # 後の木目のずらしを、箱で作っていた前の版とそろえる
+     # 縁の草地と南の庭
+     A = np.linspace(0, TAU, 241); Rm = island_radius(A); t = np.linspace(0, 1, 14); R = lerp(13.04, Rm[:, None], t[None])
+     X, Z = np.sin(A)[:, None] * R, np.cos(A)[:, None] * R
+@@ -331,7 +333,7 @@ def tree(sc, nav):
+         t = (i + .5) / n; a = -t * turns * TAU + .30; yy = .98 + 2.95 * t; rr = np.interp(yy, Y, r1); c = np.array([np.interp(yy, tr[:, 1], tr[:, 0]), 0, np.interp(yy, tr[:, 1], tr[:, 2])])
+         slots.append((*(polar(a, rr - .17, yy) + c), a))
+         # 支えの腕木
+-        q = np.linspace(0, 1, 7); br = np.stack([polar(a + .10, rr - .06 - .40 * s, yy - .06 - .34 * s ** 1.6) + c for s in q]); sc.add(tube(br, np.linspace(.020, .034, 7), n=7, uv=(.3, .5)), 'oak', 'vl')
++        q = np.linspace(0, 1, 7); br = np.stack([polar(a + .10, rr - .06 - .40 * s, yy - .06 - .34 * s ** 1.6) + c for s in q]); sc.add(grain(tube(br, np.linspace(.020, .034, 7), n=7, uv=(.3, .5))), 'oak', 'vl')
+         # 空き段を示す真鍮の小皿
+         d = lathe([(.0, .004), (.055, .004), (.066, .010), (.070, .004), (.068, 0)][::-1], n=20, uv=(.5, 1)); sc.add(d.move(*(polar(a, rr - .17, yy + .001) + c)), 'brass', 'vl')
+     sc.data['slots'] = slots
+@@ -341,7 +343,7 @@ def tree(sc, nav):
+ # ---- 家具 ---------------------------------------------------------------------------------------
+ def turned_leg(h, r=.035):
+     p = [(.7, 0), (.95, .02), (.6, .06), (.55, .10), (1, .22), (.62, .34), (.62, .38), (.9, .40), (.9, .43), (.6, .46), (.78, .70), (.6, .84), (1, .86), (1, 1)]
+-    return lathe(np.array(p) * np.array([r, h]), n=12, uv=(.2, np.linspace(0, h, len(p))))
++    return grain(lathe(np.array(p) * np.array([r, h]), n=12, uv=(.2, np.linspace(0, h, len(p)))))
+ 
+ 
+ def table(w, d, h):
+@@ -354,9 +356,9 @@ def table(w, d, h):
+ def chair():
+     s = .42; ps = [rbox(s, .035, s, .012).move(0, .40, 0)]
+     for x in (-1, 1):
+-        ps.append(turned_leg(.39, .024).move(x * (s / 2 - .035), 0, s / 2 - .035)); q = np.linspace(0, 1, 9); ps.append(tube(np.stack([np.full(9, x * (s / 2 - .03)), q * .95, -s / 2 + .03 - .10 * np.clip(q - .42, 0, 1) ** 1.2], 1), np.full(9, .019), n=8, uv=(.12, .6)))
++        ps.append(turned_leg(.39, .024).move(x * (s / 2 - .035), 0, s / 2 - .035)); q = np.linspace(0, 1, 9); ps.append(tube(np.stack([np.full(9, x * (s / 2 - .03)), q * .95, -s / 2 + .03 - .10 * np.clip(q - .42, 0, 1) ** 1.2], 1), np.full(9, .019), n=8, uv=(.12, .6))); grain(ps[-1])
+     a = np.linspace(-1, 1, 11); ps.append(sweep([(-.012, -.055), (.012, -.055), (.012, .055), (-.012, .055), (-.012, -.055)], np.stack([a * (s / 2 - .02), .90 + .05 * np.cos(a * np.pi / 2), np.full(11, -s / 2 - .055)], 1), uv=(.6, .6)))
+-    for x in (-.10, 0, .10): ps.append(tube(np.stack([np.full(5, x), np.linspace(.41, .88, 5), np.linspace(-s / 2 + .03, -s / 2 - .05, 5)], 1), np.array([.009, .012, .014, .012, .009]), n=7, uv=(.1, .6)))
++    for x in (-.10, 0, .10): ps.append(tube(np.stack([np.full(5, x), np.linspace(.41, .88, 5), np.linspace(-s / 2 + .03, -s / 2 - .05, 5)], 1), np.array([.009, .012, .014, .012, .009]), n=7, uv=(.1, .6))); grain(ps[-1])
+     cu = rbox(s - .05, .06, s - .05, .028); return join(ps), cu.move(0, .445, 0)
+ 
+ 
+@@ -416,12 +418,12 @@ def furniture(sc, nav):
+     a = 2 * BAY; pivot = polar(a, 7.86); L = []
+     for x in (-.21, .21): q = np.linspace(0, 1, 5); L.append(tube(np.stack([np.full(5, x), .07 + 3.55 * q, .30 - .52 * q], 1), np.full(5, .020), n=8, uv=(.12, .6)))
+     for i in range(11): q = (i + 1) / 12; L.append(tube(np.stack([np.linspace(-.21, .21, 3), np.full(3, .07 + 3.55 * q), np.full(3, .30 - .52 * q)], 1), np.full(3, .013), n=7, uv=(.08, .6)))
+-    lad = join(L); wh = join([ball(.05, 14, 8).scale(1).move(x, .05, .30) for x in (-.21, .21)] + [tube(np.stack([np.linspace(-.30, .30, 3), np.full(3, 3.60), np.full(3, -.215)], 1), np.full(3, .014), n=7, uv=(.1, 1))])
++    lad = grain(join(L)); wh = join([ball(.05, 14, 8).scale(1).move(x, .05, .30) for x in (-.21, .21)] + [tube(np.stack([np.linspace(-.30, .30, 3), np.full(3, 3.60), np.full(3, -.215)], 1), np.full(3, .014), n=7, uv=(.1, 1))])
+     sc.node('ladder', pivot, a + np.pi, [(lad, 'oak'), (wh, 'brass')]); sc.touch('ladder', 'ladder', pivot + v(0, 1.5, 0), box=(.36, 1.8, .32), yaw=a, stand=polar(a, 6.9), node='ladder')
+     rl = np.linspace(-1.75, 1.75, 9); sc.add(tube(rot_y(np.stack([rl, np.full(9, 3.60), np.full(9, .245)], 1), a + np.pi) + polar(a, 8.38), np.full(9, .012), n=7, uv=(.1, 1)), 'brass')
+     # 書見台の大きな本
+-    c = polar(0, 3.15); lec = join([rbox(.62, .10, .46, .015).move(0, .05, 0), lathe([(.13, .10), (.13, .14), (.07, .20), (.055, .30), (.085, .40), (.05, .52), (.05, .70), (.11, .78), (.12, .82)], n=20, uv=(.4, 1 / 1.6))]); sc.add(lec.move(c), 'walnut')
+-    tp = rbox(.78, .03, .56, .008, seg=(4, 1, 2)).move(0, 0, 0); lip = rbox(.78, .04, .03, .008).move(0, .03, .27); sc.add(join([tp, lip]).tilt((1, 0, 0), .42).move(c + v(0, .90, 0)), 'walnut'); nav.block_disk(c[0], c[2], .46)
++    c = polar(0, 3.15); lec = join([rbox(.62, .07, .46, .015).move(0, .035, 0), rbox(.44, .05, .34, .018).move(0, .093, 0), grain(lathe(spline([(.13, .115), (.135, .14), (.075, .20), (.058, .28), (.09, .40), (.055, .52), (.05, .66), (.085, .74), (.13, .80), (.13, .84)], 22), n=16, uv=(.4, np.linspace(0, .5, 22))))]); sc.add(lec.move(c), 'walnut')
++    tp = rbox(.80, .055, .58, .014, seg=(4, 1, 2)).move(0, -.0125, 0); lip = rbox(.80, .075, .034, .012).move(0, .022, .285); sc.add(join([tp, lip, hard(extrude(np.array([(-.17, -.11), (.17, -.11), (.26, -.035), (-.26, -.035)]), .30, .012), 40)]).tilt((1, 0, 0), .42).move(c + v(0, .90, 0)), 'walnut'); nav.block_disk(c[0], c[2], .46)
+     parts = [(p.tilt((1, 0, 0), .42).move(0, 0, 0), m) for m, p in open_book(.34, .46, .055)]; sc.node('bigbook', c + v(0, .925, .0), 0, [(p.tint((.05, .07, .20)) if m == 'leather' else p, m) for p, m in parts]); sc.touch('bigbook', 'storybook', c + v(0, .95, 0), r=.48, stand=polar(0, 4.15), node='bigbook')
+     # 積まれた本（一段ずつ崩れる）
+     c = polar(10.9 * BAY, 7.2)
+@@ -455,7 +457,8 @@ def armchair(sc, c, yaw):
+ def garden_props(sc, nav):
+     # 種の鉢（鳥の餌場）：低い石の水盤。まわりが広く空いている
+     c = v(0, 0, 18.7)
+-    bowl = join([lathe([(.30, 0), (.30, .08), (.20, .14), (.13, .22), (.12, .40), (.17, .48), (.44, .60), (.50, .68), (.52, .72)], n=40, uv=(1, np.linspace(.72, .98, 9))), lathe([(.52, .72), (.49, .735), (.45, .70), (.30, .63), (.0, .60)], n=40, uv=(1, np.linspace(.8, .9, 5)))])
++    pr = spline([(.27, .10), (.285, .135), (.27, .165), (.17, .195), (.125, .27), (.12, .39), (.155, .455), (.20, .475), (.20, .50), (.36, .555), (.47, .625), (.50, .675), (.528, .70), (.532, .722), (.505, .737), (.475, .728), (.455, .70)], 26); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))])
++    bowl = join([lathe(pr, n=32, uv=(1, lerp(*PLAIN, d / d[-1]))), stone(.74, .15, .74, .024, 3, seg=(2, 1, 2), chip=2).move(0, .035, 0)])
+     sc.add(bowl.move(c), 'trim'); sc.add(lathe([(.455, .698), (.38, .722), (.28, .742), (.14, .757), (.0, .762)], n=32, uv=(2, 1)).tint((.22, .19, .17)).move(c), 'seed')
+     r = np.random.default_rng(12); O = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float); OT = np.array([(0, 2, 4), (4, 2, 1), (1, 2, 5), (5, 2, 0), (4, 3, 0), (1, 3, 4), (5, 3, 1), (0, 3, 5)])[:, ::-1]; ps = []; cols = [(.70, .46, .16), (.86, .66, .30), (.16, .12, .10), (.52, .27, .13), (.92, .82, .60)]
+     for i in range(620):
+@@ -463,22 +466,21 @@ def garden_props(sc, nav):
+     sc.add(join(ps).move(c), 'plainseed'); nav.block_disk(c[0], c[2], .62)
+     sc.touch('seedbowl', 'seeds', c + v(0, .6, 0), r=.62, stand=c + v(0, 0, 1.15))
+     # 鐘
+-    c = polar(.40, 16.6); posts = [tube(np.stack([np.full(6, x), np.linspace(0, 2.03, 6), np.full(6, 0)], 1), np.linspace(.055, .042, 6), n=9, uv=(.3, .6)) for x in (-.55, .55)]
+-    q = np.linspace(-1, 1, 11); posts.append(tube(np.stack([q * .72, 1.98 + .12 * np.cos(q * np.pi / 2), 0 * q], 1), np.full(11, .048), n=9, uv=(.3, .6))); 
+-    for x in (-1, 1): posts.append(tube(np.stack([x * np.linspace(.54, .22, 5), np.linspace(1.55, 2.085, 5), np.zeros(5)], 1), np.full(5, .025), n=7, uv=(.2, .6))); posts.append(ball(.0482, 14, 9).move(x * .72, 1.98, 0))   # 梁の中まで伸ばし、梁の端は丸く閉じる
++    c = polar(.40, 16.6); q = np.linspace(-1, 1, 11); Y = 2.028 + .12 * np.cos(q * np.pi / 2)   # 梁の上の線は、鳥が止まる高さ
++    posts = [timber(np.stack([q * .74, Y, 0 * q], 1), .13, .112 + .075 * np.abs(q) ** 1.5, .016)] + [timber(np.array([(x, .10, -.065), (x, 1.93, -.065)]), .13, .13, .016, up=(0, 0, -1)) for x in (-.55, .55)]
++    for x in (-1, 1): t = np.linspace(0, 1, 6); posts.append(timber(np.stack([x * (.53 - .27 * t ** 1.5), 1.46 + .56 * t ** .8, 0 * t], 1), .075, .075, .010)); sc.add(pier([[(-.03, .17, .17), (.15, .17, .17), (.20, .125, .125)]], 8 + x).move(x * .55, 0, 0).turn(.40).move(c), 'trim')   # 柱は台石に据える
+     sc.add(join(posts).turn(.40).move(c), 'oak'); nav.block_rect(c[0], c[2], .72, .30, .40)
+     bell = lathe([(.235, -.46), (.225, -.44), (.185, -.36), (.155, -.24), (.140, -.12), (.10, -.045), (.03, -.02), (.02, 0)], n=36, uv=(1.4, 1)); bi = lathe([(.215, -.455), (.17, -.35), (.135, -.12), (.02, -.05)], n=36, uv=(1.4, 1), flip=True); lip = lathe([(.215, -.455), (.235, -.46)], n=36, uv=(1, 1)); cl = join([ball(.045, 14, 10).move(0, -.42, 0), tube(v([0, -.40, 0], [0, -.2, 0], [0, -.05, 0]), np.full(3, .010), n=6, uv=(.05, 1))])
+     lp = tube(np.stack([np.zeros(9), .03 + .04 * np.sin(np.linspace(0, TAU, 9)), .04 * np.cos(np.linspace(0, TAU, 9))], 1), np.full(9, .010), n=6, uv=(.05, 1), up=(1, 0, 0))
+     sc.node('bell', c + v(0, 2.02, 0), .40, [(join([bell, bi, lip, lp]), 'brass')]); sc.node('clapper', c + v(0, 2.02, 0), .40, [(cl, 'brass')]); sc.touch('bell', 'bell', c + v(0, 1.7, 0), r=.48, stand=c + rot_y(v(0, 0, 1.0), .40), node='bell')
+     # 石のベンチ
+-    c = polar(-.42, 16.4); be = rbox(1.5, .11, .44, .03, seg=(4, 1, 1)); be.uv = be.uv * .4 + np.array([0, .8]); sc.add(be.move(0, .43, 0).turn(-.42 + np.pi).move(c), 'trim')
+-    for x in (-.52, .52): lg = rbox(.20, .38, .36, .03); lg.uv = lg.uv * .4 + np.array([0, .8]); sc.add(lg.move(x, .19, 0).turn(-.42 + np.pi).move(c), 'trim')
++    c = polar(-.42, 16.4); sc.add(bench(1.56, .485, .46, .13, seed=21).turn(-.42 + np.pi).move(c), 'trim'); rng.random((3, 2))
+     nav.block_rect(c[0], c[2], .85, .34, -.42); sc.touch('bench', 'chair', c + v(0, .4, 0), box=(.78, .42, .34), yaw=-.42, stand=c + rot_y(v(0, 0, -1.0), -.42) * -1 * 1.0, seat=(*(c + v(0, .48, 0)), -.42 + np.pi))
+     # 入口の壺
+-    urn = join([lathe([(.20, 0), (.20, .06), (.11, .12), (.09, .18), (.15, .24), (.30, .44), (.33, .62), (.29, .74), (.34, .80), (.36, .84)], n=32, uv=(1, np.linspace(.72, .98, 10))), lathe([(.36, .84), (.30, .84), (.28, .76), (0, .76)], n=32, uv=(1, .1))])
++    pr = spline([(.155, .10), (.16, .13), (.10, .165), (.095, .20), (.135, .225), (.13, .245), (.22, .33), (.30, .46), (.322, .58), (.295, .69), (.285, .73), (.34, .775), (.365, .80), (.365, .825), (.335, .84), (.30, .825), (.285, .76)], 21); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))]); urn = join([lathe(pr, n=20, uv=(1, lerp(*PLAIN, d / d[-1]))), stone(.40, .13, .40, .020, 4).move(0, .045, 0)]); soil = lathe([(.292, .775), (.19, .80), (0, .812)], n=16, uv=(.8, .5))
+     for s in (-1, 1):
+         for a in (0, np.pi / 2, np.pi, np.pi * 1.5):
+-            c = polar(a + s * .205, 11.0); sc.add(urn.copy().move(c), 'trim'); nav.block_disk(c[0], c[2], .42); sc.inst.setdefault('urns', []).append((c[0], .78, c[2]))
++            c = polar(a + s * .205, 11.0); sc.add(urn.copy().turn(a).move(c), 'trim'); sc.add(soil.copy().move(c), 'woodland'); nav.block_disk(c[0], c[2], .42); sc.inst.setdefault('urns', []).append((c[0], .78, c[2]))
+ 
+ 
+ def birds_place(sc, nav):
+diff --git a/games/p02/tools/textures.py b/games/p02/tools/textures.py
+index 60307e8..7a70859 100644
+--- a/games/p02/tools/textures.py
++++ b/games/p02/tools/textures.py
+@@ -33,6 +33,19 @@ def save(im, name, q=88): im.convert('RGB').save(f'{OUT}/{name}.webp', quality=q
+ 
+ # ---- MapSynth から -------------------------------------------------------------------------------
+ SIZE = dict(rug_a=(768, 1152), rug_b=(384, 1152), dome_night=(512, 1536), dome_gild=None, star_floor=(1024, 1024), bindings=(2048, 1024), brass=(512, 512), leather=(512, 512), linen=(512, 512), rug_c=None)
++def dressed(c, m):
++    """trim の上 3 割（無地の石）：のみの跡・小さな穴・雨じみを足して、漆喰に見えないようにする"""
++    W, H = c.size; h = int(H * .30) - 5; C, M = np.asarray(c).astype(float) / 255, np.asarray(m).astype(float) / 255; y, x = np.mgrid[0:h, 0:W]
++    def pick(n, yy, xx): return n[np.floor(yy).astype(int) % n.shape[0], np.floor(xx).astype(int) % n.shape[1]]
++    a = noise(1024, 1024, (24, 128), 3, 21, .6); tool = pick(a, y * 1.0 + x * .5, x)   # 斜めに流れる浅いのみの跡（横はつながる）
++    big, mid, fine = noise(1024, 1024, (4, 5), 4, 22), noise(1024, 1024, (18, 18), 4, 23), noise(1024, 1024, (200, 200), 2, 24); pits = np.clip((noise(1024, 1024, (110, 110), 2, 25) - 1.40) / .6, 0, 1) * np.clip(mid + .8, 0, 1)
++    big, mid, fine, pits = (k[:h] for k in (big, mid, fine, pits)); fade = np.clip((h - y) / 10, 0, 1)
++    tone = 1 + fade * (.050 * big + .035 * mid + .034 * fine + .024 * tool - .20 * pits); warm = fade * np.clip(.5 * big + .5 * pick(mid, y + 300, x + 500), -1.6, 1.6)
++    C[:h] *= tone[..., None] * np.stack([1 + .012 * warm, 1 + 0 * warm, 1 - .028 * warm], -1)
++    g = (.42 * tool + .28 * mid + .34 * fine - 1.8 * pits) * fade; dx, dy = (np.roll(g, -1, 1) - np.roll(g, 1, 1)) * .5, np.gradient(g, axis=0); M[:h, :, 0] -= dx * .20; M[:h, :, 1] += dy * .20; M[:h, :, 2] += .03 * mid + .05 * pits
++    return tuple(Image.fromarray((np.clip(q, 0, 1) * 255 + .5).astype('u1')) for q in (C, M))
++
++
+ def sheet(n):
+     s = SIZE.get(n, (1024, 1024))
+     if s is None: return
+@@ -40,6 +53,7 @@ def sheet(n):
+     if c.size != s: c = c.resize(s, Image.LANCZOS)
+     ns = s if n in ('trim', 'panel', 'bindings') else (s[0] // 2 if max(s) > 1100 else s[0], s[1] // 2 if max(s) > 1100 else s[1])
+     if m.size != ns: m = m.resize(ns, Image.LANCZOS)
++    if n == 'trim': c, m = dressed(c, m)
+     save(c, n + '_c', 86); save(m, n + '_n', 86)
+ 
+ 

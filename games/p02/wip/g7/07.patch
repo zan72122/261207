@@ -1,0 +1,170 @@
+diff --git a/games/p02/src/game/creatures.js b/games/p02/src/game/creatures.js
+index 5b351b8..cfa26e9 100644
+--- a/games/p02/src/game/creatures.js
++++ b/games/p02/src/game/creatures.js
+@@ -9,33 +9,39 @@ export function geometry(cast, name, inst) { const d = cast.info.geo[name], g =
+ const DEPTH_MAIN = 'uniform mat4 viewMatrix, projectionMatrix; void main(){ vec3 p, n; xf(p, n); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }';
+ 
+ // ---- 小鳥 ----------------------------------------------------------------------------------------
+-const PAL = [ // 背, 腹, 風切り, 雨おおい, 頭, ほお
+-  [.66, .60, .53, .90, .87, .81, .46, .41, .36, .78, .71, .62, .84, .78, .69, .90, .58, .36], [.20, .38, .07, .74, .70, .26, .085, .15, .045, .30, .50, .09, .14, .34, .09, .86, .58, .09],
+-  [.05, .31, .58, .84, .78, .70, .035, .12, .28, .09, .47, .72, .045, .40, .68, .86, .42, .20], [.030, .038, .215, .92, .56, .10, .020, .024, .120, .060, .072, .36, .034, .040, .25, 1.0, .60, .07]];
+-const BEAK = [.70, .34, .18, .62, .42, .16, .13, .11, .11, .80, .52, .12];
++const PAL = [ // 背, 腹, 風切り, 雨おおい, 頭, のどと胸, 羽のふち, 目じるし（ほお・眉・翼の帯）
++  [.50, .41, .31, .80, .73, .62, .17, .135, .105, .66, .57, .46, .63, .51, .37, .72, .57, .42, .74, .65, .53, .62, .43, .27], [.155, .215, .045, .62, .58, .36, .055, .058, .035, .17, .225, .05, .135, .20, .035, .62, .52, .10, .40, .45, .10, .62, .56, .16],
++  [.085, .235, .40, .76, .71, .62, .035, .060, .105, .075, .225, .42, .045, .20, .43, .62, .47, .33, .17, .34, .48, .78, .73, .64], [.028, .034, .135, .66, .50, .22, .015, .016, .046, .032, .046, .18, .026, .034, .145, .68, .36, .045, .06, .10, .30, .74, .42, .06]];
++const BEAK = [.36, .26, .19, .20, .17, .13, .07, .065, .07, .05, .045, .055];
+ const BIRD_XF = QROT + /* glsl */`
+ in vec3 pf, nf, pp, np; in vec4 info, iA, iQ, iB, iC;
+ vec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+-void xf(out vec3 w, out vec3 n){ vec3 a = pf, na = nf; float kd = info.x, pc = smoothstep(0., 1., iB.w); float s = sign(info.y), u = abs(info.y);
+-  if (u > 0.) { float ph = iB.y, am = iB.z; vec3 pv = vec3(s * .022, .012, .0); a -= pv; { float cd = max(.050 - a.z, 0.), inc = .30 + .42 * am * cos(ph) * (.35 + .65 * u); a.y -= cd * inc + cd * cd * 1.3; na = normalize(na - vec3(0., 0., inc + cd * 2.6) * sign(na.y)); } float up = cos(ph); a.x *= 1. - .22 * am * max(up, 0.) * u; a.z -= .035 * am * max(up, 0.) * u; float t1 = .13 + am * (.18 + .92 * sin(ph)), t2 = am * .85 * sin(ph - 1.15) * smoothstep(.38, 1., u); float wr = s * .066; if (u > .38) { a.xy = vec2(wr, 0.) + rot(a.xy - vec2(wr, 0.), s * t2); na.xy = rot(na.xy, s * t2); } a.xy = rot(a.xy, s * t1); na.xy = rot(na.xy, s * t1); a += pv; }
++void xf(out vec3 w, out vec3 n){ vec3 a = pf, na = nf; float kd = info.x, pc = smoothstep(0., 1., iB.w); float s = sign(info.y), u = abs(info.y); vec3 id = fract(fract(iB.x) * vec3(13.7, 29.3, 57.1)); // 1羽ごとの違い：まるさ・大きさと首の向き・からだの傾き
++  if (u > 0.) { float ph = iB.y, am = iB.z; vec3 pv = vec3(s * .022, .012, .0); a -= pv; { float cd = max(.050 - a.z, 0.), inc = .30 + .42 * am * cos(ph) * (.35 + .65 * u); a.y -= cd * inc + cd * cd * 1.3; na = normalize(na - vec3(0., 0., inc + cd * 2.6) * sign(na.y)); } float up = am * max(cos(ph), 0.); a.x *= 1. - .10 * up * u; if (u > .28) { vec2 wp = vec2(s * .061, .050); a.xz = wp + rot(a.xz - wp, -s * .48 * up * smoothstep(.28, .60, u)); } /* 打ち上げでは手首から先をうしろへたたむ */ float t1 = .13 + am * (.18 + .92 * sin(ph)), t2 = am * .85 * sin(ph - 1.15) * smoothstep(.38, 1., u); float wr = s * .066; if (u > .38) { a.xy = vec2(wr, 0.) + rot(a.xy - vec2(wr, 0.), s * t2); na.xy = rot(na.xy, s * t2); } a.xy = rot(a.xy, s * t1); na.xy = rot(na.xy, s * t1); a += pv; }
+   if (kd > 5.9) { a.x *= 1. + iC.z * .5; }
+-  vec3 p = mix(a, pp, pc); n = normalize(mix(na, np, pc)); 
+-  float hw = (kd < .5 ? smoothstep(.52, .70, info.z) : (kd > 1.5 && kd < 3.5) ? 1. : 0.); if (hw > 0.) { vec3 c = mix(vec3(0., .010, .050), vec3(0., .098, .015), pc); p -= c; float y = iC.x * hw; p.xz = vec2(cos(y) * p.x + sin(y) * p.z, -sin(y) * p.x + cos(y) * p.z); n.xz = vec2(cos(y) * n.x + sin(y) * n.z, -sin(y) * n.x + cos(y) * n.z); float h = iC.w * hw * .7; p.xy = rot(p.xy, h); p += c; }
+-  if (kd < 3.6 || kd > 4.5) { float b = iC.y * pc; vec3 c = vec3(0., .036, .0); p -= c; p.yz = rot(p.yz, -b); n.yz = rot(n.yz, -b); p += c; }
+-  w = iA.xyz + qr(iQ, p * iA.w); n = qr(iQ, n); }
++  vec3 p = mix(a, pp, pc); n = normalize(mix(na, np, pc)); float ln = .16 + .40 * id.z;
++  float hw = (kd < .5 ? smoothstep(.52, .70, info.z) : (kd > 1.5 && kd < 3.5) ? 1. : 0.); if (hw > 0.) { vec3 c = mix(vec3(0., .010, .050), vec3(0., .096, .015), pc); p -= c; float y = (iC.x * .8 + (id.y - .5) * .9 * pc) * hw; p.xz = vec2(cos(y) * p.x + sin(y) * p.z, -sin(y) * p.x + cos(y) * p.z); n.xz = vec2(cos(y) * n.x + sin(y) * n.z, -sin(y) * n.x + cos(y) * n.z); p.yz = rot(p.yz, -hw * pc * max(1. - iC.y, 0.) * (ln * .8 + (id.x - .5) * .3)) - hw * pc * id.x * vec2(.008, .002); p += c; }
++  if (kd < 3.6 || kd > 4.5) { float b = pc * mix(ln, 1.15, iC.y); vec3 c = vec3(0., .036, .0); p.x *= 1. + .09 * id.x * pc; p.y -= pc * (.002 + .007 * id.x); p -= c; p.yz = rot(p.yz, b); n.yz = rot(n.yz, b); p += c; }
++  w = iA.xyz + qr(iQ, p * iA.w * (.93 + .14 * id.y)); n = qr(iQ, n); }
+ `;
+-const BIRD_VS = BIRD_XF + /* glsl */`uniform mat4 viewMatrix, projectionMatrix; out vec3 vP, vN, vL3, vO; out vec4 vI; flat out int vSp; flat out float vSd;
+-void main(){ xf(vP, vN); vI = info; vO = mix(pf, pp, iB.w); vSp = int(iB.x); vSd = fract(iB.x) * 1.0; vL3 = probe(vP, vN); if (vP.y < 4.) vL3 *= mix(.55, 1., smoothstep(-.6, .5, vN.y)); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
+-const BIRD_FS = /* glsl */`in vec3 vP, vN, vL3, vO; in vec4 vI; flat in int vSp; flat in float vSd; uniform vec3 uPal[24], uBeak[4]; out vec4 outC;
+-void main(){ vec3 N = normalize(vN), V = normalize(uCam - vP); if (dot(N, V) < 0.) N = -N; Surf s; s.n = s.ng = N; s.metal = 0.; s.rough = .62; s.trans = 0.; s.sheen = .55; s.specK = .7; s.l3 = vL3; float kd = vI.x; vec3 c; int b = vSp * 6; float far = smoothstep(7., 3., distance(vP, uCam));
+-  if (kd < .5) { float t = vI.z, d = vI.w; float n = far * (vnoise(vO * 420.) - .5) * .35; float bl = smoothstep(-.12, .22, d + n * .6 - .10 + .25 * smoothstep(.55, .75, t)); c = mix(uPal[b + 1], uPal[b], bl); float hd = smoothstep(.60, .68, t + n * .05); c = mix(c, uPal[b + 4], hd * smoothstep(-.35, .05, d + n)); float ck = smoothstep(.62, .70, t) * smoothstep(.98, .86, t) * smoothstep(-.75, -.45, d) * smoothstep(.12, -.12, d + n * .5); c = mix(c, uPal[b + 5], ck * (vSp == 0 ? .35 : .92)); if (vSp >= 2) c = mix(c, uPal[b + 5], smoothstep(.40, .50, t) * smoothstep(.62, .54, t) * smoothstep(.1, -.3, d) * .75); float sc = sin(vO.z * 900. + sin(vO.x * 700.) * 1.5) * sin(vO.x * 520.); c *= 1. + .10 * sc * far; s.n = normalize(N + far * .22 * (vec3(vnoise(vO * 500.), vnoise(vO * 500. + 7.), vnoise(vO * 500. + 13.)) - .5)); }
+-  else if (kd < 1.5) { float r = abs(vI.w); c = mix(uPal[b + 2], uPal[b + 3], .25 + .45 * smoothstep(.55, .95, r) * step(0., vI.w)); c *= .82 + .18 * smoothstep(.0, .12, r); if (vSp == 1) c = mix(c, vec3(.80, .66, .10), smoothstep(.30, .42, vI.z) * smoothstep(.62, .52, vI.z) * .85); if (vSp == 3) c = mix(c, vec3(.85, .60, .16), smoothstep(.86, .98, vI.z)); if (vSp == 0) c *= .94 + .06 * r; c *= 1. + .12 * sin(vI.z * 260. + r * 40.) * far; }
+-  else if (kd < 2.5) { c = uBeak[vSp] * (.75 + .25 * vI.w); s.rough = .3; s.sheen = 0.; }
+-  else if (kd < 3.5) { c = vec3(.012, .010, .012); s.rough = .08; s.sheen = 0.; }
+-  else if (kd < 4.5) { c = vec3(.42, .22, .14); s.rough = .5; s.sheen = 0.; }
+-  else if (kd < 5.8) { float r = abs(vI.w); c = mix(uPal[b + 3], uPal[b], .30 + .3 * smoothstep(.5, 1., r)); if (vSp == 3) c = mix(c, vec3(.90, .66, .20), smoothstep(.80, .95, vI.z) * .8); if (vSp == 1) c = mix(c, vec3(.62, .66, .14), smoothstep(.8, .96, vI.z) * .6); c *= .86 + .14 * r; if (kd > 5.2) { /* 羽が重なった うろこ模様 */ float q = vI.z * 6.5, w0 = 0.; vec3 tn = vec3(0.); for (int k = 0; k < 2; k++) { float ro = floor(q) - float(k), g = (vI.w * 2.2) + .5 * mod(ro, 2.), x = fract(g) - .5, y = q - ro, e = y - 1.25 + 2.2 * x * x; if (e < 0.) { w0 = smoothstep(-.42, -.04, e); c = mix(c * (.84 + .10 * fract(sin(ro * 7. + floor(g) * 13.) * 43.)), k == 0 ? mix(uPal[b], c, .35) * 1.12 : c, .55); c *= mix(1., mix(1.18, .62, smoothstep(.55, 1., w0)), w0 * far); c *= 1. - .16 * far * smoothstep(.05, .0, abs(x)); break; } } } }
+-  else { c = mix(uPal[b + 2], uPal[b], .35 + .35 * abs(vI.w)); if (vSp == 2) c = mix(c, vec3(.75, .85, .9), smoothstep(.85, .97, vI.z) * .7); }
+-  c *= .92 + .16 * fract(vSd * 57.); s.alb = c; s.trans = kd > .5 && kd < 2. || kd > 5. ? .85 : 0.; { float bk = pow(max(dot(-V, uSunDir), 0.), 2.); s.alb = mix(s.alb, sqrt(s.alb) * .85, bk * .55); } vec3 L = lit(s, vP); if (kd > 2.5 && kd < 3.5) { vec3 up = vec3(0., 1., 0.); float g = pow(max(dot(N, normalize(V + up * .8)), 0.), 60.); L += g * (vL3.r * uSky + vL3.b * uLamp) * 1.2; } outC = fogged(L, vP); }`;
++const BIRD_VS = BIRD_XF + /* glsl */`uniform mat4 viewMatrix, projectionMatrix; out vec3 vP, vN, vL3, vO; out vec4 vI; flat out int vSp; flat out vec2 vTn;
++void main(){ xf(vP, vN); vI = info; vO = pf; vSp = int(iB.x); vec2 q = fract(fract(iB.x) * vec2(41.3, 71.9)); vTn = vec2(.84 + .30 * q.x, .5 * q.y * q.y); vL3 = probe(vP, vN); if (vP.y < 4.) vL3 *= mix(.55, 1., smoothstep(-.6, .5, vN.y)); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
++const BIRD_FS = /* glsl */`in vec3 vP, vN, vL3, vO; in vec4 vI; flat in int vSp; flat in vec2 vTn; uniform vec3 uPal[32], uBeak[4]; out vec4 outC;
++const vec4 BR = vec4(.40, .90, .55, 1.), CK = vec4(.55, .25, .92, 0.), BW = vec4(.20, .30, .70, .95), LN = vec4(.30, .35, .88, 0.), RG = vec4(.25, .85, .10, 0.), WB = vec4(.35, .45, .70, .75), TL = vec4(.70, .45, .55, 0.); // 種ごとの強さ：胸・ほお・眉・目の線・目のふち・翼の帯・尾の外側
++void main(){ vec3 N = normalize(vN), V = normalize(uCam - vP); if (dot(N, V) < 0.) N = -N; Surf s; s.n = s.ng = N; s.metal = 0.; s.rough = .62; s.trans = 0.; s.sheen = .38; s.specK = .7; s.l3 = vL3; float kd = vI.x, l = vI.z, o = -vI.w * sign(vI.y), r = abs(vI.w); vec3 c; int b = vSp * 8; float far = smoothstep(7., 3., distance(vP, uCam));
++  if (kd < .5) { float d = vI.w, n = far * (vnoise(vec3(vO.xy * 480., vO.z * 120.)) - .5), n2 = far * (vnoise(vec3(vO.xy * 1100., vO.z * 330.) + 5.) - .5), t = l + n * .06; d += n * .45; // 羽の流れ（z）に長い むら で境目をほつれさせる
++    c = mix(uPal[b + 1], uPal[b], smoothstep(-.18, .22, d)); c = mix(c, uPal[b + 5], BR[vSp] * smoothstep(.26, .46, t) * smoothstep(.10, -.35, d)); c = mix(c, uPal[b + 4], smoothstep(.55, .66, t) * smoothstep(-.12, .10, d)); if (vSp < 2) c = mix(c, uPal[b + 2], .40 * smoothstep(.10, .34, n) * smoothstep(0., .4, d) * smoothstep(.64, .54, l));
++    if (l > .55) { vec2 e = vO.zy - vec2(.0780, .0188); float el = length(e); c = mix(c, uPal[b + 7], CK[vSp] * smoothstep(.0145, .0100, length(e * vec2(.8, 1.) + vec2(.006, .0105)) + n * .004)); c = mix(c, uPal[b + 7], BW[vSp] * smoothstep(.0032, .0014, abs(e.y - .0082 + .12 * abs(e.x)) + n * .003) * smoothstep(-.026, -.012, e.x)); c = mix(c, uPal[b + 2], LN[vSp] * smoothstep(.0034, .0016, abs(e.y + .06 * e.x) + n * .003) * smoothstep(-.026, -.012, e.x)); c = mix(c, vec3(.66, .63, .50), RG[vSp] * smoothstep(.0068, .0055, el)); c *= mix(.20, 1., smoothstep(.0036, .0048, el)); }
++    c *= 1. + n * .12 + n2 * .28; s.n = normalize(N + vec3(n2, n, -n2) * .26); }
++  else if (kd < 1.5) { c = mix(uPal[b + 2], uPal[b + 3], .35 * smoothstep(.45, .05, abs(vI.y))); if (vSp == 0) c = mix(c, uPal[b + 6], .70 * smoothstep(.62, .28, l + .30 * abs(vI.y))); if (vSp == 1) c = mix(c, uPal[b + 7], .8 * smoothstep(.36, .44, l) * smoothstep(.62, .54, l)); c = mix(c, uPal[b + 6], (smoothstep(.66, .97, o) * smoothstep(1., .75, l) + .3 * smoothstep(.80, .98, -o)) * mix(.35, .70, far)); c *= 1. - .35 * far * smoothstep(.10, .02, r); c *= 1. + .10 * sin(l * 240. + r * 38.) * far; }
++  else if (kd < 2.5) { c = uBeak[vSp] * (.8 + .25 * vI.w) * (1.15 - .4 * l); s.rough = .34; s.sheen = 0.; }
++  else if (kd < 3.5) { c = vec3(.020, .013, .010); s.rough = .08; s.sheen = 0.; }
++  else if (kd < 4.5) { c = mix(uBeak[vSp], vec3(.26, .17, .12), .6); s.rough = .5; s.sheen = 0.; }
++  else if (kd < 5.3) { c = mix(uPal[b + 2], uPal[b + 3], .25 + .55 * smoothstep(-.2, .8, o)); c = mix(c, uPal[b + 6], .45 * smoothstep(.72, .98, o)); c = mix(c, uPal[b + 7], WB[vSp] * (.55 + .45 * fract(vI.y * 37.)) * smoothstep(.60, .90, l) * smoothstep(-1., -.2, o)); c *= 1. - .25 * far * smoothstep(.12, .02, r); }
++  else if (kd < 5.8) { c = mix(uPal[b + 3], uPal[b], .35); float q = l * 7.5, e0 = 1.; for (int k = 0; k < 2; k++) { float ro = floor(q) - float(k), g = vI.w * 2.6 + .5 * mod(ro, 2.), x = fract(g) - .5, e = q - ro - 1.25 + 2.2 * x * x; if (e < 0.) { c *= .80 + .16 * fract(sin(ro * 7. + floor(g) * 13.) * 43.); c = mix(mix(c, uPal[b + 2], .30), mix(c, uPal[b + 6], .40), smoothstep(-.60, -.08, e)); c *= 1. - .40 * far * smoothstep(.40, 0., e0); break; } e0 = e; } } /* 羽が重なった うろこ模様：まん中が濃く、ふちが淡く、上の羽の影が落ちる */
++  else { float u = (kd - 6.) * 2.; c = mix(uPal[b + 2], uPal[b], .30 * smoothstep(.5, 0., u)); c = mix(c, uPal[b + 6], .40 * smoothstep(.72, .97, r)); c = mix(c, uPal[b + 7], TL[vSp] * smoothstep(.6, .95, u) * smoothstep(.1, .6, r)); c *= 1. - .30 * far * smoothstep(.10, .02, r); c *= 1. + .08 * sin(l * 260. + r * 40.) * far; }
++  if (kd < 1.5 || kd > 4.6) { c = mix(c, dot(c, vec3(.35, .5, .15)) * vec3(1.10, 1., .82), vTn.y) * vTn.x; float h = max(dot(N, normalize(V + uSunDir)), 0.); h *= h; c += max(c.b - c.r * 1.2, 0.) * vec3(-.05, .22, .36) * h * h; } // 個体の濃さとくすみ、青い羽の照り
++  s.alb = c; s.trans = kd > .5 && kd < 2. || kd > 5. ? .85 : 0.; { float bk = pow(max(dot(-V, uSunDir), 0.), 2.); s.alb = mix(s.alb, sqrt(s.alb) * .85, bk * .55); } vec3 L = lit(s, vP); if (kd > 2.5 && kd < 3.5) { vec3 up = vec3(0., 1., 0.); float g = pow(max(dot(N, normalize(V + up * .8)), 0.), 60.); L += g * (vL3.r * uSky + vL3.b * uLamp) * 1.2; } outC = fogged(L, vP); }`;
+ 
+ export class BirdMesh {
+   constructor(R, cast, cap, near = 72) {
+diff --git a/games/p02/tools/model/animals.py b/games/p02/tools/model/animals.py
+index 5add8f1..16a7b80 100644
+--- a/games/p02/tools/model/animals.py
++++ b/games/p02/tools/model/animals.py
+@@ -32,7 +32,7 @@ def face(P, T, ref):
+ 
+ # ---- 小鳥 -----------------------------------------------------------------------------------------
+ FLY = np.array([(-.066, .005, .006, .005), (-.050, .003, .016, .014), (-.028, -.001, .0275, .026), (-.004, -.003, .034, .033), (.018, -.001, .0335, .033), (.038, .004, .028, .029), (.052, .010, .0268, .0275), (.066, .0145, .0275, .0280), (.079, .0150, .0232, .0235), (.0885, .0130, .0140, .0142), (.093, .0115, .005, .005)])
+-PER = np.array([(-.052, .026, .006, .005), (-.044, .033, .016, .014), (-.028, .044, .0285, .026), (-.010, .058, .0355, .034), (.005, .074, .035, .034), (.0135, .090, .0285, .029), (.0165, .102, .0268, .0275), (.0215, .1125, .0275, .0278), (.0310, .1185, .0232, .0230), (.0405, .1190, .0140, .0142), (.0450, .1180, .005, .005)])
++PER = np.array([(-.052, .026, .006, .005), (-.044, .033, .016, .014), (-.028, .044, .0285, .0265), (-.009, .0575, .0360, .0350), (.0065, .0735, .0360, .0352), (.0150, .0890, .0300, .0300), (.0187, .1005, .0262, .0268), (.0237, .1102, .0260, .0262), (.0325, .1155, .0221, .0218), (.0415, .1160, .0134, .0136), (.0460, .1150, .005, .005)])
+ 
+ 
+ def side(R, y, z):
+@@ -48,24 +48,41 @@ def rings(R, na, bend=0.0):
+     P = c[:, None] + np.array([1.0, 0, 0]) * (np.cos(a)[None] * R[:, 2:3])[..., None] + B_[:, None] * (np.sin(a)[None] * R[:, 3:4])[..., None]; return P, c, a
+ 
+ 
++# たたんだ翼：肩から尾の上へ向かう a と、背の側へ向かう b の 2 つで位置を決め、からだの表面から lift だけ浮かせる
++FA, FB = np.array([-.625, -.780]), np.array([.780, -.625])
++def onskin(T, y, z, A, B, sink):
++    """飛ぶ姿 A で横から見て (y, z) にある皮ふの点を、両方の姿について、sink だけ沈めて返す"""
++    a, b, c = (A[0][T[:, k]][:, 1:] for k in range(3)); q = np.array([y, z]); X = lambda u, v: u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]; D = X(b - a, c - a); D = np.where(np.abs(D) < 1e-12, 1e-12, D); u, v = X(q - a, c - a) / D, X(b - a, q - a) / D; k = np.where((u >= 0) & (v >= 0) & (u + v <= 1) & (A[0][T].mean(1)[:, 0] > 0))[0][0]; w = np.array([1 - u[k] - v[k], u[k], v[k]]); return [w @ P[T[k]] - norm(w @ N[T[k]]) * sink for P, N in (A, B)]
++def fold(s, a, b, lift): y, z = np.array([.0900, .0120]) + FA * a + FB * b; return np.array([s * (max(side(PER, y, z), .0055) + lift), y, z])
++def foldn(s, a, b): k = np.clip(a / .10, 0, 1); return norm(np.array([s * (.92 - .35 * k), .36 + .30 * k + 12 * b, -.20 - .25 * k - 8 * b]))
++
++
+ def bird(B, name, na, nr, prim, sec, cov, legs):
+     G = Geo(['pf', 'nf', 'pp', 'np', 'info']); q = np.linspace(0, 10, nr); from_ = __import__('scipy.interpolate', fromlist=['PchipInterpolator']).PchipInterpolator; f = np.arange(11); FR = from_(f, FLY)(q); PR = from_(f, PER)(q); T = gtri(nr, na + 1)
+     P1, c1, a = rings(FR, na); P2, c2, _ = rings(PR, na, .72); N1, T1 = face(P1.reshape(-1, 3), T, np.repeat(c1, na + 1, 0)); N2, _ = face(P2.reshape(-1, 3), T1, np.repeat(c2, na + 1, 0))
+     for N in (N1, N2): m = N.reshape(nr, na + 1, 3); m[:, 0] = m[:, -1] = norm(m[:, 0] + m[:, -1])
+     G.add(T1, pf=P1.reshape(-1, 3), nf=N1, pp=P2.reshape(-1, 3), np=N2, info=np.stack([np.zeros(nr * (na + 1)), np.zeros(nr * (na + 1)), np.repeat(np.linspace(0, 1, nr), na + 1), np.tile(np.sin(a), nr)], 1))
++    B1, B2, TB = P1.reshape(-1, 3), P2.reshape(-1, 3), T1
+     # くちばし
+     for up in (1, -1):
+         def beak(z0, y0, d):
+-            d = norm(np.array(d)); u = np.array([0, d[2], -d[1]]); k = 5; an = np.linspace(0, np.pi, k); base = np.array([0, y0, z0]); P = [base + np.array([np.cos(t) * .0070, 0, 0]) + u * up * np.sin(t) * (.0062 if up > 0 else .0045) for t in an]; P.append(base + d * (.0215 if up > 0 else .019) + u * (-.0015 if up > 0 else -.0005)); return np.array(P)
+-        P1 = beak(.0885, .0128, (0, -.12, 1)); P2 = beak(.0405, .1185, (0, -.18, 1)); t = np.array([[i, i + 1, 5] for i in range(4)]); r1 = np.repeat(P1.mean(0)[None] - np.array([0, .003 * up, 0]), 6, 0); r2 = np.repeat(P2.mean(0)[None] - np.array([0, .003 * up, 0]), 6, 0); N1, t1 = face(P1, t, r1); N2, _ = face(P2, t1, r2); G.add(t1, pf=P1, nf=N1, pp=P2, np=N2, info=[(2, 0, 0, up)] * 5 + [(2, 0, 1, up)])
++            d = norm(np.array(d)); u = np.array([0, d[2], -d[1]]); an = np.linspace(0, np.pi, 5); base = np.array([0, y0, z0]); h = .0060 if up > 0 else .0042; P = [base + d * .0092 * k - u * .0005 * k + np.array([np.cos(t), 0, 0]) * lerp(.0066, .0040, k) + u * up * np.sin(t) * h * lerp(1, .66, k) for k in ((0, 1) if legs else (0,)) for t in an]; P.append(base + d * (.0195 if up > 0 else .0172) - u * (.0012 if up > 0 else .0002)); return np.array(P)
++        m = 6 + 5 * legs; P1 = beak(.0885, .0128, (0, -.10, 1)); P2 = beak(.0410, .1155, (0, -.06, 1)); t = np.array([[i, i + 1, i + 6] for i in range(4) if legs] + [[i, i + 6, i + 5] for i in range(4) if legs] + [[m - 6 + i, m - 5 + i, m - 1] for i in range(4)]); r1 = P1 * [0, 1, 1] - np.array([0, .003 * up, 0]); r2 = P2 * [0, 1, 1] - np.array([0, .003 * up, 0]); r1[:, 1] = .0128 - .003 * up; r2[:, 1] = .1140 - .003 * up; N1, t1 = face(P1, t, r1); N2, _ = face(P2, t1, r2); G.add(t1, pf=P1, nf=N1, pp=P2, np=N2, info=[(2, 0, k / 2, up) for k in range(1 + legs) for _ in range(5)] + [(2, 0, 1, up)])
+     # 目
+-    e = ball(1.0, 12, 8) if legs else ball(1.0, 6, 4)
+-    for s in (-1, 1): E1, E2 = np.array([s * .0205, .0195, .0765]), np.array([s * .0210, .1210, .0320]); G.add(e.tri, pf=E1 + e.pos * np.array([.0032, .0050, .0050]), nf=e.nrm, pp=E2 + e.pos * np.array([.0032, .0050, .0050]), np=e.nrm, info=np.tile([3, 0, 0, 0], (len(e.pos), 1)))
++    eye = np.array(onskin(TB, .0188, .0780, (B1, N1), (B2, N2), .0026))   # 描画の目のふち（creatures.js の vO）と同じ所
++    e = ball(1.0, 10, 6) if legs else ball(1.0, 6, 4)
++    for s in (-1, 1): E1, E2 = eye * [s, 1, 1]; G.add(e.tri, pf=E1 + e.pos * .0045, nf=e.nrm, pp=E2 + e.pos * .0045, np=e.nrm, info=np.tile([3, 0, 0, 0], (len(e.pos), 1)))
+     # 羽の一枚。両方の姿で (付け根, 向き, 長さ, 幅, 面の向き) を与える
+     def feather(kind, A, Bp, su, n=3, tone=0.0):
+         r = []
+         ts = np.array([0, .30, .62, .86, 1.0])[:n + 2] if n == 3 else np.array([0, .55, 1.0]); wd = np.array([.55, .95, 1.0, .70, .0])[:n + 2] if n == 3 else np.array([.7, 1.0, .0])
+         for b, d, L, w, nn in (A, Bp):
++            if nn is None:   # たたんだ翼の羽：b = (左右, a, b, 浮き), d = 先の (a, b)
++                s_, a0, b0, lf = b; P, N = [], []; m1 = (d[0] - a0, d[1] - b0); q_ = np.hypot(*m1)
++                for t, ww in zip(ts, wd):
++                    a_, b_ = a0 + m1[0] * t, b0 + m1[1] * t
++                    for s in ((-1, 1) if ww > 0 else (0,)): P.append(fold(s_, a_ + s * s_ * w * ww * m1[1] / q_, b_ - s * s_ * w * ww * m1[0] / q_, lf - .0005 * abs(s) + .0010 * t)); N.append(norm(foldn(s_, a_, b_) + np.array([0, FB[0], FB[1]]) * -s * s_ * .22))
++                r.append((np.array(P), np.array(N))); continue
+             d = norm(np.array(d, float)); nn = norm(np.array(nn, float)); nn = norm(nn - d * (nn @ d)); sd = np.cross(nn, d); P, N = [], []
+             for t, ww in zip(ts, wd):
+                 c = np.array(b) + d * L * t - nn * L * .10 * t * t
+@@ -74,33 +91,34 @@ def bird(B, name, na, nr, prim, sec, cov, legs):
+         m = len(ts) - 1; t = []
+         for i in range(m - 1): t += [(2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2)]
+         k = 2 * (m - 1); t.append((k, k + 1, k + 2)); inf = [(kind, su, tt, s) for tt, ww in zip(ts, wd) for s in ((-1, 1) if ww > 0 else (0,))]; G.add(t, pf=r[0][0], nf=r[0][1], pp=r[1][0], np=r[1][1], info=np.array(inf, float) + [tone, 0, 0, 0])
+-    X = lambda u: .020 + .150 * u; Z = lambda u: .026 + .030 * np.sin(np.minimum(u / .42, 1) * np.pi / 2) - .070 * np.maximum((u - .42) / .58, 0) ** 1.5; fd = np.array([0, -.66, -.75]); step = 2 if na < 10 else 3
++    X = lambda u: .020 + .150 * u; Z = lambda u: .026 + .030 * np.sin(np.minimum(u / .42, 1) * np.pi / 2) - .070 * np.maximum((u - .42) / .58, 0) ** 1.5; step = 2 if na < 10 else 3
+     for s in (-1, 1):
+         for i in range(prim):   # 初列
+-            q = i / max(prim - 1, 1); u = lerp(.95, .50, q); al = np.radians(lerp(34, 80, q ** .8)); L = lerp(.090, .094, q) * (1 + .10 * np.sin(q * np.pi)); w = .0165 * (9 / prim) ** .8; j = lerp(1, .42, q)
+-            feather(1, ((s * X(u), .012 + .0012 * q, Z(u) - .004), (s * np.cos(al), .02, -np.sin(al)), L, w, (0, 1, 0)), ((s * lerp(.0345, .0330, q), lerp(.066, .076, q), lerp(.000, -.004, q)), (s * -.13, fd[1] - .05 * q, fd[2]), L * lerp(.98, .74, q), w * .62, (s * .95, .30, -.25)), s * u, step)
++            q = i / max(prim - 1, 1); u = lerp(.95, .50, q); al = np.radians(lerp(34, 80, q ** .8)); L = lerp(.090, .094, q) * (1 + .10 * np.sin(q * np.pi)); w = .0165 * (9 / prim) ** .8
++            feather(1, ((s * X(u), .012 + .0012 * q, Z(u) - .004), (s * np.cos(al), .02, -np.sin(al)), L, w * lerp(.70, 1, q ** .7), (0, 1, 0)), ((s, .020, lerp(-.0110, -.0010, q), lerp(.0006, .0022, q)), (lerp(.1050, .0800, q ** .8), lerp(-.0030, .0050, q)), 0, w * .42, None), s * u, step)
+         for i in range(sec):    # 次列
+             q = i / max(sec - 1, 1); u = lerp(.46, .06, q); al = np.radians(lerp(82, 97, q)); L = lerp(.094, .080, q); w = .0165 * (8 / sec) ** .8
+-            feather(1, ((s * X(u), .0135, Z(u) - .008), (s * np.cos(al), .0, -np.sin(al)), L, w, (0, 1, 0)), ((s * lerp(.0330, .0205, q), lerp(.079, .0905, q), lerp(-.002, -.012, q)), (s * -.12, fd[1] + .04 * q, fd[2]), L * lerp(.92, .80, q), w * .72, (s * lerp(.92, .5, q), .5, -.45)), s * u, step)
++            feather(1, ((s * X(u), .0135, Z(u) - .008), (s * np.cos(al), .0, -np.sin(al)), L, w, (0, 1, 0)), ((s, .026 if cov else .036, lerp(.0010, .0150 if cov else .0125, q), lerp(.0024, .0040, q) - .0010 * (cov == 0)), (lerp(.0800, .0570, q), lerp(.0060, .0190, q)), 0, w * .48, None), s * u, step)
+         for i in range(cov):    # 雨おおい
+             q = i / max(cov - 1, 1); u = lerp(.90, .07, q); al = np.radians(lerp(38, 92, min(1, q * 1.5))); L = lerp(.034, .050, min(1, q * 2)); w = .0145 * (10 / cov) ** .8
+-            feather(5, ((s * X(u), .0165, Z(u) - .003), (s * np.cos(al), .02, -np.sin(al)), L, w, (0, 1, 0)), ((s * lerp(.0350, .0260, q), lerp(.074, .0945, q), lerp(.010, -.001, q)), (s * -.10, fd[1], fd[2]), L * .95, w * .9, (s * .9, .5, -.2)), s * u, step)
++            feather(5, ((s * X(u), .0165, Z(u) - .003), (s * np.cos(al), .02, -np.sin(al)), L, w, (0, 1, 0)), ((s, .016, lerp(-.0140, .0150, q), lerp(.0034, .0046, q)), (lerp(.0500, .0460, q), lerp(-.0110, .0180, q)), 0, w * .40, None), s * u, step)
+         # 羽の下の一枚の面：どこから見ても翼が面に見える。止まる姿では体の中へたたむ
+-        mu, mv = (12, 5) if na >= 14 else (8, 4); uu = np.linspace(0, 1.0, mu); vv = np.linspace(0, 1, mv); Us, Vs = np.meshgrid(uu, vv, indexing='ij'); ch = np.where(Us < .5, lerp(.088, .094, Us / .5), .094 * np.sqrt(np.maximum(1 - ((Us - .5) / .56) ** 2, .02))); ang = np.radians(np.where(Us < .5, 94, lerp(88, 46, (Us - .5) / .5)))
++        mu, mv = (12, 5) if na >= 14 else (8, 4); uu = np.linspace(0, 1.0, mu); vv = np.linspace(0, 1, mv); Us, Vs = np.meshgrid(uu, vv, indexing='ij'); ch = np.where(Us < .5, lerp(.088, .094, Us / .5), .094 * np.sqrt(np.maximum(1 - ((Us - .5) / .56) ** 2, .02)) * (1 - .32 * smooth(.5, .80, Us))); ang = np.radians(np.where(Us < .5, 94, lerp(88, 46, (Us - .5) / .5)))
+         P1 = np.stack([s * (X(Us) + np.cos(ang) * ch * Vs), .0118 - .10 * ch * Vs ** 2, Z(Us) - np.sin(ang) * ch * Vs], -1).reshape(-1, 3); P2 = np.stack([s * (.006 + .010 * Vs), lerp(.074, .050, Us), lerp(.004, -.018, Us)], -1).reshape(-1, 3); T = gtri(mu, mv); G.add(T, pf=P1, nf=np.tile([0, 1.0, 0], (len(P1), 1)), pp=P2, np=np.tile([0, 1.0, 0], (len(P1), 1)), info=np.stack([np.full(len(P1), 1.0), np.maximum(Us, .001).ravel() * s, Vs.ravel(), (np.sin(Us * 60) * .6).ravel()], 1))
+         # 前縁のふくらみ
+         m = 10 if na >= 10 else 5; k = 5; us = np.linspace(-.02, 1.0, m); an = np.linspace(-.5 * np.pi, .62 * np.pi, k); P1 = np.zeros((m, k, 3)); P2 = P1.copy(); ref1 = P1.copy(); ref2 = P1.copy()
+         for i, u in enumerate(us):
+             r = .0075 * (1 - u) ** .5 + .0012; ch = lerp(.020, .008, u); c = np.array([s * X(u), .0125, Z(u) - ch]); P1[i] = [c + np.array([0, np.sin(t) * r, np.cos(t) * ch * (1 if t < np.pi / 2 else 1.0)]) for t in an]; ref1[i] = c
+             # 止まる姿では、からだに沿ってたたんだ翼の表になる
+-            uu_ = max(u, 0.0); c2 = np.array([0, .0935, .0100]) + np.array([0, fd[1], fd[2]]) * .074 * uu_; wd2 = .0185 * (np.sin(min(1, uu_ / .30) * np.pi / 2) * .55 + .45) * (1 - .62 * max(0, (uu_ - .30) / .70) ** 1.5); vv2 = np.linspace(-1, 1, k)
+-            for h, vq in enumerate(vv2): Q = c2 + np.array([0, .75, -.66]) * wd2 * vq * -1; P2[i, h] = [s * max(side(PER, Q[1], Q[2]) + .0046 * (1 - vq * vq) - .0012 * abs(vq) ** 3, .0105 + .002 * (1 - vq * vq)), Q[1], Q[2]]
+-            ref2[i] = [s * -.02, c2[1], c2[2]]
++            q = np.clip(u, 0, 1); a_ = lerp(-.0075, .040 if cov else .056, q); hw = (.0180 if cov else .0205) * (np.sin(min(1, q / .35) * np.pi / 2) * .62 + .38) * (1 - .55 * max(0, (q - .35) / .65) ** 2); vv2 = np.linspace(-1, 1, k)
++            for h, vq in enumerate(vv2): P2[i, h] = fold(s, a_ - .0050 * vq * vq * q, .0010 + hw * vq * -1, .0054 * (1 - vq * vq * .82) * min(1, .12 + q * 5) - .0010)
++            ref2[i] = P2[i] * np.array([0, 1, 1]) - np.array([s * .02, 0, 0])
+         T = gtri(m, k); N1, T1 = face(P1.reshape(-1, 3), T, ref1.reshape(-1, 3)); N2, _ = face(P2.reshape(-1, 3), T1, ref2.reshape(-1, 3)); G.add(T1, pf=P1.reshape(-1, 3), nf=N1, pp=P2.reshape(-1, 3), np=N2, info=np.stack([np.full(m * k, 5.5), np.repeat(np.maximum(us, 0.001) * s, k), np.repeat(us, k), np.tile(np.sin(an), m)], 1))
+     nt = 6 if na >= 10 else 3
+-    for i in range(nt): q = i / (nt - 1) * 2 - 1; feather(6, ((q * .004, .006 - abs(q) * .001, -.058), (np.sin(q * .42), .02, -np.cos(q * .42)), .066 - .006 * (1 - abs(q)), .0095 * (6 / nt) ** .7, (0, 1, 0)), ((q * .004, .0300, -.046), (np.sin(q * .12), -.52, -.85), .068, .0088 * (6 / nt) ** .5, (0, .85, -.52)), 0, step)
++    for i in range(nt): q = i / (nt - 1) * 2 - 1; feather(6, ((q * .004, .006 - abs(q) * .001, -.058), (np.sin(q * .42), .02, -np.cos(q * .42)), .066 - .006 * (1 - abs(q)), .0095 * (6 / nt) ** .7, (0, 1, 0)), ((q * .0035, .0305 - abs(q) * .0016, -.044), (np.sin(q * .07), -.48, -.88), .070 - .004 * (1 - abs(q)), .0064 * (6 / nt) ** .5, (0, .88, -.48)), 0, step, abs(q) * .5)
+     if legs:
+         for s in (-1, 1):
++            e = ball(1.0, 6, 4); R_ = np.array([.0095, .0150, .0125]); G.add(e.tri, pf=np.array([s * .010, -.012, -.014]) + e.pos * R_ * .8, nf=e.nrm, pp=np.array([s * .0150, .0380, .0005]) + e.pos * R_, np=e.nrm, info=np.tile([0, 0, .22, -.7], (len(e.pos), 1)))   # 羽毛におおわれたもも
+             hip, knee, ft = np.array([s * .013, .034, -.002]), np.array([s * .0145, .018, -.007]), np.array([s * .0150, .0022, .003]); ps = [tube(np.array([hip, knee, ft]), .0016, n=4)] + [tube(np.array([ft, ft + np.array([np.sin(a_) * .5, -.12, np.cos(a_)]) * .012]), .0013, n=4) for a_ in (-.6, 0, .6, np.pi)]
+             g = join(ps); z = np.tile([s * .010, -.024, -.012], (len(g.pos), 1)); G.add(g.tri, pf=z, nf=g.nrm, pp=g.pos, np=g.nrm, info=np.tile([4, 0, 0, 0], (len(g.pos), 1)))
+     return G.out(B, name)

@@ -1,0 +1,192 @@
+diff --git a/games/p02/src/engine/nature.js b/games/p02/src/engine/nature.js
+index 9b99e0a..a535ae0 100644
+--- a/games/p02/src/engine/nature.js
++++ b/games/p02/src/engine/nature.js
+@@ -40,32 +40,33 @@ function geo(P, C, I, extra) { const g = new THREE.InstancedBufferGeometry(); g.
+ // 小枝：主脈で折れた葉が数枚
+ function sprig(n, len, wid, seed, up = .5) {
+   const r = rng(seed), P = [], C = [], I = []; for (let i = 0; i < n; i++) {
+-    const a = i * 2.4 + r(), el = up * r() + .1, d = new THREE.Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), b = d.clone().multiplyScalar(len * .35 * r()).add(new THREE.Vector3((r() - .5) * len, (r() - .3) * len, (r() - .5) * len)), L = len * (.75 + .5 * r()), s = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(s, d), m = b.clone().addScaledVector(d, L * .45), tip = b.clone().addScaledVector(d, L).addScaledVector(u, -L * .16), k = P.length / 3, w = L * wid;
+-    for (const [p, t] of [[b, 0], [m.clone().addScaledVector(s, w).addScaledVector(u, w * .35), .5], [m.clone().addScaledVector(s, -w).addScaledVector(u, w * .35), .5], [tip, 1]]) { P.push(p.x, p.y, p.z); C.push(u.x, u.y, u.z, t + Math.floor(r() * 8) * 2); } I.push(k, k + 1, k + 3, k, k + 3, k + 2);
++    const a = i * 2.4 + r(), el = up * r() + .1, d = new THREE.Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), b = d.clone().multiplyScalar(len * .35 * r()).add(new THREE.Vector3((r() - .5) * len, (r() - .3) * len, (r() - .5) * len)), L = len * (.75 + .5 * r()), s = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(s, d), m = b.clone().addScaledVector(d, L * .40), tip = b.clone().addScaledVector(d, L).addScaledVector(u, -L * .24), k = P.length / 3, w = L * wid, f = Math.floor(r() * 8) * 2;
++    for (const [p, t, e] of [[b, 0, 0], [m.clone().addScaledVector(s, w).addScaledVector(u, w * .35), .5, -1], [m.clone().addScaledVector(s, -w).addScaledVector(u, w * .35), .5, 1], [tip, 1, 0]]) { P.push(p.x, p.y, p.z); C.push(u.x + s.x * e * .55 + d.x * (t - .5) * .5, u.y + s.y * e * .55 + d.y * (t - .5) * .5, u.z + s.z * e * .55 + d.z * (t - .5) * .5, t + f); } /* 左右の半分で光の受け方が変わるように、向きをふる */ I.push(k, k + 1, k + 3, k, k + 3, k + 2);
+   } return geo(P, C, I);
+ }
+ const LEAF_XF = /* glsl */`
+-in vec3 position; in vec4 part; in vec4 iA, iB; uniform float uGrow, uSz; uniform vec4 uShake[3]; uniform mat4 viewMatrix, projectionMatrix; out float vK; out float vT;
+-vec3 leafP(out vec3 n){ float id = h13(iA.xyz * 7.7); vK = id; vT = mod(part.w, 2.); vec3 up = normalize(iB.xyz), s = normalize(cross(up, vec3(.31, .2, .93))), f = cross(s, up); mat3 M = mat3(s, up, f); float g = smoothstep(id * .72, id * .72 + .28, uGrow); g = g * (1. + .25 * sin(g * 3.14));
+-  vec3 p = M * position * iA.w * uSz * max(g, .0001); n = normalize(M * part.xyz); float fl = floor(part.w * .5) * .8; p += iA.xyz; float w = uWind * (.5 + .5 * sin(uTime * .37 + iA.x * .3)); p += vec3(sin(uTime * 1.7 + iA.x * 1.3 + fl), .5 * sin(uTime * 2.3 + iA.z * 1.7 + fl), cos(uTime * 1.5 + iA.z * 1.1)) * .022 * w * (1. + vT);
++in vec3 position; in vec4 part; in vec4 iA, iB; uniform float uGrow, uSz; uniform vec4 uShake[3]; uniform mat4 viewMatrix, projectionMatrix; out vec2 vT; float idK;
++vec3 leafP(out vec3 n){ float id = h13(iA.xyz * 7.7); idK = id; vT = vec2(mod(part.w, 2.), 0.); vT.y = step(.25, vT.x) * step(vT.x, .75); vec3 up = normalize(iB.xyz), s = normalize(cross(up, vec3(.31, .2, .93))), f = cross(s, up); mat3 M = mat3(s, up, f); float g = smoothstep(id * .72, id * .72 + .28, uGrow); g = g * (1. + .25 * sin(g * 3.14));
++  vec3 p = M * position * iA.w * uSz * max(g, .0001); n = normalize(M * part.xyz); float fl = floor(part.w * .5) * .8; p += iA.xyz; float w = uWind * (.5 + .5 * sin(uTime * .37 + iA.x * .3)); p += vec3(sin(uTime * 1.7 + iA.x * 1.3 + fl), .5 * sin(uTime * 2.3 + iA.z * 1.7 + fl), cos(uTime * 1.5 + iA.z * 1.1)) * .022 * w * (1. + vT.x);
+   for (int i = 0; i < 3; i++) { float t = uTime - uShake[i].z; if (t < 0. || t > 3.) continue; float d = distance(iA.xz, uShake[i].xy); p += vec3(sin(t * 19. + iA.y * 2.), .6 * sin(t * 23. + iA.x * 3.), cos(t * 17. + iA.z)) * .07 * exp(-t * 1.8) * smoothstep(uShake[i].w, uShake[i].w * .4, d); } return p; }
+ `;
+ const LEAF_FRAG = /* glsl */`
+-in vec3 vP, vN, vL3; in float vK, vT; uniform vec3 uC0, uC1, uC2; out vec4 outC;
+-void main(){ vec3 N = normalize(vN); vec3 V = normalize(uCam - vP); if (dot(N, V) < 0.) N = -N; Surf s; s.n = s.ng = normalize(N + vec3(0., .35, 0.)); s.metal = 0.; s.rough = .52; s.sheen = 0.; s.specK = .8; s.trans = 1.; vec3 c = mix(uC0, uC1, fract(vK * 7.)); c = mix(c, uC2, step(.86, fract(vK * 13.)) * .8); s.alb = c * (.72 + .42 * vT); s.l3 = vL3; outC = fogged(lit(s, vP), vP); }`;
++in vec3 vP, vN, vL3, vC; in vec2 vT; out vec4 outC;
++void main(){ vec3 N = normalize(vN); vec3 V = normalize(uCam - vP); if (dot(N, V) < 0.) N = -N; Surf s; s.n = s.ng = normalize(N + vec3(0., .35, 0.)); s.metal = 0.; s.rough = .52; s.sheen = 0.; s.specK = .8; s.trans = 1.; s.alb = vC * (.74 + .36 * vT.x) * (1.42 - .42 * smoothstep(0., .13, vT.y)); s.l3 = vL3; outC = fogged(lit(s, vP), vP); }`;
+ 
+ export class Nature {
+   constructor(W) {
+     this.W = W; this.shakes = [0, 1, 2].map(() => new THREE.Vector4(0, 0, -99, 1)); this.si = 0; this.hallGrow = { value: 1 }; this.bloom = Array.from({ length: 11 }, () => new THREE.Vector2(-99, 0)); // x=咲き始めた時刻 y=1 なら開いている
+-    const big = sprig(7, .15, .30, 3, .9), small = sprig(6, .12, .30, 8, .9), cy = sprig(7, .15, .11, 5, 1.4);
++    const big = sprig(7, .15, .27, 3, .9), small = sprig(6, .110, .26, 8, .9), cy = sprig(7, .15, .11, 5, 1.4);
+     this.leaves('tree_leaves', big, 1.25, this.hallGrow, [[.050, .115, .020], [.095, .190, .030], [.22, .20, .04]]); this.leaves('leaves_forest', small, 1.35, W.growU('forest.2'), [[.040, .100, .018], [.085, .165, .028], [.16, .17, .035]]); this.leaves('leaves_star', cy, 1.5, W.growU('star.2'), [[.020, .055, .040], [.040, .085, .058], [.05, .10, .09]]);
++    for (const o of W.groups['forest.2'] ?? []) if (o.userData.mat === 'bark') o.material.uniforms.uTintC.value.set(1.5, 1.45, 1.36); // 森の木の肌は、木かげでも黒くつぶれない明るさに
+     this.grass(); this.flowers();
+   }
+   shake(x, z, r = 3) { this.shakes[this.si++ % 3].set(x, z, U.uTime.value, r); }
+   leaves(name, base, sz, grow, col) {
+     const s = this.W.inst(name); if (!s) return; const g = new THREE.InstancedBufferGeometry(); for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); const a = new Float32Array(s.n * 4), b = new Float32Array(s.n * 4); for (let i = 0; i < s.n; i++) { const q = i * 7; a.set([s.a[q], s.a[q + 1], s.a[q + 2], s.a[q + 6]], i * 4); b.set([s.a[q + 3], s.a[q + 4], s.a[q + 5], 0], i * 4); }
+     g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = s.n; const uniforms = { uGrow: grow, uSz: { value: sz }, uShake: { value: this.shakes }, uC0: { value: new THREE.Vector3(...col[0]) }, uC1: { value: new THREE.Vector3(...col[1]) }, uC2: { value: new THREE.Vector3(...col[2]) } };
+-    const m = new THREE.Mesh(g, program(LEAF_XF + `out vec3 vP, vN, vL3; void main(){ vec3 n; vP = leafP(n); vN = n; vL3 = probe(iA.xyz, normalize(iB.xyz)) * (.62 + .38 * fract(vK * 5.)); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`, LEAF_FRAG, { probe: true, uniforms, side: THREE.DoubleSide }));
++    const m = new THREE.Mesh(g, program(LEAF_XF + `uniform vec3 uC0, uC1, uC2; out vec3 vP, vN, vL3, vC; void main(){ vec3 n; vP = leafP(n); vN = n; float k = fract(idK * 7. + floor(part.w * .5) * .37); vC = mix(mix(uC0, uC1, k), uC2, step(.88, fract(idK * 13. + floor(part.w * .5) * .23)) * .8); vL3 = probe(iA.xyz, normalize(iB.xyz + vec3(0., .5, 0.))) * (.70 + .38 * fract(idK * 5.)); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`, LEAF_FRAG, { probe: true, uniforms, side: THREE.DoubleSide }));
+     g.computeBoundingSphere = () => {}; { const b = new THREE.Box3(); const t = new THREE.Vector3(); for (let i = 0; i < s.n; i++) b.expandByPoint(t.set(s.a[i * 7], s.a[i * 7 + 1], s.a[i * 7 + 2])); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += .5; } m.name = name; m.layers.enable(L_STATIC); m.userData.depth = depthMaterial(LEAF_XF + 'void main(){ vec3 n; vec3 p = leafP(n); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }', {}, uniforms); this.W.R.scene.add(m); this.W.R.statics.push(m); (this.leafMeshes ??= {})[name] = m;
+   }
+   grass() {
+diff --git a/games/p02/tools/model/islands.py b/games/p02/tools/model/islands.py
+index 3beccb2..06f85ed 100644
+--- a/games/p02/tools/model/islands.py
++++ b/games/p02/tools/model/islands.py
+@@ -69,21 +69,21 @@ def mushroom(H, R, r=None, dome=.62, spots=True, seed=0):
+     big = R > .3; r = r or R * .29; g = np.random.default_rng(seed); na = 60 if big else 22; ps = []; f1, f2 = g.uniform(0, TAU, 2); tilt = R * .05
+     wob = lambda a: 1 + .035 * np.sin(a * 3 + f1) + .022 * np.sin(a * 5 + f2)
+     # 柄：根もとがふくらみ、上へ細る
+-    t = np.linspace(0, 1, 18 if big else 8); pr = r * (1.0 + .62 * np.exp(-((t - .06) / .12) ** 2) + .10 * (1 - t) - .10 * t); st = lathe(np.stack([pr, H * .90 * t], 1), n=28 if big else 12, uv=(2, 1.0)); q = st.pos; an = np.arctan2(q[:, 0], q[:, 2]); q *= np.stack([1 + .035 * np.sin(an * 4 + q[:, 1] * 3 + f1), np.ones(len(q)), 1 + .035 * np.sin(an * 4 + q[:, 1] * 3 + f1)], 1); q[:, 0] += tilt * np.sin(q[:, 1] / H * 2.2); st.nrm = tri_normals(st.pos, st.tri); orient(st, np.stack([0 * q[:, 1], q[:, 1], 0 * q[:, 1]], 1)); ps.append(('fiber', st.tint(lerp(np.array([.72, .60, .42]), np.array([1.0, .94, .80]), smooth(0, .22, q[:, 1] / H)[:, None]))))
++    t = np.concatenate([np.linspace(-.05, .34, 14), np.linspace(.42, 1, 7)]) if big else np.linspace(-.05, 1, 8); pr = r * (1.0 + .55 * np.exp(-((t - .05) / .13) ** 2) + .10 * (1 - t) - .10 * t + (.075 * np.abs(np.sin(np.clip(t, .06, .30) * np.pi / .08)) ** .6 * smooth(.32, .20, t) * smooth(.02, .08, t) if big else 0)); st = lathe(np.stack([pr, H * .90 * t], 1), n=28 if big else 12, uv=(2, 1.0)); q = st.pos; an = np.arctan2(q[:, 0], q[:, 2]); q *= np.stack([1 + .035 * np.sin(an * 4 + q[:, 1] * 3 + f1), np.ones(len(q)), 1 + .035 * np.sin(an * 4 + q[:, 1] * 3 + f1)], 1); q[:, 0] += tilt * np.sin(q[:, 1] / H * 2.2); st.nrm = tri_normals(st.pos, st.tri); orient(st, np.stack([0 * q[:, 1], q[:, 1], 0 * q[:, 1]], 1)); ps.append(('fiber', st.tint(lerp(np.array([.72, .60, .42]), np.array([1.0, .94, .80]), smooth(0, .22, q[:, 1] / H)[:, None]) * lerp(np.array([.50, .60, .34]), np.array([1.0, 1.0, 1.0]), smooth(-.02, .09, q[:, 1] / H + .02 * np.sin(an * 5))[:, None]))))
+     # つば：柄から生えて垂れる薄い膜（表と裏）
+     if big:
+         a = np.linspace(0, TAU, 61); k = np.linspace(0, 1, 7); Rk = r * (.90 + .95 * k ** 1.25) * (1 + .05 * k * np.sin(a * 9 + f2)[:, None]); Yk = H * .72 - r * (.10 * k + .62 * k ** 2.2) * (1 + .10 * np.sin(a * 9 + f2 + 1)[:, None]) + .10 * r * np.sin(k * np.pi); P = np.stack([np.sin(a)[:, None] * Rk + tilt, Yk + 0 * a[:, None], np.cos(a)[:, None] * Rk], -1); UV = np.stack(np.broadcast_arrays(a[:, None] / TAU * 5, k[None] * .5), -1)
+         up = grid(P, UV); orient(up, (0, -H, 0)); dn = grid(P - np.array([0, .006, 0]), UV); orient(dn, (0, H * 6, 0)); ps += [('fiber', up.tint((1.0, .94, .80))), ('fiber', dn.tint((.86, .78, .64)))]
+     # 傘：上は丸く、ふちはゆるく巻きこむ
+-    nq = 22 if big else 9; q = np.linspace(0, 1, nq); rr = np.sin(q * np.pi / 2 * 1.0) ** .92; yy = np.cos(q * np.pi / 2) ** .80; a = np.linspace(0, TAU, na + 1); W = lerp(1, wob(a)[:, None], q[None] ** 2); lipq = np.array([1.012, 1.0, .965]); lipy = np.array([-.045, -.085, -.095]); Rc = np.concatenate([R * rr[None] * W, R * lipq[None] * wob(a)[:, None]], 1); Yc = np.concatenate([np.broadcast_to(R * dome * yy[None], (na + 1, nq)), np.broadcast_to(R * lipy[None], (na + 1, 3))], 1) + R * .030 * np.sin(a * 3 + f2)[:, None] * np.concatenate([q ** 3, np.ones(3)])[None]
++    nq = 22 if big else 9; q = np.linspace(0, 1, nq); rr = np.sin(q * np.pi / 2 * 1.0) ** .92; top = lambda v: 1 - .70 * v ** 2.2 - .30 * v ** 7; yy = top(rr); a = np.linspace(0, TAU, na + 1); W = lerp(1, wob(a)[:, None], q[None] ** 2); lipq = np.array([1.008, 1.0, .968]); lipy = np.array([-.030, -.060, -.072]); Rc = np.concatenate([R * rr[None] * W, R * lipq[None] * wob(a)[:, None]], 1); Yc = np.concatenate([np.broadcast_to(R * dome * yy[None], (na + 1, nq)), np.broadcast_to(R * lipy[None], (na + 1, 3))], 1) + R * .030 * np.sin(a * 3 + f2)[:, None] * np.concatenate([q ** 3, np.ones(3)])[None]
+     Y0 = H * .80; P = np.stack([np.sin(a)[:, None] * Rc + tilt, Y0 + Yc, np.cos(a)[:, None] * Rc], -1); v_ = np.concatenate([q, [1.03, 1.06, 1.08]]); cap = grid(P, np.stack(np.broadcast_arrays(a[:, None] / TAU * 3, v_[None] * 1.0), -1)); orient(cap, (tilt, Y0 - R * .1, 0)); vv = np.tile(v_, na + 1); c = lerp(np.array([.60, .035, .020]), np.array([.82, .13, .035]), smooth(.25, .92, vv)[:, None]); c = lerp(c, np.array([.88, .36, .11]), (smooth(.965, 1.06, vv) * .55)[:, None]); c = c * (1 + .16 * fbm3(cap.pos * 3.2 / R + seed, 3)[:, None]); ps.append(('cap', cap.tint(np.clip(c * 1.35, 0, 1.6))))
+     # ひだ：放射状の薄い板を波で表す
+-    ng = na * 3 if big else na; a = np.linspace(0, TAU, ng * 2 + 1); z = np.where(np.arange(ng * 2 + 1) % 2, 1.0, 0.0); w = wob(a); P = np.stack([np.stack([np.sin(a) * R * k * (w if k > .6 else 1) + tilt, Y0 + y - z * d * R, np.cos(a) * R * k * (w if k > .6 else 1)], -1) for k, y, d in ((.968, -R * .095, .0), (.80, -R * .02, .055), (.55, R * .045, .050), (r / R * .88, R * .09, .02))], 1); gl = grid(P, np.stack(np.broadcast_arrays(a[:, None] * 3, np.array([0, .3, .6, .9])[None]), -1)); orient(gl, (0, H * 4, 0)); gl.tint(np.repeat(lerp(np.array([.60, .46, .32]), np.array([1.05, .95, .78]), z[:, None]), 4, 0)); ps.append(('fiber', gl))
++    ng = na * 3 if big else na; a = np.linspace(0, TAU, ng * 2 + 1); z = np.where(np.arange(ng * 2 + 1) % 2, 1.0, 0.0); w = wob(a); P = np.stack([np.stack([np.sin(a) * R * k * (w if k > .6 else 1) + tilt, Y0 + y - z * d * R, np.cos(a) * R * k * (w if k > .6 else 1)], -1) for k, y, d in ((.968, -R * .070, .0), (.80, R * .010, .055), (.55, R * .062, .034), (r / R * .74, R * .10, .0))], 1); gl = grid(P, np.stack(np.broadcast_arrays(a[:, None] * 3, np.array([0, .3, .6, .9])[None]), -1)); orient(gl, (0, H * 4, 0)); gl.tint(np.repeat(lerp(np.array([.80, .66, .48]), np.array([1.05, 1.0, .88]), z[:, None]), 4, 0)); ps.append(('fiber', gl))
+     if spots:   # 斑点：大きさも形もふぞろい。頂上ほど大きい
+-        N_ = 34 if big else 9
++        N_ = 40 if big else 9
+         for i in range(N_):
+-            f = (i + .5) / N_; th = i * 2.39996 + g.uniform(-.35, .35); qq = np.clip(np.sqrt(f) * .96 + g.uniform(-.03, .03), .05, .97); s = R * lerp(.105, .040, f) * g.uniform(.65, 1.30); m, k = (14, 5) if big else (7, 3); an = np.linspace(0, TAU, m + 1); e = 1 + .16 * np.sin(an * 2 + g.uniform(0, 6)) + .10 * np.sin(an * 3 + g.uniform(0, 6)) + .07 * np.sin(an * 5 + g.uniform(0, 6)); e[-1] = e[0]; kk = np.linspace(0, 1, k); rx = np.sin(kk * np.pi / 2) ** .8; hh = np.cos(kk * np.pi / 2) ** .7 * s * .20 - s * .05
+-            du = (np.cos(an)[:, None] * rx * e[:, None] * s) / (R * np.pi / 2 * 1.02); dv = (np.sin(an)[:, None] * rx * e[:, None] * s) / np.maximum(R * np.sin(qq * np.pi / 2), .05 * R); Qv = np.clip(np.abs(qq + du), 0, 1.0); Th = th + dv; ww = lerp(1, wob(Th), Qv ** 2); r_ = R * np.sin(Qv * np.pi / 2) ** .92 * ww; y_ = R * dome * np.cos(Qv * np.pi / 2) ** .80 + R * .030 * np.sin(Th * 3 + f2) * Qv ** 3; nn = norm(np.stack([np.sin(Th) * Qv, 0 * Qv + .75 * (1.15 - Qv), np.cos(Th) * Qv], -1)); P = np.stack([np.sin(Th) * r_ + tilt, Y0 + y_, np.cos(Th) * r_], -1) + nn * hh[None, :, None]; b = grid(P, np.stack([du * 3 + i * .37, dv * .6], -1)); orient(b, (tilt, Y0 - R * .2, 0)); ps.append(('cap', b.tint((1.10, 1.02, .86))))
++            f = (i + .5) / N_; th = i * 2.39996 + g.uniform(-.35, .35); qq = np.clip(np.sqrt(f) * .96 + g.uniform(-.03, .03), .05, .97); s = R * lerp(.100, .034, f) * g.uniform(.55, 1.35); m, k = (11, 4) if big else (7, 3); an = np.linspace(0, TAU, m + 1); e = 1 + .16 * np.sin(an * 2 + g.uniform(0, 6)) + .10 * np.sin(an * 3 + g.uniform(0, 6)) + .07 * np.sin(an * 5 + g.uniform(0, 6)); e[-1] = e[0]; kk = np.linspace(0, 1, k); rx = np.sin(kk * np.pi / 2) ** .8; hh = np.cos(kk * np.pi / 2) ** .8 * s * .34 - s * .06
++            du = (np.cos(an)[:, None] * rx * e[:, None] * s) / (R * np.pi / 2 * 1.02); dv = (np.sin(an)[:, None] * rx * e[:, None] * s) / np.maximum(R * np.sin(qq * np.pi / 2), .05 * R); Qv = np.clip(np.abs(qq + du), 0, 1.0); Th = th + dv; ww = lerp(1, wob(Th), Qv ** 2); r_ = R * np.sin(Qv * np.pi / 2) ** .92 * ww; y_ = R * dome * top(np.sin(Qv * np.pi / 2) ** .92) + R * .030 * np.sin(Th * 3 + f2) * Qv ** 3; nn = norm(np.stack([np.sin(Th) * Qv, 0 * Qv + .75 * (1.15 - Qv), np.cos(Th) * Qv], -1)); P = np.stack([np.sin(Th) * r_ + tilt, Y0 + y_, np.cos(Th) * r_], -1) + nn * hh[None, :, None]; b = grid(P, np.stack([du * 3 + i * .37, dv * .6], -1)); orient(b, (tilt, Y0 - R * .2, 0)); ps.append(('cap', b.tint((1.10, 1.02, .86))))
+     out = {}
+     for m, p in ps: out.setdefault(m, []).append(p)
+     return [(join(v), m) for m, v in out.items()]
+@@ -109,6 +109,72 @@ def fern(isl, h, x, z, s, step, seed):
+     g = Patch(P, N, U, T); g.tint(np.array(C)); isl.add(g.move(x, y, z), 'fern', step, anchor=(x, y, z))
+ 
+ 
++# ---- 木の肌・うろ ---------------------------------------------------------------------------------
++def moss_tint(P, N, seed, base=.0, k=1.0):
++    """樹皮の色むら（すじの明暗）と苔。苔は根もと・上を向いた所・日の当たらない側（-z）に、まだらに付く"""
++    q = np.asarray(P, float); a = fbm3(q * np.array([5.5, 1.1, 5.5]) + seed, 3, seed); m = fbm3(q * np.array([1.7, 1.2, 1.7]) + seed * 3.3, 3, seed + 5); c = lerp(np.array([.66, .63, .60]), np.array([1.0, .97, .90]), smooth(-.45, .45, a)[:, None])
++    w = smooth(.05, .55, m * .9 + .62 * np.exp(-np.maximum(q[:, 1] - base, 0) / .38) + .55 * np.clip(N[:, 1], 0, 1) - .22 * N[:, 2] - .12) * k; return lerp(c, np.array([.42, .78, .20]) * (.80 + .30 * smooth(-.5, .5, a))[:, None], w[:, None])
++
++
++def bole(axis, R, ys, na, nu, seed, base=0.0):
++    """幹。axis(y)=(x, z)、R(向き, y)=半径。向き 0 が +z。てっぺんは丸く閉じる"""
++    A, Y = np.meshgrid(np.linspace(0, TAU, na + 1), ys, indexing='ij'); cx, cz = axis(Y); r = R(A, Y); r[:, -1] *= .08; r[-1] = r[0]; g = grid(np.stack([cx + np.sin(A) * r, Y, cz + np.cos(A) * r], -1), np.stack([A / TAU * nu, Y * .45], -1)); orient(g, np.stack([cx, Y, cz], -1).reshape(-1, 3)); return g.tint(moss_tint(g.pos, g.nrm, seed, base))
++
++
++def limbs(parts, ratio, seed, base):
++    """枝を組みなおす：付け根はふくらんで親へつながり、細い小枝は角を減らす（葉にかくれる）"""
++    out = []
++    for g in parts:
++        n, m = {72: (8, 9), 48: (8, 6), 36: (6, 6)}[len(g.pos)]; P = g.pos.reshape(n, m, 3).astype(float); c = P[:, :-1].mean(1); rr = np.linalg.norm(P[:, 0] - c, axis=1); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))])
++        if rr[0] < .035: i = [0, 2, 3, 5] if n == 6 else [0, 2, 4, 6, 7]; q, w, k = c[i], rr[i] * 1.12 + .002, 3
++        else:
++            Rp = rr[0] / (ratio if m == 9 else .72); S = np.sort(np.concatenate([s, Rp * np.array([.95, 1.25, 1.75])])) if m > 6 or rr[0] > .05 else s; q = np.stack([np.interp(S, s, c[:, j]) for j in range(3)], 1); w = np.interp(S, s, rr) * (1 + (.34 if m == 9 else .12) * np.exp(-np.maximum(S - Rp * .95, 0) / (.5 * Rp)) * (S > Rp * .9)) * (1.10 if m < 9 else 1.0); k = 9 if m == 9 else 5
++        w[-1] *= .55; t = tube(q, w, n=k, uv=(max(1, round(TAU * rr[0] / .5)), .45)); out.append(t.tint(moss_tint(t.pos, t.nrm, seed, base, .75 if k > 4 else .25)))
++    return out
++
++
++def foliage(lv, extra, seed):
++    """葉のかたまり：枝先のまわりへ広げ、外へ向ける（こずえ全体が丸く陰る）。extra は足すかたまりの割合"""
++    g = np.random.default_rng(seed); n = int(len(lv) * extra); q = np.concatenate([lv, lv[g.integers(0, len(lv), n)]]); c = lv[:, :3].mean(0) - np.array([0, .45, 0]); d = norm(g.normal(size=(len(q), 3))); o = norm(q[:, :3] - c); q = q.copy()
++    q[:, :3] += norm(d + o * .5 + np.array([0, .15, 0])) * np.concatenate([g.uniform(.02, .15, len(lv)), g.uniform(.10, .30, n)])[:, None]; q[:, 3:6] = norm(o * .8 + d * .75 + np.array([0, .35, 0])); q[len(lv):, 6] = g.uniform(.75, 1.15, n); return q
++
++
++def hollow(I, T, axis, R, cx, cz, shelves, step, anchor):
++    """うろ。幹 T に口をあけ、巻きこんだふち・中の壁・壁からくり抜いた棚を作る。戻り値＝棚の高さ y での前のへり z(x) と、壁の線"""
++    y0, y1, yc = .42, 2.36, 1.12; hw = lambda y: .80 * np.sqrt(np.clip(1 - np.where(y > yc, np.abs((y - yc) / (y1 - yc)) ** 3.0, np.abs((y - yc) / (yc - y0)) ** 9.0), 0, 1)); sd = lambda y, g: g * hw(y) + (.05 * np.sin(y * 2.1) if g > 0 else -.03 * np.sin(y * 3.0 + 1))
++    def surf(x, y):   # 幹の肌の z
++        ax, az = axis(y); a = 0 * x
++        for _ in range(12): a = np.arcsin(np.clip((x - ax) / R(a, y), -.95, .95))
++        return az + R(a, y) * np.cos(a)
++    v_ = T.pos.astype(float); inn = (v_[:, 0] - cx < sd(v_[:, 1], 1)) & (v_[:, 0] - cx > sd(v_[:, 1], -1)) & (v_[:, 1] > y0) & (v_[:, 1] < y1) & (v_[:, 2] > cz); T.tri = T.tri[~inn[T.tri].any(1)]
++    n = 60; ys = lerp(y0, y1, .5 - .5 * np.cos(np.linspace(0, np.pi, 300))); D = np.concatenate([np.stack([sd(ys, 1), ys], 1), np.stack([sd(ys, -1), ys], 1)[::-1]]); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.concatenate([D, D[:1]]), axis=0), axis=1))]); th = np.linspace(0, L[-1], n + 1); D = np.stack([np.interp(th, L, np.append(D[:, j], D[0, j])) for j in (0, 1)], 1); t2 = D[(np.arange(n + 1) + 1) % n] - D[np.arange(n + 1) - 1 - (np.arange(n + 1) == 0)]; t2[-1] = t2[0]; N2 = norm(np.stack([t2[:, 1], -t2[:, 0]], 1)); D[:, 0] += cx
++    ph = np.stack([np.cos(th / L[-1] * TAU), np.sin(th / L[-1] * TAU), 0 * th], 1); f1, f2 = 1 + .16 * noise3(ph * 2.3, 3), 1 + .75 * noise3(ph * 2.9 + 7, 4); sill = smooth(.75, .45, D[:, 1]); rows = []
++    for e, u in ((.31, -.07), (.25, .004), (.17, .055), (.085, .082), (.02, .060), (-.025, .0), (-.035, -.08)):   # ふち：傷をふさぐように巻いた樹皮
++        q = D + N2 * (e * (f1 if e > 0 else 1) * (1 - .35 * sill))[:, None] if e > 0 else D + N2 * e; z = surf(q[:, 0], q[:, 1]); d = .03; nn = norm(np.stack([surf(q[:, 0] - d, q[:, 1]) - surf(q[:, 0] + d, q[:, 1]), surf(q[:, 0], q[:, 1] - d) - surf(q[:, 0], q[:, 1] + d), 0 * z + 2 * d], 1)); rows.append(np.stack([q[:, 0], q[:, 1], z], 1) + nn * (u * (f2 if u > 0 else 1) * (1 - .30 * sill))[:, None])
++    B = rows[-1]; c2 = np.array([cx, 1.18])
++    for k, g in ((1.02, .12), (1.05, .26), (1.06, .44), (1.01, .62), (.88, .80), (.66, .92), (.36, .98), (0, 1.0)):   # 中の壁
++        q = c2 + (B[:, :2] - c2) * k; w = noise3(np.stack([q[:, 0] * 6, q[:, 1] * 1.3, 0 * th + g * 5], 1), 6) * .035 * (g > .2) * (k > 0); rows.append(np.stack([q[:, 0] + N2[:, 0] * w, q[:, 1], lerp(B[:, 2], cz + .46, g) + w], 1))
++    P = np.stack(rows, 1); P[-1] = P[0]; G = grid(P, P[..., :2] * 0); orient(G, (cx, 1.2, cz + 4.0)); G.nrm *= -1; G.tri = G.tri[:, ::-1]
++    if G.nrm.reshape(P.shape)[:, 3, 2].mean() < 0: G.nrm *= -1; G.tri = G.tri[:, ::-1]
++    N = G.nrm.reshape(P.shape); w = np.concatenate([0 * th[:, None], np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=-1), 1)], 1); tri = lambda x: np.abs((x / 1.1) % 1.0 * 2 - 1); band = lambda k, x: (k + .06 + .88 * tri(x)) / 8   # 樫の図版の板 1 枚ぶんだけを使い、継ぎ目を出さない
++    lip = grid(P[:, :6], np.stack([w[:, :6] * .9 + .2, np.broadcast_to(th[:, None], w[:, :6].shape) * (round(L[-1] * .45) / L[-1])], -1)); lip.nrm = N[:, :6].reshape(-1, 3); lip.tint(moss_tint(lip.pos, lip.nrm, 5, 0, .8) * lerp(np.array([1.0, .94, .84]), np.array([.80, .66, .50]), smooth(.30, .44, w[:, :6]).reshape(-1, 1)))
++    W = P[:, 5:]; cav = grid(W, np.stack([W[..., 1] * .5, band(2, np.abs(W[..., 0] - cx) + W[:, :1, 2] - W[..., 2] + .04 * W[..., 1])], -1)); cav.nrm = N[:, 5:].reshape(-1, 3); fr = smooth(.75, .0, w[:, 5:] - w[:, 5:6]).reshape(-1, 1); cav.tint(lerp(np.array([.36, .25, .17]), np.array([.86, .66, .47]), fr) * (.86 + .22 * fbm3(cav.pos * np.array([9, 1.2, 9]), 3, 8))[:, None]); I.add(lip, 'bark', step, anchor=anchor); I.add(cav, 'oak', step, anchor=anchor); edge = []
++    for j, yt in enumerate(shelves):
++        lo, hi = [], []   # この高さで壁を切った線（左の前 → 奥 → 右の前）
++        for q in rows[6:-1]:
++            a, b = q[:-1], q[1:]; m = (a[:, 1] - yt) * (b[:, 1] - yt) < 0
++            if m.sum() < 2: continue
++            f = ((yt - a[m, 1]) / (b[m, 1] - a[m, 1]))[:, None]; x = lerp(a[m], b[m], f); lo.append(x[np.argmin(x[:, 0])]); hi.append(x[np.argmax(x[:, 0])])
++        W = np.array(lo + hi[::-1])[:, [0, 2]]; s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(W, axis=0), axis=1))]); nu = 22; u = np.linspace(0, 1, nu + 1); Bk = np.stack([np.interp(u * s[-1], s, W[:, i]) for i in (0, 1)], 1); mid = np.array([cx, W[:, 1].mean() + .1]); X = lerp(W[0, 0], W[-1, 0], u); fz = surf(X, 0 * X + yt) - .055 + .016 * noise3(np.stack([X * 4, 0 * X + j * 3.7, 0 * X], 1), 9) + (0 if j else .02); F = np.stack([X, fz], 1); Bk = Bk + norm(Bk - mid) * .035; edge.append((X, fz, W))
++        pr = [(v, 0, 0) for v in (1, .72, .44, .18, .0)] + [(0, .014, -.007), (0, .020, -.026), (0, .012, -.046), (0, -.012, -.056)] + ([(v, 0, -.058) for v in (.20, .48, .76, 1)] if j else [(0, -.03, -.13)]); Q, C = [], []
++        for v, o, dy in pr:
++            q = lerp(F, Bk, v); q[:, 1] += o; d = np.sqrt(((q[:, None] - Bk[None]) ** 2).sum(-1)).min(1); low = -.17 * smooth(.24, .0, d) ** 1.6 * (dy < -.05) * (j > 0); Q.append(np.stack([q[:, 0], yt + dy + low + .003 * np.sin(q[:, 0] * 9 + j) * (dy == 0), q[:, 1]], 1)); C.append(np.broadcast_to((.62 if dy < -.05 else .92) * (.80 + .20 * smooth(0, .3, d))[:, None] * np.array([1.0, .86, .70]), (nu + 1, 3)))
++        Q = np.stack(Q, 1); l = np.concatenate([0 * u[:, None], np.cumsum(np.linalg.norm(np.diff(Q, axis=1), axis=-1), 1)], 1); g = grid(Q, np.stack([Q[..., 0] * .55 + j * .3, band(3 + j, l + .02 * np.sin(Q[..., 0] * 3 + j))], -1)); orient(g, np.broadcast_to(np.stack([X, 0 * X + yt - .03, lerp(F, Bk, .5)[:, 1]], 1)[:, None], Q.shape).reshape(-1, 3)); g.tint(np.stack(C, 1).reshape(-1, 3))
++        m = g.nrm[:, 1] > .90; g.nrm[m] = norm(g.nrm[m] + np.array([0, 0, .42]))   # 上の面はわずかに手前へ向ける（鳥の止まり場所に選ばれず、本に重ならない）
++        I.add(g, 'oak', step, anchor=anchor)
++    return edge
++
++
+ def forest(I):
+     r = I.r; R = I.R
+     rad = lambda a: R + .55 * np.sin(np.asarray(a) * 3 + .8) + .30 * np.sin(np.asarray(a) * 7 + 2)
+@@ -118,21 +184,31 @@ def forest(I):
+     path_strip(I, [(0, R - .15), (.25, 6.5), (-.3, 4.2), (0, 2.2), (.2, .2), (-.1, -2.2)], 1.5, h, 'mossstone'); scatter_rocks(I, h, [(-3.6, 6.0, .62), (3.9, 5.7, .75), (6.6, 2.2, .9), (-7.0, 1.0, .8), (6.4, -3.6, 1.0), (-5.6, -5.0, .9), (4.6, 6.4, .35), (-3.0, 6.7, .3)], seed=4)
+     # うろのある大木：うろの中が本棚
+     tx, tz = 0.0, -4.9; y = np.linspace(-.1, 6.6, 46); tr = np.stack([tx + .22 * np.sin(y * .5), y, tz - .20 * np.sin(y * .42)], 1)
+-    parts, lv, tips = grow_tree(23, tr, 1.42, gens=4, n0=9, length=4.3, spread=.8, up=.40, leaf_every=.15, leaf_from=2, flare=1.55, ratio=.34, ns=84, decay=8.0); T = parts[0]; p = T.pos; dx, dz = p[:, 0] - tx, p[:, 2] - tz; an = np.arctan2(dx, dz); rr = np.hypot(dx, dz); s = an * 1.5; yy = p[:, 1]
+-    edge = np.maximum(np.abs(s) - .80, np.where(yy > 1.72, np.hypot(s, yy - 1.72) - .80, .28 - yy)); mk = smooth(.05, -.10, edge) * (dz > 0); lip = np.exp(-(edge / .11) ** 2) * (dz > 0) * (yy > .15) * (yy < 2.8); k = 1 - .66 * mk + .07 * lip; T.pos = p.copy(); T.pos[:, 0] = tx + dx * k; T.pos[:, 2] = tz + dz * k; T.nrm = tri_normals(T.pos, T.tri); orient(T, np.stack([tr[np.clip(((yy + .1) / 6.7 * 45).astype(int), 0, 45)][:, 0], yy, tr[np.clip(((yy + .1) / 6.7 * 45).astype(int), 0, 45)][:, 2]], 1)); T.tint(1 - .45 * mk[:, None]); T.pos[:, 1] -= .60 * smooth(.40, -.10, T.pos[:, 1])
+-    I.add(parts, 'bark', 2, anchor=(tx, 0, tz)); I.leaves(lv, 'leaves_forest'); fr = 1.42 * 1.2
+-    for j, sy in enumerate((.46, .92, 1.36, 1.80)):
+-        w = 1.42 if sy < 1.6 else 1.30; b = rbox(w, .04, .62, .008, seg=(4, 1, 1)).move(tx + .05, sy, tz + fr - .42); I.add(b, 'oak', 2, anchor=(tx, 0, tz)); bx = tx - w / 2 + .10
+-        if j == 3: break
++    parts, lv, tips = grow_tree(23, tr, 1.42, gens=4, n0=9, length=4.3, spread=.8, up=.40, leaf_every=.15, leaf_from=2, flare=1.55, ratio=.34, ns=84, decay=8.0); axis = lambda y: (tx + .22 * np.sin(y * .5), tz - .20 * np.sin(y * .42)); wr = lambda a: (a + np.pi) % TAU - np.pi; g = np.random.default_rng(5); RT = [(a + g.normal() * .05, g.uniform(.62, .95), g.uniform(.15, .21), g.uniform(.34, .50)) for a in (.86, 1.62, 2.40, 3.12, 3.90, 4.66, 5.44)]
++    def R0(a, y):   # 根は 7 本。ふもとで張り出し、地面の下へもぐる。上へは浅いうねりになって続く
++        p = np.maximum(y, 0); c = np.stack([np.cos(a), 0 * a, np.sin(a)], -1); q = 1.42 * lerp(1, .42, np.clip((y + .1) / 6.7, 0, 1)) * (1 + .20 * np.exp(-p / 1.1))
++        for f, k, w, h_ in RT: d = np.exp(-(wr(a - f) / w) ** 2); q = q + k * d * np.exp(-np.maximum(y, -.5) / h_) + .085 * np.exp(-(wr(a - f) / .26) ** 2) * np.exp(-p / 2.4)
++        n = np.stack([0 * a, y, 0 * a], -1); return q + .055 * noise3(c * 3.1 + n * .42, 3) + .040 * noise3(c * 6.8 + n * .70 + 9, 4) * smooth(-.3, .4, y)
++    ZF = lambda y: np.interp(y, [0, .42, .94, 1.38, 1.9, 2.4, 3.0, 3.8], [1.80, 1.74, 1.645, 1.55, 1.40, 1.18, .93, 0]); RB = lambda a, y: R0(a, y) + np.exp(-(wr(a) / .88) ** 4) * np.maximum(ZF(y) - R0(0 * a, y) - axis(y)[1] + tz, 0) * smooth(-.1, .3, y)   # うろのまわりは傷をかばってふくらむ
++    ys = np.concatenate([[-.42, -.22, -.08, .04, .16, .29], np.linspace(.42, 2.52, 18), np.linspace(2.72, 6.45, 15), [6.6]]); T = bole(axis, RB, ys, 96, 8, 3); at = (tx, 0, tz); SH = (.48, .94, 1.38); edge = hollow(I, T, axis, RB, tx + .03, tz, SH, 2, at); I.add([T] + limbs(parts[1:], .34, 3, 0), 'bark', 2, anchor=at); I.leaves(foliage(lv, .36, 6), 'leaves_forest')
++    for i, (f, k, w, _) in enumerate(RT):   # 根の先は草の中をうねって細る
++        if i % 3 == 2: continue
++        q = np.linspace(0, 1, 9); d = 1.62 + k * .55 + q * g.uniform(1.15, 1.6); f = f + .22 * np.sin(q * 4 + i) * q; X, Z = tx + np.sin(f) * d, tz + np.cos(f) * d; w = lerp(.15, .02, q ** .8); w[0] = .03; t = tube(np.stack([X, h(X, Z) - w * .30 - .10 * q ** 3, Z], 1), w, n=7, uv=(1, .45)); I.add(t.tint(moss_tint(t.pos, t.nrm, i, 0)), 'bark', 2, anchor=at)
++    fr = 1.42 * 1.2
++    for j, sy in enumerate((.46, .92, 1.36)):
++        w = 1.42; bx = tx - w / 2 + .10; X, fz, W = edge[j]; hf = np.interp(tx + .05, X, fz)
+         while bx < tx + w / 2 - .08:
+             if j == 1 and abs(bx - tx - .05) < .19: bx += .05; continue   # 眠っている本の席
+-            th = r.uniform(.03, .06); bh = r.uniform(.24, .34); I.put('books_forest', [(bx + th / 2, sy + .02 + bh / 2, tz + fr - .34 - r.uniform(0, .03), I.yaw, 0, th, bh, .22, r.integers(0, 16), 0, -2)]); bx += th + .002
++            th = r.uniform(.03, .06); bh = r.uniform(.24, .34); zi = r.uniform(0, .03); kind = r.integers(0, 16); a = (bx + th / 2 - tx - .03) / 1.42; x = tx + .03 + 1.42 * np.sin(a); bx += th + .002   # 棚の丸みに沿って並べる
++            if abs(x - tx - .03) > .62: continue
++            z = np.interp(x, X, fz) - .165 - zi; I.put('books_forest', [(x, sy + .02 + bh / 2, z, I.yaw + a * .8, 0, th, bh, .22, kind, 0, -2)])
+     I.lamp((tx + .1, 1.5, tz + fr - .3), .9, .10); I.sc.data['hollow'] = [(*I.W((tx + .05, .94 + .17, tz + fr - .28)), I.yaw)]; I.block(tx, tz, 1.75)
+     I.touch('hollow', 'hollow', (tx, 1.2, tz + 1.35), r=1.0, stand=(tx, 0, tz + 2.85)); I.touch('bigoak', 'treeShake', (tx, 3.4, tz + .8), r=1.2, stand=(tx + .7, 0, tz + 2.9))
+     # まわりの木
+     for i, (x, z, H, r0) in enumerate([(-6.7, -2.6, 5.2, .30), (6.9, -1.0, 5.8, .34), (-6.9, 3.4, 4.6, .26), (6.3, 4.2, 4.3, .25), (4.6, -6.6, 5.0, .28), (-4.4, -7.0, 4.8, .27)]):
+         y0 = float(h(np.array(x), np.array(z))); y = np.linspace(-.15, H, 16); q = np.stack([x + .25 * np.sin(y * .7 + i), y0 + y, z + .22 * np.cos(y * .6 + i * 2) - .22 * np.cos(i * 2)], 1); pp, l2, _ = grow_tree(40 + i, q, r0, gens=3, n0=7, length=2.1, spread=.75, up=.45, leaf_every=.12, leaf_from=2, flare=1.7, ratio=.45, ns=16)
+-        I.add(pp, 'bark', 2, anchor=(x, y0, z)); l2[:, 6] *= .95; I.leaves(l2, 'leaves_forest'); I.block(x, z, r0 + .25); I.touch(f'tree{i}', 'treeShake', (x, y0 + 1.6, z), cyl=(.55, 3.0), base=I.W((x, y0, z)), stand=(x * .80, 0, z * .80), k=i)
++        axis = lambda v, i=i, x=x, z=z, y0=y0: (x + .25 * np.sin((v - y0) * .7 + i), z + .22 * np.cos((v - y0) * .6 + i * 2) - .22 * np.cos(i * 2)); RB = lambda a, v: r0 * lerp(1, .42, np.clip((v - y0) / H, 0, 1)) * (1 + .32 * np.exp(-np.maximum(v - y0, 0) / .55) + (.62 + .55 * np.cos(a * 4 + i * 1.7 + .5 * np.sin(a + i))) * np.exp(-np.maximum(v - y0, -.25) / .20)) * (1 + .13 * noise3(np.stack([np.cos(a) * 2.2, (v - y0) * .55, np.sin(a) * 2.2], -1) + i * 4.1, 7))
++        T = bole(axis, RB, y0 + np.concatenate([[-.25, -.08, .06, .20, .38, .65], np.linspace(1.05, H - .15, 8), [H]]), 18, 2, 40 + i, y0); I.add([T] + limbs(pp[1:], .45, 40 + i, y0), 'bark', 2, anchor=(x, y0, z)); l2 = foliage(l2, .36, 60 + i); l2[:, 6] *= .95; I.leaves(l2, 'leaves_forest'); I.block(x, z, r0 + .25); I.touch(f'tree{i}', 'treeShake', (x, y0 + 1.6, z), cyl=(.55, 3.0), base=I.W((x, y0, z)), stand=(x * .80, 0, z * .80), k=i)
+     # 本がひっかかっている低い枝（tree2）。もとの木の形は変えずに 1 本足す
+     b2 = next(t for t in I.sc.touches if t['id'] == 'tree2')['base']; g = np.random.default_rng(77); C = np.array([(.17, 1.60, -.06), (.25, 1.83, -.34), (.39, 2.00, -.66), (.55, 2.09, -.94), (.72, 2.20, -1.22), (.92, 2.40, -1.48), (1.06, 2.66, -1.66)]) + b2
+     def loc(p): x, z = I.local(p[..., 0], p[..., 2]); return np.stack([x, p[..., 1] - I.c[1], z], -1)
