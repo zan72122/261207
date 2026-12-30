@@ -1,0 +1,677 @@
+{
+ "note": "触れる物・溜まる物・景色の全件。count は実装から数えた数と一致していること（tools/check_semantics.mjs）",
+ "entries": [
+  {
+   "id": "princess",
+   "name": "お姫さま",
+   "class": "ひと",
+   "count": 1,
+   "where": "いつも",
+   "meaning": "パレードの先頭。星のつえで魔法をかける",
+   "touch": "くるりと回り、ドレスの色が変わる。お菓子が降り、花が開く",
+   "link": "お菓子 → 荷車",
+   "check": {
+    "phase": "march",
+    "at": "princess",
+    "act": "tap",
+    "sfx": [
+     "magic"
+    ],
+    "effect": "dress"
+   },
+   "added": 1
+  },
+  {
+   "id": "friend",
+   "name": "おかしの仲間",
+   "class": "ひと",
+   "count": 10,
+   "where": "道ばた → 列 → 広場",
+   "meaning": "パレードの主役。8人で行列が完成し、残りの2人は先にお城で待つ",
+   "touch": "道ばたの子は列に入る。列の子は得意わざをして、跳ねが列の前後へ伝わる。引っぱると並べ替え",
+   "link": "楽器・虹・メロディ・つぶっこの跳ね",
+   "check": {
+    "phase": "march",
+    "at": "friend",
+    "act": "tap",
+    "sfx": [
+     "voice"
+    ],
+    "effect": "line"
+   },
+   "added": 1
+  },
+  {
+   "id": "pony",
+   "name": "こうま",
+   "class": "ひと",
+   "count": 1,
+   "where": "荷車の前",
+   "meaning": "荷車を引くユニコーン",
+   "touch": "跳ねて、荷車のお菓子が噴き上がる",
+   "link": "荷車 → 仲間の頭 → お菓子",
+   "check": {
+    "phase": "march",
+    "at": "pony",
+    "act": "tap",
+    "sfx": [
+     "burst"
+    ],
+    "effect": "spill"
+   },
+   "added": 1
+  },
+  {
+   "id": "kid",
+   "name": "つぶっこ（小さな子）",
+   "class": "ひと",
+   "count": 64,
+   "where": "家・お城のドア → 道の手前・広場",
+   "meaning": "おうちから出てきて、ついてくる小さな子。集まる場所では1人に1つの到着位置を持つ（上限64人）",
+   "touch": "笑って跳ね、跳ねが輪になって仲間まで広がる。4人に1つお菓子が出る",
+   "link": "つぶっこ → 仲間 → お菓子",
+   "check": {
+    "phase": "march",
+    "at": "kid",
+    "act": "tap",
+    "sfx": [
+     "giggle"
+    ],
+    "effect": "sweets"
+   },
+   "added": 2
+  },
+  {
+   "id": "wagon",
+   "name": "お菓子の荷車",
+   "class": "溜まる",
+   "count": 1,
+   "where": "列の最後",
+   "meaning": "集めたお菓子の山。お城では投げるお菓子、店では風船の代金になる",
+   "touch": "お菓子が噴き上がり、仲間の頭で弾んで増えて戻る",
+   "link": "お菓子・仲間",
+   "check": {
+    "phase": "march",
+    "at": "wagon",
+    "act": "tap",
+    "sfx": [
+     "burst"
+    ],
+    "effect": "spill"
+   },
+   "added": 1
+  },
+  {
+   "id": "sweet",
+   "name": "お菓子の種類",
+   "class": "溜まる",
+   "count": 7,
+   "where": "あちこち",
+   "meaning": "いちご・星・あめ・マカロン・包みあめ・ハート・うずまき。形で色と花火が決まる",
+   "touch": "荷車へ飛んで山になる（なぞるとまとめて集まる）",
+   "link": "荷車 → お城の色・花火・風船・ケーキの高さ",
+   "check": {
+    "phase": "march",
+    "at": "sweet",
+    "act": "tap",
+    "sfx": [
+     "pick"
+    ],
+    "effect": "sweets"
+   },
+   "added": 1
+  },
+  {
+   "id": "note",
+   "name": "おんぷの形",
+   "class": "飾り",
+   "count": 2,
+   "where": "歌う子の頭の上",
+   "meaning": "いま歌った子の色",
+   "touch": "音が鳴り、お菓子に変わる",
+   "link": "お菓子",
+   "check": {
+    "phase": "march",
+    "at": "note",
+    "act": "tap",
+    "sfx": [
+     "note"
+    ],
+    "effect": null
+   },
+   "added": 1
+  },
+  {
+   "id": "house",
+   "name": "ビスケットのおうち",
+   "class": "場所",
+   "count": 3,
+   "where": "道の奥",
+   "meaning": "つぶっこの家。屋根の色が、出てくる子の色",
+   "touch": "とんとん。ドアが開き、7人が列を跳びこえて出てくる。2回目からはお菓子が出る",
+   "link": "つぶっこ。通りすぎた家の子は、先にお城で待つ",
+   "check": {
+    "phase": "march",
+    "at": "house",
+    "act": "tap",
+    "sfx": [
+     "knock",
+     "giggle"
+    ],
+    "effect": "kids"
+   },
+   "added": 2
+  },
+  {
+   "id": "shop",
+   "name": "ふうせんやさん",
+   "class": "場所",
+   "count": 1,
+   "where": "道の奥",
+   "meaning": "丸いマシュマロのお店",
+   "touch": "荷車のお菓子1つと、その形と色の風船をこうかん",
+   "link": "荷車 → 風船 → 仲間",
+   "check": {
+    "phase": "march",
+    "at": "shop",
+    "act": "tap",
+    "sfx": [
+     "whoosh",
+     "join"
+    ],
+    "effect": "balloons"
+   },
+   "added": 2
+  },
+  {
+   "id": "balloon",
+   "name": "風船の形",
+   "class": "溜まる",
+   "count": 3,
+   "where": "仲間の手 → お城の空",
+   "meaning": "丸・ハート・星。払ったお菓子で決まる。お城のドアが開くと空へ上がる",
+   "touch": "道では弾んで、持っている子が跳ねる。空では割れて、その形の花火になる",
+   "link": "仲間・花火・お菓子",
+   "check": {
+    "phase": "march",
+    "at": "balloon",
+    "act": "tap",
+    "sfx": [
+     "boing"
+    ],
+    "effect": null
+   },
+   "added": 2
+  },
+  {
+   "id": "river",
+   "name": "いちごミルクの川",
+   "class": "場所",
+   "count": 1,
+   "where": "行進の途中",
+   "meaning": "野原を流れる川。道の横の子はうきわで渡る",
+   "touch": "しぶきが上がり、いちごとハートが跳び出す。うきわの子が揺れる",
+   "link": "お菓子・つぶっこ",
+   "check": {
+    "phase": "march",
+    "at": "river",
+    "act": "tap",
+    "sfx": [
+     "splash"
+    ],
+    "effect": "sweets"
+   },
+   "added": 2
+  },
+  {
+   "id": "bridge",
+   "name": "ウエハースの橋",
+   "class": "場所",
+   "count": 1,
+   "where": "川の上",
+   "meaning": "列がのぼっておりる橋。1歩ごとに木琴が鳴る",
+   "touch": "（触る物ではない。渡ると鳴る）",
+   "link": "列の足どり → 木琴",
+   "check": {
+    "phase": "march",
+    "at": "bridge",
+    "act": "wait",
+    "sfx": [
+     "plank"
+    ],
+    "effect": null
+   },
+   "added": 2
+  },
+  {
+   "id": "float",
+   "name": "ドーナツのうきわ",
+   "class": "飾り",
+   "count": 1,
+   "where": "川の上",
+   "meaning": "川を渡る子の足もとに現れる",
+   "touch": "（触ると、乗っている子が返事をする）",
+   "link": "仲間・つぶっこ",
+   "check": null,
+   "added": 2
+  },
+  {
+   "id": "flower",
+   "name": "花",
+   "class": "飾り",
+   "count": 60,
+   "where": "野原",
+   "meaning": "つぼみから開く花",
+   "touch": "なぞると開いて音が鳴る。ときどきお菓子が出る",
+   "link": "お菓子",
+   "check": {
+    "phase": "march",
+    "at": "flower",
+    "act": "drag",
+    "sfx": [
+     "note"
+    ],
+    "effect": null
+   },
+   "added": 1
+  },
+  {
+   "id": "tree",
+   "name": "わたあめの木",
+   "class": "飾り",
+   "count": 3,
+   "where": "道の奥",
+   "meaning": "お菓子の実がなる木",
+   "touch": "ゆれて、お菓子が落ちる",
+   "link": "お菓子",
+   "check": {
+    "phase": "march",
+    "at": "tree",
+    "act": "tap",
+    "sfx": [
+     "boing"
+    ],
+    "effect": "sweets"
+   },
+   "added": 1
+  },
+  {
+   "id": "lolly",
+   "name": "うずまきキャンディ",
+   "class": "飾り",
+   "count": 4,
+   "where": "道の奥",
+   "meaning": "野原の目印",
+   "touch": "ゆれて、お菓子が落ちる",
+   "link": "お菓子",
+   "check": {
+    "phase": "march",
+    "at": "lolly",
+    "act": "tap",
+    "sfx": [
+     "boing"
+    ],
+    "effect": "sweets"
+   },
+   "added": 1
+  },
+  {
+   "id": "cane",
+   "name": "ステッキキャンディ",
+   "class": "飾り",
+   "count": 2,
+   "where": "道の奥",
+   "meaning": "野原の目印",
+   "touch": "ゆれて、お菓子が落ちる",
+   "link": "お菓子",
+   "check": {
+    "phase": "march",
+    "at": "cane",
+    "act": "tap",
+    "sfx": [
+     "boing"
+    ],
+    "effect": "sweets"
+   },
+   "added": 1
+  },
+  {
+   "id": "gumdrops",
+   "name": "グミの岩",
+   "class": "飾り",
+   "count": 3,
+   "where": "道の奥",
+   "meaning": "野原の目印",
+   "touch": "ゆれて、お菓子が落ちる",
+   "link": "お菓子",
+   "check": {
+    "phase": "march",
+    "at": "gumdrops",
+    "act": "tap",
+    "sfx": [
+     "boing"
+    ],
+    "effect": "sweets"
+   },
+   "added": 1
+  },
+  {
+   "id": "cloud",
+   "name": "雲",
+   "class": "飾り",
+   "count": 5,
+   "where": "空",
+   "meaning": "お菓子を降らせる雲",
+   "touch": "ふくらんで、お菓子が降る（お城では、空は花火の場所になる）",
+   "link": "お菓子",
+   "check": {
+    "phase": "march",
+    "at": "cloud",
+    "act": "tap",
+    "sfx": [
+     "boing"
+    ],
+    "effect": "sweets"
+   },
+   "added": 1
+  },
+  {
+   "id": "band",
+   "name": "虹の帯",
+   "class": "溜まる",
+   "count": 8,
+   "where": "空",
+   "meaning": "列の仲間1人につき1本。仲間の色",
+   "touch": "なぞると、たてごとの音とお菓子",
+   "link": "仲間 → 虹 → お菓子",
+   "check": {
+    "phase": "march",
+    "at": "bow",
+    "act": "drag",
+    "sfx": [
+     "note"
+    ],
+    "effect": null
+   },
+   "added": 1
+  },
+  {
+   "id": "letter",
+   "name": "題名の文字",
+   "class": "飾り",
+   "count": 11,
+   "where": "はじまりの空",
+   "meaning": "このゲームの名前。1人目が列に入ると跳ねて去る",
+   "touch": "跳ねて音が鳴る",
+   "link": "音",
+   "check": {
+    "phase": "title",
+    "at": "letter",
+    "act": "tap",
+    "sfx": [
+     "note"
+    ],
+    "effect": null
+   },
+   "added": 1
+  },
+  {
+   "id": "tile",
+   "name": "ビスケットの道の敷石",
+   "class": "場所",
+   "count": 30,
+   "where": "道",
+   "meaning": "1拍に1枚進む",
+   "touch": "（列が踏むと沈んで光る）",
+   "link": "曲の拍",
+   "check": null,
+   "added": 1
+  },
+  {
+   "id": "castle",
+   "name": "お城",
+   "class": "場所",
+   "count": 1,
+   "where": "遠く → 目の前",
+   "meaning": "パレードの行き先。周ごとに味が変わる",
+   "touch": "お菓子が飛び、当たった所が染まる",
+   "link": "荷車",
+   "check": null,
+   "added": 1
+  },
+  {
+   "id": "part",
+   "name": "お城の塗れるところ",
+   "class": "溜まる",
+   "count": 13,
+   "where": "お城",
+   "meaning": "塔・屋根・壁・門。1つずつまるごと染まる",
+   "touch": "お菓子の色に染まる。同じ所は毎回ちがう色",
+   "link": "お菓子 → 色。全部そろうと花火",
+   "check": {
+    "phase": "party",
+    "at": "part",
+    "act": "tap",
+    "sfx": [
+     "whoosh",
+     "splat"
+    ],
+    "effect": "parts"
+   },
+   "added": 1
+  },
+  {
+   "id": "door",
+   "name": "お城のドアの扉",
+   "class": "仕掛け",
+   "count": 2,
+   "where": "お城",
+   "meaning": "山場の入口",
+   "touch": "とんとん3回で開き、先に待っていた子たちが飛び出す",
+   "link": "仲間2人・つぶっこ・ケーキ・夜空の風船",
+   "check": {
+    "phase": "gate",
+    "at": "door",
+    "act": "tap",
+    "sfx": [
+     "knock"
+    ],
+    "effect": "knocks"
+   },
+   "added": 1
+  },
+  {
+   "id": "window",
+   "name": "お城の窓",
+   "class": "仕掛け",
+   "count": 11,
+   "where": "お城",
+   "meaning": "みんなが帰ると、つぶっこが顔を出す部屋",
+   "touch": "おやすみのとき、触ると明かりが消える。全部消えると朝になる",
+   "link": "つぶっこ・次の朝",
+   "check": {
+    "phase": "leave",
+    "at": "lamp",
+    "act": "tap",
+    "sfx": [
+     "lamp"
+    ],
+    "effect": "lamps"
+   },
+   "added": 2
+  },
+  {
+   "id": "sky",
+   "name": "お城の空",
+   "class": "場所",
+   "count": 1,
+   "where": "お城",
+   "meaning": "花火の場所",
+   "touch": "お菓子の形の花火が上がる",
+   "link": "荷車 → 花火",
+   "check": {
+    "phase": "party",
+    "at": "sky",
+    "act": "tap",
+    "sfx": [
+     "whoosh",
+     "boom"
+    ],
+    "effect": null
+   },
+   "added": 1
+  },
+  {
+   "id": "cake",
+   "name": "大きなケーキ",
+   "class": "溜まる",
+   "count": 1,
+   "where": "広場",
+   "meaning": "集めたお菓子が多いほど高い（2〜4段）",
+   "touch": "ろうそくの後、1切れずつ仲間へ飛び、食べてもらえる",
+   "link": "お菓子の数 → 段。仲間",
+   "check": {
+    "phase": "free",
+    "at": "bigcake",
+    "act": "tap",
+    "sfx": [
+     "whoosh"
+    ],
+    "effect": "served"
+   },
+   "added": 1
+  },
+  {
+   "id": "candle",
+   "name": "ろうそく",
+   "class": "仕掛け",
+   "count": 3,
+   "where": "ケーキの上",
+   "meaning": "花火の合図",
+   "touch": "ふっと消え、星が塔へ飛ぶ。3本で大花火",
+   "link": "花火・お城の色",
+   "check": {
+    "phase": "party",
+    "at": "candle",
+    "act": "tap",
+    "sfx": [
+     "blow"
+    ],
+    "effect": "blown"
+   },
+   "added": 1
+  },
+  {
+   "id": "plaza",
+   "name": "お城の広場",
+   "class": "場所",
+   "count": 1,
+   "where": "お城",
+   "meaning": "みんなが集まる場所。つぶっこ1人ずつの到着位置がある",
+   "touch": "お菓子が弾み、近くの子が跳ねる",
+   "link": "お菓子・仲間",
+   "check": null,
+   "added": 1
+  },
+  {
+   "id": "moon",
+   "name": "お月さま",
+   "class": "仕掛け",
+   "count": 1,
+   "where": "花火の後",
+   "meaning": "ねむい合図",
+   "touch": "みんなお城へ帰る",
+   "link": "おやすみ → 窓の明かり",
+   "check": {
+    "phase": "free",
+    "at": "moon",
+    "act": "tap",
+    "sfx": [
+     "moon"
+    ],
+    "effect": "leave"
+   },
+   "added": 1
+  },
+  {
+   "id": "hand",
+   "name": "白い手袋",
+   "class": "案内",
+   "count": 1,
+   "where": "手が止まったとき",
+   "meaning": "文字のかわりの案内",
+   "touch": "（触る物ではない）",
+   "link": "次に触れる所",
+   "check": null,
+   "added": 1
+  },
+  {
+   "id": "sundae",
+   "name": "アイスの山",
+   "class": "景色",
+   "count": 2,
+   "where": "遠く",
+   "meaning": "遠くの目印",
+   "touch": "（触る物ではない）",
+   "link": "—",
+   "check": null,
+   "added": 1
+  },
+  {
+   "id": "hill",
+   "name": "丘",
+   "class": "景色",
+   "count": 4,
+   "where": "遠く",
+   "meaning": "野原の奥",
+   "touch": "（触る物ではない）",
+   "link": "—",
+   "check": null,
+   "added": 1
+  },
+  {
+   "id": "sprinkle",
+   "name": "野原のチョコスプレー",
+   "class": "景色",
+   "count": 160,
+   "where": "野原",
+   "meaning": "地面が動いて見えるための粒",
+   "touch": "（触る物ではない）",
+   "link": "—",
+   "check": null,
+   "added": 1
+  },
+  {
+   "id": "ground",
+   "name": "野原",
+   "class": "景色",
+   "count": 1,
+   "where": "地面",
+   "meaning": "時間で色が変わる",
+   "touch": "触ると星が出て音が鳴る",
+   "link": "音",
+   "check": {
+    "phase": "march",
+    "at": "ground",
+    "act": "tap",
+    "sfx": [
+     "note"
+    ],
+    "effect": null
+   },
+   "added": 1
+  },
+  {
+   "id": "curtain",
+   "name": "朝をはこぶ雲",
+   "class": "景色",
+   "count": 7,
+   "where": "おやすみの後",
+   "meaning": "夜から朝へ場面を変える",
+   "touch": "（触る物ではない）",
+   "link": "次のパレード",
+   "check": null,
+   "added": 1
+  }
+ ]
+}

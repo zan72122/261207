@@ -1,0 +1,170 @@
+[
+ {
+  "place": "march",
+  "mode": "frame",
+  "n": 0,
+  "arrival": "nobody",
+  "runs": 2,
+  "frames": 20,
+  "frame_p50": 394.84,
+  "frame_p95": 432.42,
+  "run_medians": [
+   389.5,
+   395.615
+  ],
+  "update_mean": 0.6615,
+  "step_mean": 0,
+  "step_p95": 0,
+  "draw_mean": 0.0015,
+  "pairs": 1532,
+  "touchable": null,
+  "face_open": null,
+  "on_road": null,
+  "on_screen": null,
+  "closer_than_half": null,
+  "nearest": null,
+  "drift": null,
+  "size": [
+   null,
+   null
+  ],
+  "calls": 265,
+  "tris": 921950
+ },
+ {
+  "place": "march",
+  "mode": "frame",
+  "n": 64,
+  "arrival": "one point",
+  "runs": 4,
+  "frames": 40,
+  "frame_p50": 406.24,
+  "frame_p95": 439.17,
+  "run_medians": [
+   433.98,
+   407.495,
+   413.995,
+   396.17
+  ],
+  "update_mean": 0.7029,
+  "step_mean": 0.055,
+  "step_p95": 0.075,
+  "draw_mean": 0.0264,
+  "pairs": 1067,
+  "touchable": 0.176,
+  "face_open": 0.133,
+  "on_road": 0.238,
+  "on_screen": 1,
+  "closer_than_half": 0.965,
+  "nearest": 0.374,
+  "drift": 0.299,
+  "size": [
+   3.5,
+   3.6
+  ],
+  "calls": 277,
+  "tris": 1066664
+ },
+ {
+  "place": "march",
+  "mode": "frame",
+  "n": 64,
+  "arrival": "spots",
+  "runs": 4,
+  "frames": 40,
+  "frame_p50": 409.04,
+  "frame_p95": 482.9,
+  "run_medians": [
+   404.77,
+   419.865,
+   420.84,
+   404.44
+  ],
+  "update_mean": 0.6872,
+  "step_mean": 0.03,
+  "step_p95": 0.04,
+  "draw_mean": 0.027,
+  "pairs": 388,
+  "touchable": 0.598,
+  "face_open": 0.523,
+  "on_road": 0,
+  "on_screen": 0.984,
+  "closer_than_half": 0,
+  "nearest": 0.562,
+  "drift": 0.115,
+  "size": [
+   14.3,
+   1.8
+  ],
+  "calls": 272,
+  "tris": 1042652
+ },
+ {
+  "place": "march",
+  "mode": "frame",
+  "n": 128,
+  "arrival": "one point",
+  "runs": 4,
+  "frames": 40,
+  "frame_p50": 449.585,
+  "frame_p95": 495.23,
+  "run_medians": [
+   437.48,
+   452.975,
+   457.855,
+   455.01
+  ],
+  "update_mean": 0.9157,
+  "step_mean": 0.1145,
+  "step_p95": 0.175,
+  "draw_mean": 0.045,
+  "pairs": 2730,
+  "touchable": 0.124,
+  "face_open": 0.092,
+  "on_road": 0.207,
+  "on_screen": 1,
+  "closer_than_half": 0.979,
+  "nearest": 0.328,
+  "drift": 0.564,
+  "size": [
+   4.8,
+   4.8
+  ],
+  "calls": 262,
+  "tris": 1135082
+ },
+ {
+  "place": "march",
+  "mode": "frame",
+  "n": 128,
+  "arrival": "spots",
+  "runs": 4,
+  "frames": 40,
+  "frame_p50": 433.32,
+  "frame_p95": 599.025,
+  "run_medians": [
+   442.445,
+   440.305,
+   430.835,
+   432.19
+  ],
+  "update_mean": 0.8359,
+  "step_mean": 0.0654,
+  "step_p95": 0.105,
+  "draw_mean": 0.0471,
+  "pairs": 789,
+  "touchable": 0.597,
+  "face_open": 0.572,
+  "on_road": 0,
+  "on_screen": 0.973,
+  "closer_than_half": 0.004,
+  "nearest": 0.531,
+  "drift": 0.103,
+  "size": [
+   14.5,
+   5.5
+  ],
+  "calls": 266,
+  "tris": 1145966
+ }
+]

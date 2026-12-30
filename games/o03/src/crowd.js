@@ -33,7 +33,7 @@ const floatGeo = () => { const g = new Geo().add(torus(.3, .1, 22, 8), (x, y, z)
 // ---- where to stand ------------------------------------------------------
 const vdc = i => { let r = 0, f = .5; while (i) { r += f * (i & 1); i >>= 1; f /= 2; } return r; };
 // beside the marching line: rows on the near side of the road; spot i never moves when more children come
-export function marchSpot(i, front, back, big) { const Z = big ? [1.42, 1.92, 2.42, -1.55, -2.05] : [1.42, 1.92, 2.42], r = i % Z.length, k = i / Z.length | 0; return [lerp(front, back, (vdc(k + 1) + r * .137) % 1), Z[r] + Math.sin(i * 7.3) * .07]; }
+export function marchSpot(i, front, back, big) { const Z = big ? [1.42, 1.92, 2.42, -1.55, -2.05] : [1.42, 1.92, 2.42], r = i % Z.length; return [lerp(front, back, vdc(i + 1)), Z[r] + Math.sin(i * 7.3) * .07]; } // no two children share the same x, so the row in front leaves gaps for the row behind
 // on the plaza: a honeycomb of candidates minus everything that must stay clear, thinned out so that n children fill it evenly
 export function plazaSpots(n, cx, busy) {
   const P = []; for (let r = 0; r < 30; r++) for (let c = 0; c < 34; c++) { const x = (c - 17 + (r % 2) * .5) * .58, z = -5.6 + r * .5; if (Math.hypot(x, z) > 8.9 || z > 6.45) continue; if (((x - .3) / 6.75) ** 2 + ((z - .9) / 4.75) ** 2 < 1) continue; if (Math.abs(x) < 2.1 && z < 0) continue; if (busy.some(b => Math.hypot(x - b[0], z - b[1]) < b[2])) continue; P.push([x + cx, z, 1e9]); }
