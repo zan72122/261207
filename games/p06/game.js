@@ -1,10 +1,76 @@
 /* three.js r172 (MIT, (c) 2010-2025 three.js authors) を同梱 */
 (() => {
   var __defProp = Object.defineProperty;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __esm = (fn, res, err) => function __init() {
+    if (err) throw err[0];
+    try {
+      return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+    } catch (e) {
+      throw err = [e], e;
+    }
+  };
   var __export = (target, all) => {
     for (var name in all)
       __defProp(target, name, { get: all[name], enumerable: true });
   };
+
+  // src/bench.js
+  var bench_exports = {};
+  __export(bench_exports, {
+    VIEWS: () => VIEWS,
+    deviceBench: () => deviceBench
+  });
+  function deviceBench(G, mode) {
+    const g = G.game, d = document.createElement("pre");
+    d.style.cssText = "position:fixed;left:16px;top:16px;margin:0;padding:14px 18px;background:#fffbe9ee;color:#4a3420;font:15px/1.6 ui-monospace,monospace;border-radius:12px;z-index:99;white-space:pre";
+    document.body.append(d);
+    const hud = document.getElementById("hud");
+    hud && (hud.style.display = "none");
+    g.jump("free");
+    g.S = 0.8;
+    const out = [`mode=${mode}  ${G.r.domElement.width}x${G.r.domElement.height}`];
+    let v = -1, n = 0, T = [], J = [], last = 0;
+    const next = () => {
+      if (++v >= VIEWS.length) {
+        d.textContent = out.join("\n") + "\n\n?bench=1&mode= two / merged / parts / far";
+        window.__bench = out;
+        return false;
+      }
+      g.warp(VIEWS[v][1], VIEWS[v][2], VIEWS[v][3]);
+      G.budget = 99;
+      G.draw(1);
+      G.draw(1);
+      G.budget = 1;
+      n = 0;
+      T = [];
+      J = [];
+      return true;
+    };
+    next();
+    const L = (t) => {
+      if (last) T.push(t - last);
+      last = t;
+      const a = performance.now();
+      G.frame(1 / 60);
+      J.push(performance.now() - a);
+      if (++n > 150) {
+        const m = (x) => x.slice(20).sort((a2, b) => a2 - b), A2 = m(T), B = m(J);
+        out.push(`${VIEWS[v][0]}  \u9593\u9694 \u4E2D\u592E\u5024${A2[A2.length >> 1].toFixed(1)}ms 95%\u70B9${A2[A2.length * 0.95 | 0].toFixed(1)}ms  JS ${B[B.length >> 1].toFixed(1)}ms  \u63CF\u753B\u56DE\u6570${G.r.info.render.calls}  \u4E09\u89D2\u5F62${(G.r.info.render.triangles / 1e4).toFixed(0)}\u4E07`);
+        last = 0;
+        if (!next()) return;
+      }
+      d.textContent = out.join("\n") + "\n\u2026";
+      requestAnimationFrame(L);
+    };
+    requestAnimationFrame(L);
+  }
+  var VIEWS;
+  var init_bench = __esm({
+    "src/bench.js"() {
+      VIEWS = [["\u5E83\u5834", -3, 40, 3], ["\u897F\u306E\u901A\u308A", -27, 1, -1.6], ["\u6771\u306E\u901A\u308A", 24, 4, 1.5]];
+    }
+  });
 
   // node_modules/three/build/three.module.js
   var three_module_exports = {};
@@ -32090,6 +32156,7 @@ vec3 applyFog(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); floa
       }
     }
     set(c, ly = this.ly, met = 0, em = 0) {
+      if (this.marks && this.marks[this.marks.length - 1] !== this.ni) this.marks.push(this.ni);
       this.c = c;
       this.ly = ly;
       this.met = met;
@@ -32477,7 +32544,7 @@ vec4 gN;`
   if(aux.z>3.5&&aux.z<4.5){ vC.rgb=mix(vC.rgb*vec3(.30,.34,.14)+vec3(.03,.04,.01),vC.rgb,uBlossom); }`);
       if (o.vert) s.vertexShader = o.vert(s.vertexShader);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + TOWN_FRAG_P).replace("#include <map_fragment>", (o.fade ? `{ float bn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(bn>uFade)discard; }
-` : "") + (o.far || o.noDust ? "" : `if(uSee.w>0.){ vec3 sd=uSee.xyz-cameraPosition,sv=vWPos-cameraPosition; float sl=length(sd); sd/=sl; float sa=dot(sv,sd); if(sa<sl-.7){ float sr=length(sv-sd*sa); float k=max(smoothstep(.6,1.05,sr/(uSee.w*(.3+.7*max(sa,0.)/sl))),step(sl-.7,sa))*smoothstep(.8,2.2,length(sv)); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=k*1.01-.004)discard; } }
+` : "") + (o.far || o.noDust ? "" : `if(uSee.w>0.){ vec3 sd=uSee.xyz-cameraPosition,sv=vWPos-cameraPosition; float sl=length(sd); sd/=sl; float sa=dot(sv,sd); if(sa<sl-.7){ float sr=length(sv-sd*sa); float k=max(smoothstep(.6,1.05,sr/(uSee.w*(.3+.7*max(sa,0.)/sl))),step(sl-.7,sa))*smoothstep(1.3,2.1,length(sv)); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=k*1.01-.004)discard; } }
 `) + `vec4 aT=texture(tA,vT); gN=texture(tN,vT); diffuseColor.rgb*=vC.rgb*aT.rgb*1.62;
    vec3 gW=normalize(inverseTransformDirection(vNormal,viewMatrix)); float du=uDust*smoothstep(.72,1.,gW.y+(gN.w-.5)*.35)*.6+uDust*.22*exp(-max(vWPos.y-1.5,0.)*.35); if(${o.noDust ? "false" : "vX.y<100.&&vX.z<.5"})diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.42,.20),clamp(du,0.,.8));`).replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(gN.z*(vX.z>.5&&vX.z<1.5?.18:1.),.06,1.);").replace("#include <metalnessmap_fragment>", "float metalnessFactor=vX.y/255.;").replace("#include <normal_fragment_maps>", "{ vec2 xy=(gN.xy*2.-1.)*1.05; if(vX.z>.5&&vX.z<1.5)xy*=.1; normal=pn(normal,xy,vT.xy,-vViewPosition); }").replace("#include <emissivemap_fragment>", `if(vX.z>.5&&vX.z<1.5){ float id=vX.w; float on=step(fract(id*.618),.72)*smoothstep(.25+fract(id*.37)*.5,.55+fract(id*.37)*.5,uNight); totalEmissiveRadiance+=vec3(1.7,.86,.30)*on*(.75+.25*gN.w); }
    else if(vX.z>1.5&&vX.z<2.5)totalEmissiveRadiance+=vec3(2.6,1.45,.50)*${o.lit ? "(vX.w/255.)" : "uLampOn"}*(.55+.75*uNight); else if(vX.z>2.5&&vX.z<3.5)totalEmissiveRadiance+=uFire*(.8+.2*sin(uTime*11.+vWPos.x*9.)*sin(uTime*7.3+vWPos.y*13.)); else if(vX.z>5.5)totalEmissiveRadiance+=vC.rgb*1.4;`).replace("#include <aomap_fragment>", `float ao_=vC.a; reflectedLight.indirectDiffuse*=ao_*mix(vec3(1.10,1.0,.93),vec3(1.),ao_); reflectedLight.indirectSpecular*=ao_*smoothstep(0.,.6,ao_); reflectedLight.directDiffuse*=mix(.62,1.,ao_);`);
@@ -36423,6 +36490,8 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       this.maxCache = 36;
       this.stat = { built: 0, ms: 0, maxMs: 0 };
       this.queue = [];
+      if (mode === "merged") this.all();
+      if (mode === "parts") this.parts();
     }
     fadeMat() {
       let m = this.fadeMats.find((m2) => !m2.busy);
@@ -36527,6 +36596,41 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       });
     }
     // 全部品（家ごとに結合）
+    parts() {
+      this.partCount = 0;
+      const box2 = new Box3(), v = new Vector3();
+      this.houses.forEach((h, i) => {
+        this.G.marks = [];
+        const g = this.geo(i), mk = [...this.G.marks, g.index.count];
+        this.G.marks = null;
+        const grp = new Group();
+        grp.position.set(h.x, ground(h.x, h.z), h.z);
+        grp.rotation.y = h.r;
+        grp.updateMatrixWorld();
+        for (let k = 0; k < mk.length - 1; k++) {
+          const n = mk[k + 1] - mk[k];
+          if (n <= 0) continue;
+          const p = new BufferGeometry();
+          for (const a in g.attributes) p.setAttribute(a, g.attributes[a]);
+          p.setIndex(g.index);
+          p.setDrawRange(mk[k], n);
+          box2.makeEmpty();
+          for (let q = mk[k]; q < mk[k + 1]; q++) box2.expandByPoint(v.fromBufferAttribute(g.attributes.position, g.index.getX(q)));
+          p.boundingSphere = box2.getBoundingSphere(new Sphere());
+          const m = new Mesh(p, this.mat);
+          m.layers.enable(1);
+          m.name = "part";
+          grp.add(m);
+          m.updateMatrixWorld();
+          m.matrixAutoUpdate = false;
+          this.partCount++;
+        }
+        this.scene.add(grp);
+        this.near.set(i, { m: grp, t: 1 });
+        this.far.show(i, false);
+      });
+    }
+    // 全部品（部品ごとに1メッシュ。素朴な作り方の代表）
     nearBytes() {
       let b = 0;
       for (const g of this.cache.values()) b += geoBytes(g);
@@ -37243,6 +37347,21 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       b.head.rotation.x += this.lookP * 0.8;
       b.chest.rotation.y += this.lookY * 0.18;
       if (this.joy > 0) this.joy = Math.max(0, this.joy - dt * 0.35);
+      if (this.twitch > 0) {
+        this.twitch -= dt;
+        const e = Math.max(0, this.twitch) / 1.2, o = Math.sin(this.twitch * 26) * e;
+        const k2 = this.tk_;
+        if (k2 === "ear" && b.earL) {
+          b.earL.rotation.z += o * 0.5;
+          b.earR.rotation.z -= o * 0.35;
+          b.earL.rotation.x += o * 0.3;
+        }
+        if (k2 === "tail" && b.tail1) {
+          b.tail1.rotation.y += Math.sin(this.twitch * 11) * e * 0.7;
+          b.tail1.rotation.x -= e * 0.2;
+        }
+        if (k2 === "roll") b.hips.rotation.z += Math.sin((1 - e) * Math.PI) * 0.55;
+      }
       this.blink -= dt;
       if (this.blink < -0.14) this.blink = 1.6 + Math.random() * 3.2;
       const op = this.sleep > 0.4 ? 0 : this.blink < 0 ? Math.abs(this.blink + 0.07) / 0.07 : 1;
@@ -37350,21 +37469,21 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     E("sack", "\u7C89\u888B", "\u6C34\u8ECA\u5C0F\u5C4B\u306E\u524D", "\u304B\u307E\u3069\u3078\u904B\u3076\u7C89", "", "\u304B\u3054\u3078\u8DF3\u3073\u3053\u3080", "\u304B\u3054\u306E\u4E2D\u306E\u7C89\u888B"),
     E("oven", "\u304B\u307E\u3069", "\u30D1\u30F3\u5C4B", "\u7C89\u3092\u30D1\u30F3\u306B\u5909\u3048\u308B\u706B", "\u7070\u304C\u307D\u3063\u3068\u821E\u3046", "\u7C89\u888B\u3092\u6301\u3063\u3066\u3044\u308B\u3068\u706B\u304C\u71C3\u3048\u3001\u30D1\u30F3\u304C\u3075\u304F\u3089\u3080\u3002\u305D\u306E\u3042\u3068\u3082\u713C\u304D\u7D9A\u3051\u308B", "\u713C\u3051\u305F\u30D1\u30F3"),
     E("loaf", "\u713C\u3051\u305F\u30D1\u30F3", "\u30D1\u30F3\u5C4B\u306E\u53F0", "\u306F\u305F\u3089\u304D\u304C\u5F62\u306B\u306A\u3063\u305F\u3082\u306E", "", "\u3072\u3068\u3064\u305A\u3064\u3001\u304B\u3054\u3078\u8DF3\u3073\u3053\u3080", "\u304B\u3054\u306E\u30D1\u30F3"),
-    E("table", "\u98DF\u5353", "\u5E83\u5834", "\u307F\u3093\u306A\u3067\u98DF\u3079\u308B\u6240\u3002\u30D1\u30F3\u304C\u3064\u3082\u308B", "\u5E03\u304C\u3075\u308F\u308A\u3068\u3086\u308C\u308B", "\u304B\u3054\u306E\u30D1\u30F3\u304C\u5C71\u306B\u306A\u308A\u3001\u306B\u304A\u3044\u3067\u753A\u306E\u307F\u3093\u306A\u304C\u8D77\u304D\u308B", "\u30D1\u30F3\u306E\u5C71\u30FB\u8D77\u304D\u305F\u4F4F\u4EBA"),
+    E("table", "\u98DF\u5353", "\u5E83\u5834", "\u307F\u3093\u306A\u3067\u98DF\u3079\u308B\u6240\u3002\u30D1\u30F3\u304C\u3064\u3082\u308B", "\u98DF\u5668\u304C\u5149\u3063\u3066\u9CF4\u308B\u3002\u307F\u3093\u306A\u304C\u8D77\u304D\u305F\u5F8C\u306F\u3001\u305D\u3070\u306B\u3044\u308B\u4F4F\u4EBA\u304C\u3082\u3050\u3082\u3050\u98DF\u3079\u308B", "\u304B\u3054\u306E\u30D1\u30F3\u304C\u5C71\u306B\u306A\u308A\u3001\u306B\u304A\u3044\u3067\u753A\u306E\u307F\u3093\u306A\u304C\u8D77\u304D\u308B", "\u30D1\u30F3\u306E\u5C71\u30FB\u8D77\u304D\u305F\u4F4F\u4EBA"),
     E("bud", "\u82B1\u7551\u306E\u3064\u307C\u307F\u30FB\u82B1", "\u82B1\u7551", "\u6C34\u304C\u8272\u306B\u306A\u308B", "\u307E\u3060\u6C34\u304C\u306A\u3044\u3068\u304D\u306F\u3001\u3064\u307C\u307F\u304C\u9996\u3092\u3075\u308B", "\u89E6\u308C\u305F\u682A\u304B\u3089\u96A3\u3078\u96A3\u3078\u54B2\u304D\u3001\u82B1\u304C\u304B\u3054\u306B\u305F\u307E\u308B", "\u54B2\u3044\u305F\u82B1"),
     E("greenhouse", "\u6E29\u5BA4", "\u82B1\u7551", "\u82B1\u306E\u5BB6", "\u30AC\u30E9\u30B9\u304C\u6F84\u3093\u3060\u97F3\u3067\u9CF4\u308B", "\u82B1\u306E\u5B63\u7BC0\u306F\u3001\u4E2D\u304B\u3089\u82B1\u3073\u3089\u304C\u3042\u3075\u308C\u308B", "\u306A\u3057"),
     E("house", "\u5BB6", "\u753A\u3058\u3085\u3046", "\u4F4F\u4EBA\u306E\u7A93\u3002\u82B1\u3092\u304B\u3056\u308B\u6240", "\u6238\u3092\u305F\u305F\u304F\u3068\u7A93\u304C\u660E\u308B\u304F\u306A\u308A\u3001\u3060\u308C\u304B\u304C\u8FD4\u4E8B\u3092\u3059\u308B", "\u82B1\u3092\u304B\u3054\u306B\u6301\u3063\u3066\u3044\u308B\u3068\u3001\u7A93\u8FBA\u306B\u82B1\u304C\u54B2\u304D\u3001\u96A3\u306E\u5BB6\u3078\u3046\u3064\u308B", "\u7A93\u8FBA\u306E\u82B1\u30FB\u82B1\u7DB1"),
     E("timetree", "\u6642\u306E\u6728", "\u5E83\u5834", "\u82B1\u306E\u6BB5\u968E\u306E\u7D50\u3073\u3002\u753A\u306E\u601D\u3044\u51FA\u304C\u307F\u306E\u308B", "\u8449\u304C\u3056\u308F\u3081\u3044\u3066\u843D\u3061\u8449\u304C\u821E\u3046", "\u5BB6\u306B\u82B1\u304C\u305D\u308D\u3046\u3068\u6E80\u958B\u306B\u306A\u308A\u3001\u307F\u3093\u306A\u3067\u5915\u713C\u3051\u3092\u898B\u308B", "\u6E80\u958B\u306E\u6728"),
     E("bellows", "\u3075\u3044\u3054", "\u30AC\u30E9\u30B9\u5DE5\u623F", "\u7089\u306B\u606F\u3092\u3075\u304D\u3053\u3080", "\u7802\u307C\u3053\u308A\u304C\u307D\u3075\u3063\u3068\u51FA\u308B", "\u3075\u3080\u305F\u3073\u306B\u7089\u304C\u71C3\u3048\u3001\u7802\u304C\u3068\u3051\u3066\u30E9\u30F3\u30D7\u304C\u3075\u304F\u3089\u3080", "\u71C3\u3048\u308B\u7089"),
-    E("furnace", "\u5186\u3059\u3044\u306E\u7089", "\u30AC\u30E9\u30B9\u5DE5\u623F", "\u7802\u3092\u706F\u308A\u306B\u5909\u3048\u308B\u706B", "\u7159\u7A81\u304B\u3089\u7159\u306E\u8F2A\u304C\u306E\u307C\u308B", "\u30E9\u30F3\u30D7\u304C\u3067\u304D\u308B\u9593\u306F\u706B\u306E\u7C89\u304C\u821E\u3046", "\u8D64\u3044\u706B"),
+    E("furnace", "\u5186\u3059\u3044\u306E\u7089", "\u30AC\u30E9\u30B9\u5DE5\u623F", "\u7802\u3092\u706F\u308A\u306B\u5909\u3048\u308B\u706B", "\u7159\u7A81\u304B\u3089\u7159\u304C\u306E\u307C\u308B", "\u30E9\u30F3\u30D7\u304C\u3067\u304D\u308B\u9593\u306F\u706B\u306E\u7C89\u304C\u821E\u3046", "\u8D64\u3044\u706B"),
     E("glasslamp", "\u3067\u304D\u305F\u30E9\u30F3\u30D7", "\u30AC\u30E9\u30B9\u5DE5\u623F", "\u7802\u304B\u3089\u751F\u307E\u308C\u305F\u706F\u308A", "", "\u304B\u3054\u306B\u5165\u308A\u3001\u59EB\u306E\u307E\u308F\u308A\u304C\u660E\u308B\u304F\u306A\u308B", "\u304B\u3054\u306E\u706F\u308A"),
     E("shelf", "\u30AC\u30E9\u30B9\u306E\u68DA", "\u30AC\u30E9\u30B9\u5DE5\u623F", "\u3053\u308C\u307E\u3067\u306B\u751F\u307E\u308C\u305F\u3046\u3064\u308F", "\u8272\u30AC\u30E9\u30B9\u304C\u9806\u756A\u306B\u9CF4\u308B", "\u540C\u3058", "\u306A\u3057"),
     E("lamp", "\u8857\u706F", "\u9053\u3070\u305F", "\u591C\u304C\u3053\u308F\u304F\u306A\u3044\u3057\u308B\u3057", "\u307E\u3060\u706F\u308A\u304C\u306A\u3044\u3068\u304D\u306F\u3001\u5098\u304C\u9CF4\u3063\u3066\u307B\u3053\u308A\u304C\u843D\u3061\u308B", "\u706F\u308A\u3092\u6301\u3063\u3066\u89E6\u308C\u308B\u3068\u3068\u3082\u308A\u3001\u96A3\u306E\u8857\u706F\u3078\u8D70\u308B\u3002\u3068\u3082\u3063\u305F\u8857\u706F\u306B\u89E6\u308C\u308B\u3068\u3001\u5C0F\u3055\u306A\u30E9\u30F3\u30BF\u30F3\u304C\u7A7A\u3078\u306E\u307C\u308B", "\u3068\u3082\u3063\u305F\u9053\u30FB\u7A7A\u306E\u30E9\u30F3\u30BF\u30F3"),
-    E("gate", "\u5357\u306E\u9580", "\u753A\u306E\u306F\u305A\u308C", "\u753A\u3068\u7802\u306E\u6D77\u306E\u5883", "\u65D7\u3068\u706F\u308A\u304C\u3086\u308C\u3001\u7802\u306E\u98A8\u304C\u3075\u304D\u3053\u3080", "\u540C\u3058", "\u306A\u3057"),
-    E("camel", "\u968A\u5546\u306E\u30E9\u30AF\u30C0", "\u9580\u306E\u5916", "\u753A\u306E\u306B\u304E\u308F\u3044\u3092\u5F85\u3064\u5BA2", "\u9996\u3092\u3075\u3063\u3066\u9234\u3092\u9CF4\u3089\u3059", "\u753A\u306B\u706F\u308A\u304C\u3068\u3082\u308B\u3068\u3001\u8377\u306E\u5E03\u304C\u5149\u308B", "\u306A\u3057", "far"),
+    E("gate", "\u5357\u306E\u9580", "\u753A\u306E\u306F\u305A\u308C", "\u753A\u3068\u7802\u306E\u6D77\u306E\u5883", "\u7802\u306E\u6D77\u304B\u3089\u3001\u7802\u306E\u98A8\u304C\u3075\u304D\u3053\u3080", "\u540C\u3058", "\u306A\u3057"),
+    E("camel", "\u968A\u5546\u306E\u30E9\u30AF\u30C0", "\u9580\u306E\u5916", "\u753A\u306E\u306B\u304E\u308F\u3044\u3092\u5F85\u3064\u5BA2", "\u9996\u3092\u3075\u3063\u3066\u9234\u3092\u9CF4\u3089\u3059", "\u753A\u306B\u706F\u308A\u304C\u3068\u3082\u308B\u3068\u3001\u307E\u308F\u308A\u306B\u661F\u304C\u5149\u308B", "\u306A\u3057", "far"),
     E("wall", "\u753A\u306E\u58C1", "\u753A\u306E\u307E\u308F\u308A", "\u7802\u306E\u6D77\u304B\u3089\u753A\u3092\u307E\u3082\u308B", "\u7A4D\u3082\u3063\u305F\u7802\u304C\u3055\u3089\u3055\u3089\u843D\u3061\u308B", "\u540C\u3058", "\u306A\u3057", "far"),
     E("toki", "\u30C8\u30AD\uFF08\u91D1\u306E\u5C0F\u9CE5\uFF09", "\u59EB\u306E\u305D\u3070", "\u6587\u5B57\u306E\u4EE3\u308F\u308A\u306E\u6848\u5185\u5F79", "\u304F\u308B\u308A\u3068\u56DE\u3063\u3066\u9CF4\u304D\u3001\u6B21\u306E\u5834\u6240\u307E\u3067\u59EB\u3092\u9023\u308C\u3066\u884C\u304F", "\u540C\u3058", "\u7802\u306E\u9053\u3057\u308B\u3079", "far"),
-    E("hime", "\u59EB", "\u3044\u3064\u3082\u753B\u9762\u306E\u4E2D", "\u904A\u3076\u4EBA\u81EA\u8EAB", "\u624B\u3092\u3075\u308B\u30FB\u304F\u308B\u308A\u3068\u56DE\u308B\u30FB\u3088\u308D\u3053\u3076", "\u540C\u3058", "\u306A\u3057", "far"),
+    E("hime", "\u59EB", "\u3044\u3064\u3082\u753B\u9762\u306E\u4E2D", "\u904A\u3076\u4EBA\u81EA\u8EAB", "\u624B\u3092\u3075\u308B\u3001\u304F\u308B\u308A\u3068\u56DE\u308B\u3001\u3088\u308D\u3053\u3076\u3001\u3092\u9806\u756A\u306B", "\u540C\u3058", "\u306A\u3057", "far"),
     E("kuma", "\u304F\u307E", "\u30D1\u30F3\u5C4B", "\u30D1\u30F3\u3092\u713C\u304F\u4EBA", "\u7720\u3063\u3066\u3044\u308B\u3068\u304D\u306F\u3001\u5BDD\u8A00\u3067\u9F3B\u3092\u306A\u3089\u3059", "\u8D77\u304D\u3066\u3044\u308B\u3068\u304D\u306F\u624B\u3092\u3075\u308A\u3001\u30D1\u30F3\u3092\u3072\u3068\u3064\u98DF\u5353\u3078\u9001\u308B", "\u98DF\u5353\u306E\u30D1\u30F3"),
     E("usagi", "\u3046\u3055\u304E", "\u6C34\u8ECA\u5C0F\u5C4B", "\u7C89\u3092\u3072\u304F\u4EBA", "\u7720\u3063\u3066\u3044\u308B\u3068\u304D\u306F\u3001\u8033\u304C\u3074\u304F\u3063\u3068\u3059\u308B", "\u8D77\u304D\u3066\u3044\u308B\u3068\u304D\u306F\u624B\u3092\u3075\u308A\u3001\u7C89\u304C\u821E\u3046", "\u306A\u3057"),
     E("risu", "\u308A\u3059", "\u82B1\u7551", "\u82B1\u3092\u80B2\u3066\u308B\u4EBA", "\u7720\u3063\u3066\u3044\u308B\u3068\u304D\u306F\u3001\u3057\u3063\u307D\u3092\u3060\u304D\u3057\u3081\u308B", "\u8D77\u304D\u3066\u3044\u308B\u3068\u304D\u306F\u624B\u3092\u3075\u308A\u3001\u82B1\u3073\u3089\u3092\u6295\u3052\u308B", "\u306A\u3057"),
@@ -37379,7 +37498,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     E("olive", "\u30AA\u30EA\u30FC\u30D6", "\u753A\u306E\u306F\u305A\u308C", "\u9577\u751F\u304D\u306E\u6728", "\u9280\u306E\u8449\u304C\u821E\u3046", "\u540C\u3058", "\u306A\u3057"),
     E("barrel", "\u305F\u308B", "\u5BB6\u306E\u308F\u304D", "\u6C34\u306E\u305F\u304F\u308F\u3048", "\u3053\u308D\u3053\u308D\u9CF4\u3063\u3066\u3001\u6C34\u304C\u306F\u306D\u308B", "\u540C\u3058", "\u306A\u3057"),
     E("crate", "\u6728\u7BB1", "\u5BB6\u306E\u308F\u304D", "\u5E02\u5834\u306E\u8377", "\u3075\u305F\u304C\u8DF3\u306D\u3066\u3001\u304F\u3060\u3082\u306E\u306E\u5149\u304C\u51FA\u308B", "\u540C\u3058", "\u306A\u3057"),
-    E("bench", "\u30D9\u30F3\u30C1", "\u5E83\u5834\u3068\u9053", "\u3072\u3068\u4F11\u307F\u3059\u308B\u6240", "\u59EB\u304C\u3046\u308C\u3057\u305D\u3046\u306B\u4F53\u3092\u3086\u3089\u3059", "\u540C\u3058", "\u306A\u3057"),
+    E("bench", "\u30D9\u30F3\u30C1", "\u5E83\u5834\u3068\u9053", "\u3072\u3068\u4F11\u307F\u3059\u308B\u6240", "\u59EB\u304C\u304F\u308B\u308A\u3068\u56DE\u3063\u3066\u3001\u3046\u308C\u3057\u305D\u3046\u306B\u3059\u308B", "\u540C\u3058", "\u306A\u3057"),
     E("pot", "\u82B1\u306E\u9262", "\u5BB6\u306E\u308F\u304D", "\u5C0F\u3055\u306A\u5EAD", "\u571F\u304C\u307D\u308D\u308A\u3002\u6C34\u304C\u6765\u305F\u5F8C\u306F\u82B1\u304C\u54B2\u304F", "\u540C\u3058", "\u9262\u306E\u82B1"),
     E("stall", "\u5C4B\u53F0", "\u5E83\u5834", "\u306B\u304E\u308F\u3044\u306E\u3082\u3068", "\u65E5\u3088\u3051\u304C\u306F\u305F\u3081\u304D\u3001\u304F\u3060\u3082\u306E\u304C\u8DF3\u306D\u308B", "\u540C\u3058", "\u306A\u3057"),
     E("cart", "\u8377\u8ECA", "\u9053\u3070\u305F", "\u306F\u3053\u3076\u4EBA\u306E\u76F8\u68D2", "\u8ECA\u8F2A\u304C\u304D\u3057\u3093\u3067\u3001\u308F\u3089\u304C\u821E\u3046", "\u540C\u3058", "\u306A\u3057"),
@@ -38310,6 +38429,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         this.lampGeo = G.build();
       }
       this.buildBasket();
+      this.buildClip();
       this.buildPin();
       const toki = this.toki = new Bird(this.chr.toki, this.cm);
       this.scene.add(toki.root);
@@ -38483,6 +38603,49 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       put("sack", this.o.sackGeo, 0, -0.07, 0, 0.42);
       put("lamp", this.lampGeo, 0, -0.08, 0, 0.34);
       this.bi = it;
+    }
+    // 髪かざりの小さな砂時計。塔の砂と同じ高さになる
+    buildClip() {
+      const g = this.clip = new Group(), F2 = new Geo(2500);
+      F2.set(c3(BRASS), LY.metal, 0.9);
+      for (const s of [-1, 1]) {
+        F2.push().move(0, s * 0.082, 0);
+        F2.turn([[0, -0.011], [0.058, -0.011], [0.066, 0], [0.058, 0.011], [0, 0.011]], 14);
+        F2.pop();
+        F2.ball(0, s * 0.103, 0, 0.014, 0.014, 0.014, 8, 6);
+      }
+      F2.turn([[0.012, -8e-3], [0.022, 0], [0.012, 8e-3]], 10);
+      for (let i = 0; i < 3; i++) {
+        const a = i / 3 * TAU + 0.5;
+        F2.tube([[Math.cos(a) * 0.054, -0.08, Math.sin(a) * 0.054], [Math.cos(a) * 0.054, 0.08, Math.sin(a) * 0.054]], 65e-4, 6);
+      }
+      const S = (up) => {
+        const G = new Geo(300);
+        G.set(col(0.7, 0.14, 72), LY.smooth, 0, 6);
+        const p = [];
+        for (let i = 0; i <= 6; i++) {
+          const t = i / 6;
+          p.push([6e-3 + 0.044 * Math.sin(t * Math.PI * 0.5), t]);
+        }
+        p.push([0, 1]);
+        G.turn(up ? p : [[0, 0], ...p.slice(0, -1).reverse().map(([r, t]) => [r, 1 - t]), [0, 1]], 12);
+        return G.build();
+      };
+      const add = (G) => {
+        const m = new Mesh(G, this.o.tm);
+        m.layers.enable(1);
+        g.add(m);
+        return m;
+      };
+      add(F2.build());
+      this.cu = add(S(true));
+      this.cl_ = add(S(false));
+      this.cl_.position.y = -0.071;
+      const hb = this.chr.hime.h.bones.find((b) => b[0] === "head")[2];
+      g.position.set(0 - hb[0], 1.165 - hb[1], -0.205 - hb[2]);
+      g.rotation.set(-0.1, 0, 0);
+      g.scale.setScalar(0.88);
+      this.hero.b.head.add(g);
     }
     // 次の場所のしるし（金の輪）と、地面の波紋
     buildPin() {
@@ -38707,6 +38870,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     go(s) {
       this.step = s;
       this.idle = 0;
+      this.turnT = 3.5;
       this.tk.say = 0.4;
       const st2 = this.st;
       if (s === "free") this.free = true;
@@ -38827,8 +38991,8 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
         const m = Math.sqrt(Math.max(0, x * x + y * y + z * z - d * d));
         const big = t === nx ? 1.35 : 1;
         const rr = t.r * big + d * (t === nx ? 0.034 : 0.014);
-        if (m > rr || d - t.r - (t.k === "wheel" || t === nx ? 3 : 0.9) > lim) continue;
-        const s = d - t.r * 0.6 + m / rr * 1.2 - (t === nx ? 4 : 0) - (t.res ? 1.2 : 0) + (t.k === "wall" || t.k === "greenhouse" ? 2 : 0) + (t.k === "hime" && D.y < -0.5 ? 1 : 0);
+        if (m > rr || t !== nx && d - t.r - (t.k === "wheel" ? 3 : 0.9) > lim) continue;
+        const s = d - t.r * 0.6 + m / rr * 1.2 - (t === nx ? 1e4 : 0) - (t.res ? 1.2 : 0) + (t.k === "wall" || t.k === "greenhouse" ? 2 : 0) + (t.k === "hime" && D.y < -0.5 ? 1 : 0);
         if (s < bs) {
           bs = s;
           best = t;
@@ -39813,7 +39977,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       this.act("touch", 0.9);
       this.fx.fly(this.bkPos(), v32(t.p.x, t.p.y + 0.6, t.p.z), 12, 0.6);
       this.after(0.55, () => {
-        this.chain = { n: 14 };
+        this.chain = { n: 20 };
         this.lightLamp(t, 0);
         this.job(t.p, 0.014, 40);
       });
@@ -39837,7 +40001,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       this.fx.add({ x: t.p.x, y: t.p.y + 0.6, z: t.p.z, size: 3, life: 0.8, k: SH.dot, c: C(0.85, 0.13, 70), a: 0.6 });
       this.hud.count("lamp", this.st.lit, N3);
       this.g.lamp = this.st.lit / N3;
-      const L = this.lampT.filter((q) => !q.on && q.p.distanceTo(t.p) < 17).sort((a, b) => a.p.distanceTo(t.p) - b.p.distanceTo(t.p)).slice(0, 2);
+      const L = this.lampT.filter((q) => !q.on && q.p.distanceTo(t.p) < 19).sort((a, b) => a.p.distanceTo(t.p) - b.p.distanceTo(t.p)).slice(0, 2);
       for (const q of L) if (this.chain.n-- > 0 || this.st.lit > N3 * 0.8) this.after(0.42, () => this.lightLamp(q, g + 1));
       if (this.st.lit >= N3 && this.step === "lamp") {
         this.after(1, () => this.allLit());
@@ -39962,9 +40126,10 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       if (r.sleep > 0.5) {
         this.act("touch", 0.8);
         this.snd.play("voice", p, r.i);
-        r.a.tl = [1, 0];
         const a = r.a;
-        this.tw(0.9, (k) => {
+        a.twitch = 1.2;
+        a.tk_ = { usagi: "ear", kousagi: "ear", risu: "tail", kitsune: "tail", kokuma: "roll" }[r.n] || "puff";
+        if (a.tk_ === "puff") this.tw(0.9, (k) => {
           a.root.scale.set(1 + 0.05 * Math.sin(k * Math.PI), 1 - 0.05 * Math.sin(k * Math.PI), 1 + 0.05 * Math.sin(k * Math.PI));
         });
         for (let i = 0; i < 3; i++) this.after(i * 0.25, () => this.fx.add({ x: p.x, y: p.y + 0.5, z: p.z, vx: 0.12, vy: 0.45, size: 0.1 + i * 0.05, s1: 0.24 + i * 0.08, life: 1.6, k: SH.drop, c: C(0.9, 0.05, 230), d: 0 }));
@@ -40346,6 +40511,11 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       this.ambient(dt);
       this.camera(dt);
       this.lightsUp(dt);
+      {
+        const s_ = clamp2(this.S);
+        this.cu.scale.set(0.55 + 0.45 * s_, Math.max(0.03, 0.07 * Math.cbrt(s_)), 0.55 + 0.45 * s_);
+        this.cl_.scale.set(1, Math.max(4e-3, 0.066 * (1 - s_)), 1);
+      }
       this.fx.uH.value = this.rh || 800;
       this.fx.update(dt);
       this.hud.sand(this.S, this.vS, dt);
@@ -40610,7 +40780,8 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       if (mv > 1.5 && Math.random() < dt * 26) this.fx.add({ x: T.p.x, y: T.p.y + 0.12, z: T.p.z, vy: -0.2, size: 0.09, life: 0.9, k: SH.sand, c: GOLDC[Math.random() * 3 | 0] });
       const P = T.path;
       if (n && !this.cine && !T.arr && P && P.length > 1) {
-        T.gd = (T.gd || 0) + dt * 11;
+        T.gd = (T.gd || 0) + dt * (this.guideT > 0 ? 38 : 11);
+        this.guideT = (this.guideT || 0) - dt;
         while (T.gd > 1) {
           T.gd--;
           let l = 1 + Math.random() * 15;
@@ -40768,6 +40939,15 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
           const d = angDiff(this.cy, h.yaw);
           this.cy += d * (1 - Math.exp(-dt * (Math.abs(d) > 2.4 ? 0.35 : 1.25) * ss(1.6, 3, this.dragT)));
           this.cp = damp2(this.cp, clamp2(this.cp, 0.05, 0.55), 1, dt);
+        }
+        if (!h.path && this.dragT > 5) {
+          this.turnT = (this.turnT || 0) - dt;
+          const n2 = this.next();
+          if (n2 && (this.turnT > 0 || this.idle > 3.5)) {
+            const a = Math.atan2(this.tk.p.x - h.x, this.tk.p.z - h.z), d = angDiff(this.cy, a);
+            if (Math.hypot(this.tk.p.x - h.x, this.tk.p.z - h.z) > 1.2 && Math.abs(d) > 0.22) this.cy += clamp2(d * (1 - Math.exp(-1.6 * dt)), -1.7 * dt, 1.7 * dt);
+            this.cp = damp2(this.cp, clamp2(this.cp, 0.12, 0.4), 1, dt);
+          }
         }
         if (this.lookTower > 0) {
           this.lookTower -= dt;
@@ -41094,7 +41274,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     const sun = new DirectionalLight(16777215, 1);
     scene.add(sun, sun.target);
     const cam = new PerspectiveCamera(48, 4 / 3, 0.12, 1100);
-    const o = buildStage(scene, bt, gt, t, Q.get("mode") || "two");
+    const tb = performance.now(), o = buildStage(scene, bt, gt, t, Q.get("mode") || "two"), stageMs = performance.now() - tb;
     bar(0.95);
     const sh = new Shadows(r), post = new Post(r);
     const game = new Game({ scene, cam, o, layout: t, report: v, chr: Object.fromEntries(NAMES.map((n, i) => [n, ch[i]])), cm: chrMat(bt), bt, sun });
@@ -41129,6 +41309,7 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
       MEANING,
       budget: 1,
       sample: null,
+      stageMs,
       draw(dt) {
         const f = game.focus(_f);
         o.town.update(f.x, f.z, dt, G.budget);
@@ -41171,6 +41352,11 @@ void main(){ float s=vK.x,t=vK.y; float sp=vK.z; if(uKind<.5&&s>uFlow+sin(t*5.+u
     const ld = document.getElementById("ld");
     if (Q.get("manual")) {
       ld && ld.remove();
+      return;
+    }
+    if (Q.get("bench")) {
+      ld && ld.remove();
+      (await Promise.resolve().then(() => (init_bench(), bench_exports))).deviceBench(G, Q.get("mode") || "two");
       return;
     }
     G.budget = 99;

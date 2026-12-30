@@ -9,7 +9,7 @@ export const EM={none:0,window:1,lamp:2,fire:3,flower:4,leaf:5,glow:6}; // aux.z
 export class Geo{
   constructor(n=4096){ this.cap=n; this.nv=0; this.ni=0; this.P=new Float32Array(n*3); this.N=new Int8Array(n*4); this.T=new Float32Array(n*2); this.C=new Uint8Array(n*4); this.X=new Uint8Array(n*4); this.I=new Uint32Array(n*3); this.m=[1,0,0,0, 0,1,0,0, 0,0,1,0]; this.st=[]; this.c=[200,200,200]; this.ly=13; this.met=0; this.em=0; this.sw=0; this.ao=1; this.aoF=null; this.uo=0; this.vo=0; this.us=1; }
   grow(v,i){ while(this.nv+v>this.cap){ this.cap*=2; const g=(a,k,T)=>{ const b=new T(this.cap*k); b.set(a); return b; }; this.P=g(this.P,3,Float32Array); this.N=g(this.N,4,Int8Array); this.T=g(this.T,2,Float32Array); this.C=g(this.C,4,Uint8Array); this.X=g(this.X,4,Uint8Array); } while(this.ni+i>this.I.length){ const b=new Uint32Array(this.I.length*2); b.set(this.I); this.I=b; } }
-  set(c,ly=this.ly,met=0,em=0){ this.c=c; this.ly=ly; this.met=met; this.em=em; return this; }
+  set(c,ly=this.ly,met=0,em=0){ if(this.marks&&this.marks[this.marks.length-1]!==this.ni)this.marks.push(this.ni); this.c=c; this.ly=ly; this.met=met; this.em=em; return this; }
   push(){ this.st.push(this.m.slice()); return this; } pop(){ this.m=this.st.pop(); return this; }
   mul(a){ const m=this.m,r=new Array(12); for(let i=0;i<3;i++){ const b=i*4; for(let j=0;j<4;j++)r[b+j]=m[b]*a[j]+m[b+1]*a[4+j]+m[b+2]*a[8+j]+(j===3?m[b+3]:0); } this.m=r; return this; }
   move(x,y,z){ return this.mul([1,0,0,x,0,1,0,y,0,0,1,z]); }
