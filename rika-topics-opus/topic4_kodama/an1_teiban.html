@@ -114,7 +114,7 @@
 <script>
 (() => {
   "use strict";
-  const duration = 28.8;
+  const duration = 28;
   // ---- time helpers ----
   const get = id => document.getElementById(id);
   const put = (el,name,value) => el.setAttribute(name,value);
@@ -230,11 +230,11 @@
   // ---- the air: soft balls that shake in place and hand the shake on ----
   const speed = 118, reach = 92, push = 18;
   const wall = 752, S = [168,267], M = [2*wall-S[0],S[1]], top = 140;
-  // Three calls: one alone, then a short one and a long one that come back in the same order.
-  const calls = [{at:2.1,len:.8},{at:14.4,len:.4,last:17},{at:15.8,len:1.2,first:14.4}];
+  // A short call, then a long one: a thin band and a thick band, each coming back as it went.
+  const calls = [{at:2.1,len:.7},{at:14.4,len:1.7}];
   const home = calls.map(({at,len}) => ({at:at+(M[0]-S[0]-2*reach)/speed,len}));
   const knock = calls.map(({at,len}) => ({at:at+(wall-S[0]-reach)/speed,len}));
-  const colour = tint(['#CBF1FC','#FFFBEA','#FFD766','#FFAC3B']);
+  const colour = tint(['#CBF1FC','#FFE7A8','#FFCB58','#FFAC3B']);
   const toward = (x,y,P) => {
     const dx = x-P[0], dy = y-P[1], d = Math.hypot(dx,dy)||1;
     return {d,ux:dx/d,uy:dy/d};
@@ -245,12 +245,12 @@
     if (x>wall-24 && y>70) continue;
     // Only the air in front of the cliff gets the shake back from it.
     const lit = x<wall ? step(y-(top-(wall-x)*(M[1]-top)/(M[0]-wall)),-46,30) : 0;
-    balls.push({x,y,lit,out:toward(x,y,S),home:toward(x,y,M),p:(i*.37+j*.61)%1,
+    balls.push({x,y,lit,out:toward(x,y,S),home:toward(x,y,M),p:(i*.37+j*.61)%1,r:25.5+5.5*((i*.62+j*.83)%1),
                 el:make(get('air'),'ellipse')});
   }
   // A ball swings to and fro for as long as the call lasts, then settles where it was.
   const shake = (s,len) => s<=0 ? 0 : Math.sin(s*8.2)*step(s,0,.1)*(1-step(s,len,len+.75));
-  const glow = (s,len) => step(s,0,.18)*(1-step(s,len+.05,len+.3));
+  const glow = (s,len) => step(s,0,.14)*(1-step(s,len+.18,len+.38));
   function drawAir(t,breath) {
     for (const b of balls) {
       // Breathing in draws the nearest balls towards her mouth: they are the air.
@@ -268,7 +268,7 @@
       const cx = (b.x+dx+3*Math.sin(w)).toFixed(2), cy = (b.y+dy+3*Math.cos(w)).toFixed(2);
       put(el,'cx',cx); put(el,'cy',cy);
       // Pushed balls flatten along the way the shake travels.
-      put(el,'rx',(28.5+2*k-6*Math.abs(a)).toFixed(2)); put(el,'ry',(28.5+2*k+4*Math.abs(a)).toFixed(2));
+      put(el,'rx',(b.r+2*k-6*Math.abs(a)).toFixed(2)); put(el,'ry',(b.r+2*k+4*Math.abs(a)).toFixed(2));
       put(el,'transform',`rotate(${(Math.atan2(dir.uy,dir.ux)*180/Math.PI).toFixed(1)} ${cx} ${cy})`);
       put(el,'fill',colour(k));
     }
@@ -279,24 +279,24 @@
     const k = p => keys(t,p), say = voice(t,calls);
     drawAir(t,say.breath); rock(t,knock);
     // She waits with a hand behind her ear, and the shake reaches it at last.
-    const listen = hold(t,7.4,8.4,11.6,12.4)+hold(t,20.2,21.2,25.9,26.7);
+    const listen = hold(t,7.4,8.4,11.5,12.3)+hold(t,19.4,20.4,24.8,25.6);
     const heard = Math.max(...home.map(({at,len})=>hold(t,at-.05,at+.2,at+len,at+len+.35)));
-    const glad = hold(t,11.7,12.4,12.7,13.4)+hold(t,26,26.7,27.6,28.5);
-    const hop = bump(t,11.95,12.55)+bump(t,26.2,26.8)+.8*bump(t,26.85,27.4);
+    const glad = hold(t,11.5,12.1,12.4,13)+hold(t,24.8,25.5,26.6,27.5);
+    const hop = bump(t,11.8,12.4)+bump(t,25.1,25.7)+.8*bump(t,25.75,26.3);
     const ring = home.reduce((v,{at})=>v+(t>at?Math.sin((t-at)*15)*Math.exp(-(t-at)*2.6):0),0);
     girl({x:168,y:92-12*hop,s:1.38,
       left:164*say.hands+64*glad,
       right:164*say.hands+102*listen+64*glad*(1-listen),
       shrug:3*say.breath+3*listen+3*glad, call:say.mouth, ears:.2*listen+.2*heard,
-      lean:1.6*hold(t,3.6,4.6,6.4,7.4)+1.6*hold(t,17.4,18.2,19.4,20.4),
+      lean:1.6*hold(t,3.6,4.6,6.4,7.4)+1.6*hold(t,16.8,17.6,18.6,19.6),
       tilt:4*listen*(1-heard)-3*heard,
       nod:1.2*Math.sin(t*2*Math.PI*9/duration)-4*say.breath+2*say.mouth+2*heard,
       flutter:2.4*ring,
-      look:k([[0,0],[2.9,0],[4,6],[7.4,7],[9.6,5],[11.2,2],[12.6,0],[17,0],
-              [18,6],[21,7],[22.6,5],[25.8,1],[28.8,0]]),
-      eyes:blink(t,.8,4.9,8.9,13,18.6,21.4,28.3)*(1+.1*heard+.08*say.breath),
+      look:k([[0,0],[2.9,0],[4,6],[7.4,7],[9.6,5],[11.2,2],[12.4,0],[16.4,0],
+              [17.4,6],[20.4,7],[22,5],[24.4,1],[28,0]]),
+      eyes:blink(t,.8,4.9,8.9,13.1,17.2,21,27.5)*(1+.1*heard+.08*say.breath),
       brow:3*say.breath+2*say.mouth+4.5*heard+2*glad,
-      smile:k([[0,1],[3,1],[3.9,.55],[9.6,.5],[10.4,1],[17,1],[17.9,.7],[21.8,.7],[22.8,1],[28.8,1]]),
+      smile:k([[0,1],[3,1],[3.9,.55],[9.6,.5],[10.4,1],[16.4,1],[17.3,.6],[21.8,.55],[22.7,1],[28,1]]),
       open:.55*heard+.5*glad});
   }
 
