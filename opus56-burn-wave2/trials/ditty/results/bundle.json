@@ -1,0 +1,121 @@
+{
+ "about": "全部を1枚にまとめた game/ongakukai.html の大きさと、いろいろな開き方の合否",
+ "at": "2026-12-30T07:18:42.139Z",
+ "passed": "5/5",
+ "file": {
+  "path": "game/ongakukai.html",
+  "bytes": 501098,
+  "gzip": 254955,
+  "iconBytes": 207004,
+  "scripts": 16,
+  "source": "b13d5a7acbaa2c9a",
+  "note": "最小化なし。アイコンは index.html に2か所あるので2回入る。source は元のファイルの指紋で、確かめた時の版がわかる"
+ },
+ "open": {
+  "1": {
+   "name": "① file:// で直接",
+   "pass": true,
+   "note": "ファイルをダブルクリックで開くのと同じ",
+   "errors": [],
+   "extraRequests": [],
+   "intro": true,
+   "stage": "intro",
+   "audioBefore": "なし",
+   "colors": 123,
+   "origin": "file://",
+   "introMs": 1819,
+   "audioAfter": "running",
+   "peak": 0.044,
+   "sound": true,
+   "joined": "bass",
+   "clockMoves": true,
+   "musicHas": true,
+   "csp": [],
+   "seconds": 12,
+   "source": "85e36c93b924d29a"
+  },
+  "2": {
+   "name": "② 下の階層の URL（/a/b/c/ongakukai.html）",
+   "pass": true,
+   "note": "置き場所の深さによらない",
+   "errors": [],
+   "extraRequests": [],
+   "intro": true,
+   "stage": "intro",
+   "audioBefore": "なし",
+   "colors": 123,
+   "origin": "http://localhost:42997",
+   "introMs": 1667,
+   "audioAfter": "running",
+   "peak": 0.167,
+   "sound": true,
+   "joined": "bass",
+   "clockMoves": true,
+   "musicHas": true,
+   "csp": [],
+   "seconds": 10.8,
+   "source": "85e36c93b924d29a"
+  },
+  "1b": {
+   "name": "① file://（日本語・空白・かっこの名前）",
+   "pass": true,
+   "note": "保存し直して名前が変わっても開ける",
+   "errors": [],
+   "extraRequests": [],
+   "intro": true,
+   "stage": "intro",
+   "audioBefore": "なし",
+   "colors": 123,
+   "origin": "file://",
+   "introMs": 1097,
+   "audioAfter": "running",
+   "peak": 0.059,
+   "sound": true,
+   "joined": "bass",
+   "clockMoves": true,
+   "musicHas": true,
+   "csp": [],
+   "seconds": 8.9,
+   "source": "b13d5a7acbaa2c9a"
+  },
+  "2b": {
+   "name": "② 下の階層の URL（/a/b/c/ だけ）",
+   "pass": true,
+   "note": "ファイル名なしで開いた時",
+   "errors": [],
+   "extraRequests": [],
+   "intro": true,
+   "stage": "intro",
+   "audioBefore": "なし",
+   "colors": 123,
+   "origin": "http://localhost:42057",
+   "introMs": 1046,
+   "audioAfter": "running",
+   "peak": 0.05,
+   "sound": true,
+   "joined": "bass",
+   "clockMoves": true,
+   "musicHas": true,
+   "csp": [],
+   "seconds": 10,
+   "source": "b13d5a7acbaa2c9a"
+  }
+ },
+ "tricky": {
+  "name": "</script>・<!--・$&・全角・絵文字・BOM・行区切り文字の見本",
+  "pass": true,
+  "note": "別々のファイル版と1枚版で、値が全部同じ。まとめられない時は、書き出さずに止まる",
+  "value": "{\"a\":\"</script><b>x</b>\",\"b\":\"</SCRIPT >\",\"c\":\"<!--<script>2</script>-->\",\"d\":true,\"e\":\"$& $1 $` $' $$\",\"f\":\"もり🌳  end\",\"g\":\"\\\\x3c \\\\\",\"h\":\"]]>\",\"i\":true,\"j\":\"   é\",\"k\":2,\"scripts\":2,\"body\":3,\"end\":\"$&\"}",
+  "stops": {
+   "外のファイル": true,
+   "書きかけの JS": true,
+   "まとめ残しの絵": true
+  }
+ },
+ "notChecked": [
+  "iPad の実機と Safari（この機械に WebKit が無い）",
+  "iPad の「ファイル」アプリやメールの添付から開いた時の動き",
+  "ホーム画面に置いた時のアイコン（data URI が使われるか）",
+  "耳で聴いた確認"
+ ]
+}

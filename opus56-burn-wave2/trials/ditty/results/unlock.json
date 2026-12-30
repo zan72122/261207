@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T07:17:19.317Z",
+ "at": "2026-12-30T07:18:44.489Z",
  "browser": "Chromium 159.0.8154.112 --autoplay-policy=user-gesture-required",
  "webkit": "使えない（この機械に WebKit が入っていない）。iOS の規則は、resume を断る包みで再現した",
  "notChecked": [
@@ -7,8 +7,8 @@
   "本物の電話・Siri による中断",
   "耳で聴いた確認"
  ],
- "passed": "15/15",
- "seconds": 48.229,
+ "passed": "16/16",
+ "seconds": 53.644,
  "tests": {
   "最初のタップ（自動再生の制限だけ）": {
    "pass": true,
@@ -17,11 +17,11 @@
    "onUnlock": 1,
    "stateWhilePressed": "running",
    "tapSoundsAtOnce": 1,
-   "msToHear": 17.9,
+   "msToHear": 16.5,
    "firstWhen": 0.02,
-   "unlockCostMs": 10,
+   "unlockCostMs": 11.5,
    "composes": 1,
-   "seconds": 3.372
+   "seconds": 3.58
   },
   "最初のタップ（iOSの規則。4本指で1秒押してから離す）": {
    "pass": true,
@@ -30,18 +30,18 @@
    "onUnlock": 1,
    "stateWhilePressed": "suspended",
    "tapSoundsAtOnce": 2,
-   "msToHear": 37.3,
-   "firstWhen": 0.041,
-   "unlockCostMs": 7.3,
+   "msToHear": 38,
+   "firstWhen": 0.052,
+   "unlockCostMs": 4.3,
    "composes": 1,
-   "seconds": 3.409
+   "seconds": 3.613
   },
   "中断（電話・Siri）のあと、次のタップで戻る": {
    "pass": true,
    "frozen": 0,
    "queued": 0,
    "state": "running",
-   "at": 1.8198639455782313,
+   "at": 1.7908390022675735,
    "atOnce": 2,
    "order": {
     "heard": 48,
@@ -49,28 +49,28 @@
     "extra": 0
    },
    "late": 0,
-   "seconds": 5.549
+   "seconds": 5.502
   },
   "中断が終わったら、許される時はタップなしで戻る": {
    "pass": true,
    "state": "running",
-   "seconds": 2.196
+   "seconds": 2.194
   },
   "画面が隠れる→戻る": {
    "pass": true,
    "clockMovedWhileHidden": 0,
    "queued": 0,
-   "beatsAfterWake": 1.81,
-   "beatsExpected": 1.81,
+   "beatsAfterWake": 1.74,
+   "beatsExpected": 1.74,
    "hideAndShowAtOnce": "running",
    "wokenBySystemWhileHidden": "suspended",
    "end": "running",
    "order": {
-    "heard": 45,
+    "heard": 43,
     "miss": 0,
     "extra": 0
    },
-   "seconds": 5.59
+   "seconds": 5.667
   },
   "描画が 0.4・0.5・1・2 秒止まる": {
    "pass": true,
@@ -83,36 +83,36 @@
     },
     {
      "ms": 500,
-     "atOnce": 6,
-     "quietAfterMs": 150
+     "atOnce": 3,
+     "quietAfterMs": 15
     },
     {
      "ms": 1000,
-     "atOnce": 6,
+     "atOnce": 3,
      "quietAfterMs": 0
     },
     {
      "ms": 2000,
      "atOnce": 9,
-     "quietAfterMs": 0
+     "quietAfterMs": 67
     }
    ],
    "order": {
-    "heard": 148,
-    "miss": 18,
+    "heard": 110,
+    "miss": 31,
     "extra": 0
    },
    "late": 2,
    "look": 1.13,
-   "seconds": 12.92
+   "seconds": 13.098
   },
   "コマが 0.45 秒おきの重い時": {
    "pass": true,
    "scoreAtOnce": 9,
    "atOnce": 9,
    "late": 0,
-   "seconds": 5.979,
-   "musicAdvanced": 5.23
+   "seconds": 6.234,
+   "musicAdvanced": 4.78
   },
   "場面の継ぎ目（next を2回）": {
    "pass": true,
@@ -123,7 +123,7 @@
    "gapAfterSteps": 0,
    "oldHeldNotesPastSeamMs": 0,
    "optionsKept": true,
-   "seconds": 3.947
+   "seconds": 4.089
   },
   "周の自然な継ぎ目": {
    "pass": true,
@@ -131,8 +131,8 @@
    "gapAfterSteps": 0,
    "heldNotesPastSeamMs": 0,
    "beatWentBack": 0,
-   "beatStoodStillMs": 16,
-   "seconds": 9.322
+   "beatStoodStillMs": 48,
+   "seconds": 9.696
   },
   "終わりのことば（finish の直後に next・finish・join、そのあと新しい曲）": {
    "pass": true,
@@ -144,11 +144,11 @@
    "closingExpected": 18,
    "after": 0,
    "newSong": {
-    "heard": 24,
+    "heard": 18,
     "miss": 0,
     "extra": 0
    },
-   "seconds": 6.492
+   "seconds": 6.787
   },
   "動物を続けて増やす・減らす（join を連続）": {
    "pass": true,
@@ -157,17 +157,17 @@
    "atOnce": 9,
    "scoreAtOnce": 9,
    "partsHeard": 7,
-   "seconds": 4.339
+   "seconds": 4.518
   },
   "同時発音の上限（9匹＋毎秒40回のタップ）": {
    "pass": true,
    "max": 64,
    "tapMax": 26,
-   "peakCounted": 51,
-   "peakWithFading": 94,
+   "peakCounted": 56,
+   "peakWithFading": 81,
    "tapped": 26,
    "stolen": 263,
-   "seconds": 3.979
+   "seconds": 4.787
   },
   "でたらめな順に400回呼ぶ": {
    "pass": true,
@@ -178,23 +178,33 @@
     "extra": 0
    },
    "atOnce": 5,
-   "peak": 61,
-   "seconds": 6.902
+   "peak": 62,
+   "seconds": 7.991
   },
   "消す時のプチ音": {
    "pass": true,
    "cuts": 10,
    "leakDbVsUncut": 0,
    "leakDbIfCutHard": 14.3,
-   "seconds": 3.881
+   "seconds": 7.462
+  },
+  "音の大きさの頭打ち（9匹＋毎秒20回のタップ、−1dBTP 以下）": {
+   "pass": true,
+   "dBTP": {
+    "種1・3周目": -1.68,
+    "種3・4周目": -1.97,
+    "種7・7周目": -2.14
+   },
+   "seconds": 8.214
   },
   "「動いている」のに時計が止まる（iOS の不具合の再現）": {
    "pass": true,
    "restarted": 1,
    "state": "running",
-   "seconds": 3.454
+   "seconds": 3.684
   }
  },
+ "beforeNote": "直す前の版の「消す時のプチ音」は、上限を小さくする指定（offline の cap）が効かず、消す場面を作れなかったための NG。プチ音が出ていたという意味ではない",
  "before": {
   "最初のタップ（自動再生の制限だけ）": {
    "pass": false,
@@ -203,11 +213,11 @@
    "onUnlock": 1,
    "stateWhilePressed": "running",
    "tapSoundsAtOnce": 1,
-   "msToHear": 211.7,
-   "firstWhen": 0.171,
-   "unlockCostMs": 183.8,
+   "msToHear": 176.3,
+   "firstWhen": 0.122,
+   "unlockCostMs": 157.5,
    "composes": 2,
-   "seconds": 4.269
+   "seconds": 4.805
   },
   "最初のタップ（iOSの規則。4本指で1秒押してから離す）": {
    "pass": false,
@@ -216,38 +226,38 @@
    "onUnlock": 1,
    "stateWhilePressed": "suspended",
    "tapSoundsAtOnce": 4,
-   "msToHear": 55.2,
+   "msToHear": 72.8,
    "firstWhen": 0,
-   "unlockCostMs": 98.6,
+   "unlockCostMs": 160,
    "composes": 2,
-   "seconds": 4.414
+   "seconds": 4.5
   },
   "中断（電話・Siri）のあと、次のタップで戻る": {
    "pass": false,
    "frozen": 0,
    "queued": 16,
    "state": "running",
-   "at": 1.8140589569160996,
+   "at": 1.5905668934240362,
    "atOnce": 16,
    "order": {
-    "heard": 48,
+    "heard": 46,
     "miss": 0,
     "extra": 0
    },
    "late": 0,
-   "seconds": 6.053
+   "seconds": 6.132
   },
   "中断が終わったら、許される時はタップなしで戻る": {
    "pass": false,
    "state": "suspended",
-   "seconds": 2.678
+   "seconds": 2.899
   },
   "画面が隠れる→戻る": {
    "pass": false,
    "clockMovedWhileHidden": 0,
    "queued": 0,
-   "beatsAfterWake": 1.41,
-   "beatsExpected": 1.41,
+   "beatsAfterWake": 1.42,
+   "beatsExpected": 1.42,
    "hideAndShowAtOnce": "running",
    "wokenBySystemWhileHidden": "running",
    "end": "running",
@@ -256,7 +266,7 @@
     "miss": 0,
     "extra": 0
    },
-   "seconds": 5.675
+   "seconds": 5.967
   },
   "描画が 0.4・0.5・1・2 秒止まる": {
    "pass": true,
@@ -264,41 +274,41 @@
    "out": [
     {
      "ms": 400,
-     "atOnce": 3,
-     "quietAfterMs": 26
+     "atOnce": 2,
+     "quietAfterMs": 0
     },
     {
      "ms": 500,
-     "atOnce": 3,
-     "quietAfterMs": 11
+     "atOnce": 9,
+     "quietAfterMs": 0
     },
     {
      "ms": 1000,
-     "atOnce": 6,
-     "quietAfterMs": 60
+     "atOnce": 9,
+     "quietAfterMs": 0
     },
     {
      "ms": 2000,
-     "atOnce": 6,
-     "quietAfterMs": 41
+     "atOnce": 9,
+     "quietAfterMs": 0
     }
    ],
    "order": {
-    "heard": 146,
-    "miss": 3,
+    "heard": 120,
+    "miss": 12,
     "extra": 0
    },
-   "late": 2,
+   "late": 1,
    "look": null,
-   "seconds": 13.281
+   "seconds": 13.528
   },
   "コマが 0.45 秒おきの重い時": {
    "pass": true,
    "scoreAtOnce": 9,
    "atOnce": 9,
    "late": 0,
-   "seconds": 6.234,
-   "musicAdvanced": 5.17
+   "seconds": 6.659,
+   "musicAdvanced": 4.19
   },
   "場面の継ぎ目（next を2回）": {
    "pass": false,
@@ -309,7 +319,7 @@
    "gapAfterSteps": -0.01,
    "oldHeldNotesPastSeamMs": 1013,
    "optionsKept": true,
-   "seconds": 4.754
+   "seconds": 4.61
   },
   "周の自然な継ぎ目": {
    "pass": false,
@@ -317,13 +327,13 @@
    "gapAfterSteps": 0,
    "heldNotesPastSeamMs": 0,
    "beatWentBack": 1,
-   "beatStoodStillMs": 288,
-   "seconds": 9.125
+   "beatStoodStillMs": 416,
+   "seconds": 9.949
   },
   "終わりのことば（finish の直後に next・finish・join、そのあと新しい曲）": {
    "pass": false,
    "sameAnswer": true,
-   "nextAfterFinish": 8.841211006925294,
+   "nextAfterFinish": 8.93989581418153,
    "longestHoleSteps": 9.6,
    "chordNotes": 20,
    "closingNotes": 44,
@@ -334,22 +344,22 @@
     "miss": 1,
     "extra": 9
    },
-   "seconds": 6.656
+   "seconds": 7.312
   },
   "動物を続けて増やす・減らす（join を連続）": {
    "pass": false,
    "error": "page.evaluate: TypeError: Failed to execute 'setTargetAtTime' on 'AudioParam': The provided float value is non-finite.",
-   "seconds": 2.805
+   "seconds": 2.998
   },
   "同時発音の上限（9匹＋毎秒40回のタップ）": {
    "pass": false,
    "max": 64,
    "tapMax": 26,
-   "peakCounted": 70,
-   "peakWithFading": 129,
-   "tapped": 48,
-   "stolen": 241,
-   "seconds": 3.855
+   "peakCounted": 73,
+   "peakWithFading": 121,
+   "tapped": 57,
+   "stolen": 232,
+   "seconds": 4.008
   },
   "でたらめな順に400回呼ぶ": {
    "pass": false,
@@ -359,26 +369,35 @@
     "Failed to execute 'setValueAtTime' on 'AudioParam': The provided double value is non-finite."
    ],
    "newSongAfter": {
-    "heard": 92,
+    "heard": 91,
     "miss": 4,
-    "extra": 69
+    "extra": 68
    },
    "atOnce": 12,
-   "peak": 125,
-   "seconds": 6.235
+   "peak": 127,
+   "seconds": 7.749
   },
   "消す時のプチ音": {
    "pass": false,
    "cuts": 0,
    "leakDbVsUncut": 0,
    "leakDbIfCutHard": 0,
-   "seconds": 1.965
+   "seconds": 5.751
+  },
+  "音の大きさの頭打ち（9匹＋毎秒20回のタップ、−1dBTP 以下）": {
+   "pass": true,
+   "dBTP": {
+    "種1・3周目": -1.91,
+    "種3・4周目": -2.16,
+    "種7・7周目": -2.22
+   },
+   "seconds": 7.033
   },
   "「動いている」のに時計が止まる（iOS の不具合の再現）": {
    "pass": false,
    "restarted": 0,
    "state": "running",
-   "seconds": 2.993
+   "seconds": 3.544
   }
  }
 }

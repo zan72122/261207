@@ -245,14 +245,14 @@ function follow() {
 }
 
 // ---- 2 耳のテスト ----
-// 16の組（強さ4×周4）を、強さと周がかたよらない順に並べ、1回に10組ずつ出す。残り5問は「ほかの曲」。2回やると全部の組がうまる
+// 16の組（強さ4×周4）を、強さと周がかたよらない順に並べ、まだ聴いていない組から10組を出す。残り5問は「ほかの曲」。最後まで2回やると全部の組がうまる
 const WEEKS = [3, 6, 11, 24], TESTPARTS = PARTS.slice(0, 5), CELLS = []; for (let k = 0; k < 4; k++) for (let l = 0; l < 4; l++) CELLS.push([l + 1, WEEKS[(l + k) % 4]]);
-let bars = 8, cellAt = 0, lureAt = 0, rounds = 0, done = [], test = null;
+let bars = 8, rounds = 0, done = [], test = null;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
 function deal() {
-  const seeds = shuffle(Array.from({ length: 24 }, (_, i) => i + 1)), Q = [];
-  for (let i = 0; i < 10; i++) { const [level, week] = CELLS[cellAt++ % 16]; Q.push({ kind: 'same', level, week }); }
-  for (let i = 0; i < 5; i++) { const k = lureAt++; Q.push({ kind: 'other', level: k % 4 + 1, week: WEEKS[(k * 3 + 1 + (k / 4 | 0)) % 4] }); }
+  const seeds = shuffle(Array.from({ length: 24 }, (_, i) => i + 1)), Q = [], few = (list, n, f) => list.map((x, i) => [done.filter(f(x)).length, i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map(x => x[2]);
+  for (const [level, week] of few(CELLS, 10, ([l, w]) => d => d.kind === 'same' && d.level === l && d.pass === w)) Q.push({ kind: 'same', level, week });
+  const lv = few([1, 2, 3, 4], 4, l => d => d.kind === 'other' && d.level === l), wk = shuffle([...WEEKS]); for (let i = 0; i < 5; i++) Q.push({ kind: 'other', level: lv[i % 4], week: wk[i % 4] });
   Q.forEach((q, i) => { q.seedA = seeds[i]; q.seedB = q.seedA; if (q.kind === 'other') { const a = Compose.song(q.seedA, q.level), all = seeds.filter(s => s !== q.seedA), near = all.filter(s => Compose.song(s, q.level).swing === a.swing); const from = near.length ? near : all; q.seedB = from[Math.random() * from.length | 0]; } });
   return shuffle(Q);
 }
@@ -267,7 +267,7 @@ function clipB(q) {
 const meter = (id, k, on) => { $(id).classList.toggle('on', !!on); $(id + ' .meter i').style.transform = `scaleX(${k})`; };
 $('#bars8').onclick = e => { const b = e.target.closest('button'); if (b) { bars = +b.dataset.v; paintBars(); } };
 const paintBars = () => { for (const b of $('#bars8').children) b.setAttribute('aria-pressed', +b.dataset.v === bars); };
-function begin() { rounds++; test = { Q: deal(), i: 0, stage: '', t: 0, replays: 0 }; $('#intro').hidden = true; $('#result').hidden = true; $('#quiz').hidden = false; $('#quiz').scrollIntoView({ block: 'center' }); ask(); }
+function begin() { test = { Q: deal(), i: 0, no: rounds + 1, stage: '', t: 0, replays: 0 }; $('#intro').hidden = true; $('#result').hidden = true; $('#quiz').hidden = false; $('#quiz').scrollIntoView({ block: 'center' }); ask(); }
 function ask() { const T = test; T.replays = 0; T.heardB = 0; $('#qNo').textContent = `第${T.i + 1}問（全${T.Q.length}問）`; stage('A'); }
 async function stage(s) {
   const T = test; if (!T) return; T.stage = 'wait' + s; const q = T.Q[T.i]; if (s === 'A') { meter('#clipA', 0); meter('#clipB', 0); T.heardB = 0; } else meter('#clipA', 1);
@@ -283,7 +283,7 @@ function quizFrame() {
   if (k >= 1) { if (T.stage === 'A') stage('B'); else { Music.stop(); job = null; T.stage = 'rest'; meter('#clipB', 1); $('#qHint').textContent = '答えを選んでください'; } }
 }
 function answer(a) {
-  const T = test; if (!T || !T.heardB) return; const q = T.Q[T.i]; done.push({ round: rounds, no: T.i + 1, level: q.level, pass: q.week, kind: q.kind, songA: q.seedA, songB: q.seedB, answer: a, correct: a === q.kind, seconds: +((performance.now() - T.t) / 1000).toFixed(1), replays: T.replays, bars }); T.mark = {}; hush();
+  const T = test; if (!T || !T.heardB) return; const q = T.Q[T.i]; rounds = T.no; done.push({ round: rounds, no: T.i + 1, level: q.level, pass: q.week, kind: q.kind, songA: q.seedA, songB: q.seedB, answer: a, correct: a === q.kind, seconds: +((performance.now() - T.t) / 1000).toFixed(1), replays: T.replays, bars }); T.mark = {}; hush();
   if (++T.i >= T.Q.length) finish(); else ask();
 }
 $('#begin').onclick = begin; $('#ansSame').onclick = () => answer('same'); $('#ansOther').onclick = () => answer('other');
@@ -306,7 +306,7 @@ function report() {
   box.hidden = false; box.innerHTML = `<h3>「同じ曲の続き」と感じた範囲（${done.length}問の答えから）</h3>
   <div>${R.table.filter(r => r.feltSameUntil !== null).map(r => `<p class="verdict">${r.name}：${felt(r)}</p>`).join('')}</div>
   <div class="scroll"><table><thead><tr><th>変奏の強さ</th>${WEEKS.map(w => `<th class="num">${w}周目</th>`).join('')}<th class="num">ほかの曲</th></tr></thead><tbody>${R.table.map(r => `<tr><th>${r.name}</th>${r.byPass.map(cell).join('')}${cell(r.otherSong)}</tr>`).join('')}</tbody></table></div>
-  <p class="sub">数字は正解率です。周の列は「同じ曲の続き」、右端は「ちがう曲」と答えた割合です。${R.table.some(r => r.byPass.some(b => b.asked > 2)) ? '' : '1欄の問題が少ないので、目安として見てください。'}${shaky ? '<b>ほかの曲にも「同じ」と答えた数が多いので、この回の「同じ」は当てになりません。</b>' : ''}${holes ? 'もう一度やると、空いた欄がうまります。' : ''}</p>
+  <p class="sub">数字は正解率です。周の列は「同じ曲の続き」、右端は「ちがう曲」と答えた割合です。${R.table.some(r => r.byPass.some(b => b.asked > 2)) ? '' : '1欄の問題が少ないので、目安として見てください。'}${shaky ? '<b>ほかの曲にも「同じ」と答えた数が多いので、この回の「同じ」は当てになりません。</b>' : ''}${holes ? 'つづけると、空いた欄から先に出ます。' : ''}</p>
   <div class="row"><button class="main" id="more">もう15問つづける</button><button id="copy">結果をコピー</button><span class="sub" id="copied" aria-live="polite"></span></div>
   <textarea id="json" readonly aria-label="結果のJSON"></textarea>
   <details><summary>1問ずつ聴きなおす</summary><div class="scroll"><table><thead><tr><th>問</th><th>強さ</th><th>つぎの曲の正体</th><th>答え</th><th></th></tr></thead><tbody>${done.map((d, i) => `<tr><td class="num">${i + 1}</td><td>${LEVELS[d.level]}</td><td>${d.kind === 'same' ? `曲${d.songA}の${d.pass}周目` : `ほかの曲（曲${d.songB}）`}</td><td>${d.answer === 'same' ? '同じ曲の続き' : 'ちがう曲'}　${d.correct ? '正解' : 'はずれ'}</td><td><div class="row"><button data-re="${i},A">はじめの曲</button><button data-re="${i},B">つぎの曲</button></div></td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:8px"><button class="quiet" id="reStop">止める</button></div></details>`;

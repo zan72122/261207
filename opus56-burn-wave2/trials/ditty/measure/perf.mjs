@@ -3,7 +3,7 @@
 // しくみ：ゲームの requestAnimationFrame と音の時計（AudioContext）を、こちらで進める偽物に替える。1コマずつ手で送るので、機械が混んでいても数は変わらない。
 import { open } from './open.mjs'; import { chromium } from './browser.mjs'; import { ROOT, save, med, q as pct, mean } from './lib.mjs';
 import { createServer } from 'http'; import { readFileSync, existsSync } from 'fs'; import { extname } from 'path'; import { cpus } from 'os';
-const QUICK = process.argv.includes('--quick'), load = () => +readFileSync('/proc/loadavg', 'utf8').split(' ')[0], r1 = v => +v.toFixed(1), r2 = v => +v.toFixed(2), r3 = v => +v.toFixed(3), MB = v => r1(v / 1048576);
+const QUICK = process.argv.includes('--quick'), ONLY = (process.argv.find(a => a.startsWith('--only=')) || '--only=123').slice(7), T_ = Date.now(), say = s => process.stderr.write(`[${((Date.now() - T_) / 1000).toFixed(1)}秒] ${s}\n`), load = () => +readFileSync('/proc/loadavg', 'utf8').split(' ')[0], r1 = v => +v.toFixed(1), r2 = v => +v.toFixed(2), r3 = v => +v.toFixed(3), MB = v => r1(v / 1048576);
 
 // 時計を細かく読むため（5マイクロ秒きざみ）、専用の見出しを付けて配る
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png' };
@@ -100,11 +100,11 @@ const stat = L => ({ 中央: r2(med(L)), 上位5パーセント: r2(pct(L, .95))
 const out = { 測った日: new Date().toISOString(), 機械: { cpu: cpus()[0].model, コア: cpus().length, 混み具合: { はじめ: load() } }, 読み方: '回数は1コマあたり。塗り＝画面何枚分か（1＝画面全体を1回塗る）。JS＝命令を出すまでの時間で、実際に塗る時間（iPad では GPU の仕事）は入っていない' }, t00 = Date.now();
 
 // 1) 決めた場面ごとの、命令の数・塗る量・JavaScript の時間
-{
+if (ONLY.includes('1')) {
   const g = await game(SCREENS['iPad Pro 12.9（2732×2048）']); out.機械.ブラウザ = 'Chromium ' + g.version; const N = QUICK ? 30 : 120; out.場面 = {};
   out.起動 = await g.run(() => { const L = []; let n = 0; __p.hook(); __p.timing = true; while (Music.todo && n < 600) { L.push(__p.frame()); n++; } __p.timing = false; const o = { 音の用意が終わるまでのコマ数: n, 音の用意のミリ秒: +(__p.ms['_Music.bakeSlice'] || 0).toFixed(0), 一番長いコマのミリ秒: +Math.max(0, ...L).toFixed(1), 波形のMB: 0 }; __p.unhook(); return o; });
   for (const [name, sc] of Object.entries(SCENES)) {
-    const o = out.場面[name] = {}; await g.run(sc => { __p.scene(sc); }, sc); await g.wait(60);
+    say(name); const o = out.場面[name] = {}; await g.run(sc => { __p.scene(sc); }, sc); await g.wait(60);
     o.条件 = await g.run(() => ({ 動物: Game.list.filter(a => a.on).length, 灯り: FX.lit.filter(Boolean).length, 花: Flora.flowers.length, すずらん: Flora.bells.length, つる: Game.links().length }));
     const C = await g.run(() => { const L = []; __p.hook(); __p.count(true); for (let i = 0; i < 24; i++) { __p.stock(); for (let k = 0; k < 3; k++) Game.update(1 / 60); __p.ctx().reset(); __p.begin(); __game.draw(); L.push(__p.end()); } __p.count(false); __p.unhook(); return { L, 粒: FX.count }; }); o.条件.粒 = C.粒; o.数 = avgCounts(C.L);
     o.JS = {}; for (const rate of [1, 4]) { await g.cpu(rate); const T = await g.run(N => { const up = [], dr = []; for (let i = 0; i < N; i++) { __p.stock(); __p.vt += 1 / 60; __p.ctx().reset(); const a = performance.now(); Music.tick(); Game.update(1 / 60); const b = performance.now(); __game.draw(); up.push(b - a); dr.push(performance.now() - b); } return { up, dr }; }, N); o.JS[rate === 1 ? 'そのまま' : 'CPU4倍遅い'] = { 進める: stat(T.up), 描く命令: stat(T.dr), 合計: stat(T.up.map((v, i) => v + T.dr[i])) }; } await g.cpu(1);
@@ -118,12 +118,11 @@ const out = { 測った日: new Date().toISOString(), 機械: { cpu: cpus()[0].m
 out.機械.混み具合.場面のあと = load();
 
 // 2) 音楽会を1回通して遊ぶ：引っかかり・キャンバスのメモリ・ふだんの命令の数
-out.引っかかり = {}; out.メモリ = {};
-for (const [name, screen] of Object.entries(SCREENS)) {
-  const g = await game(screen), big = name.includes('12.9'), F = [], mem = [], samples = {}; await g.run(() => { __p.watchStars(); __p.hook(); }); let done = false, before = null;
+out.引っかかり = {}; out.メモリ = {}; if (ONLY.includes('2')) for (const [name, screen] of Object.entries(SCREENS)) {
+  say('通し ' + name); const g = await game(screen), big = name.includes('12.9'), F = [], mem = [], samples = {}; await g.run(() => { __p.watchStars(); __p.hook(); }); let done = false, before = null;
   for (let n = 0; !done && n < (QUICK ? 60 : 1200); n++) {
     const r = await g.run(({ big }) => { const F = [], S = []; for (let i = 0; i < 30; i++) { __p.play(); __p.ms = {}; __p.timing = true; const made = __p.made, st = Game.G.stage + Game.G.scene, fade = Game.G.fade; const cnt = big && i === 15; if (cnt) { __p.timing = false; __p.count(true); __p.begin(); } const t = __p.frame(); if (cnt) { S.push([st, __p.end()]); __p.count(false); } else { __p.timing = false; const m = Object.entries(__p.ms).sort((a, b) => b[1] - a[1]); F.push([t, st, fade, Game.G.t, __p.made - made, m.slice(0, 3)]); } } const c = __p.canvasSum(); return { F, S, t: Game.G.t, stage: Game.G.stage, scene: Game.G.scene, concert: Game.G.concert, fade: Game.G.fade, c: { px: c.px, n: c.n, by: c.by } }; }, { big });
-    F.push(...r.F); mem.push({ t: r.t, st: r.stage + r.scene, fade: r.fade, px: r.c.px, n: r.c.n, by: r.c.by }); for (const [k, c] of r.S) (samples[k] ||= []).push(c); done = r.concert >= 1 && r.stage === 'play' && r.t > 0 && r.scene === 0 && r.fade >= 1;
+    F.push(...r.F); mem.push({ t: r.t, st: r.stage + r.scene, fade: r.fade, px: r.c.px, n: r.c.n, by: r.c.by }); for (const [k, c] of r.S) (samples[k] ||= []).push(c); if (n % 20 === 0) say(`t=${r.t.toFixed(0)} ${r.stage}${r.scene}`); done = r.concert >= 1 && r.stage === 'play' && r.t > 0 && r.scene === 0 && r.fade >= 1;
   }
   const WHY = { '_World.get': '次の背景を描く（world.js get）', '_Animals.tint': '人形の染め直し（puppet.js tint）', '_Animals.bake': '人形を焼く（puppet.js bake）', '_Music.bakeSlice': '音の用意（music.js bakeSlice）', '_Music.tick': '譜面を作る・予約（music.js tick）' }, slow = F.filter(f => f[0] > 16), why = {}; for (const f of slow) { const k = WHY[f[5][0]?.[0]] || 'その他：' + (f[5][0]?.[0] || '?').replace('_', '') + (f[4] ? '（新しい絵を焼いた）' : ''), w = why[k] ||= { 十六ミリ秒ごえ: 0, 五十ミリ秒ごえ: 0, 最長ミリ秒: 0, 例: [] }; w.十六ミリ秒ごえ++; if (f[0] > 50) w.五十ミリ秒ごえ++; w.最長ミリ秒 = Math.max(w.最長ミリ秒, r1(f[0])); if (w.例.length < 6) w.例.push([f[1], r1(f[3]), r1(f[0])]); }
   out.引っかかり[name] = { 遊んだ秒: r1(F.at(-1)[3]), コマ: F.length, 一コマのJS: stat(F.map(f => f[0])), 十六ミリ秒ごえ: slow.length, 五十ミリ秒ごえ: slow.filter(f => f[0] > 50).length, 原因: why };
@@ -137,14 +136,14 @@ for (const [name, screen] of Object.entries(SCREENS)) {
 out.機械.混み具合.引っかかりのあと = load();
 
 // 3) 30分ぶんの早送り。小さい画面で、毎コマ進め、30コマに1回描く
-{
+if (ONLY.includes('3')) {
   const g = await game({ w: 683, h: 512, dpr: 1 }), MIN = QUICK ? 4 : 30, L = []; await g.run(() => { __p.watchStars(); });
   const snap = async m => { await g.gc(); const M = Object.fromEntries((await g.cdp.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value])), s = await g.run(() => { const c = __p.canvasSum(), A = __p.audio; A.src = A.src.filter(s => s.end > __p.vt); return { heap: performance.memory.usedJSHeapSize, 音楽会: Game.G.concert, 場面: Game.G.stage + Game.G.scene, 花: Flora.flowers.length, すずらん: Flora.bells.length, 粒: FX.count, 飛ぶ音符: FX.flying, 鳴っている音: Music.desk ? Music.desk.live.length : 0, 音の節_つながったまま: A.nodes - A.off, 音源_止まっていない: A.src.length, 作った音: A.starts, 波形MB: +(A.bufBytes / 1048576).toFixed(1), キャンバス: c.n, キャンバスMB: +(c.px * 4 / 1048576).toFixed(1), 作ったキャンバス: __p.made, 作った場所: c.by, 周: Music.passNo, 記録の配列: Game.G.log.join.length + Game.G.log.scene.length }; }); L.push({ 分: m, ヒープMB: r2(s.heap / 1048576), DOM: M.Nodes, 耳: M.JSEventListeners, ...s, heap: undefined }); };
   await g.cdp.send('Performance.enable'); await g.run(() => { for (let i = 0; i < 90; i++) { __p.play(); __p.frame(); } }); await snap(0); const T0 = Date.now(); let worst = 0;
-  for (let m = 1; m <= MIN; m++) { for (let k = 0; k < 6; k++) worst = Math.max(worst, await g.run(() => { let w = 0; for (let i = 0; i < 600; i++) { __p.play(); const t = performance.now(); if (i % 30) __p.skip(); else __p.frame(); w = Math.max(w, performance.now() - t); } return w; })); if (m === 1 || m % 5 === 0 || m === MIN) await snap(m); }
+  for (let m = 1; m <= MIN; m++) { for (let k = 0; k < 6; k++) worst = Math.max(worst, await g.run(() => { let w = 0; for (let i = 0; i < 600; i++) { __p.play(); const t = performance.now(); if (i % 30) __p.skip(); else __p.frame(); w = Math.max(w, performance.now() - t); } return w; })); say(`${m}分`); if (m === 1 || m % 5 === 0 || m === MIN) await snap(m); }
   const a = L[1], b = L.at(-1), by = Object.fromEntries(Object.entries(b.作った場所).map(([k, v]) => [k, [a.作った場所[k]?.n || 0, v.n]]).filter(([, v]) => v[0] !== v[1])); for (const x of L) delete x.作った場所;
   out.長時間 = { 早送りした分: MIN, かかった秒: r1((Date.now() - T0) / 1000), 一番長い1コマのミリ秒: r1(worst), 経過: L, キャンバスが増減した場所_1分目と最後: by }; await g.end();
 }
 out.機械.混み具合.おわり = load(); out.エラー = [...new Set(errors)].slice(0, 10); out.かかった秒 = r1((Date.now() - t00) / 1000); srv.close();
-if (!QUICK) save('perf.json', out); else console.log(JSON.stringify(out, null, 1));
-if (!QUICK) { for (const [k, v] of Object.entries(out.場面)) console.log(k, 'drawImage', v.数.drawImage, 'fill', v.数.fill, '塗り', r1(v.数.px + v.数.pxFill + v.数.pxStroke), '枚 JS', v.JS.そのまま.合計.中央, '/4倍', v.JS.CPU4倍遅い.合計.中央); console.log(JSON.stringify(out.引っかかり, null, 1)); for (const [k, v] of Object.entries(out.メモリ)) console.log(k, v.一番多い時のMB, 'MB'); console.log(out.長時間.経過.map(x => `${x.分}分 ${x.ヒープMB}MB 絵${x.キャンバス} 音${x.音の節_つながったまま}`).join(' | '), 'エラー', out.エラー.length, out.かかった秒 + '秒'); }
+const PART = QUICK || ONLY !== '123'; if (!PART) save('perf.json', out); else console.log(JSON.stringify(out, null, 1));
+if (!PART) { for (const [k, v] of Object.entries(out.場面)) console.log(k, 'drawImage', v.数.drawImage, 'fill', v.数.fill, '塗り', r1(v.数.px + v.数.pxFill + v.数.pxStroke), '枚 JS', v.JS.そのまま.合計.中央, '/4倍', v.JS.CPU4倍遅い.合計.中央); console.log(JSON.stringify(out.引っかかり, null, 1)); for (const [k, v] of Object.entries(out.メモリ)) console.log(k, v.一番多い時のMB, 'MB'); console.log(out.長時間.経過.map(x => `${x.分}分 ${x.ヒープMB}MB 絵${x.キャンバス} 音${x.音の節_つながったまま}`).join(' | '), 'エラー', out.エラー.length, out.かかった秒 + '秒'); }
