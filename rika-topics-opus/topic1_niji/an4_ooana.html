@@ -277,7 +277,9 @@
       set('disc' + i, 'd', disc(at[i][0], at[i][1], r));
     });
     mixed.forEach(([a, b], n) => set('mixed' + n, 'd', lens(at[a], at[b], r)));
-    set('white', 'd', lens(at[0], at[4], r, [at[2], at[6]]));
+    // 白は、まん中の小さな重なりから広がる
+    const wide = step((2 * r - 4 * pitch * s) / r, 0, .9) * pitch * s, slide = (p, k) => [p[0] + along[0] * wide * k, p[1] + along[1] * wide * k];
+    set('white', 'd', lens(slide(at[1], -1), slide(at[5], -1), r, [slide(at[1], 1), slide(at[5], 1)]));
 
     // 雲がかくしているお日さまの弧は消える
     const p = cloudAt(t), late = cloudAt(t - .15), small = t > 10.4 && t < 23.8;

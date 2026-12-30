@@ -47,6 +47,7 @@
   <path id="mist"/>
   <g id="bow"></g>
   <g id="fan" clip-path="url(#above)"></g>
+  <g id="spots"></g>
   <g id="threads"></g>
   <path id="ring" fill="#C9F0EA" fill-rule="evenodd"/>
   <g id="chain"></g>
@@ -203,6 +204,7 @@
   const toneAt = v => { const i = Math.floor(v + .5), u = (v - i + .15) / .3; return i < 1 || u < 0 || u >= 1 || i > 6 ? 4 * Math.max(0, Math.min(6, Math.floor(v))) : 4 * (i - 1) + Math.floor(u * 5); };
   const BEADS = 24;
   get('fan').innerHTML = RAINBOW.map((c, i) => `<path id="ray${i}" fill="${c}"/>`).join('');
+  get('spots').innerHTML = RAINBOW.map((c, i) => `<ellipse id="spot${i}" cy="503" ry="5" fill="${c}"/>`).join('');
   get('threads').innerHTML = Array.from({length: BEADS}, (_, j) => `<path id="thread${j}"/>`).join('');
   get('bow').innerHTML = tones.map((c, i) => `<path id="bow${i}" fill="${c}"/>`).join('');
   get('chain').innerHTML = Array.from({length: BEADS}, (_, j) => `<path id="wet${j}" fill="${WATER}"/><path id="bead${j}"/>`).join('');
@@ -245,7 +247,7 @@
     // 雨雲がお日さまの前からどくと光がさしこみ、あとで景色ぜんぶに日がさす
     const off = step(t, .5, 2.9) - step(t, 27.4, 30);
     const wide = step(t, 19.4, 22), mid = (tip + bottom + 2) / 2, half = mix((bottom + 10 - tip) / 2, 620, wide);
-    const front = t < 20 ? mix(-60, 1040, step(t, 1.7, 3.4)) : 1100, tail = mix(-200, 1240, step(t, 28.7, 31.2)), sunlit = wide * (1 - step(t, 29.2, 31));
+    const front = t < 20 ? mix(-60, 1040, step(t, 1.7, 3.4)) : 1100, tail = mix(-200, 1500, step(t, 28.7, 31.6)), sunlit = wide * (1 - step(t, 29.2, 31));
     const at = (x, c) => [x - c * Math.sin(12 * rad), mid + (x - line) * slope + c];
     set('beamShape', 'd', front - tail < 1 && t < 20 ? '' : `M${[at(tail, -half), at(front, -half), at(front, half), at(tail, half)].map(p => p.map(n1).join(' ')).join('L')}Z`);
     const litAt = (x, y) => {
@@ -279,6 +281,11 @@
     RAINBOW.forEach((c, i) => {
       const near = 1 - step(Math.abs(v - i - .5), .36, .72), q = (rays[i] + rays[i + 1]) / 2, w = (rays[i + 1] - rays[i]) / 2 * mix(.5, .97, near);
       set('ray' + i, 'd', out > 1 && gone < reach - 1 ? ray(line, dy, q, w, gone, out) : '');
+      // 地面に届いた光は、小さなだまりになる
+      const down = (503 - dy) / Math.sin(q), half = down > 0 && down < reach ? down * w / Math.sin(q) : 0;
+      const pool = half * step(out - down, -6, 14) * (1 - step(gone - down, -14, 6));
+      show('spot' + i, pool > .3);
+      set('spot' + i, 'cx', n1(line + down * Math.cos(q))); set('spot' + i, 'rx', n1(pool + 2.5));
     });
 
     // 水たまりの輪
@@ -290,7 +297,7 @@
     }
 
     // つづく粒：前の粒が替えた色を、うしろの粒が受けつぐ。色づいた粒から、光が目へのびていく
-    const from = 13.6, every = .79, calm = 1 - step(t, 30, 31.2), slim = mix(12.4, 9.8, step(t, 20.4, 22.4));
+    const from = 13.6, every = .79, calm = 1 - step(tail - line, 60, 440), slim = mix(12.4, 9.8, step(t, 20.4, 22.4));
     const pass = step(t, 19.3, 20.4), pale = tint('#4FA6AA', '#A8DDD8', sunlit), plain = tint(WATER, pale, wide);
     for (let j = 0; j < BEADS; j++) {
       const s = t - from - j * every, size = from + j * every < 28.6 ? slim * step(s, -.75, .05) * calm : 0;
@@ -315,7 +322,7 @@
     const rows = tones.map(() => '');
     let mist = '';
     if (t > 19.8 && t < 32) for (const f of field) {
-      const g = f.edge * (step(t, 19.9 + f.wait * 1.7, 21 + f.wait * 1.7) - step(t, 30 + (1 - f.wait) * .5, 31.3 + (1 - f.wait) * .5));
+      const g = f.edge * (step(t, 19.9 + f.wait * 1.7, 21 + f.wait * 1.7) - step(tail - f.x, 60, 440));
       if (g < .02) continue;
       const y = -24 + ((f.p + t * speed / span) % 1) * span, size = g * (1 - step(y, 482, 506));
       const v = bandAt(f.x, y), lamp = (step(v, 0, .3) - step(v, 6.7, 7)) * litAt(f.x, y);

@@ -406,7 +406,7 @@
       set('ribbon', 'stroke-width', n1(2 * w));
       const {u1, u2, rim, go, goal} = weave(o, cx, cy, r, w, ramp(t, Q[3], Q[4]));
       const p1 = ramp(t, T[1], T[2]), p2 = ramp(t, T[2], T[3]), p3 = ramp(t, T[3], T[4]), open = r * .26;
-      set('front1', 'd', p1 > 0 ? capsule(o.enter, u1, mix(-r * .5, u1[2] + 3, ramp(t, Q[1], Q[2])), p1 * (u1[2] + r * .5) - open, open) : '');
+      set('front1', 'd', p1 > 0 ? capsule(o.enter, u1, mix(-r * .5, u1[2] + r * .3, ramp(t, Q[1], Q[2])), p1 * (u1[2] + r * .5) - open, open) : '');
       set('front2', 'd', p2 > 0 ? capsule(o.back[3], u2, mix(-r * .5, u2[2] + r * .1, ramp(t, Q[2], Q[3])), p2 * (u2[2] + r * .52) - r * .42, r * .42) : '');
       show('skin0', p1 > .06 && t < Q[1]);
       for (let i = 1; i < 8; i++) show('skin' + i, p3 > .02);
