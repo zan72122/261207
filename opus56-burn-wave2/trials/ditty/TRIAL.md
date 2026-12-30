@@ -8,7 +8,7 @@
 |---|---|---|---|
 | ① 自動変奏は何周目まで「同じ曲の続き」か | 強さ2なら、測った**32周目（約19分）まで全部**。1回の音楽会で聴くのは約5周 | 24曲の10周目まで95%以上 | 合格 |
 | ② 容量と生成時間 | 追加は gzip 後 **22.6KB**<!--@size:summary.codeKB.gzip .1-->。1周の作曲は中央値 **0.16ミリ秒**<!--@time:line.compose.chromium.warmMs.med .2-->。タップから最初の音まで **28ミリ秒**<!--@time:line.firstSound.chromium.tapAfterReady.med .0--> | 30KB以内、作曲5ミリ秒以内、最初の音1秒以内 | 合格。ただし、曲の最初の1回の作曲だけは、混雑時などに5ミリ秒を超える |
-| ③ 音が重なる場面 | 1匹から9匹で、同時発音数は平均 **3.1→16.3**。音の計算は実時間の **2.2%→3.0%**。連打しても 4.6%<!--@voices:summary.cost.byN.9_tap15.cpuPct .1--> | 実時間の25%以内、発音数は上限以内 | 合格 |
+| ③ 音が重なる場面 | 1匹から9匹で、同時発音数は平均 **3.1→16.3**。音の計算は実時間の **2.3%<!--@voices:summary.cost.byN.1.cpuPct .1-->→3.0%**<!--@voices:summary.cost.byN.9.cpuPct .1-->。連打しても 4.2%<!--@voices:summary.cost.byN.9_tap15.cpuPct .1--> | 実時間の25%以内、発音数は上限以内 | 合格 |
 
 **次にしてほしいこと**：`listen.html` を開いて「耳のテスト」（15問、4〜10分）に答える。①の答えは計算による判定なので、人の耳で確かめて決まる。
 
@@ -84,18 +84,19 @@ Chromium で3回測った中央値。「4倍遅い設定」は、遅い端末の
 
 | 動物 | 同時発音数（平均） | 最大 | 1秒の音の数 | 計算 |
 |---:|---:|---:|---:|---:|
-| 1匹 | 3.1<!--@voices:summary.musicOnly.1.mean .1--> | 7<!--@voices:summary.musicOnly.1.max--> | 2.6<!--@voices:summary.musicOnly.1.notesPerSec .1--> | 2.2%<!--@voices:summary.cost.byN.1.cpuPct .1--> |
-| 3匹 | 4.9<!--@voices:summary.musicOnly.3.mean .1--> | 10<!--@voices:summary.musicOnly.3.max--> | 5.2<!--@voices:summary.musicOnly.3.notesPerSec .1--> | 2.3%<!--@voices:summary.cost.byN.3.cpuPct .1--> |
+| 1匹 | 3.1<!--@voices:summary.musicOnly.1.mean .1--> | 7<!--@voices:summary.musicOnly.1.max--> | 2.6<!--@voices:summary.musicOnly.1.notesPerSec .1--> | 2.3%<!--@voices:summary.cost.byN.1.cpuPct .1--> |
+| 3匹 | 4.9<!--@voices:summary.musicOnly.3.mean .1--> | 10<!--@voices:summary.musicOnly.3.max--> | 5.2<!--@voices:summary.musicOnly.3.notesPerSec .1--> | 2.4%<!--@voices:summary.cost.byN.3.cpuPct .1--> |
 | 5匹 | 13.4<!--@voices:summary.musicOnly.5.mean .1--> | 23<!--@voices:summary.musicOnly.5.max--> | 10.5<!--@voices:summary.musicOnly.5.notesPerSec .1--> | 2.8%<!--@voices:summary.cost.byN.5.cpuPct .1--> |
 | 7匹 | 14.6<!--@voices:summary.musicOnly.7.mean .1--> | 25<!--@voices:summary.musicOnly.7.max--> | 15.0<!--@voices:summary.musicOnly.7.notesPerSec .1--> | 3.0%<!--@voices:summary.cost.byN.7.cpuPct .1--> |
 | 9匹 | 16.3<!--@voices:summary.musicOnly.9.mean .1--> | 28<!--@voices:summary.musicOnly.9.max--> | 16.0<!--@voices:summary.musicOnly.9.notesPerSec .1--> | 3.0%<!--@voices:summary.cost.byN.9.cpuPct .1--> |
-| 9匹＋毎秒15回の連打 | 37.4<!--@voices:summary.withTaps.tap15.9.mean .1--> | 53<!--@voices:summary.withTaps.tap15.9.max--> | – | 4.6%<!--@voices:summary.cost.byN.9_tap15.cpuPct .1--> |
+| 9匹＋毎秒15回の連打 | 37.4<!--@voices:summary.withTaps.tap15.9.mean .1--> | 53<!--@voices:summary.withTaps.tap15.9.max--> | – | 4.2%<!--@voices:summary.cost.byN.9_tap15.cpuPct .1--> |
 
-- **発音数は5倍になっても、計算はほとんど増えない。** 計算の大半は、音の数に関係なくかかる響き（残響）の分。これだけで2.3%<!--@voices:summary.cost.reverbCpuPct .1-->ある
+- **発音数は5倍になっても、計算はほとんど増えない。** 計算の大半は、音の数に関係なくかかる響き（残響）の分。これだけで2.1%<!--@voices:summary.cost.reverbCpuPct .1-->ある
 - **発音数を増やすのは、動物の数より楽器の種類。** 余韻の長いハープ（4匹目）と、3つの音を重ねるアコーディオン（5匹目）で大きく増える
-- **上限は64（うち、さわった音は26）。** 毎秒15回の連打では、最大でも上限に届かなかった。手では出せない毎秒60回にすると、上限なしでは最大123<!--@voices:cap0.tap60.free.voices.max-->、上限ありでは64<!--@voices:cap0.tap60.capped.voices.max-->で止まる
-- **波形を先に作る方式が効いた。** Ditty のように鳴らすたびに音を組み立てると、9匹の計算は9.3%<!--@voices:summary.osc.byN.9.osc.cpuPct .1-->になる。同じ条件で、先に作る方式は3.5%<!--@voices:summary.osc.byN.9.baked.cpuPct .1-->
-- 音量は、9匹で−18.3 LUFS<!--@voices:summary.loud.music.9.lufs .1-->。1匹の−20.6<!--@voices:summary.loud.music.1.lufs .1-->から少しだけ大きくなる
+- **上限は64（うち、さわった音は26）。** 効くのは、さわった音の26の方だけ。連鎖も入れた毎秒15回の連打では、同時に最大62<!--@voices:summary.realPath9.tap15_game.max .0-->で全体の上限に届かないが、さわった音の約9割は早めに消える。それでも本来の長さの67%<!--@voices:summary.realPath9.tap15_game.playedAtCut ×100 .0-->（平均）まで鳴る。曲の音は1つも消えない
+- **手では出せない毎秒60回の連打**では、上限なしだと最大123<!--@voices:cap0.tap60.free.voices.max-->、上限ありだと64<!--@voices:cap0.tap60.capped.voices.max-->で止まる
+- **波形を先に作る方式が効いた。** Ditty と同じ考え方で、鳴らすたびに音を組み立てると、9匹の計算は9.0%<!--@voices:summary.osc.byN.9.osc.cpuPct .1-->になる。同じ条件で、先に作る方式は3.1%<!--@voices:summary.osc.byN.9.baked.cpuPct .1-->
+- 音量は、9匹で−18.3 LUFS<!--@voices:summary.loud.music.9.lufs .1-->。1匹の−21.0<!--@voices:summary.loud.music.1.lufs .1-->から少しだけ大きくなる
 
 ## 5. ゲームとしての確認
 

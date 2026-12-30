@@ -2,7 +2,7 @@
 
 # 進み具合：手続き的音楽 Ditty の設計を『もりの おんがくかい』に組み込む
 
-STATUS: RUNNING
+STATUS: COMPLETED
 
 - 枝：`claude/beautiful-einstein-shkvx4` ／ 締切：2026-12-30 22:00 JST
 - Ditty は npm `@simpllyf/ditty@0.6.0`（GitHub `simpllyf/ditty`、MIT）。在りかは姉妹試行 `trials/audio`（枝 `claude/festive-knuth-knl7xn`）の設計書で分かった。npm の `ditty`（無印）は別のライブラリ
@@ -43,7 +43,7 @@ STATUS: RUNNING
 | 11 | 演奏の丈夫さ（iPad の音の始まり・中断・裏に回る） | `game/js/music.js`、`measure/unlock.mjs`、`results/unlock.json` | 合格（コードを読み、実時間40タップでエラー0・遅れ0・消された音0を確認。検査16/16。gzip 8.5KB） |
 | 12 | 問い1：変奏の強さ5段階と「同じ曲の続き」の実測 | `measure/variation.mjs`、`results/variation.json` | 合格（物差しの目盛り合わせ・別の24曲・相手95曲での確かめまであり、値が報告と一致） |
 | 13 | 問い2：容量と生成時間の実測 | `measure/size.mjs`、`measure/time.mjs`、`results/size.json`、`results/time.json` | 合格（確定版の sha256 と一致。3回の測定がそれぞれ別の実測であることを確認） |
-| 14 | 問い3：動物の数と、同時発音数・処理時間の実測 | `measure/voices.mjs`、`results/voices.json` | |
+| 14 | 問い3：動物の数と、同時発音数・処理時間の実測 | `measure/voices.mjs`、`results/voices.json` | 合格（全項目が確定版の sha256 と一致。TRIAL.md の数字と照合） |
 | 15 | 人が耳で答えるための聴き比べページ | `listen.html` | 合格（画面とコードを確認。強さ0〜4・周・曲・動物を切り替えて聴け、15問の耳のテストと結果の書き出しがある） |
 
 ## 分担（第2陣：空いた枠に次の工程を入れ、15個を保つ）
@@ -74,3 +74,5 @@ STATUS: RUNNING
 - 16:28 所有者の優先度判定の指示を受け、「完了見込み」と判定。仕上げに要らない担当8つ（19・21・22・23・25・27・28・29）を止め、残りは手元の結果で報告させた
 - 16:30 報告のうち、効果を確かめてある3点だけ直した（のぞく動物の顔、縦向きのタップ、音の中断で飛ぶ時計）。直した版で自動操作11通りと静止画9枚を取り直し、エラー0
 - 16:32 TRIAL.md を書き、数字を results/ と機械で照合
+- 16:33 問い3の最終値を受け取り、TRIAL.md の数字を全部照合（ずれ0）。1枚版で始まり→音→仲間の合流まで動くこと、実時間のタップ40回でエラー0を確認して終了
+- 独立した監査は、優先度判定の「サブエージェントの追加をしない」に従って行わなかった（TRIAL.md の6章に明記）

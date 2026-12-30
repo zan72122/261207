@@ -1,6 +1,6 @@
 {
  "about": "全部を1枚にまとめた game/ongakukai.html の大きさと、いろいろな開き方の合否",
- "at": "2026-12-30T07:30:29.924Z",
+ "at": "2026-12-30T07:32:08.208Z",
  "passed": "12/12",
  "file": {
   "path": "game/ongakukai.html",
@@ -21,20 +21,20 @@
    "intro": true,
    "stage": "intro",
    "audioBefore": "なし",
-   "colors": 123,
+   "colors": 120,
    "origin": "null",
    "storage": "使える",
-   "introMs": 2804,
+   "introMs": 722,
    "audioAfter": "running",
-   "peak": 0.041,
+   "peak": 0.125,
    "sound": true,
    "joined": "bass",
    "clockMoves": true,
    "musicHas": true,
    "csp": [],
    "online": true,
-   "seconds": 15.1,
-   "source": "2145c07fdb35d52e"
+   "seconds": 7.4,
+   "source": "a7abc89dcbb62536"
   },
   "2": {
    "name": "② 下の階層の URL（/a/b/c/ongakukai.html）",
