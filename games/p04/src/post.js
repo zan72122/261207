@@ -24,8 +24,8 @@ void main(){vec3 c=texture2D(t,v).rgb*e+texture2D(b,v).rgb*bl;vec2 q=(v-.5)*vec2
   }
   dispose() { this.rt && this.rt.dispose(); (this.d || []).forEach(x => x.dispose()); (this.u || []).forEach(x => x.dispose()); }
   pass(m, t) { this.q.material = m; this.r.setRenderTarget(t); this.r.render(this.sc, this.cam); }
-  render(scene, cam) {
-    const r = this.r; r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); this.calls = r.info.render.calls; this.tris = r.info.render.triangles;
+  render(scene, cam, dyn) {
+    const r = this.r; r.setRenderTarget(this.rt); r.clear(); if (dyn) r.render(dyn, cam); r.render(scene, cam); this.calls = r.info.render.calls; this.tris = r.info.render.triangles;
     let src = this.rt, sw = this.w, sh = this.h; this.d.forEach((d, i) => { const u = this.mD.uniforms; u.t.value = src.texture; u.p.value.set(1 / sw, 1 / sh); u.k.value = i === 0 ? 1 : 0; u.e.value = this.exposure; this.pass(this.mD, d); src = d; sw = d.width; sh = d.height; });
     let up = this.d[this.d.length - 1]; for (let i = this.d.length - 2; i >= 0; i--) { const u = this.mU.uniforms; u.t.value = up.texture; u.b.value = this.d[i].texture; u.p.value.set(1 / up.width, 1 / up.height); u.w.value = 1.0; const t = this.u[i] || this.d[i]; this.pass(this.mU, t); up = t; }
     const f = this.mF.uniforms; f.t.value = this.rt.texture; f.b.value = up.texture; f.e.value = this.exposure; this.pass(this.mF, this.out || null);

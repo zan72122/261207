@@ -4,11 +4,11 @@ import { G, COMMON, SHADOW, BRDF } from './light.js';
 const A = 'assets/';
 const prog = { n: 0, total: 1, cb: null }; export const onProgress = f => { prog.cb = f; };
 const step = () => { prog.n++; prog.cb && prog.cb(prog.n / prog.total); };
-async function bmp(url) { const b = await (await fetch(A + url)).blob(); const i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); step(); return i; }
-async function bin(url) { const r = await fetch(A + url); const s = r.body.pipeThrough(new DecompressionStream('gzip')); const b = await new Response(s).arrayBuffer(); step(); return b; }
+export async function bmp(url) { const b = await (await fetch(A + url)).blob(); const i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); step(); return i; }
+export async function bin(url) { const r = await fetch(A + url); const s = r.body.pipeThrough(new DecompressionStream('gzip')); const b = await new Response(s).arrayBuffer(); step(); return b; }
 export const mem = { tex: 0, list: [] };
 function note(n, bytes) { mem.tex += bytes; mem.list.push([n, bytes]); }
-async function tex2D(url, renderer, { mip = true, aniso = 1, wrap = false } = {}) {
+export async function tex2D(url, renderer, { mip = true, aniso = 1, wrap = false } = {}) {
   const im = await bmp(url), t = new THREE.Texture(im); t.flipY = false; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = aniso; t.colorSpace = THREE.NoColorSpace; if (wrap) t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; note(url, im.width * im.height * 4 * (mip ? 4 / 3 : 1)); renderer.initTexture(t); im.close && im.close(); return t;
 }
 // 素材は2枚の配列テクスチャにまとめ、静物ぜんぶを一つのシェーダで描く
@@ -41,7 +41,7 @@ vec3 shade(vec3 wp,vec3 ng,vec3 n,vec3 al,float rough,float metal,Lit b,vec3 ld)
  float sh=1.;if(uShS.x+uShS.y>.01)sh=dynShadow(wp);float s1=b.sun*mix(1.,sh,uShS.x),s2=b.moon*mix(1.,sh,uShS.y);
  vec3 sun=uSunC*s1,moon=uMoonC*s2;
  vec3 l=ld/(length(ld)+1e-5);float ng_=dot(ng,l)*.5+.5,n_=dot(n,l)*.5+.5;float lr=clamp((n_*n_+.03)/(ng_*ng_+.03),.25,2.2);vec3 lamp=b.lamp*lr*mix(1.,oc,.8);
- vec3 dif=amb+lamp+sun*max(dot(n,uSunD),0.)+moon*max(dot(n,uMoonD),0.);
+ vec3 dif=amb+lamp+starLit(wp,n,.1)*oc+sun*max(dot(n,uSunD),0.)+moon*max(dot(n,uMoonD),0.);
  float f0=mix(.04,.9,metal);vec3 sp=sun*ggx(n,v,uSunD,a,f0)*PI+moon*ggx(n,v,uMoonD,a,f0)*PI+b.lamp*ggx(n,v,l,max(a,.06),f0)*PI/max(ng_,.35)*.8;
  vec3 r=reflect(-v,n);float nv=max(dot(n,v),0.);vec2 eb=envBRDF(rough,nv);vec3 fc=mix(vec3(.04),al,metal);
  float open=clamp(dot(b.amb+b.lamp,vec3(.33))/(dot(uDayTint,vec3(.16))+uNgtTint.r*.028+.02),0.,1.);

@@ -17,6 +17,7 @@ export const G = {
   uSky: { value: v3(1, 0, 0) },           // 昼・夕・夜の空の重み
   uShM: { value: new THREE.Matrix4() }, uShT: { value: null }, uShS: { value: v3() }, // x=太陽の影の強さ y=月の影
   uOcc: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -99, 0, 0)) },
+  uStarL: { value: new THREE.Vector4(0, -99, 0, 0) },   // 姫が連れている星の、まわりへの小さな灯り
   uEnv: { value: null }, uSkyDay: { value: null }, uSkyDusk: { value: null }, uSkyNgt: { value: null },
   uWind: { value: new THREE.Vector4(1, 0, 0.35, 0) },
   uTD: { value: null }, uTN: { value: null }, uT0: { value: null }, uT1: { value: null }, uT2: { value: null },
@@ -49,9 +50,10 @@ export const COMMON = /* glsl */`
 precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
 #define PI 3.14159265
 uniform float uTime; uniform vec3 uDayTint,uNgtTint,uSunD,uMoonD,uSunC,uMoonC,uLampC,uSky,uShS; uniform vec4 uLampA,uLampB; uniform vec4 uLampP[8]; uniform vec4 uOcc[6];
-uniform mat4 uShM; uniform sampler2DArray uEnv;
+uniform mat4 uShM; uniform sampler2DArray uEnv; uniform vec4 uStarL;
 vec3 cub(vec3 c){return c*c*c;}
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
+vec3 starLit(vec3 p,vec3 n,float wr){if(uStarL.w<.001)return vec3(0.);vec3 d=uStarL.xyz-p;float q=dot(d,d);if(q>36.)return vec3(0.);return vec3(1.35,.92,.45)*uStarL.w/(q+.5)*max((dot(n,d)/sqrt(q+.001)+wr)/(1.+wr),0.)*ss(36.,9.,q);}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 `;
 export const SHADOW = /* glsl */`
