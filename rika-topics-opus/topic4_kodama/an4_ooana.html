@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
-  大穴：もし空気がお姫様だったら。拍手の「とん」を、空気役のお姫様が順にとなりへ渡し、岩で押し返されて自分まで戻ってくる。
-  担い手＝手をつなぐように並んだお姫様の列。みんなその場でゆれるだけ。間にいる人数（道の長さ）が増えるほど、戻りは遅くなる。
+  大穴：もし空気がお姫様だったら。拍手の「とん」を空気役の青いお姫様が順にとなりへ渡し、岩に押し返されて自分まで戻ってくる。
+  担い手＝おゆうぎ会の列。みんなその場でゆれるだけで、進むのは「とん」だけ。間の人数（道の長さ）が増えるほど、戻りは遅くなる。
 -->
 <html lang="ja">
 <head>
@@ -10,22 +10,33 @@
 <title></title>
 <style>
   * { margin:0 }
-  html,body { width:100%; height:100%; overflow:hidden; background:#FFE6A0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#B82F4E }
   body { display:grid; place-items:center }
   svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
 </style>
 </head>
 <body>
 <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-  <rect width="960" height="540" fill="#FFE6A0"/>
-  <path fill="#FFF3CB" d="M-20 540V250C-14 190 60 176 92 214C110 140 214 134 238 206C262 170 330 176 342 224C362 128 494 116 520 206C546 168 612 176 626 222C652 158 748 156 770 224C800 190 870 200 880 250L980 260V540Z"/>
-  <path fill="#FFFBEB" d="M-20 540V372C0 318 78 316 98 360C120 300 212 300 232 356C256 322 318 328 330 366C356 300 448 298 470 358C494 320 556 326 570 366C596 304 690 304 710 362C736 330 800 336 812 374L980 380V540Z"/>
+  <rect width="960" height="540" fill="#FFE39A"/>
+  <path fill="#FFEFBF" d="M-20 540V262C-14 202 60 188 92 226C110 152 214 146 238 218C262 182 330 188 342 236C362 140 494 128 520 218C546 180 612 188 626 234C652 170 748 168 770 236C800 202 870 212 880 262L980 272V540Z"/>
+  <g fill="#FBC98A">
+    <path d="M52 420V262H84V244H102V262H120V236H184V262H202V244H220V262H252V420Z"/>
+    <path fill="#F3AE74" d="M66 208Q68 204 70 208L98 262H38ZM152 156Q154 152 156 156L192 238H116ZM238 208Q240 204 242 208L268 262H212Z"/>
+    <path fill="#F3AE74" d="M136 420V352A17 17 0 0 1 170 352V420ZM146 290V278A8 8 0 0 1 162 278V290ZM62 318V306A7 7 0 0 1 76 306V318ZM230 318V306A7 7 0 0 1 244 306V318Z"/>
+  </g>
+  <path fill="#FFF8E2" d="M-20 540V392C0 340 78 338 98 380C120 322 212 322 232 376C256 344 318 350 330 386C356 322 448 320 470 378C494 342 556 348 570 386C596 326 690 326 710 382C736 352 800 358 812 394L980 400V540Z"/>
+  <path fill="#E9A66C" d="M0 456H960V540H0Z"/>
+  <path fill="#D98F55" d="M0 500H960V540H0Z"/>
   <g id="rock">
-    <path fill="#4BA583" d="M868 92C858 52 896 34 918 52C926 26 966 28 984 48V120H868Z"/>
-    <path fill="#C16A4B" d="M848 540V122Q848 106 862 100L904 82Q914 78 924 80L980 92V540Z"/>
-    <path fill="#E0966B" d="M848 296V122Q848 106 862 100L892 87L912 126Q917 134 912 142L886 192Q881 200 886 208L902 236Q907 244 900 251L868 296Q848 316 848 296Z"/>
-    <path fill="#E0966B" d="M848 540V346Q858 334 870 342L900 366Q908 372 905 381L890 440L900 540Z"/>
-    <path fill="#994E3B" d="M980 92L946 85L936 130Q934 138 938 145L962 186Q967 194 962 202L936 254Q931 262 936 270L980 330Z"/>
+    <path fill="#4BA583" d="M860 134C850 92 886 66 912 82C922 50 964 50 984 72V138H860Z"/>
+    <path fill="#3B6E76" d="M848 144Q848 130 859.7 122.3L894.3 99.7Q906 92 920 92.3L976 93.7Q990 94 990 108L990 486Q990 500 976 500L862 500Q848 500 848 486Z"/>
+    <path fill="#A9CFCB" d="M848 146Q848 132 859.9 124.7L888.1 107.3Q900 100 903 113.7L911 150.3Q914 164 910 177.4L902 204.6Q898 218 884.2 215.8L861.8 212.2Q848 210 848 196Z"/>
+    <path fill="#5F999C" d="M917 109.7Q914 96 928 96.4L976 97.6Q990 98 990 112L990 214Q990 228 976.3 225.3L947.7 219.7Q934 217 924.1 216.6L921.9 216.4Q912 216 915.8 202.5L924.2 173.5Q928 160 925 146.3Z"/>
+    <path fill="#79B0B0" d="M848 237Q848 223 861.8 225.3L888.2 229.7Q902 232 910.4 243.2L917.6 252.8Q926 264 923.5 277.8L916.5 316.2Q914 330 900.1 328.3L861.9 323.7Q848 322 848 308Z"/>
+    <path fill="#5F999C" d="M936.6 244.9Q938 231 951.7 233.9L976.3 239.1Q990 242 990 256L990 366Q990 380 976.5 376.2L953.5 369.8Q940 366 935.3 352.8L932.7 345.2Q928 332 929.4 318.1Z"/>
+    <path fill="#A9CFCB" d="M848 349Q848 335 861.9 336.8L902.1 342.2Q916 344 921.4 356.6L922.6 359.4Q928 372 923.7 385.3L910.3 426.7Q906 440 892.1 438.6L861.9 435.4Q848 434 848 420Z"/>
+    <path fill="#79B0B0" d="M935.6 393.3Q940 380 953.5 383.8L976.5 390.2Q990 394 990 408L990 486Q990 500 976 500L932 500Q918 500 918 486L918 460Q918 446 922.4 432.7Z"/>
+    <path fill="#5F999C" d="M848 461Q848 447 861.9 448.7L892.1 452.3Q906 454 906 468L906 486Q906 500 892 500L862 500Q848 500 848 486Z"/>
   </g>
   <g id="line"><g id="princess">
     <g data-p="hair"><g data-p="bob">
@@ -103,12 +114,19 @@
     </g>
     <g data-p="front"></g>
   </g></g>
-  <g id="mist"></g>
+  <g id="clouds" fill="#FFFFFF"></g>
+  <g id="drapes">
+    <g id="drapeL"><path fill="#D23F5C" d="M-480 -20H-384V520Q-432 556 -480 520Z"/><path fill="#BF3150" d="M-384 -20H-288V520Q-336 556 -384 520Z"/><path fill="#D23F5C" d="M-288 -20H-192V520Q-240 556 -288 520Z"/><path fill="#BF3150" d="M-192 -20H-96V520Q-144 556 -192 520Z"/><path fill="#D23F5C" d="M-96 -20H0V520Q-48 556 -96 520Z"/></g>
+    <g id="drapeR"><path fill="#D23F5C" d="M960 -20H1056V520Q1008 556 960 520Z"/><path fill="#BF3150" d="M1056 -20H1152V520Q1104 556 1056 520Z"/><path fill="#D23F5C" d="M1152 -20H1248V520Q1200 556 1152 520Z"/><path fill="#BF3150" d="M1248 -20H1344V520Q1296 556 1248 520Z"/><path fill="#D23F5C" d="M1344 -20H1440V520Q1392 556 1344 520Z"/></g>
+  </g>
+  <path fill="#A32644" d="M-60 -20H1020V62Q900 116 840 62Q780 116 720 62Q660 116 600 62Q540 116 480 62Q420 116 360 62Q300 116 240 62Q180 116 120 62Q60 116 0 62Q-60 116 -120 62Q-180 116 -240 62Z"/>
+  <path fill="#FFC94F" d="M-60 -20H1020V40Q960 98 900 40Q840 98 780 40Q720 98 660 40Q600 98 540 40Q480 98 420 40Q360 98 300 40Q240 98 180 40Q120 98 60 40Q0 98 -60 40Q-120 98 -180 40Z"/>
+  <path fill="#D23F5C" d="M-60 -20H1020V34Q960 88 900 34Q840 88 780 34Q720 88 660 34Q600 88 540 34Q480 88 420 34Q360 88 300 34Q240 88 180 34Q120 88 60 34Q0 88 -60 34Q-120 88 -180 34Z"/>
 </svg>
 <script>
 (() => {
   "use strict";
-  const duration = 25;
+  const duration = 27.4;
   // ---- time helpers ----
   const get = id => document.getElementById(id);
   const put = (el,name,value) => el.setAttribute(name,value);
@@ -168,7 +186,7 @@
       } else {
         const w = mix(mix(8,15.5,smile),mix(8.5,14,smile),open);
         const y0 = 122-2*open, a = mix(8*smile,3*smile,open), b = a+21*open, k = w*.52;
-        put(p.mouth,'fill','#632D32');
+        put(p.mouth,'fill',open<.02?'none':'#632D32');
         put(p.mouth,'d',`M${-w} ${y0} C${-k} ${y0+a} ${k} ${y0+a} ${w} ${y0}`+
           (open<.02?'':` C${k*1.35} ${y0+b} ${-k*1.35} ${y0+b} ${-w} ${y0}Z`));
       }
@@ -187,59 +205,87 @@
     };
   }
 
-  // The air is played by the blue princess of the same reference sheet.
+  // The air is played by the blue princess of the same reference sheet: only the colours differ.
   const blue = {'#BD214B':'#3643A5','#F5445D':'#3578E8','#FF7772':'#6EBAFF'};
   const friend = () => {
     const g = get('princess').cloneNode(true);
     g.removeAttribute('id');
     g.querySelectorAll('[fill]').forEach(e => { const c = blue[e.getAttribute('fill')]; if (c) put(e,'fill',c); });
     get('line').appendChild(g);
-    return doll(g);
+    const cloud = make(get('clouds'),'g');
+    make(cloud,'path',{d:'M-88 40C-116 40 -116 -2 -86 -2C-80 -34 -44 -40 -28 -22C-10 -50 40 -46 46 -16C66 -28 90 -18 90 0C116 2 114 40 88 40Z'});
+    return {pose:doll(g),cloud};
   };
   const air = [1,2,3,4].map(friend);
   const girl = doll(get('princess'));
-  const size = 1.08, slot = i => 88+168*i, floor = 458;
+  const size = 1.08, floor = 474, slot = i => 97+166*i;
 
-  // front clouds
-  const mist = get('mist');
-  [['#FFF6D6',452,34],['#FFFFFF',486,40]].forEach(([c,y,r],j) => {
-    make(mist,'rect',{x:-10,y,width:980,height:120,fill:c});
-    for (let i=0; i<15; i++) make(mist,'circle',{cx:-20+i*72+j*34,cy:y+4*Math.sin(i*2.1),r:r+5*Math.sin(i*1.7+j),fill:c});
-  });
-
-  // ---- the push: received, leaned into, handed on ----
-  const beat = .64;
-  const rounds = [{at:2.1,who:[2,3,4]},{at:12.4,who:[0,1,2,3,4]}];   // first name in each list is the one who clapped
-  const lean = s => s<-.4 ? 0 : s<.95 ? hump((s+.4)/1.35) : -.16*Math.sin((s-.95)*6)*Math.exp(-(s-.95)*2.6);
-  const hump = v => v>0&&v<1 ? Math.sin(Math.PI*v)**2 : 0;
-  function pushes(t,i) {      // i: place in the line, returns lean and the reaching arms
-    let turn = 0, right = 0, left = 0, k = 0;
+  // ---- one gentle push, handed from shoulder to shoulder ----
+  const beat = .74;
+  const rounds = [{at:2.4,line:[2,3,4]},{at:13.2,line:[0,1,2,3,4]}];     // the first in each line claps
+  rounds.forEach(r => { r.n = r.line.length-1; r.wall = r.at+r.n*beat; r.home = r.at+2*r.n*beat; });
+  const lean = s => step(s,0,.62)*(1-step(s,.72,1.45))-.13*bump(s,1.35,2.2);
+  const hand = s => hold(s,beat-.5,beat-.06,beat+.14,beat+.66);
+  function push(t,i) {
+    let turn = 0, right = 0, left = 0, felt = 0;
     for (const r of rounds) {
-      const n = r.who.length-1, j = r.who.indexOf(i);
+      const j = r.line.indexOf(i);
       if (j<0) continue;
-      const go = t-(r.at+j*beat), back = t-(r.at+(2*n+1-j)*beat);
-      const g = lean(go-.12), b = lean(back-.12);
-      turn += g-b;
-      right = Math.max(right,hump((go+.38)/.95));
-      if (j>0) left = Math.max(left,hump((back+.38)/.95));
-      k = Math.max(k,g,b);
+      const go = t-r.at-(j-1)*beat, ret = t-r.at-(2*r.n-j)*beat;
+      turn += lean(go)-lean(ret);
+      right = Math.max(right,hand(go));
+      if (j) left = Math.max(left,hand(ret));
+      felt = Math.max(felt,j?hold(go,0,.25,.6,1.1):0,hold(ret,0,.25,.6,1.1));
     }
-    return {turn,right,left,k};
+    return {turn,right,left,felt};
+  }
+  // Every pair of eyes follows the push, so the viewer's do too.
+  function whereIsIt(t) {
+    for (const r of rounds) {
+      if (t<r.at-beat || t>r.home+.7) continue;
+      const u = clamp((t-r.at)/beat,-1,2*r.n), step1 = u<r.n ? u : 2*r.n-u;
+      return {x:slot(r.line[0])+166*(step1+1)*1, on:hold(t,r.at-beat,r.at-.2,r.home+.1,r.home+.7)};
+    }
+    return {x:0,on:0};
   }
 
   function draw(t) {
-    const place = keys(t,[[0,2],[7.6,2],[10,0],[21,0],[23.6,2],[25,2]]);
-    const rise = [step(t,8.2,9.4),step(t,8.9,10.1),1,1].map((v,i)=>i<2?v*(1-step(t,21.2+.5*(1-i),22.5+.5*(1-i))):1);
-    air.forEach((pose,a) => {
-      const i = a+1, p = pushes(t,i);
-      pose({x:slot(i)+9*p.turn,y:floor-268*size+320*(1-rise[a]),s:size,lean:6*p.turn,
-        left:58*p.left,right:58*p.right,tilt:3*p.turn,look:4*p.turn,
-        eyes:blink(t,1.1+i*.9,6.3+i*.7,13.5+i*.8,20+i*.5),brow:3*p.k,open:.35*p.k,smile:1});
+    const again = t>25.4;                                    // behind the closed curtain everything is set back
+    const s = again ? t-duration : t;
+    const eye = whereIsIt(s), gaze = x => clamp((eye.x-x)/40,-6,6)*eye.on;
+    const cheer = hold(s,21,21.7,23.4,24.2);
+    air.forEach((a,n) => {
+      const i = n+1, p = push(s,i), x = slot(i);
+      const down = n<2 ? step(s,9.7-.9*n,12.1-.9*n) : 1;
+      const float = 3*Math.sin(2*Math.PI*(5*t/duration+.23*i));
+      const y = floor-268*size-6+float-470*(1-down)-9*bump(s,21.2+.16*i,21.8+.16*i);
+      a.pose({x:x+12*p.turn,y,s:size,lean:7*p.turn,tilt:2.5*p.turn,
+        left:60*p.left+74*cheer,right:60*p.right+74*cheer,
+        look:gaze(x)-6*hold(s,.6,1,1.6,2)-6*hold(s,11.4,11.8,12.4,12.8),
+        eyes:blink(t,.5+i*.35,6.2+i*.5,11.2+i*.3,19.5+i*.4),brow:3.5*p.felt+2*cheer,
+        open:.42*p.felt+.45*cheer,smile:1});
+      put(a.cloud,'transform',`translate(${x} ${(y+268*size-4).toFixed(2)})`);
     });
-    const me = t<9 ? 2 : 0, p = pushes(t,me);
-    const clap = Math.max(...rounds.map(r=>hold(t,r.at-1.05,r.at-.72,r.at-.6,r.at-.25)));
-    girl({x:slot(place)+9*p.turn,y:floor-268*size,s:size,lean:6*p.turn,
-      left:-88*clap,right:-88*clap+58*p.right,tilt:3*p.turn,eyes:blink(t,4,11,15),brow:3*p.k,open:.4*p.k});
+
+    const place = keys(s,[[0,2],[7.5,2],[10.3,0],[30,0]]), walking = hold(s,7.5,7.8,10,10.3);
+    const p = push(s,s<9?2:0), x = slot(place)+(p.turn<0?5:12)*p.turn;
+    const clap = Math.max(...rounds.map(r=>hold(s,r.at-1.3,r.at-.95,r.at-.8,r.at-.42)));
+    const cup = Math.max(...rounds.map(r=>hold(s,r.at-2,r.at-1.4,r.at-.8,r.at-.42)));
+    const wait = Math.max(...rounds.map(r=>hold(s,r.at+.9,r.at+1.6,r.home-.5,r.home+.1)));
+    const got = Math.max(...rounds.map(r=>hold(s,r.home,r.home+.4,r.home+1.3,r.home+2)));
+    const pace = Math.abs(Math.sin((s-7.5)*Math.PI/.7))*walking;
+    girl({x,y:floor-268*size-13*pace-9*(bump(s,21.2,21.8)),s:size,
+      lean:(p.turn<0?5.5:7)*p.turn-2*walking,tilt:2.5*p.turn-4*got+2.5*wait,
+      left:-50*cup-40*clap+66*got*(1-cheer)+74*cheer,
+      right:-50*cup-40*clap+60*p.right+66*got*(1-cheer)+74*cheer,
+      look:gaze(x)-6*walking+3*got,down:2*cup,nod:2.5*clap,
+      stepL:7*walking*Math.max(0,Math.sin((s-7.5)*Math.PI/.7)),stepR:7*walking*Math.max(0,-Math.sin((s-7.5)*Math.PI/.7)),
+      eyes:blink(t,.9,4,7.2,11.3,15.2,17.6,23.6),
+      brow:4.5*p.felt+2.5*got,open:.5*Math.max(p.felt,got)*(1-cheer)+.5*cheer,smile:1-.45*wait});
+
+    const shut = hold(t,23.9,25.2,25.7,27.1);
+    put(get('drapeL'),'transform',`translate(${(480*shut).toFixed(1)} 0)`);
+    put(get('drapeR'),'transform',`translate(${(-480*shut).toFixed(1)} 0)`);
   }
 
   // ---- the story clock runs only while the picture can be seen ----
