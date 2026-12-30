@@ -22,6 +22,13 @@ EFF = {
  'engine': ['梁や腕や桶がぐいっと動いて、機械の音がする。つながった歯車列がいっしょに少し進む', '動力をくれる歯車と、となりの機械へ順に光と音が伝わる'],
  'cam': ['足もとの軸が回り、カムに押されて機械の花が開いたり閉じたりする。花びらと蝶が舞う', '同じ軸の花へ、開く波が順に渡る'],
  'princess': ['姫が手を振ったり、くるりと回ったり、お辞儀をする', '足もとから光の輪が広がり、まわりの花が開く'],
+ 'duck': ['背中の鍵が巻けて、ぜんまいのあひるが歩きだす。姫の後を一列でついて来て、ほどけると止まる', '次のあひるがぴょんと跳ねる'],
+ 'tuned-bell': ['槌が鐘を打って、その鐘の音が鳴る', '隣の鐘へ順に鳴り渡る'],
+ 'drum': ['ピンの付いた胴が回り、てこと槌を動かして、ひとりでに一節を奏でる', '鐘が続けて鳴る'],
+ 'frame': ['枠をたたくと、八つの鐘が小さくさざめく', '胴と鐘へ響きが伝わる'],
+ 'songbird': ['屋根の扉が開き、ぜんまいの小鳥が出て、羽を動かして歌う', '下の鐘が小さく鳴る'],
+ 'toy-boat': ['鍵が巻けて外輪が回り、小舟が流れをさかのぼる。ほどけると流れて戻る（水が来る前は、船底がことりと鳴る）', '次の小舟と水路へ、水の輪が渡る'],
+ 'watering': ['姫が歩いて来てじょうろを取り、そばの花時計の花に水をやる。花は背が伸びる', '水をもらう花がふるえて光る'],
  'sky': ['空に光の星がはじけ、鳥の群れが渡る', '塔の鐘がひとつ遠くで答える'],
 }
 def eff(n, t, mv, re):
@@ -49,6 +56,8 @@ for i, (n, t, mv, re, b) in enumerate(S):
     e, snd = eff(n, t, mv, re); c = [(b[k] + b[k + 3]) / 2 for k in range(3)]; ST.append(dict(id=n, type=t, effect=e, sound=snd, note=zlib.crc32(n.encode()) % 11, chain=[], c=c, b=b))
 base = len(ST)
 ADD = [(f'game.station.{i}', 'winding-gear', 'wind', 'wake') for i in range(6)] + [(f'game.clock-flower.{i}', 'flower', 'flower', 'bell') for i in range(12)] + [('game.clock-hand.hour', 'clock', 'chime', 'bell'), ('game.clock-hand.minute', 'clock', 'chime', 'bell'), ('game.princess', 'person', 'princess', 'bloom'), ('game.sky', 'sky', 'sky', 'chime')]
+# 第2次拡充
+ADD += [(f'game.duck.{i}', 'animal', 'duck', 'ratchet') for i in range(4)] + [(f'game.carillon.bell.{i}', 'bell', 'tuned-bell', 'bell') for i in range(8)] + [('game.carillon.drum', 'machine', 'drum', 'gear'), ('game.carillon.frame', 'statue', 'frame', 'chime'), ('game.carillon.songbird', 'animal', 'songbird', 'bird')] + [(f'game.boat.{i}', 'boat', 'toy-boat', 'splash') for i in range(3)] + [('game.watering-can', 'prop', 'watering', 'chime'), ('game.watering-stand', 'prop', 'watering', 'stone')]
 for n, t, e, s in ADD: ST.append(dict(id=n, type=t, effect=e, sound=s, note=zlib.crc32(n.encode()) % 11, chain=[], c=[0, 0, 0], b=None))
 idx = {s['id']: i for i, s in enumerate(ST)}
 # 噛み合い
@@ -72,6 +81,14 @@ def find(n):
 for k in range(6): ST[idx[f'game.station.{k}']]['chain'] = [j for j in map(find, STN[k]) if j is not None] + [idx[f'game.clock-flower.{k * 2}'], idx[f'game.clock-flower.{k * 2 + 1}']]
 for k in range(12): ST[idx[f'game.clock-flower.{k}']]['chain'] = [idx[f'game.clock-flower.{(k + 1) % 12}'], idx[f'game.clock-flower.{(k + 11) % 12}']]
 ST[idx['game.clock-hand.hour']]['chain'] = [idx['game.clock-hand.minute'], idx['plaza.ring']]; ST[idx['game.clock-hand.minute']]['chain'] = [idx['game.clock-hand.hour'], idx['plaza.ring']]; ST[idx['game.princess']]['chain'] = [idx['plaza.dais']]; ST[idx['game.sky']]['chain'] = [find('bridge.clock')]
+ch = lambda a, *b: ST[idx[a]].__setitem__('chain', [j for j in (find(x) for x in b) if j is not None])
+for k in range(4): ch(f'game.duck.{k}', f'game.duck.{(k + 1) % 4}', f'game.duck.{(k + 3) % 4}')
+for k in range(8): ch(f'game.carillon.bell.{k}', f'game.carillon.bell.{(k + 1) % 8}', f'game.carillon.bell.{(k + 2) % 8}')
+ch('game.carillon.drum', 'game.carillon.songbird'); ch('game.carillon.frame', 'game.carillon.drum', 'terrace.wing.west'); ch('game.carillon.songbird', 'game.carillon.bell.7', 'game.carillon.bell.5', 'game.carillon.bell.3')
+for k in range(3): ch(f'game.boat.{k}', f'game.boat.{(k + 1) % 3}', 'plaza.rill')
+ch('game.watering-can', 'game.clock-flower.4', 'game.clock-flower.3'); ch('game.watering-stand', 'game.watering-can', 'game.clock-flower.4')
+# 足した仕掛けから元の庭へつなぐ：動力の軸・水・花時計が、足した物にも伝わる
+ST[idx['game.princess']]['chain'].append(idx['game.duck.0'])
 out = dict(count=len(ST), generated=base, original=sum(not s['id'].startswith('grounds.') for s in ST[:base]), added=len(ADD), effects={k: dict(touch=v[0], then=v[1]) for k, v in EFF.items()}, structures=[dict(id=s['id'], type=s['type'], effect=s['effect'], sound=s['sound'], note=s['note'], chain=[ST[j]['id'] for j in s['chain']]) for s in ST])
 assert all(s['chain'] for s in ST), [s['id'] for s in ST if not s['chain']][:9]
 assert len(idx) == len(ST), 'duplicate id: %s' % [k for k, v in collections.Counter(s['id'] for s in ST).items() if v > 1][:9]

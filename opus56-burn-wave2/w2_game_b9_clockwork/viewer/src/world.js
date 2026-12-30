@@ -1,6 +1,6 @@
 // world.js — 庭園そのもの：塊の表示、部品ごとの動き（軸の回転・触れた時の弾み）、葉のそよぎ、水
 import * as THREE from 'three';
-import { U, mat } from './shade.js';
+import { U, mat } from './shade.js'; import { WEAR_F } from './wear.js';
 import { decodeChunk } from './load.js';
 export const NR = 6, NB = 10;
 Object.assign(U, {
@@ -8,7 +8,7 @@ Object.assign(U, {
   uRip: { value: Array.from({ length: NR }, () => new THREE.Vector4(0, -999, 0, 99)) }, uRipC: { value: Array.from({ length: NR }, () => new THREE.Vector4(1, .8, .4, 0)) }, // 触れた所から広がる輪：xyz と経過秒、色と強さ
   uBloom: { value: Array.from({ length: NB }, () => new THREE.Vector4(0, 0, 0, 0)) },   // 花が開いた円：x, z, 半径, 縁の幅
   uPulse: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -1, 0)) },   // 力の波：x, z, 半径, 強さ
-  uWind: { value: new THREE.Vector4(.8, .35, 1, 0) }, uLamp: { value: 0 }, uTexN: { value: null }, uLeaf: { value: null },
+  uWind: { value: new THREE.Vector4(.8, .35, 1, 0) }, uLamp: { value: 0 }, uTexN: { value: null }, uLeaf: { value: null }, uWear: { value: 1 },
 });
 // ---- 部品の動き：頂点の共有部分
 export const PART_V = /* glsl */`
@@ -33,7 +33,8 @@ uniform vec4 uRip[${NR}],uRipC[${NR}],uPulse[4];uniform float uLamp;uniform samp
 vec3 ringLight(vec3 p,vec3 c){vec3 o=vec3(0.);for(int i=0;i<${NR};i++){float t=uRip[i].w;if(t>2.6)continue;float r=distance(p,uRip[i].xyz),f=r-t*4.2;float k=exp(-f*f*(f>0.?16.:2.2))*exp(-t*1.5)*uRipC[i].w;o+=uRipC[i].rgb*k;}
  for(int i=0;i<4;i++){vec4 u=uPulse[i];if(u.w<=0.)continue;float r=distance(p.xz,u.xy),f=r-u.z;float k=exp(-f*f*(f>0.?1.2:.10))*u.w;o+=vec3(1.25,.80,.30)*k;}return (c*2.2+vec3(.05,.035,.02))*o;}
 vec3 shadeDyn(vec3 c,vec3 p,vec3 n){float s=sunDyn(p,n);if(s<.995){float l=sunStatic(p,n)*smoothstep(-.05,.12,dot(n,uSunDir));vec3 sh=mix(vec3(1.),vec3(.40,.47,.60),l*(1.-s));c*=sh;}return c*footAO(p,n);}
-vec4 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;return texture(uTexN,p.zy*s)*w.x+texture(uTexN,p.xz*s)*w.y+texture(uTexN,p.xy*s)*w.z;}
+vec4 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;return texture(uTexN,p.zy*s+vec2(.37,.11))*w.x+texture(uTexN,p.xz*s+vec2(.71,.53))*w.y+texture(uTexN,p.xy*s)*w.z;}
+${WEAR_F}
 `;
 export const ID_F = `vec4 idOut(int s,vec3 p){int e=int(sqrt(min(1.,distance(p,uCam)/2500.))*65535.+.5);return vec4(float(s&255),float(s>>8),float(e&255),float(e>>8))/255.;}`;
 const OUT_ID = `flat out ivec2 vId;`, IN_ID = `flat in ivec2 vId;`;
@@ -63,11 +64,11 @@ vec3 mass(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;retu
 void main(){vec3 n=normalize(vN);vec3 c=decE(vR);if(vL>.5){/* 遠いほど大きな葉の模様に乗りかえ、画面の上での葉の大きさと濃淡を保つ */float D=distance(uCam,vP),o=log2(max(D,5.)/5.),i0=floor(o),w=smoothstep(.25,.75,o-i0),s0=3.3*exp2(-i0);vec3 m=mix(mass(vP,n,s0),mass(vP,n,s0*.5),w)*2.;m=mix(m,m*m,.38);float q=tri(vP,n,.33).r;c*=m*(.52+.40*q);}else{vec4 t=tri(vP,n,5.);c*=.86+.28*t.r;}c=shadeDyn(c,vP,n);c+=(c*1.6+vec3(.05,.045,.015))*vG;c+=ringLight(vP,c);put(c,vP);}`, two: true,
   },
   mover: {
-    vs: `in vec2 aN;in vec4 aC,aR;in vec2 aU;out vec3 vP,vN,vA,vQ,vM;out vec4 vK,vD;out float vG;${OUT_ID}
-void main(){vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz,q=p;vec3 n=unoct(aN);vec3 n0=n;ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);spin(id.y,p,n);float gl,aux;poke(id.x,p,n,gl,aux);float mk=aR.a;float me=mod(mk,16.);vK=vec4(aC.a,me/15.,floor(mk/16.),aux);vA=aC.rgb*aC.rgb;vM=aR.rgb/255.;vQ=q;vD=vec4(0.);vec4 ax4=id.y>=0?fetch(uShaft,id.y*3+1):vec4(1.);if(ax4.w<.5){vec3 o=fetch(uShaft,id.y*3).xyz,ax=normalize(ax4.xyz+vec3(0.,1e-5,0.));vec3 rd=p-o;rd-=ax*dot(rd,ax);vD=vec4(rd,smoothstep(.80,.95,abs(dot(n,ax))));}vG=gl;vId=id;vP=p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fs: `in vec3 vP,vN,vA,vQ,vM;in vec4 vK,vD;in float vG;${IN_ID}
-void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.2)n=-n;float D=distance(uCam,vP);vec3 qn=normalize(cross(dFdx(vQ),dFdy(vQ)));vec4 t=tri(vQ,qn,1.3),t2=tri(vQ,qn,6.);float fd=1./(1.+D*.05);vec3 a=vA;float ro=vK.x,me=vK.y;if(me>.5){float w=(t.r-.5)*fd;a*=1.+w*.30;ro=clamp(ro+(t.g-.5)*.24*fd+(t2.b-.5)*.16*fd,.10,.9);a=mix(a,a*vec3(.62,.66,.56),smoothstep(.66,.90,t.b)*.34*fd);}else a*=1.+(t.r-.5)*.35*fd;
- vec3 amb=decE(vM);float s=min(sunStatic(vP,n),sunDyn(vP,n));vec3 am=amb*.92+ambient(n)*.04;vec3 c;if(me>.5&&vD.w>.02){float rl=length(vD.xyz);c=mix(pbr(a,ro,me,n,v,am,s),brushed(a*(1.+.10*(texture(uTexN,vec2(rl*2.7,.37)).r-.5)*fd),ro,n,v,vD.xyz/max(rl,.02),am,s),vD.w*smoothstep(.05,.2,rl)*(1.-.75*smoothstep(22.,75.,D)));}else{if(abs(vK.z-8.)<.5)a=pow(a,vec3(1.7));c=pbr(a,ro,me,n,v,am,s);}if(abs(vK.z-8.)<.5){/* 花びらは薄いので、裏からの日も透ける */float bk=max(0.,dot(-n,uSunDir));vec3 tc=a*a/max(.05,max(a.r,max(a.g,a.b)));c=c*.78+tc*(uSunE*(.05+.13*bk)*sunStatic(vP,uSunDir)+amb*.28);}c+=(c*1.4+vec3(.16,.10,.03))*vG;c+=ringLight(vP,c);put(c,vP);}`, two: true,
+    vs: `in vec2 aN;in vec4 aC,aR;in vec2 aU;out vec3 vP,vN,vA,vQ,vM;out vec4 vK,vD;out float vG;out vec2 vT;${OUT_ID}
+void main(){vT=aU/4096.;vec3 p=(modelMatrix*vec4(aP.xyz,1.)).xyz,q=p;vec3 n=unoct(aN);vec3 n0=n;ivec2 id=ivec2(fetch(uPart,int(aP.w)).xy);spin(id.y,p,n);float gl,aux;poke(id.x,p,n,gl,aux);float mk=aR.a;float me=mod(mk,16.);vK=vec4(aC.a,me/15.,floor(mk/16.),aux);vA=aC.rgb*aC.rgb;vM=aR.rgb/255.;vQ=q;vD=vec4(0.);vec4 ax4=id.y>=0?fetch(uShaft,id.y*3+1):vec4(1.);if(ax4.w<.5){vec3 o=fetch(uShaft,id.y*3).xyz,ax=normalize(ax4.xyz+vec3(0.,1e-5,0.));vec3 rd=p-o;rd-=ax*dot(rd,ax);vD=vec4(rd,smoothstep(.80,.95,abs(dot(n,ax))));}vG=gl;vId=id;vP=p;vN=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fs: `in vec3 vP,vN,vA,vQ,vM;in vec4 vK,vD;in float vG;in vec2 vT;uniform float uWear;${IN_ID}
+void main(){vec3 n=normalize(vN),v=normalize(uCam-vP);if(dot(n,v)<-.2)n=-n;float D=distance(uCam,vP);vec3 qx=dFdx(vQ),qy=dFdy(vQ),qn=normalize(cross(qx,qy));vec3 a=vA,amb=decE(vM);float ro=vK.x,me=vK.y;float wb=0.,ln=0.;
+ if(vK.z>14.5||me>.5||abs(vK.z-2.)<.5){float bv=bevelOf(vN,vP);if(vK.z>14.5){float sl=slope(qx,qy,qn,vT.y);bv=max(bv,smoothstep(.28,.46,sl)*smoothstep(.97,.88,sl));}float ao=clamp(dot(amb,vec3(.33))/max(.001,dot(ambient(n),vec3(.33))),0.,1.);Wear w=wear(a,ro,me,vQ,qn,bv,ao,vId.y<0?smoothstep(.70,.97,n.y):0.,uWear,D);wb=w.edge;ln=w.lines;}else{vec4 t=tri(vQ,qn,1.3);a*=1.+(t.r-.5)*.35/(1.+D*.05);}float fd=1./(1.+D*.05);float s=min(sunStatic(vP,n),sunDyn(vP,n));vec3 am=amb*.92+ambient(n)*.04;vec3 c;if(vK.y>.5&&vD.w>.02){float rl=length(vD.xyz);c=mix(pbr(a,ro,me,n,v,am,s),brushed(a*(1.+.10*(texture(uTexN,vec2(rl*2.7,.37)).r-.5)*fd),ro,n,v,vD.xyz/max(rl,.02),am,s),vD.w*smoothstep(.05,.2,rl)*(1.-.75*smoothstep(22.,75.,D))*smoothstep(.15,.7,me));}else{if(abs(vK.z-8.)<.5)a=pow(a,vec3(1.7));c=pbr(a,ro,me,n,v,am,s);}if(abs(vK.z-8.)<.5){/* 花びらは薄いので、裏からの日も透ける */float bk=max(0.,dot(-n,uSunDir));vec3 tc=a*a/max(.05,max(a.r,max(a.g,a.b)));c=c*.78+tc*(uSunE*(.05+.13*bk)*sunStatic(vP,uSunDir)+amb*.28);}c+=(c*1.4+vec3(.16,.10,.03))*vG;c+=ringLight(vP,c);put(c,vP);}`, two: true,
   },
   far: {
     vs: `out vec3 vP,vQ;out float vG;${OUT_ID}

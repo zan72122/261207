@@ -1,11 +1,11 @@
 // audio.js — 音はすべてその場で合成する。オルゴールの三拍子が、装置がひとつ目覚めるたびに一段ずつ厚くなる
 const N = m => 440 * 2 ** ((m - 69) / 12);
 // 八小節の和音（ト長調）：G Em C D | G B7 C D7→G
-const CH = [[43, 59, 62, 67], [40, 59, 64, 67], [48, 60, 64, 67], [50, 57, 62, 66], [43, 59, 62, 67], [47, 57, 63, 66], [48, 60, 64, 67], [50, 60, 62, 66]];
-const MEL = [[74, 0, 2], [79, 2, 1], [78, 3, 1], [76, 4, 1], [71, 5, 1], [72, 6, 2], [76, 8, 1], [74, 9, 1.5], [72, 10.5, .5], [69, 11, 1], [71, 12, 2], [74, 14, 1], [75, 15, 1], [78, 16, 1], [75, 17, 1], [76, 18, 1], [79, 19, 1], [84, 20, 1], [81, 21, 1], [78, 22, 1], [72, 23, 1]];
+export const CH = [[43, 59, 62, 67], [40, 59, 64, 67], [48, 60, 64, 67], [50, 57, 62, 66], [43, 59, 62, 67], [47, 57, 63, 66], [48, 60, 64, 67], [50, 60, 62, 66]];
+export const MEL = [[74, 0, 2], [79, 2, 1], [78, 3, 1], [76, 4, 1], [71, 5, 1], [72, 6, 2], [76, 8, 1], [74, 9, 1.5], [72, 10.5, .5], [69, 11, 1], [71, 12, 2], [74, 14, 1], [75, 15, 1], [78, 16, 1], [75, 17, 1], [76, 18, 1], [79, 19, 1], [84, 20, 1], [81, 21, 1], [78, 22, 1], [72, 23, 1]];
 const SCALE = [67, 69, 71, 74, 76, 79, 81, 83, 86, 88, 91];
 export class Sound {
-  constructor() { this.level = 0; this.on = false; this.want = 0; this.next = 0; this.beat = 0; this.gear = 0; }
+  constructor() { this.level = 0; this.on = false; this.want = 0; this.next = 0; this.beat = 0; this.gear = 0; this.ev = []; this.solo = null; }
   start() {
     if (this.c) { this.c.resume?.(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C(); this.on = true; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; cp.connect(c.destination); this.out = c.createGain(); this.out.gain.value = 1.5; this.out.connect(cp);
     const L = c.sampleRate * 2.6 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((Math.random() * 2 - 1) - lp) * (.55 - .4 * t); d[i] = lp * Math.pow(1 - t, 3.2) * .55; } } this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .55; this.rev.connect(rg); rg.connect(cp);
@@ -45,15 +45,18 @@ export class Sound {
       case 'bird': for (let i = 0; i < 3; i++) { const c = this.c, x = c.createOscillator(), g = c.createGain(), a = t + i * .13; x.frequency.setValueAtTime(2300 + Math.random() * 500, a); x.frequency.exponentialRampToValueAtTime(3300 + Math.random() * 500, a + .05); x.frequency.exponentialRampToValueAtTime(2500, a + .10); this.env(g, a, .01, .09, .05 * v); x.connect(g); g.connect(o); g.connect(r); x.start(a); x.stop(a + .16); } break;
     }
   }
+  // 組み鐘へ：今の拍（鳴っていなければ null）と、鳴らす音の一覧 ev
+  beatNow() { if (!this.c) return null; const n = this.c.currentTime, bt = 60 / 132; if (this.solo) { const b = (n - this.solo.t) / bt; if (b < this.solo.n) return b; this.solo = null; } return this.level > 0 ? this.beat - (this.next - n) / bt : null; }
+  phrase() { if (!this.c || this.level > 1 || this.solo) return !!this.solo; const bt = 60 / 132, t = this.c.currentTime + .12; this.solo = { t, n: 12.5 }; for (const [m, s] of MEL) if (s < 13) { this.box(m, t + s * bt, .16, this.out); this.bell(m + 12, .07, t + s * bt, .7); this.ev.push({ t: t + s * bt, m, k: 1 }); } this.ev.sort((a, b) => a.t - b.t); return true; }
   // 三拍子を少し先まで予約する（毎コマ呼ぶ）
   tick(gearSpeed = 0) {
     if (!this.c) return; const c = this.c, bt = 60 / 132; if (this.next < c.currentTime - .5) this.next = c.currentTime + .05; this.gearN.g.gain.setTargetAtTime(Math.min(.10, gearSpeed * .035), c.currentTime, .4); while (this.next < c.currentTime + .18) { const b = this.beat, bar = Math.floor(b / 3) % 8, q = b % 3, t = this.next, L = this.lay, ch = CH[bar];
       if (this.level > 0) {
         if (q === 0) { this.tone(N(ch[0]), t, .22, .9, L[0], 'triangle', .006); this.hit(2500, 9, .03, .16, t, 'bandpass', L[0]); } else { this.hit(3300, 9, .025, .09, t, 'bandpass', L[0]); this.tone(N(ch[2] - 12), t, .06, .35, L[0], 'triangle'); }
-        for (let k = 0; k < 2; k++) this.box(ch[1 + (q * 2 + k) % 3] + (k ? 12 : 0), t + k * bt / 2, .055, L[1]);
-        for (const [m, s, d] of MEL) if (s >= b % 24 && s < b % 24 + 1) { const a = t + (s - b % 24) * bt; this.box(m, a, .15, L[2]); this.tone(N(m - 12), a, .05, d * bt * .95, L[3], 'triangle', .05); this.tone(N(m + 12), a + bt * .5, .025, .7, L[5]); }
+        for (let k = 0; k < 2; k++) { const m = ch[1 + (q * 2 + k) % 3]; this.box(m + (k ? 12 : 0), t + k * bt / 2, .055, L[1]); if (this.level > 1) this.ev.push({ t: t + k * bt / 2, m, k: .30 }); }
+        for (const [m, s, d] of MEL) if (s >= b % 24 && s < b % 24 + 1) { const a = t + (s - b % 24) * bt; this.box(m, a, .15, L[2]); if (this.level > 2) { this.ev.push({ t: a, m, k: 1 }); this.tone(N(m + 12) * 1.19, a, .018, .5, L[2]); } this.tone(N(m - 12), a, .05, d * bt * .95, L[3], 'triangle', .05); this.tone(N(m + 12), a + bt * .5, .025, .7, L[5]); }
         if (q === 0) for (let k = 1; k < 4; k++) { this.tone(N(ch[k]), t, .035, bt * 3.1, L[4], 'sawtooth' === 0 ? 'sine' : 'triangle', .22, k * 3); } if (this.level > 5) for (let k = 0; k < 4; k++) this.tone(N(ch[1 + k % 3] + 24), t + k * bt / 4, .018, .3, L[5]);
         if (q === 0 && bar % 4 === 0) this.bell(ch[0] + 24, .05, t);
-      } this.beat++; this.next += bt; }
+      } if (this.ev.length > 64) this.ev.splice(0, this.ev.length - 64); this.ev.sort((a, b) => a.t - b.t); this.beat++; this.next += bt; }
   }
 }

@@ -26,6 +26,8 @@ export class Princess {
   get playing() { return this.act && !this.act.end ? this.act.name : 'idle'; }
   setQuality(l) { this.level = l; this.skirt.low = l === 0; this.mesh.petti.visible = l > 0; }
   keyWorld(out) { return out.copy(this.keyM); }
+  // 手の中の、握った物の中心
+  gripWorld(i) { const R = this.rig, G = R.arm[i], q = R.R[G.w], p = add(G.W || [0, 0, 0], qrot(q, add(mul(G.fd, 0.074), mul(G.pn, 0.020)))); return { x: p[0], y: p[1], z: p[2] }; }
   headWorld(out = new THREE.Vector3()) { const p = this.rig.pt(this.rig.B.head, [0, 1.47, 0.06]); return out.set(p[0], p[1], p[2]); }
   // 動作：腕の行き先・腰・表情を毎コマ書く
   acting(dt, env) {
@@ -39,6 +41,8 @@ export class Princess {
       else if (n === 'wind') { wk = A.end ? 0 : 1; R.busy = 1; smile = 0.38; if (A.end && this.wk < 0.02) this.act = null; }
       else this.act = null; }
     this.wk += (wk - this.wk) * ex(dt, wk ? 7 : 9); this.winding(dt, R);
+    // じょうろ：取る・提げる・注ぐ。右手だけを使い、歩きながらでも持っていられる
+    if (this.can) { const c = this.can; if (c.m === 'carry') { R.armT[1] = pose(ARMS.rest, { w: [0.285, -0.300, 0.130], f: [0.10, -1, 0.16], n: [-0.96, 0.05, 0.10], p: [0.6, 0.05, -1], c: [0.62, 0.86, 0.90, 0.92, 0.92], s: 0.25 }); R.armK[1] = 12; tilt -= 0.035; } else if (c.m === 'pour') { const k = c.k; R.armT[1] = pose(ARMS.rest, { w: [lerp(0.285, 0.090, k), lerp(-0.300, -0.135, k), lerp(0.130, 0.345, k)], f: [lerp(0.10, -0.10, k), lerp(-1, -0.72, k), lerp(0.16, 0.70, k)], n: [-0.96, 0.05, 0.10], p: [0.75, -0.45, -0.5], c: [0.62, 0.86, 0.90, 0.92, 0.92], s: 0.25 }); R.armK[1] = 12; bow += 0.10 * k; nod += 0.10 * k; look = [c.look.x, c.look.y + 0.4, c.look.z]; smile = 0.55; } else if (c.m === 'reach') { const q = qy(c.yaw), f = norm([0.0, -0.93, 0.36]), n = norm([-0.97, 0.06, 0.12]); const w = add([c.p.x, c.p.y, c.p.z], qrot(q, add(mul(f, -0.074), mul(n, -0.020)))); R.armL ??= [null, null]; R.armL[1] = { w, f: qrot(q, f), n: qrot(q, n), p: qrot(q, norm([-0.75, -0.55, -0.4])) }; R.arm[1].cur.c = [0.55, 0.80, 0.84, 0.86, 0.86]; bow += 0.13; nod += 0.10; crouch += 0.02; look = [c.p.x, c.p.y, c.p.z]; } }
     R.crouch = crouch + this.wCrouch; R.bow = bow + this.wBow; R.air = air; R.back = back; R.turn = turn; R.tilt = tilt + this.wTilt; R.nod = nod; R.headTilt = ht; R.spin = spin; R.shift = shift + this.wShift; if (R.spinDone) { R.spinDone = false; R.yaw = wrap(R.yaw); }
     // 裾をつまむ手
     this.skirtHands += (sk - this.skirtHands) * ex(dt, 10); for (let i = 0; i < 2; i++) { const G = R.arm[i]; if (this.skirtHands < 0.02 || !G.W) { this.skirt.pull[i] = null; this.grab = null; continue; } const { NU, x } = this.skirt; this.grab ??= [0, 1].map((h) => { const u0 = h ? NU * 0.27 : NU * 0.73, ids = [], ws = []; for (let j = 3; j <= 6; j++) for (let q = -2; q <= 2; q++) { const w = Math.exp(-(q * q) / 1.0 - ((j - 4.7) ** 2) / 0.8); if (w > 0.1) { ids.push(j * NU + ((Math.round(u0) + q + NU) % NU)); ws.push(w); } } return { ids, ws }; }); const P = this.grab[i], c = [0, 0, 0]; let sw = 0; for (let q = 0; q < P.ids.length; q++) { const k = P.ids[q] * 3; for (let e = 0; e < 3; e++) c[e] += x[k + e] * P.ws[q]; sw += P.ws[q]; } const tip = add(G.W, qrot(R.R[G.w], mul(G.fd, 0.095))); // 布の面は制御点より内側・下に丸まるので、足りない分だけ行き過ぎた所へ引く
