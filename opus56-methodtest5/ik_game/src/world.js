@@ -35,7 +35,7 @@ export class World {
     // 端の茂み
     for (let i = 0; i < 210; i++) { const a = i * 2.39996 * 1.01, d = 22.6 + 7.5 * R(), x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x - streamX(z)) < 1.5) continue; lf.add(V(x, groundH(x, z) + .45 + R() * .9, z), rot(R() * 6, R() * 6, 0), 1.9 + 1.2 * R(), rgb(L(.90 + .1 * R(), .035, 125))); }
     this.add(lv.m, 0); this.leafS = [...lf.build(), ...ln.build()].map(I => { this.add(I.m, 0); return [I.m, I.m.count]; }); const bm = mat({ cut: 1, fs: 'float bn=n3(vW*vec3(17.,4.,17.)),b2=n3(vW*vec3(41.,9.,41.));alb*=.62+.55*bn+.25*b2;rough=.92;wrap=.35;N=normalize(N+(vec3(n3(vW*vec3(17.,4.,17.)+.3),.5,n3(vW*vec3(17.,4.,17.)+vec3(0.,0.,.4)))-.5)*.5);' }); this.add(new THREE.Mesh(B.geo(), bm), 0); this.add(new THREE.Mesh(F.geo(), bm), 0); this.add(new THREE.Mesh(far.geo(), bm)); this.bark = bm;
-    this.apI = new Inst(P.appleGeo(), mat({ vp: 'attribute vec3 iTint;', fs: 'rough=.32;wrap=.4;f0=.045;emis=alb*uGlow*.25;' }), 24); this.add(this.apI.m, 1);
+    this.apI = new Inst(P.appleGeo(), mat({ vp: 'attribute vec3 iTint;uniform vec3 uFoc,uCamP;', v0: P.CUTV, fs: 'rough=.32;wrap=.4;f0=.045;emis=alb*uGlow*.25;' }), 24); this.add(this.apI.m, 1);
   }
   // 草：子の足もとに付いて回る升目。高さと「生えてよい所」は表から読む
   grass() {

@@ -1,0 +1,4356 @@
+{
+ "tl": [
+  [
+   "tap",
+   {
+    "t": 3.8,
+    "day": 0,
+    "stage": 0,
+    "friend": 0,
+    "berry": 2,
+    "power": 0,
+    "fl": 0,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 0
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 6.6,
+    "day": 0,
+    "stage": 0,
+    "friend": 1,
+    "berry": 2,
+    "power": 46,
+    "fl": 0,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 0
+   }
+  ],
+  [
+   "rub",
+   {
+    "t": 13.1,
+    "day": 0,
+    "stage": 0,
+    "friend": 1,
+    "berry": 2,
+    "power": 38,
+    "fl": 6,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 0
+   }
+  ],
+  [
+   "rub",
+   {
+    "t": 19.6,
+    "day": 0,
+    "stage": 0,
+    "friend": 3,
+    "berry": 2,
+    "power": 38,
+    "fl": 6,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 0
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 21.6,
+    "day": 0,
+    "stage": 0,
+    "friend": 4,
+    "berry": 1,
+    "power": 86,
+    "fl": 6,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 0
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 23.6,
+    "day": 0,
+    "stage": 0,
+    "friend": 5,
+    "berry": 0,
+    "power": 134,
+    "fl": 6,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 0
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 28.6,
+    "day": 0,
+    "stage": 0,
+    "friend": 5,
+    "berry": 3,
+    "power": 125,
+    "fl": 16,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 0
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 30.6,
+    "day": 0,
+    "stage": 0,
+    "friend": 6,
+    "berry": 2,
+    "power": 142,
+    "fl": 21,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 0
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 35.9,
+    "day": 0,
+    "stage": 1,
+    "friend": 7,
+    "berry": 1,
+    "power": 142,
+    "fl": 31,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 0
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 45.1,
+    "day": 0,
+    "stage": 1,
+    "friend": 7,
+    "berry": 1,
+    "power": 110,
+    "fl": 64,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 0
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 53.8,
+    "day": 0,
+    "stage": 1,
+    "friend": 7,
+    "berry": 1,
+    "power": 66,
+    "fl": 93,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 0
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 58.5,
+    "day": 0,
+    "stage": 1,
+    "friend": 7,
+    "berry": 1,
+    "power": 46,
+    "fl": 102,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 1
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 63.7,
+    "day": 0,
+    "stage": 1,
+    "friend": 7,
+    "berry": 1,
+    "power": 22,
+    "fl": 176,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 6
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 64.7,
+    "day": 0,
+    "stage": 1,
+    "friend": 7,
+    "berry": 1,
+    "power": 20,
+    "fl": 178,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 6
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 72.4,
+    "day": 0,
+    "stage": 1,
+    "friend": 7,
+    "berry": 1,
+    "power": 0,
+    "fl": 201,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 6
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 74.4,
+    "day": 0,
+    "stage": 1,
+    "friend": 8,
+    "berry": 0,
+    "power": 48,
+    "fl": 201,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 6
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 77.4,
+    "day": 0,
+    "stage": 1,
+    "friend": 8,
+    "berry": 0,
+    "power": 48,
+    "fl": 201,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 6
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 83.6,
+    "day": 0,
+    "stage": 1,
+    "friend": 8,
+    "berry": 0,
+    "power": 22,
+    "fl": 224,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 6
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 88.8,
+    "day": 0,
+    "stage": 1,
+    "friend": 8,
+    "berry": 0,
+    "power": 0,
+    "fl": 250,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 7
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 93.1,
+    "day": 0,
+    "stage": 1,
+    "friend": 8,
+    "berry": 1,
+    "power": 0,
+    "fl": 251,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 7
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 101.1,
+    "day": 0,
+    "stage": 1,
+    "friend": 9,
+    "berry": 0,
+    "power": 48,
+    "fl": 252,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 7
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 102.3,
+    "day": 0,
+    "stage": 1,
+    "friend": 9,
+    "berry": 0,
+    "power": 48,
+    "fl": 252,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "pet",
+    "chain": 7
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 103.5,
+    "day": 0,
+    "stage": 1,
+    "friend": 9,
+    "berry": 0,
+    "power": 48,
+    "fl": 252,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "pet",
+    "chain": 7
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 112.2,
+    "day": 0,
+    "stage": 1,
+    "friend": 9,
+    "berry": 0,
+    "power": 7,
+    "fl": 274,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 7
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 113.4,
+    "day": 0,
+    "stage": 1,
+    "friend": 9,
+    "berry": 0,
+    "power": 6,
+    "fl": 275,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "pet",
+    "chain": 7
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 121.6,
+    "day": 0,
+    "stage": 1,
+    "friend": 9,
+    "berry": 0,
+    "power": 0,
+    "fl": 282,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 7
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 126,
+    "day": 0,
+    "stage": 1,
+    "friend": 9,
+    "berry": 1,
+    "power": 0,
+    "fl": 282,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 7
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 134.5,
+    "day": 0,
+    "stage": 1,
+    "friend": 10,
+    "berry": 0,
+    "power": 46,
+    "fl": 282,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 7
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 135.7,
+    "day": 0,
+    "stage": 1,
+    "friend": 10,
+    "berry": 0,
+    "power": 46,
+    "fl": 282,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "pet",
+    "chain": 7
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 142.9,
+    "day": 0,
+    "stage": 1,
+    "friend": 10,
+    "berry": 0,
+    "power": 14,
+    "fl": 347,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 8
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 144.1,
+    "day": 0,
+    "stage": 1,
+    "friend": 10,
+    "berry": 0,
+    "power": 12,
+    "fl": 349,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "pet",
+    "chain": 8
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 151.3,
+    "day": 0,
+    "stage": 1,
+    "friend": 10,
+    "berry": 0,
+    "power": 0,
+    "fl": 384,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 9
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 155.6,
+    "day": 0,
+    "stage": 1,
+    "friend": 10,
+    "berry": 3,
+    "power": 0,
+    "fl": 384,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 9
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 163.1,
+    "day": 0,
+    "stage": 1,
+    "friend": 11,
+    "berry": 2,
+    "power": 45,
+    "fl": 384,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 9
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 171,
+    "day": 0,
+    "stage": 1,
+    "friend": 13,
+    "berry": 5,
+    "power": 42,
+    "fl": 393,
+    "buds": [
+     8,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "eat",
+    "chain": 10
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 179.7,
+    "day": 0,
+    "stage": 1,
+    "friend": 13,
+    "berry": 5,
+    "power": 0,
+    "fl": 531,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 12
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 180.7,
+    "day": 0,
+    "stage": 1,
+    "friend": 13,
+    "berry": 5,
+    "power": 0,
+    "fl": 542,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 15
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 181.7,
+    "day": 0,
+    "stage": 1,
+    "friend": 13,
+    "berry": 5,
+    "power": 0,
+    "fl": 542,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 15
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 182.7,
+    "day": 0,
+    "stage": 1,
+    "friend": 13,
+    "berry": 5,
+    "power": 0,
+    "fl": 542,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 15
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 184.7,
+    "day": 0,
+    "stage": 1,
+    "friend": 14,
+    "berry": 4,
+    "power": 48,
+    "fl": 542,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 15
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 191.4,
+    "day": 0,
+    "stage": 1,
+    "friend": 14,
+    "berry": 4,
+    "power": 19,
+    "fl": 596,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 15
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 198.6,
+    "day": 0,
+    "stage": 1,
+    "friend": 14,
+    "berry": 4,
+    "power": 0,
+    "fl": 640,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 15
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 205.4,
+    "day": 0,
+    "stage": 1,
+    "friend": 15,
+    "berry": 3,
+    "power": 46,
+    "fl": 640,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 15
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 208.7,
+    "day": 0,
+    "stage": 1,
+    "friend": 15,
+    "berry": 3,
+    "power": 46,
+    "fl": 640,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 15
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 209.9,
+    "day": 0,
+    "stage": 1,
+    "friend": 15,
+    "berry": 3,
+    "power": 46,
+    "fl": 640,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "pet",
+    "chain": 15
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 217.1,
+    "day": 0,
+    "stage": 1,
+    "friend": 15,
+    "berry": 3,
+    "power": 14,
+    "fl": 703,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 16
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 224.8,
+    "day": 0,
+    "stage": 1,
+    "friend": 15,
+    "berry": 3,
+    "power": 0,
+    "fl": 739,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 16
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 226.8,
+    "day": 0,
+    "stage": 1,
+    "friend": 16,
+    "berry": 2,
+    "power": 48,
+    "fl": 739,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 16
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 228,
+    "day": 0,
+    "stage": 1,
+    "friend": 16,
+    "berry": 2,
+    "power": 48,
+    "fl": 739,
+    "buds": [
+     8,
+     0,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 16
+   }
+  ],
+  [
+   "trail",
+   {
+    "t": 234.7,
+    "day": 0,
+    "stage": 1,
+    "friend": 16,
+    "berry": 2,
+    "power": 19,
+    "fl": 840,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 17
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 235.7,
+    "day": 0,
+    "stage": 1,
+    "friend": 16,
+    "berry": 2,
+    "power": 17,
+    "fl": 842,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 17
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 236.7,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 17,
+    "fl": 851,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": 0,
+    "lights": 0,
+    "ride": false,
+    "ds": "free",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 241.8,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 17,
+    "fl": 852,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": [
+     742,
+     356,
+     "deer",
+     "body",
+     ""
+    ],
+    "lights": 12,
+    "ride": true,
+    "ds": "free",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 242.8,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 17,
+    "fl": 852,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 1,
+    "last": [
+     808,
+     789,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 11,
+    "ride": true,
+    "ds": "free",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 244.6,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 12,
+    "fl": 864,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 1,
+    "last": [
+     681,
+     245,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 12,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 245.7,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 5,
+    "fl": 880,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 1,
+    "last": [
+     698,
+     243,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 13,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 247.5,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 894,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 1,
+    "last": [
+     816,
+     330,
+     "ground",
+     "",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 249.3,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 895,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 1,
+    "last": [
+     634,
+     381,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 250.4,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 895,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 1,
+    "last": [
+     682,
+     530,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 251.4,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 895,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 2,
+    "last": [
+     682,
+     532,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 252.5,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 895,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     682,
+     535,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 13,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 253.5,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 896,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     1247,
+     196,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 254.6,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 896,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 4,
+    "last": [
+     521,
+     327,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 255.6,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 896,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 4,
+    "last": [
+     1004,
+     155,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 256.7,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 896,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 4,
+    "last": [
+     681,
+     187,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 257.7,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 896,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 4,
+    "last": [
+     535,
+     230,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 258.8,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 897,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     483,
+     277,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 13,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 259.8,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 897,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     706,
+     226,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 260.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 898,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 6,
+    "last": [
+     625,
+     267,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 13,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 270.4,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 6,
+    "last": [
+     208,
+     597,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 276,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     315,
+     171,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 20
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 277.8,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     684,
+     233,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 278.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     687,
+     247,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 279.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     666,
+     242,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 281,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 4,
+    "last": [
+     544,
+     264,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 13,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 282.8,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 4,
+    "last": [
+     576,
+     165,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 283.8,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 4,
+    "last": [
+     488,
+     197,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 284.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     482,
+     229,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 13,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 285.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     379,
+     205,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 287,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     370,
+     239,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 288,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 6,
+    "last": [
+     392,
+     287,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 13,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 297.6,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    "carry": 6,
+    "last": [
+     246,
+     573,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 302.2,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     591,
+     201,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 304,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     685,
+     182,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 305,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     673,
+     181,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 306.1,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     579,
+     189,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 307.1,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     465,
+     207,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 308.2,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 4,
+    "last": [
+     428,
+     219,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 310,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 4,
+    "last": [
+     622,
+     293,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 311,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     575,
+     291,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 312.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     583,
+     191,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 313.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 6,
+    "last": [
+     1046,
+     237,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 13,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 323.5,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     0,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 7,
+    "last": [
+     174,
+     600,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 327,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 4,
+    "last": [
+     378,
+     219,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 328.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     681,
+     360,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 330.7,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     683,
+     152,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 331.7,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     669,
+     159,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 332.8,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     620,
+     165,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 333.8,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     500,
+     175,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 334.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     448,
+     174,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 335.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     441,
+     163,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 337,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 5,
+    "last": [
+     452,
+     158,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 338,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     0,
+     0
+    ],
+    "carry": 6,
+    "last": [
+     464,
+     238,
+     "thing",
+     "light",
+     "L"
+    ],
+    "lights": 13,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 346.8,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     2,
+     0
+    ],
+    "carry": 4,
+    "last": [
+     718,
+     108,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "cmd",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 347.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     0
+    ],
+    "carry": 3,
+    "last": [
+     551,
+     420,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 350.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     135,
+     420,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 351.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     135,
+     420,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 352.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     135,
+     420,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 353.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     135,
+     420,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 354.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     135,
+     420,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 355.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     135,
+     420,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 356.9,
+    "day": 0,
+    "stage": 2,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     135,
+     420,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 14,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 357.9,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     135,
+     420,
+     "thing",
+     "rootlamp",
+     "rootlamp"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 366.3,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     356,
+     642,
+     "thing",
+     "moon",
+     "moon"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 367.3,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     356,
+     643,
+     "thing",
+     "moon",
+     "moon"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 21
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 368.4,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     356,
+     643,
+     "thing",
+     "moon",
+     "moon"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 22
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 369.4,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     356,
+     643,
+     "thing",
+     "moon",
+     "moon"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 23
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 370.5,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     356,
+     643,
+     "thing",
+     "moon",
+     "moon"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 23
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 371.5,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     356,
+     643,
+     "thing",
+     "moon",
+     "moon"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 24
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 372.6,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     356,
+     643,
+     "thing",
+     "moon",
+     "moon"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 24
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 382.6,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     680,
+     704,
+     "deer",
+     "neck",
+     "mushroom"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 24
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 389.5,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     680,
+     704,
+     "deer",
+     "neck",
+     "mushroom"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 24
+   }
+  ],
+  [
+   "tap",
+   {
+    "t": 393.3,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     682,
+     457,
+     "thing",
+     "greattree",
+     "greattree"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 24
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 394.3,
+    "day": 0,
+    "stage": 3,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     8,
+     8,
+     8
+    ],
+    "roots": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "carry": 0,
+    "last": [
+     682,
+     457,
+     "thing",
+     "greattree",
+     "greattree"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 24
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 395.3,
+    "day": 1,
+    "stage": 0,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": [
+     682,
+     457,
+     "thing",
+     "greattree",
+     "greattree"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 24
+   }
+  ],
+  [
+   "none",
+   {
+    "t": 398.3,
+    "day": 1,
+    "stage": 0,
+    "friend": 16,
+    "berry": 2,
+    "power": 0,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": [
+     682,
+     457,
+     "thing",
+     "greattree",
+     "greattree"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 24
+   }
+  ],
+  [
+   "feed",
+   {
+    "t": 399.5,
+    "day": 1,
+    "stage": 0,
+    "friend": 17,
+    "berry": 1,
+    "power": 48,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": [
+     682,
+     457,
+     "thing",
+     "greattree",
+     "greattree"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 24
+   }
+  ],
+  [
+   "rub",
+   {
+    "t": 406,
+    "day": 1,
+    "stage": 1,
+    "friend": 17,
+    "berry": 1,
+    "power": 48,
+    "fawn": true,
+    "fl": 900,
+    "buds": [
+     0,
+     0,
+     0
+    ],
+    "roots": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "carry": 0,
+    "last": [
+     682,
+     457,
+     "thing",
+     "greattree",
+     "greattree"
+    ],
+    "lights": 0,
+    "ride": true,
+    "ds": "free",
+    "chain": 24
+   }
+  ]
+ ],
+ "st": {
+  "stats": {
+   "act": {
+    "look": 60,
+    "bush": 4,
+    "berry_drag": 7,
+    "deer_neck": 11,
+    "basket": 6,
+    "deer_body": 16,
+    "deer_trail": 17,
+    "ground": 3,
+    "food": 2,
+    "deer_antler": 1,
+    "deer_tail": 1,
+    "ride": 1,
+    "light": 43,
+    "rootlamp": 6,
+    "moon": 7,
+    "greattree": 1
+   },
+   "foot": 1350,
+   "flowerFoot": 513,
+   "chain": 24,
+   "fed": 13,
+   "pet": 6.916666666666647,
+   "pollen": 13
+  },
+  "n": {
+   "tap": 78,
+   "drag": 94,
+   "turn": 60,
+   "miss": 0
+  },
+  "foot": 1350,
+  "snd": 4296,
+  "fx": 6061
+ },
+ "errs": []
+}
