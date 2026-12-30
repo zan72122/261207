@@ -51,14 +51,14 @@ const Compose = (() => {
   }
 
   // ---- 1周ごとの計画：周ごとに「どこを変えるか」を決める ----
-  const AX = { a: Object.keys(DEV), b: ['up', 'mirror', 'down', 'back', 'wide', 'head', 'trim'], lead: ['box', 'flute', 'harp', 'glass'], acc: ['waltz', 'rise', 'fall', 'bells', 'echo', 'none'], high: [0, 0, 1], dens: [1, 0, 1, 2], duo: [0, 0, 1], rest: ['', '', '', 'A', '', '', 'B'], re: [.5, .8, .3] };
+  const AX = { a: Object.keys(DEV), b: ['up', 'mirror', 'down', 'back', 'wide', 'head', 'trim'], lead: ['box', 'flute', 'harp', 'glass'], acc: ['waltz', 'rise', 'fall', 'bells', 'echo', 'none'], high: [0, 0, 1], dens: [1, 0, 1, 2], duo: [0, 0, 1], rest: ['', '', '', 'A', '', '', 'B'], re: [.3, .5, 0] };
   function song(seed, mode = 'full') {
     const r = make(seed), bpm = 66 + Math.round(r() * 8), M = motif(r), A = harmony(r, 0), B = harmony(r, r.pick([3, 5])), draw = {}, pr = make(seed ^ 0x5bd1e995), plans = [{ a: 'state', b: 'up', lead: 'box', acc: 'waltz', high: 0, dens: 1, duo: 0, rest: '', re: 0 }];
     for (const k in AX) draw[k] = bag(AX[k], pr);
     const plan = n => { if (mode === 'same') return plans[0]; if (mode === 'melody') return { ...plans[0], acc: make(seed + n * 31).pick(['rise', 'fall']) }; // 比較用：'same' は揺らぎだけ、'melody' は旋律の続きと飾りの向きだけを毎周引き直す（Ditty と同じ条件）
       while (plans.length <= n) { const i = plans.length, p = {}, q = plans[i - 1]; for (const k in draw) p[k] = draw[k](); if (i % 4 === 0) Object.assign(p, { a: 'state', lead: 'box', re: 0, rest: '' }); /* 4周ごとに、はじめの歌へ帰る */ for (const k of ['lead', 'acc']) while (!(k === 'lead' && i % 4 === 0) && (p[k] === q[k] || (i % 4 === 3 && p[k] === 'box'))) p[k] = draw[k](); plans.push(p); } return plans[n]; };
     function cycle(n, salt = 0, over) {
-      const p = { ...plan(n), ...over }, q = make(Math.imul(seed + 1, 7919) + (mode === 'same' ? 0 : n) * 104729), h = make(seed + n * 15485863 + 3 + salt), ev = [], ch = [...reharm(A, q, p.re), ...reharm(B, q, p.re)];
+      const p = { ...plan(n), ...over }, q = make(Math.imul(seed + 1, 7919) + (mode === 'same' ? 0 : n) * 104729), h = make(seed + n * 15485863 + 3 + salt), ev = [], ch = [...A, ...reharm(B, q, p.re)];
       const add = (part, i, b, m, v) => ev.push({ part, i, b: Math.max(0, b + (h() - .5) * .05), m, v: v * (1 + (h() - .5) * .16) }); // 人の手の揺らぎ
       let mel = [];
       for (const s of [0, 1]) { const k = s ? 'B' : 'A', L = melody(M, s ? p.b : p.a, ch.slice(s * 8, s * 8 + 8), q, p.dens, mode === 'melody'); if (p.rest === k) continue; const up = p.high && s && Math.max(...L.map(x => x.d)) <= 8 ? 5 : 0; mel = mel.concat(L.map(x => ({ ...x, t: x.t + s * 48, d: x.d + up }))); }

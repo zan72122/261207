@@ -4,7 +4,7 @@
 //   Core.ready()     … 鳴らせる時だけ ctx を返す
 //   Core.build(ctx)  … 配線だけを作る（音量測定の OfflineAudioContext 用）
 const Core = (() => {
-  // ブラウザが「人の操作」と認めるもの。指の pointerdown は認められないので、離した時（pointerup / touchend）が要る
+  // ブラウザが「人の操作」と認めるもの。指の場合は、触れた時ではなく離した時（pointerup / touchend）に認められる
   const EVENTS = ['pointerdown', 'pointerup', 'mousedown', 'touchend', 'click', 'keydown'];
   let ctx = null, armed = false, sleeping = false, was = '';
   const bus = {}, onBuild = [], onRun = [], opt = { tone: 5200, room: 2.2, roomGain: .4 };
@@ -19,8 +19,8 @@ const Core = (() => {
     rev.buffer = b; rg.gain.value = opt.roomGain; rev.connect(rg); rg.connect(out); bus.rev = rev;
     for (const f of onBuild) f(ctx);
   }
-  function poke() { // 操作のたびに呼ばれる。もう鳴っていれば何もしない
-    if (sleeping) return;
+  function poke(e) { // 操作のたびに呼ばれる。もう鳴っていれば何もしない
+    if (sleeping || (e && e.type === 'pointerdown' && e.pointerType === 'touch' && !(navigator.userActivation && navigator.userActivation.isActive))) return; // 指が触れただけでは、まだ許されないことがある（iOS）
     if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { const c = new C({ latencyHint: 'interactive' }); c.onstatechange = changed; build(c); } catch (e) { ctx = null; return; } }
     if (ctx.state !== 'running') ctx.resume().then(changed, () => {}); // 'suspended' も、iOS の 'interrupted'（電話など）もここで起こす
   }
