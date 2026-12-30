@@ -56,9 +56,9 @@ export function boardFace(b, slot, surface, F, { width, bottom = () => 0, top, o
       for (const [p, q] of spans(a, e, lohi[0], lohi[1])) {
         const ends = L.across ? (c) => { const [x0, x1] = xAt(c); return [p === lohi[0] ? x0 : p, q === lohi[1] ? x1 : q]; } : (c) => [p === lohi[0] ? bottom(c) : p, q === lohi[1] ? top(c) : q];
         const each = near ? 1 + (rnd.next() - 0.5) * 0.10 : 1; const t = typeof tint === 'function' ? (pp) => mul(tint(pp), each) : mul(tint, each);
-        board(S, L, start + i, F, { x0: a + (near && k === 0 ? g : 0), x1: e - (near && k === parts.length - 2 ? g : 0), ends, lift, thick, tint: t, bevel: 0.0035, shift: near ? shift : 0, lap: near ? surface.shape.lap : 0, plain: !near });
+        board(S, L, start + i, F, { x0: a + (near && k === 0 ? g : 0), x1: e - (near && k === parts.length - 2 ? g : 0), ends, lift, thick, tint: t, bevel: 0.0035, shift: near ? shift : 0, lap: near ? surface.shape.lap : 0, plain: !near, step: near ? 0.28 : b.lod === 'middle' ? 1.4 : 20 });
       }
     }
-    if (battens && !L.across && i > 0) { const c = c0, w = 0.046; for (const [p, q] of spans(c - w / 2, c + w / 2, bottom(c), top(c))) if (c > w && c < width - w) board(S, L, start + i, F, { x0: c - w / 2, x1: c + w / 2, ends: (x) => [p === bottom(c) ? bottom(x) : p, q === top(c) ? top(x) : q], lift: 0.02, thick: 0.02, tint, bevel: 0.004, shift, plain: false }); }
+    if (battens && b.lod !== 'far' && !L.across && i > 0) { const c = c0, w = 0.046; for (const [p, q] of spans(c - w / 2, c + w / 2, bottom(c), top(c))) if (c > w && c < width - w) board(S, L, start + i, F, { x0: c - w / 2, x1: c + w / 2, ends: (x) => [p === bottom(c) ? bottom(x) : p, q === top(c) ? top(x) : q], lift: 0.02, thick: 0.02, tint, bevel: 0.004, shift, plain: false, step: near ? 0.28 : 2 }); }
   }
 }

@@ -1,7 +1,8 @@
 import { stream, noise3, hash3 } from '../core/hash.js';
 import { add, mul, sub, unit, cross, mix, clamp, frame, WHITE } from './geo.js';
 import { roofLattice, roofProfile } from './lattice.js';
-import { beam, boardFace } from './wood.js';
+import { beam } from './wood.js';
+import { snowCover } from './masonry.js';
 
 /**
  * One slope. F: x along the eaves, y up the slope, h out of it. bend(x, y): how far the slope leaves its plane.
@@ -44,10 +45,10 @@ export function ridgeCaps(b, slot, surface, points, { radius = 0.115, size = 0.3
 }
 
 /** A gable roof over a W by D body whose walls end at `eave`: two slopes, ridge, barge boards, rafters, soffit. */
-export function gableRoof(b, set, { W, D, eave, pitch, over = 0.42, verge = 0.32, sag = 0.05, sweep = 0.07, seed = 1, rafters = true, bargeTint = WHITE, tint = WHITE, capTint = WHITE }) {
+export function gableRoof(b, set, { W, D, eave, pitch, over = 0.42, verge = 0.32, sag = 0.05, sweep = 0.07, seed = 1, rafters = true, bargeTint = WHITE, tint = WHITE, capTint = WHITE, snow = 0 }) {
   const tan = Math.tan(pitch), cos = Math.cos(pitch), sin = Math.sin(pitch), w = W + 2 * verge, L = (D / 2 + over) / cos, base = 0.10; const bend = (x, y) => -sag * Math.sin(Math.PI * clamp(x / w, 0, 1)) * Math.pow(clamp(y / L, 0, 1), 0.8) + sweep * Math.pow(Math.max(0, 1 - y / (L * 0.42)), 2) + 0.012 * noise3(x * 0.8, y * 0.8, seed, 61);
   const ridgeY = eave + D / 2 * tan, slopes = [frame([-w / 2, eave - over * tan, D / 2 + over], [1, 0, 0], [0, sin, -cos]), frame([w / 2, eave - over * tan, -D / 2 - over], [-1, 0, 0], [0, sin, cos])].map((f) => f.at(0, 0, base));
-  slopes.forEach((F, k) => { const flip = (x) => (k ? w - x : x), bd = (x, y) => bend(flip(x), y); tiledSlope(b, 'tile', set.tile, F, { width: w, length: L - 0.01, bend: bd, seed: seed + k, tint });
+  slopes.forEach((F, k) => { const flip = (x) => (k ? w - x : x), bd = (x, y) => bend(flip(x), y); tiledSlope(b, 'tile', set.tile, F, { width: w, length: L - 0.01, bend: bd, seed: seed + k, tint }); if (snow) snowCover(b, F, { width: w, length: L, bend: bd, thick: snow, seed: seed + 5, ridge: tan });
     const under = b.slot('beam'), T = set.beam.tileMetres; under.sheet(10, 6, (i, j) => { const x = w * i / 10, y = L * j / 6; return [F.p(x, y, bd(x, y) - 0.012), x / T, y / T, [0.75, 0.72, 0.7]]; }, true); under.sheet(10, 1, (i, j) => { const x = w * i / 10; return [F.p(x, -0.004, bd(x, 0) + (j ? 0.012 : -0.014)), x / T, j * 0.03, [0.7, 0.68, 0.66]]; });
     if (rafters && b.lod !== 'far') { const n = Math.max(3, Math.round(w / 0.62)); for (let i = 0; i <= n; i++) { const x = mix(0.12, w - 0.12, i / n); const line = [0.03, over / cos * 0.5, over / cos + 0.12].map((y) => F.p(x, y, bd(x, y) - 0.012 - 0.055)); beam(b, 'beam', set.beam, line, F.N, 0.075, 0.105, { seed: seed * 31 + i + k * 100, bevel: 0.006 }); } }
     for (const x of [0.022, w - 0.022]) { const line = Array.from({ length: 9 }, (_, j) => { const y = mix(-0.03, L - 0.02, j / 8); return F.p(x, y, bd(x, clamp(y, 0, L)) - 0.045); }); beam(b, 'trim', set.trim, line, F.N, 0.032, 0.19, { seed: seed + 7 + x + k, bevel: 0.005, tint: bargeTint }); } });
@@ -56,8 +57,8 @@ export function gableRoof(b, set, { W, D, eave, pitch, over = 0.42, verge = 0.32
 }
 
 /** A single slope on its own: lean-tos, hoods over doors. o: the lower left corner, seen from outside. */
-export function leanRoof(b, set, F0, { width, length, sag = 0.015, seed = 1, bargeTint = WHITE, tint = WHITE, rafterStep = 0.55, rafterReach = 0.5, thick = 0.16 }) {
-  const F = F0.at(0, 0, 0.05), bend = (x, y) => -sag * Math.sin(Math.PI * clamp(x / width, 0, 1)) * Math.sin(Math.PI * clamp(y / length, 0, 1)); tiledSlope(b, 'tile', set.tile, F, { width, length, bend, seed, tint }); const T = set.beam.tileMetres, U = b.slot('beam'); U.sheet(4, 4, (i, j) => { const x = width * i / 4, y = length * j / 4; return [F.p(x, y, bend(x, y) - 0.012), x / T, y / T, [0.75, 0.72, 0.7]]; }, true); U.sheet(4, 1, (i, j) => { const x = width * i / 4; return [F.p(x, -0.004, (j ? 0.012 : -0.014)), x / T, j * 0.03, [0.7, 0.68, 0.66]]; });
+export function leanRoof(b, set, F0, { width, length, sag = 0.015, seed = 1, bargeTint = WHITE, tint = WHITE, rafterStep = 0.55, rafterReach = 0.5, thick = 0.16, snow = 0 }) {
+  const F = F0.at(0, 0, 0.05), bend = (x, y) => -sag * Math.sin(Math.PI * clamp(x / width, 0, 1)) * Math.sin(Math.PI * clamp(y / length, 0, 1)); tiledSlope(b, 'tile', set.tile, F, { width, length, bend, seed, tint }); if (snow) snowCover(b, F, { width, length, bend, thick: snow * 0.75, seed: seed + 5 }); const T = set.beam.tileMetres, U = b.slot('beam'); U.sheet(4, 4, (i, j) => { const x = width * i / 4, y = length * j / 4; return [F.p(x, y, bend(x, y) - 0.012), x / T, y / T, [0.75, 0.72, 0.7]]; }, true); U.sheet(4, 1, (i, j) => { const x = width * i / 4; return [F.p(x, -0.004, (j ? 0.012 : -0.014)), x / T, j * 0.03, [0.7, 0.68, 0.66]]; });
   for (const x of [0.018, width - 0.018]) beam(b, 'trim', set.trim, [F.p(x, -0.02, -thick * 0.22), F.p(x, length, -thick * 0.22)], F.N, 0.028, thick, { seed: seed + x, bevel: 0.005, tint: bargeTint });
   if (b.lod !== 'far') { const n = Math.max(1, Math.round(width / rafterStep)); for (let i = 0; i <= n; i++) { const x = mix(0.08, width - 0.08, i / n); beam(b, 'beam', set.beam, [F.p(x, 0.02, -0.055), F.p(x, Math.min(length, rafterReach), -0.055)], F.N, 0.06, 0.085, { seed: seed * 7 + i, bevel: 0.005 }); } }
 }

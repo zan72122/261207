@@ -1,7 +1,7 @@
 import { stream, noise3 } from '../core/hash.js';
 import { add, mul, unit, cross, sub, mix, clamp, frame, WHITE } from './geo.js';
 import { beam } from './wood.js';
-import { stone, renderedWall, ringMap } from './masonry.js';
+import { stone, renderedWall, ringMap, snowPad } from './masonry.js';
 import { oklch } from '../core/oklch.js';
 
 const DARK = oklch('0.24 0.03 60'), IRON = oklch('0.30 0.012 265');
@@ -26,9 +26,9 @@ export function flowerBox(b, set, F, x0, x1, y, { seed = 1, tint = WHITE, blooms
 }
 
 /** A window in an opening o = { x, y, w, h } of face F: frame, bars, leaning old panes, curtains, and what hangs outside. */
-export function windowUnit(b, set, F0, o, { seed = 1, depth = 0.10, cols = 2, rows = 3, tint = WHITE, shutters = null, sill = 'stone', casing = false, box = null, lit = 0 }) {
+export function windowUnit(b, set, F0, o, { seed = 1, depth = 0.10, cols = 2, rows = 3, tint = WHITE, shutters = null, sill = 'stone', casing = false, box = null, lit = 0, snow = 0 }) {
   const r = stream(seed * 29 + 3), F = F0.at(o.x, o.y, 0), { w, h } = o, fw = 0.055, g = -depth, near = b.lod === 'near'; const t = { tint, bevel: 0.006 };
-  if (b.lod === 'far') { plate(b, 'glass', F, 0, w, 0, h, g, [1, 1, 1]); }
+  if (b.lod === 'far') { plate(b, 'plain', F, 0, w, 0, h, g - 0.03, lit ? mul(oklch('0.72 0.12 75'), lit) : mul(DARK, 0.8)); plate(b, 'glass', F, 0, w, 0, h, g, WHITE); for (const [x0, x1, y0, y1] of [[0, fw, 0, h], [w - fw, w, 0, h], [w / 2 - 0.03, w / 2 + 0.03, 0, h], [0, w, 0, fw], [0, w, h - fw, h], ...Array.from({ length: rows - 1 }, (_, j) => [0, w, h * (j + 1) / rows - 0.014, h * (j + 1) / rows + 0.014])]) plate(b, 'plain', F, x0, x1, y0, y1, g + 0.012, mul(tint, 0.72)); }
   else {
     for (const [x, k] of [[fw / 2, 1], [w - fw / 2, 2]]) bar(b, 'trim', set, F, [x, 0], [x, h], fw, 0.07, g, { ...t, seed: seed + k }); for (const [y, k] of [[fw / 2, 3], [h - fw / 2, 4]]) bar(b, 'trim', set, F, [fw, y], [w - fw, y], fw, 0.066, g, { ...t, seed: seed + k });
     bar(b, 'trim', set, F, [w / 2, fw], [w / 2, h - fw], 0.052, 0.074, g, { ...t, seed: seed + 5 }); const leafs = [[fw, w / 2 - 0.026], [w / 2 + 0.026, w - fw]];
@@ -39,6 +39,7 @@ export function windowUnit(b, set, F0, o, { seed = 1, depth = 0.10, cols = 2, ro
   if (casing) { for (const x of [-0.05, w + 0.05]) bar(b, 'trim', set, F, [x, -0.03], [x, h + 0.02], 0.105, 0.03, 0.026, { ...t, seed: seed + 60 + x }); bar(b, 'trim', set, F, [-0.12, h + 0.047], [w + 0.12, h + 0.047], 0.11, 0.036, 0.030, { ...t, seed: seed + 63 }); bar(b, 'trim', set, F, [-0.12, -0.026], [w + 0.12, -0.026], 0.07, 0.09, 0.03, { ...t, seed: seed + 64 }); for (const [x0, x1, y0, y1] of [[0.004, 0.004, 0, h], [w - 0.004, w - 0.004, 0, h]]) bar(b, 'trim', set, F, [x0, y0], [x1, y1], 0.02, depth + 0.03, -depth / 2, { tint, seed: seed + 66 }); bar(b, 'trim', set, F, [0, h - 0.005], [w, h - 0.005], 0.02, depth + 0.03, -depth / 2, { tint, seed: seed + 67 }); bar(b, 'trim', set, F, [0, 0.005], [w, 0.005], 0.02, depth + 0.03, -depth / 2, { tint, seed: seed + 68 }); }
   if (sill === 'stone' && !casing) stone(b, 'stone', set.stone, frame(F.p(-0.07, -0.075, 0.0), F.X, F.Y), 0, 0, w + 0.14, 0.085, 0.075, seed + 70, { back: 0.09, power: 7, rough: 0.003 });
   if (shutters) for (const side of [0, 1]) { const sw = w / 2 + 0.01, open = 0.06 + r.next() * 0.10, hx = side ? w + 0.012 : -0.012, dir = side ? 1 : -1; const X = F.d(dir * Math.cos(open), 0, Math.sin(open) * 0.9), G = frame(F.p(hx, -0.01, 0.045), side ? X : mul(X, -1), F.Y), x0 = side ? 0 : -sw; const n = 4; for (let i = 0; i < n; i++) { const x = x0 + sw * (i + 0.5) / n; bar(b, 'trim', set, G, [x, 0], [x, h + 0.02], sw / n - 0.004, 0.022, 0, { tint: shutters, bevel: 0.004, seed: seed * 3 + i + side * 11 }); } for (const y of [h * 0.18, h * 0.82]) { bar(b, 'trim', set, G, [x0 + 0.03, y], [x0 + sw - 0.03, y], 0.075, 0.02, 0.020, { tint: mul(shutters, 0.94), bevel: 0.005, seed: seed + 80 + y }); if (near) bar(b, 'plain', { plain: set.trim }, G, [side ? 0 : 0, y], [side ? sw * 0.55 : -sw * 0.55, y], 0.022, 0.006, 0.034, { tint: IRON, bevel: 0.002, seed: 1 }); } }
+  if (snow) { const t = Math.min(0.09, snow * 0.5); if (casing) { snowPad(b, F, -0.13, w + 0.13, h + 0.10, 0.0, 0.055, { thick: t, seed: seed + 81 }); snowPad(b, F, -0.12, w + 0.12, 0.005, 0.01, 0.085, { thick: t, seed: seed + 82 }); } else snowPad(b, F, -0.06, w + 0.06, 0.0, -0.06, 0.08, { thick: t, seed: seed + 83 }); }
   if (box) flowerBox(b, set, F, -0.03, w + 0.03, casing ? -0.09 : -0.10, { seed: seed + 5, ...box });
 }
 

@@ -35,9 +35,9 @@ export function renderedWall(b, slot, surface, map, { s0 = 0, s1, y0 = 0, top, o
 }
 
 /** One dressed or rough stone, rounded like a pillow. F: a face to sit on; x, y, w, h on it; `out` how far it stands proud. */
-export function stone(b, slot, surface, F, x, y, w, h, out, seed, { tint = WHITE, power = 4.5, rough = 0.006, back = 0.06 } = {}) {
-  const S = b.slot(slot), near = b.lod === 'near', nx = near ? clamp(Math.round(w / 0.055), 4, 10) : 2, ny = near ? clamp(Math.round(h / 0.055), 4, 8) : 2, T = surface.tileMetres, r = stream(seed), ou = r.next(), ov = r.next(), t = mul(tint, 0.82 + 0.36 * r.next()), warm = (r.next() - 0.5) * 0.10, col = [t[0] * (1 + warm), t[1], t[2] * (1 - warm)];
-  const ease = (k) => { const a = k * 2 - 1; return Math.sign(a) * (1 - Math.pow(1 - Math.abs(a), 1.8)); }, skew = (r.next() - 0.5) * 0.02;
+export function stone(b, slot, surface, F, x, y, w, h, out, seed, { tint = WHITE, power = 4.5, rough = 0.006, back = 0.06, even = false } = {}) {
+  const S = b.slot(slot), near = b.lod === 'near', nx = near ? clamp(Math.round(w / 0.055), 4, 10) : 3, ny = near ? clamp(Math.round(h / 0.055), 4, 8) : 3, T = surface.tileMetres, r = stream(seed), ou = r.next(), ov = r.next(), t = mul(tint, even ? 1 : 0.82 + 0.36 * r.next()), warm = even ? 0 : (r.next() - 0.5) * 0.10, col = [t[0] * (1 + warm), t[1], t[2] * (1 - warm)];
+  const ease = (k) => { const a = k * 2 - 1; if (!near) return Math.abs(a) > 0.9 ? Math.sign(a) : Math.sign(a) * 0.80; return Math.sign(a) * (1 - Math.pow(1 - Math.abs(a), 1.8)); }, skew = (r.next() - 0.5) * 0.02;
   S.sheet(nx, ny, (i, j) => { const u = ease(i / nx), v = ease(j / ny), k = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), power)), 1 / power) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), power)), 1 / power); const inset = 1 - 0.05 * (1 - k); const px = x + w * (0.5 + u * 0.5 * inset) + skew * v, py = y + h * (0.5 + v * 0.5 * inset); const n = rough * (noise3(px * 9, py * 9, seed, 41) + 0.6 * noise3(px * 21, py * 21, seed, 42)); const side = (out + back) * (1 - k); return [F.p(px + n, py + n * 0.7, -back + (out + back) * k + n * k), (px + (Math.abs(u) > Math.abs(v) ? Math.sign(u) * side : 0)) / T + ou, (py + (Math.abs(v) >= Math.abs(u) ? Math.sign(v) * side : 0)) / T + ov, col]; });
 }
 
@@ -46,3 +46,14 @@ export function stoneCourse(b, slot, surface, F, { width, courses = [0.26, 0.24]
   const r = stream(seed * 53 + 1); let y = 0;
   for (const [k, ch] of courses.entries()) { let x = 0; while (x < width - 1e-3) { let w = mean * r.range(0.62, 1.45); if (width - x - w < mean * 0.5) w = width - x; if (!holes.some((o) => x + w > o.x + 0.02 && x < o.x + o.w - 0.02 && y + ch > o.y + 0.02 && y < o.y + o.h)) stone(b, slot, surface, F, x + 0.005, y + 0.004, w - 0.010, ch - 0.008 + r.range(-0.008, 0.008), out + r.range(-0.012, 0.014), seed * 1000 + k * 100 + Math.round(x * 37), { tint }); x += w; } y += ch; }
 }
+
+/** Snow lying on a slope: rounded at its edges, hanging a little over the eaves. ridge: tan of the pitch where two slopes meet. */
+export function snowCover(b, F, { width, length, bend = () => 0, thick = 0.18, base = 0.02, seed = 1, ridge = 0 }) {
+  const S = b.slot('snow'), near = b.lod === 'near', cell = near ? 0.16 : b.lod === 'middle' ? 0.7 : 2.5, R = thick * 1.1, lip = near ? [0, 0.02, 0.10, 0.28, 0.6, 1] : [0, 0.12, 1];
+  const line = (lo, hi, both) => { const a = lip.map((k) => lo + k * R), e = both ? lip.map((k) => hi - k * R).reverse() : [hi], n = Math.max(1, Math.round((e[0] - a[a.length - 1]) / cell)), m = []; for (let i = 1; i < n; i++) m.push(mix(a[a.length - 1], e[0], i / n)); return [...a, ...m, ...e]; };
+  const X = line(-0.03, width + 0.03, true), Y = line(-0.05, length, !ridge), dome = (d) => Math.sqrt(Math.max(0, 1 - Math.pow(1 - clamp(d / R, 0, 1), 2)));
+  S.sheet(X.length - 1, Y.length - 1, (i, j) => { const x = X[i], y = Y[j], k = dome(x + 0.03) * dome(width + 0.03 - x) * dome(y + 0.05) * (ridge ? 1 : dome(length - y)); const h = thick * (1 + 0.28 * noise3(x * 0.55, y * 0.55, seed, 91) + 0.10 * noise3(x * 2.1, y * 2.1, seed, 92)) * k; const edge = 0.03 * noise3(x * 1.9, seed, y * 1.9, 93), sag = Math.sin(Math.PI * Math.min(1, k)) * 0.035 * smooth(R, 0, y + 0.05); return [F.p(x + (x < R ? 1 : x > width - R ? -1 : 0) * edge, y - sag + edge * smooth(R, 0, y) + (ridge ? h * ridge * smooth(length - 0.5, length, y) : 0), base + bend(clamp(x, 0, width), clamp(y, 0, length)) + h), x, y, WHITE]; });
+}
+
+/** Snow on a small ledge: from (x0) to (x1) along a wall, at height y, between h0 and h1 out of it. */
+export function snowPad(b, F, x0, x1, y, h0, h1, { thick = 0.07, seed = 1 } = {}) { const G = { X: F.X, Y: mul(F.N, -1) }, o = F.p(x0, y, h1), N = cross(G.X, G.Y); stone(b, 'snow', { tileMetres: 1 }, { p: (x, z, h = 0) => add(o, add(mul(G.X, x), add(mul(G.Y, z), mul(N, h)))) }, 0, 0, x1 - x0, h1 - h0, thick, seed, { power: 5, back: 0.01, rough: 0.006, tint: [1, 1, 1], even: true }); }

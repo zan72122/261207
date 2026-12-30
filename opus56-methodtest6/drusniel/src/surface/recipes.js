@@ -1,4 +1,5 @@
 // What a surface is made of, as plain data. Lengths in metres, colours in OKLCH "L C H".
+// A map repeats, so a preset leaves out what the eye would count (a bare patch, one big crack): `spall` is 0 in all of them.
 // A family is a way of laying things out. A preset only names what differs from its family.
 import { oklch } from '../core/oklch.js';
 
@@ -73,7 +74,7 @@ export const PRESETS = {
   // Lime
   'plaster-lime': { label: '石灰漆喰（生成り）', family: 'plaster', seed: 97, tileMetres: 2.4, weather: { dirt: 0.30, dirtColour: '0.50 0.03 75', edgeColour: '0.95 0.015 90', streak: 0.15 } },
   'plaster-ochre': { label: '黄土の漆喰（港町）', family: 'plaster', seed: 101, tileMetres: 2.4,
-    shape: { base: '0.80 0.090 80', shade: '0.70 0.095 70', pale: '0.87 0.070 86', under: '0.62 0.05 65', spall: 0.25, cracks: 0.5, brush: 0.55 }, weather: { streak: 0.35 } },
+    shape: { base: '0.80 0.090 80', shade: '0.70 0.095 70', pale: '0.87 0.070 86', under: '0.62 0.05 65', cracks: 0.5, brush: 0.55 }, weather: { streak: 0.35 } },
   'plaster-pearl': { label: '桜貝の漆喰（宮殿）', family: 'plaster', seed: 103, tileMetres: 2.4,
     shape: { base: '0.87 0.040 20', shade: '0.78 0.055 350', pale: '0.94 0.022 60', trowel: 0.0016, sand: 0.0003, cracks: 0.2, mottle: 0.42, roughness: 0.62 }, weather: { dirt: 0.25, dirtColour: '0.46 0.05 320', streak: 0.12 } },
   'plaster-stone': { label: '腰石の面（漆喰系統の流用）', family: 'plaster', seed: 107, tileMetres: 1.6,

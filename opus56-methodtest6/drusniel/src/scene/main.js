@@ -10,7 +10,7 @@ import { SHOTS } from './shots.js';
 
 const q = new URLSearchParams(location.search), shot = SHOTS[q.get('shot') || 'mid-front'], name = q.get('house') || shot.house || 'cottage', house = HOUSES[name], lod = q.get('lod') || 'near', size = +(q.get('size') || 1024);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; document.body.append(renderer.domElement);
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(shot.fov || 32, innerWidth / innerHeight, 0.05, 1000); const set = surfaceSet(house.surfaces); set.names = Object.fromEntries(Object.keys(set.recipes).map((k) => [k, `${name}_${k}`]));
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(shot.fov || 32, innerWidth / innerHeight, 0.05, 1000); const set = surfaceSet(house.surfaces);
 weather.snow.value = +(q.get('snow') || shot.snow || 0); makeLight(renderer, scene, q.get('time') || shot.time || 'afternoon', { shadow: shot.shadow || 4096, reach: shot.reach || 9 });
 const { surfaces, times } = await makeSurfaces(renderer, set, { size, from: q.get('maps') || 'gpu' });
 let t = performance.now(); const b = assemble(house, { lod, set }); const parts = performance.now() - t; const houseTris = b.triangles; if (q.get('yard') !== '0') yard(b, set.resolved, { house, grass: +(q.get('grass') || 1) });
