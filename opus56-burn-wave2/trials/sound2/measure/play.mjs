@@ -20,7 +20,7 @@ function clockwork() {   // 読み込みより前に入れる
   window.CLOCK = ms => { t += ms; for (const [k, j] of [...jobs]) if (j.at <= t && jobs.has(k)) { if (j.every) j.at = t + j.every; else jobs.delete(k); try { j.f(); } catch (e) { real.st.call(window, () => { throw e; }); } } for (const f of raf.splice(0)) f(t); };
 }
 async function spy() {   // 見るだけの仕掛け。遊びの中身は変えない
-  const G = Game, src = await (await fetch('js/main.js')).text(), WAIT = eval('(' + src.match(/const WAIT = (\{.*?\});/)[1] + ')'), MORNING = eval('(' + src.match(/const MORNING = (\{.*?\});/)[1] + ')');
+  const G = Game, src = await (await fetch('js/main.js')).text(), WAIT = eval('(' + src.match(/const WAIT = (\{.*?\});/)[1] + ')');
   const S = window.SPY = { ev: [], got: [], hint: null, bad: {}, last: {}, curve: [], n: 0, joinWhileHeld: 0, jarMax: 0 };
   for (const k of Object.keys(G.ON)) { const f = G.ON[k]; G.ON[k] = e => { if (k === 'join' && G.toys[e.id].drag) S.joinWhileHeld++; S.ev.push({ ...e, t: +G.T.toFixed(2) }); if (k === 'hint') S.hint = { ...e, at: G.T, p: null }; if (k === 'hintOff') S.hint = null; f(e); }; }
   for (const k of ['tap', 'sky', 'grab', 'drop']) { const f = G.hands[k]; G.hands[k] = (...a) => { const v = f(...a); S.got.push(k === 'sky' ? ['sky'] : [k, a[0], k === 'grab' ? !!v : undefined]); return v; }; }
@@ -33,7 +33,7 @@ async function spy() {   // 見るだけの仕掛け。遊びの中身は変え�
       const t = G.toys[id], q = R.toys[id], quiet = t.show && !t.hop && !t.drag; still[id] = quiet ? (still[id] || 0) + 1 : 0;
       if (still[id] < 3) continue; calm.push(id);
       if (t.pad !== q.pad) flag('決まりと絵で、乗っている場所が違う', { id, 絵: t.pad, 決まり: q.pad });
-      const home = (R.stage ? WAIT : MORNING)[id]; if (t.pad == null && !S.going && !moving && Math.hypot(t.x - home[0], t.z - home[1]) > .25) flag('置き場所でも舞台でもない所に取り残し', { id, x: +t.x.toFixed(2), z: +t.z.toFixed(2) });
+      const home = (R.stage ? WAIT : R.spot)[id]; if (t.pad == null && !S.going && !moving && Math.hypot(t.x - home[0], t.z - home[1]) > .25) flag('置き場所でも舞台でもない所に取り残し', { id, x: +t.x.toFixed(2), z: +t.z.toFixed(2) });
       if (q.awake && t.wakeTo !== 1 && !S.going) flag('決まりでは起きたのに、絵が眠ったまま', { id });
       if (R.stage === 2 && t.pad == null && !S.going) flag('夜なのに舞台に乗っていない', { id });
       const p = GL.project([t.x, t.y + Toy.all[id].h * .5, t.z]); if (p[0] < 10 || p[0] > GL.size[0] - 10 || p[1] < 10 || p[1] > GL.size[1] - 10) flag('画面の外にいる', { id, px: p.map(Math.round) });
@@ -69,10 +69,6 @@ const KIDS = {
     const s = c.s; if (s.stage !== 1) { const l = s.toys.filter(t => t.ok), z = l.filter(t => !t.awake); if (l.length) await c.tap(c.any(z.length ? z : l)); return .8 + c.r() * .8; }
     const l = s.toys.filter(t => t.ok); if (!l.length) return .3; const t = c.any(l), on = t.pad != null, to = on ? [c.r() < .5 ? 130 + c.r() * 120 : 950 + c.r() * 120, 420 + c.r() * 330] : [470 + c.r() * 260, 330 + c.r() * 130]; c.moves[on ? '下ろす' : '乗せる']++;
     await c.drag([t.x, t.y], to, .5 + c.r() * .6); return .3 + c.r() * .5; } },
-  nazoru: { ja: '指を離さずに、画面じゅうをなぞる子（3〜8秒ずつ。夕方は、最初に触れた子を運んでしまう）', async act(c) {
-    const p = () => [150 + c.r() * 900, 120 + c.r() * 640], q = c.r() < .5 ? c.any(c.s.toys) : null; let [x, y] = q && q.show ? [q.x, q.y] : p(); await c.down([1, x, y]);
-    for (let left = 3 + c.r() * 5; left > 0;) { const [tx, ty] = p(), n = Math.max(3, Math.round(Math.hypot(tx - x, ty - y) / 45)); for (let i = 1; i <= n; i++) { await c.move([1, x + (tx - x) * i / n, y + (ty - y) * i / n]); await c.wait(.05); } left -= n * .05; x = tx; y = ty; }
-    await c.up(); return .2 + c.r() * .6; } },
   hanasanai: { ja: 'つかんだまま放さない子（6〜14秒持ち続ける。ほかの指は使わない）', async act(c) {
     const s = c.s, l = s.toys.filter(t => t.ok); if (!l.length) return .3; if (s.stage !== 1) { await c.tap(c.any(l)); return .8 + c.r() * .8; }
     const t = c.any(l); await c.down([1, t.x, t.y]); const till = c.s.T + 6 + c.r() * 8; let a = 0; while (c.s.T < till && c.s.round < ROUNDS) { a += .35; await c.move([1, 597 + Math.cos(a) * 330, 470 + Math.sin(a) * 150]); await c.wait(.12); } await c.up(); return .4 + c.r(); } },
