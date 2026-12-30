@@ -86,7 +86,7 @@ export class Shallow {
     if (r0) { e0.fill(0); e1.fill(0); } if (r1) { e2.fill(0); e3.fill(0); }
     this.D = D2; this.D2 = D; this.f = f2; this.f2 = f; const F = f2;
     // --- 水位差で加速、摩擦、壁
-    const gd = G * dtx;
+    const gd = G * dtx, ebb = (this.ebb || 0) * dt;   // ebb：浜が水びたしになったときだけ効く、引き波の助け
     for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX; i++) {
       const c = j * NX + i, q = j * N1 + i, hl = h[c - 1], hr = h[c]; if (hl < 1e-4 && hr < 1e-4) { u[q] = 0; continue; }
       const el = b[c - 1] + hl, er = b[c] + hr; if ((hl < 1e-4 && b[c - 1] > er) || (hr < 1e-4 && b[c] > el)) { u[q] = 0; continue; }
@@ -95,7 +95,7 @@ export class Shallow {
     for (let j = 1; j < NZ; j++) for (let i = 1; i < NX - 1; i++) {
       const c = j * NX + i, ht = h[c - NX], hd = h[c]; if (ht < 1e-4 && hd < 1e-4) { w[c] = 0; continue; }
       const et = b[c - NX] + ht, ed = b[c] + hd; if ((ht < 1e-4 && b[c - NX] > ed) || (hd < 1e-4 && b[c] > et)) { w[c] = 0; continue; }
-      let a = w2[c] - gd * (ed - et); const H = Math.max(ht, hd); a /= 1 + dt * (.016 * Math.abs(a) / (H + .012) + .05); w[c] = clamp(a, -vmax, vmax);
+      let a = w2[c] - gd * (ed - et); if (ebb && b[c] > .02 && hd < .6) a -= ebb; const H = Math.max(ht, hd); a /= 1 + dt * (.016 * Math.abs(a) / (H + .012) + .05); w[c] = clamp(a, -vmax, vmax);
     }
     // --- 水量の移動（風上流束・保存形）
     const hn = this._hn || (this._hn = new Float32Array(h.length)); hn.set(h);

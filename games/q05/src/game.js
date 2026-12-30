@@ -36,7 +36,7 @@ export class Game {
   }
   hit = (i, x, y, z, vy) => {
     const W = this.W, D = W.drops, s = D.s[i], vol = D.vol[i];
-    for (const p of W.pools) if (y < p.level && y > p.y - .6 && p.inside(x, z, 1.04)) { const g = vol * ((p === W.pools[0] ? 3.6 : 1.5) + this.assist); p.V = Math.min(p.cap * 1.35, p.V + g); p.got += g; p.foam = Math.min(1, p.foam + s * 1.1); p.rip.drop(x, z, .10 + s, -.020 - s * .22); this.stats.landed++; if (rnd() < .5) this.snd.play('drip', clamp(p.fill, 0, 1.2)); if (vol > 6e-4 && rnd() < .25) D.emit(x, p.level + .02, z, rnd(-.5, .5), rnd(.7, 1.3), rnd(-.5, .5), s * .45, 0); return true; }
+    for (const p of W.pools) if (y < p.level && y > p.y - .6 && p.inside(x, z, 1.04)) { const g = vol * ((p === W.pools[0] ? 6.4 : 2.3) + this.assist); p.V = Math.min(p.cap * 1.35, p.V + g); p.got += g; p.foam = Math.min(1, p.foam + s * 1.1); p.rip.drop(x, z, .10 + s, -.020 - s * .22); this.stats.landed++; if (rnd() < .5) this.snd.play('drip', clamp(p.fill, 0, 1.2)); if (vol > 6e-4 && rnd() < .25) D.emit(x, p.level + .02, z, rnd(-.5, .5), rnd(.7, 1.3), rnd(-.5, .5), s * .45, 0); return true; }
     const lv = W.sea.level(x, z), h = W.sea.depth(x, z); if (h > .012 && y < lv) { if (vol) W.sea.add(x, z, .22, vol, s * 2.2); W.rip.drop(x, z, .13 + s * .8, -.012 - s * .30); if (s > .05 && vy < -2 && rnd() < .30) D.emit(x, lv + .03, z, rnd(-.6, .6), rnd(.9, 1.7), rnd(-.6, .6), s * .42, 0); return true; }
     const g = Math.max(beach(x, z), W.rockTop(x, z)); if (y < g) { W.sea.ledger.spray += vol; const c = (Math.floor((z - SZ0) / SDZ)) * SX + Math.floor((x - SX0) / SDX); if (c > 0 && c < SX * SZ - SX) { W.wet[c] = W.wet[c + 1] = W.wet[c + SX] = 1; } return true; } return y < -4;
   };
@@ -45,7 +45,7 @@ export class Game {
   /** 波を起こす。続けて押すほど「なみのちから」が溜まり、高くなる */
   wave(x, z, dx, dz, k) {
     if (this.t - this.lastWave < .34) return; this.lastWave = this.t; const p = this.power; let nx = dx, nz = dz; const shore = this.stage !== 'sea' && nz > -.35; if (shore) { nx *= .45; nz = Math.max(.62, Math.abs(nz)); } const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
-    if (this.t - (this.volT || -9) > .5) { this.volT = this.t; this.vol0 = this.vol0 ?? S0(this); this.exc = Math.max(0, this.W.sea.volume() - this.vol0); } const amp = (.19 + .22 * k) * (1 + .55 * p) * (this.stage === 'pools' ? .78 : 1) * clamp(1.15 - (this.exc || 0) / 24, .22, 1); const zz = shore ? Math.min(z, -1.6) : z;
+    if (this.t - (this.volT || -9) > .5) { this.volT = this.t; this.vol0 = this.vol0 ?? S0(this); this.exc = Math.max(0, this.W.sea.volume() - this.vol0); } const amp = (.19 + .22 * k) * (1 + (this.stage === 'pools' ? .40 : .55) * p) * (this.stage === 'pools' ? .74 : 1) * clamp(1.15 - (this.exc || 0) / 24, .22, 1); const zz = shore ? Math.min(z, -1.6) : z;
     // 手助け：しばらく進んでいなければ、どこで起こした波も少しずつ目当て（瓶・岩）へ寄せて強める
     const as = this.stage === 'beach' || this.stage === 'pools' ? clamp((this.t - (this.prog || 0) - 5) / 9) : 0; x = lerp(x, this.stage === 'beach' ? BOT0[0] : 2.6, as * .85); if (as) { nx = lerp(nx, 0, as); nz = lerp(nz, 1, as); }
     this.W.sea.bump(clamp(x, -9, 7), clamp(zz, -13, -.9), Math.min(.62, amp + .16 * as), 1.9 + 1.4 * k + p * .9, nx, nz, 1.35 + .7 * k); this.power = Math.min(1, p + .085 + .05 * k); this.waves++; this.stats.waves++; this.snd.play('wave', k * .6 + p * .5);
@@ -112,7 +112,7 @@ export class Game {
   }
   strand(dt) { // 波が引くとき、いちばん届いた所に貝がらを置いていく
     const S = this.W.sea; let mx = -9, mxX = 0; const F = this.fr || (this.fr = []); let i = 0; for (let x = -5.2; x <= 2.2; x += .62, i++) { let z = F[i] ?? .2; const w = q => S.depth(x, q) > .010; if (w(z)) { while (z < 6 && w(z + .12)) z += .12; } else while (z > -1.5 && !w(z)) z -= .12; F[i] = z; if (z > mx) { mx = z; mxX = x; } }
-    this.front = mx; if (mx > this.maxF) { this.maxF = mx; this.maxI = F.slice(); } if (this.maxF > 1.35 && mx < this.maxF - .22) { const n = 1 + (this.maxF > 3.1) + (this.maxF > 4 && rnd() < .5 ? 1 : 0); for (let k = 0; k < n; k++) { const j = Math.floor(rnd() * i), z = (this.maxI[j] || 1.5) - .12 - rnd() * .25; if (z > .7) this.addTreasure(-5.2 + j * .62 + rnd(-.25, .25), Math.min(5.2, z), undefined); } this.maxF = -1; this.hold = mx; } else if (this.maxF < 0) this.maxF = mx; else if (this.maxF <= 1.35) this.maxF = Math.max(mx, this.maxF - dt * .4);
+    this.front = mx; this.wide = damp(this.wide || 0, mx, 1.1, DT); this.W.sea.ebb = 2.6 * clamp((this.wide - 2.3) / 1.4); if (mx > this.maxF) { this.maxF = mx; this.maxI = F.slice(); } if (this.maxF > 1.35 && mx < this.maxF - .22) { const n = 1 + (this.maxF > 3.1) + (this.maxF > 4 && rnd() < .5 ? 1 : 0); for (let k = 0; k < n; k++) { const j = Math.floor(rnd() * i), z = (this.maxI[j] || 1.5) - .12 - rnd() * .25; if (z > .7) this.addTreasure(-5.2 + j * .62 + rnd(-.25, .25), Math.min(5.2, z), undefined); } this.maxF = -1; this.hold = mx; } else if (this.maxF < 0) this.maxF = mx; else if (this.maxF <= 1.35) this.maxF = Math.max(mx, this.maxF - dt * .4);
   }
 
   // ------------------------------------------------------------ 進行
@@ -139,7 +139,7 @@ export class Game {
     else { this.goal = null; this.f.toss = (this.f.toss || 0) + dt; if (this.f.toss > .35 && this.bot === 'crab') { this.arc(this.octoHold(), .85, 1.6, 'octo'); c.jump(2.4); this.snd.play('pop'); } if (this.bot === 'octo') { this.setStage('pools'); this.octo.jump(1.8); this.snd.play('octo'); this.W.pools.forEach((p, i) => { this.poolMax[i] = Math.floor(Math.min(1, p.fill) * 4 + .001); }); } } }
   octoHold() { return this.octo.p.clone().add(new V3(.03, 1.18 * this.octo.scale / .62 * .98, .16)); }
   arc(to, dur, h, state) { this.ar = { a: this.W.bottle.position.clone(), b: to, t: 0, dur, h, state }; this.bot = 'arc'; }
-  s_pools(dt) { this.assist = clamp((this.st - 26) / 30, 0, 2.2); const P = this.W.pools; if (P[0].fill > 1.07) { this.setStage('slide'); this.assist = 0; this.snd.play('win'); this.octo.joy = 1; } }
+  s_pools(dt) { this.assist = clamp((this.st - 16) / 7, 0, 5); const P = this.W.pools; if (P[0].fill > 1.07) { this.setStage('slide'); this.assist = 0; this.snd.play('win'); this.octo.joy = 1; } }
   s_slide(dt) { // 連鎖：上の段があふれる → タコが滑る → 次の段があふれる → …
     const f = this.f, P = this.W.pools, o = this.octo; f.i = f.i ?? -1; f.k = f.k ?? 0; const pts = [[6.35, -1.05], [5.55, -.68], [4.55, -.10], [3.80, -.60], [2.95, -1.25], [2.20, -1.76], [1.05, -2.75]]; const seg = f.i; if (seg < 0) { if (this.st > .7) { f.i = 0; f.k = 0; f.a = o.p.clone(); } return; }
     const tgt = pts[seg + 1]; if (!tgt) return; const odd = seg % 2; f.k += dt / (odd ? .52 : .50); const pi = Math.floor((seg + 1) / 2), toPool = P[(seg + 1) / 2], ty = odd ? (seg === 5 ? -.35 : toPool.level - .30) : this.W.falls[seg / 2].userData.a[1] - .18, k = Math.min(1, f.k), e = odd ? k : inOut(k); o.p.set(lerp(f.a.x, tgt[0], e), lerp(f.a.y, ty, odd ? k * k : e) + (odd ? Math.sin(k * 3.14) * .30 : 0), lerp(f.a.z, tgt[1], e)); f.tilt = odd ? .5 * Math.sin(k * 3.14) : 0; o.g.rotation.y += dt * (odd ? 5 : 1.5);
