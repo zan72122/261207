@@ -11,7 +11,8 @@ vec3 skyEnv(vec3 d,float rough){ float y=d.y; float h=1.-abs(y); vec3 up=mix(uZe
 vec3 skyIrr(vec3 n){ float t=n.y*.5+.5; vec3 c=mix(uGnd,mix(uHor,uZen,smoothstep(.35,1.,t)*.74),smoothstep(0.,.75,t)); c+=uGlow*.35*max(dot(n,normalize(uSunDir*vec3(1.,.25,1.))),0.); return c*uAmb*uFill*3.14159265; }
 float shTap(highp sampler2DShadow m,vec3 c,float r){ vec2 t=vec2(r)/2048.; float s=texture(m,c)*.28; s+=texture(m,c+vec3(t.x,t.y*.4,0.))*.18; s+=texture(m,c+vec3(-t.x*.4,t.y,0.))*.18; s+=texture(m,c+vec3(-t.x,-t.y*.4,0.))*.18; s+=texture(m,c+vec3(t.x*.4,-t.y,0.))*.18; return s; }
 float sunShadow(vec3 wp,vec3 wn){ if(uShOn<.5)return 1.; float nl=clamp(dot(wn,uSunDir),0.,1.); vec3 p=wp+wn*(.035+.05*(1.-nl)); vec3 c=(uShM0*vec4(p,1.)).xyz; vec3 e=abs(c-.5); float m=max(e.x,e.y); float s1=1.; if(m>.42){ vec3 q=(uShM1*vec4(wp+wn*(.16+.2*(1.-nl)),1.)).xyz; vec3 f=abs(q-.5); if(max(f.x,f.y)<.495&&q.z<1.)s1=shTap(uSh1,q,1.3); if(m>=.49)return s1; } float s0=shTap(uSh0,c,1.5); return mix(s0,s1,smoothstep(.42,.49,m)); }
-vec3 ptLights(vec3 wp,vec3 wn){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec3 d=uPL[i].xyz-wp; float q=dot(d,d),r=uPL[i].w; float a=clamp(1.-q/(r*r),0.,1.); c+=uPC[i]*a*a*(.25+.75*max(dot(wn,d)*inversesqrt(q+.01),0.))/(1.+q*.35); } return c; }
+vec3 ptLights(vec3 wp,vec3 wn){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec3 d=uPL[i].xyz-wp; float q=dot(d,d),r=uPL[i].w; float a=clamp(1.-q/(r*r),0.,1.); c+=uPC[i]*a*a*(.25+.75*max(dot(wn,d)*inversesqrt(q+.01),0.))/(1.+q*.35); }
+ if(uNight>.01){ /* 塔の砂の光。夜は町でいちばん大きな灯り。テラスの縁より下は影になる */ vec3 d=vec3(0.,18.5,0.)-wp; float q=dot(d,d),r=max(length(wp.xz),.01); float vs=wp.y>9.6||r<10.6?1.:smoothstep(7.5,12.5,wp.y+(18.5-wp.y)*(r-10.6)/r); c+=uNight*vec3(1.,.56,.20)*vs*1.6*(.22+.78*max(dot(wn,d)*inversesqrt(q+.01),0.))/(1.+q*.0042); } return c; }
 vec3 fogColor2(vec3 d){ float s=max(dot(d,uSunDir),0.); return uHor*1.02+uGlow*(pow(s,6.)*.55+pow(s,40.)*.5); }
 vec3 applyFog(vec3 c,vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); float h=exp(-max(wp.y,0.)*.012); float f=1.-exp(-pow(d*uFogD*h,1.35)); return mix(c,fogColor2(v/max(d,.001))*uAmb,clamp(f,0.,.96)); }
 `;
@@ -25,15 +26,15 @@ C3.fog_pars_fragment='varying vec3 vWPos;\n'+COMMON;
 C3.fog_fragment='{ vec3 q_=gl_FragColor.rgb; float s_=q_.r+q_.g+q_.b; if(isnan(s_)||isinf(s_))q_=vec3(.05); gl_FragColor.rgb=applyFog(clamp(q_,0.,24.),vWPos); }';
 C3.lights_fragment_begin=C3.lights_fragment_begin
  .replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=sunShadow(vWPos,normalize(inverseTransformDirection(vNormal,viewMatrix)));')
- .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );','vec3 nW_=inverseTransformDirection(normal,viewMatrix); vec3 irradiance = skyIrr(nW_)+ptLights(vWPos,nW_)*3.14159;')
+ .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );','vec3 nW_=inverseTransformDirection(normal,viewMatrix); vec3 pL_=ptLights(vWPos,nW_); vec3 irradiance = skyIrr(nW_)+pL_*3.14159;')
  .replace('vec3 radiance = vec3( 0.0 );','vec3 radiance = skyEnv(reflect(normalize(vWPos-cameraPosition),nW_),material.roughness);');
 // 材質へ共通ユニフォームを差し込む。edit(shader) で個別の改造を足す
 export function patch(m,edit,key=''){ m.fog=true; m.onBeforeCompile=(s)=>{ Object.assign(s.uniforms,U,m.userData.u||{}); if(edit)edit(s); }; m.customProgramCacheKey=()=>'p'+key; return m; }
 
 // ---- 砂の量 S から空の色を決める（L1: 砂＝光＝時刻） ----
 const K=[ // S, 仰角, 方位, 太陽色, 天頂, 水平線, 地面の照り返し, 太陽のにじみ, 強さ, 環境
- [0.00,-14,2.95,[.60,.05,275],[.36,.090,270],[.50,.075,280],[.33,.045,282],[.24,.05,300],.0,1.08],
- [0.10,-3,2.86,[.74,.085,48],[.46,.095,272],[.65,.078,325],[.42,.042,300],[.66,.12,38],.42,1.0],
+ [0.00,-14,2.95,[.60,.05,275],[.37,.090,262],[.50,.070,258],[.33,.045,262],[.24,.05,280],.0,1.08],
+ [0.10,-3,2.86,[.74,.085,48],[.46,.095,267],[.64,.068,322],[.41,.042,284],[.66,.12,38],.42,1.0],
  [0.22,7,2.72,[.82,.115,60],[.60,.080,275],[.84,.092,58],[.57,.055,50],[.76,.14,57],2.7,1.0],
  [0.45,20,2.40,[.90,.085,77],[.70,.085,250],[.90,.060,84],[.68,.055,72],[.80,.10,77],3.6,1.05],
  [0.72,37,1.90,[.96,.045,87],[.72,.100,246],[.93,.032,215],[.74,.045,80],[.70,.05,85],3.9,1.05],
@@ -48,9 +49,9 @@ export function setSky(S){ S=clamp(S); let i=0; while(i<K.length-2&&S>K[i+1][0])
   U.uFill.value=1+.62*ss(.03,.16,S)*(1-ss(.34,.62,S))+.18*(1-ss(.03,.16,S)); U.uAmb.value=mix(a[9],b[9],t); sun.I=I; sun.real=sun.dir; return sun; }
 
 // ---- 影: 深度テクスチャ＋比較サンプラ。近(毎フレーム) と 全体(太陽が動いた時だけ) ----
-export class Shadows{ constructor(r,size=2048){ this.r=r; const mk=()=>{ const d=new THREE.DepthTexture(size,size,THREE.UnsignedIntType); d.compareFunction=THREE.LessEqualCompare; d.minFilter=d.magFilter=THREE.LinearFilter; const t=new THREE.WebGLRenderTarget(size,size,{depthTexture:d,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false}); return t; };
+export class Shadows{ constructor(r,size=2048){ this.r=r; this.leaf={value:null}; const mk=()=>{ const d=new THREE.DepthTexture(size,size,THREE.UnsignedIntType); d.compareFunction=THREE.LessEqualCompare; d.minFilter=d.magFilter=THREE.LinearFilter; const t=new THREE.WebGLRenderTarget(size,size,{depthTexture:d,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false}); return t; };
     this.rt=[mk(),mk()]; this.cam=[new THREE.OrthographicCamera(-1,1,1,-1,1,300),new THREE.OrthographicCamera(-1,1,1,-1,1,420)]; for(const c of this.cam)c.layers.set(1); this.cam[1].layers.enable(2); this.R=[27,84]; this.size=size;
-    this.mat=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}); this.mat.polygonOffset=true; this.mat.polygonOffsetFactor=1.6; this.mat.polygonOffsetUnits=2; this.mat.onBeforeCompile=(s)=>{ s.vertexShader=s.vertexShader.replace('#include <fog_vertex>',''); s.fragmentShader='void main(){ gl_FragColor=vec4(1.); }'; }; this.mat.fog=false;
+    this.mat=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}); this.mat.polygonOffset=true; this.mat.polygonOffsetFactor=1.6; this.mat.polygonOffsetUnits=2; this.mat.onBeforeCompile=(s)=>{ s.uniforms.tLf=this.leaf; s.vertexShader='attribute vec4 aux; varying vec3 vSu;\n'+s.vertexShader.replace('#include <fog_vertex>','vSu=vec3(uv,aux.x);'); s.fragmentShader='uniform highp sampler2DArray tLf; varying vec3 vSu; void main(){ if(vSu.z>18.5&&vSu.z<20.5&&texture(tLf,vSu).a<.4)discard; gl_FragColor=vec4(1.); }'; }; this.mat.fog=false;
     U.uSh0.value=this.rt[0].depthTexture; U.uSh1.value=this.rt[1].depthTexture; this.last=new V3(); this.dirty=true; this.n=0; this.farAge=99; this.calls=0; this.tris=0; }
   fit(i,c){ const cam=this.cam[i],R=this.R[i],d=U.uSunDir.value; cam.left=-R;cam.right=R;cam.top=R;cam.bottom=-R; cam.near=1; cam.far=i?420:260; cam.position.copy(c).addScaledVector(d,i?200:120); cam.up.set(0,1,0); cam.lookAt(c); cam.updateMatrixWorld(); // 画素に吸着してちらつきを抑える
     const px=2*R/this.size,m=cam.matrixWorldInverse.copy(cam.matrixWorld).invert(),p=new V3(0,0,0).applyMatrix4(m); const ox=(Math.round(p.x/px)*px-p.x),oy=(Math.round(p.y/px)*px-p.y); cam.left-=ox;cam.right-=ox;cam.top-=oy;cam.bottom-=oy; cam.updateProjectionMatrix();

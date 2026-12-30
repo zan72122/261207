@@ -1,8 +1,8 @@
 // 頂点を直接書く小さな造形器。部品はすべてこれで作り、1つの材質・1回の描画にまとめる
 import * as THREE from 'three';
 import {lch} from './util.js';
-export const LY={plaster:0,ashlar:1,rubble:2,timber:3,planks:4,clay:5,rooftile:6,brick:7,cloth:8,metal:9,wicker:10,sand:11,hay:12,smooth:13,leaf:14,scallop:15,rock:16};
-export const TILE=[2.4,2.4,2.0,1.0,1.0,1.0,2.0,1.0,.6,1.0,.5,1.0,.8,1.0,.5,2.0,3.0,.35,.4];
+export const LY={plaster:0,ashlar:1,rubble:2,timber:3,planks:4,clay:5,rooftile:6,brick:7,cloth:8,metal:9,wicker:10,sand:11,hay:12,smooth:13,leaf:14,scallop:15,rock:16,sprig:19,blossom:20};
+export const TILE=[2.4,2.4,2.0,1.0,1.0,1.0,2.0,1.0,.6,1.0,.5,1.0,.8,1.0,.5,2.0,3.0,.35,.4,1.0,1.0];
 const enc=v=>v<=.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055;
 export const col=(L,C,H)=>lch(L,C,H).map(v=>Math.round(enc(v)*255));   // 頂点色は sRGB 8bit
 export const EM={none:0,window:1,lamp:2,fire:3,flower:4,leaf:5,glow:6}; // aux.z の意味

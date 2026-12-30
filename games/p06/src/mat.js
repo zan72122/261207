@@ -1,8 +1,8 @@
 // 材質。建材16種を配列テクスチャ1組にまとめ、町のほぼすべてを1つの材質で描く
-import * as THREE from 'three'; import {U,patch} from './gfx.js'; import {TILE} from './geo.js';
+import * as THREE from 'three'; import {U,patch} from './gfx.js'; import {TILE} from './geo.js'; import {sprig,blossom} from './leaves.js';
 async function img(u){ const i=new Image(); i.src=u; await i.decode(); return i; }
 // 画像を1層ずつ小さな canvas に写して画素を取り出す（iPad の canvas 面積上限を超えないため）
-export async function loadSet(base,name,size,L,ch,aniso){ const nf=Math.ceil(L/ch),fs=await Promise.all(Array.from({length:nf*2},(_,i)=>img(`${base}${name}_${i%2?'n':'a'}${i>>1}.webp`))); const A=new Uint8Array(size*size*4*L),o=new Uint8Array(size*size*4*L),W=size*4; const cv=(w,h)=>{ const c=document.createElement('canvas'); c.width=w;c.height=h; return c.getContext('2d',{willReadFrequently:true}); }; const xa=cv(size,size),xn=cv(W,size); for(let l=0;l<L;l++){ const f=(l/ch)|0,y0=(l%ch)*size,B=l*size*size*4; xa.drawImage(fs[f*2],0,y0,size,size,0,0,size,size); A.set(xa.getImageData(0,0,size,size).data,B); xn.drawImage(fs[f*2+1],0,y0,W,size,0,0,W,size); const pn=xn.getImageData(0,0,W,size).data; for(let y=0;y<size;y++)for(let x=0;x<size;x++){ const k=B+(y*size+x)*4,s=(y*W+x)*4; o[k]=pn[s];o[k+1]=pn[s+size*4];o[k+2]=pn[s+size*8];o[k+3]=pn[s+size*12]; } } xa.canvas.width=xn.canvas.width=1;
+export async function loadSet(base,name,size,L,ch,aniso){ const nf=Math.ceil(L/ch),fs=await Promise.all(Array.from({length:nf*2},(_,i)=>img(`${base}${name}_${i%2?'n':'a'}${i>>1}.webp`))); const N0=L; if(name==='build')L+=2; const A=new Uint8Array(size*size*4*L),o=new Uint8Array(size*size*4*L),W=size*4; const cv=(w,h)=>{ const c=document.createElement('canvas'); c.width=w;c.height=h; return c.getContext('2d',{willReadFrequently:true}); }; const xa=cv(size,size),xn=cv(W,size); for(let l=0;l<N0;l++){ const f=(l/ch)|0,y0=(l%ch)*size,B=l*size*size*4; xa.drawImage(fs[f*2],0,y0,size,size,0,0,size,size); A.set(xa.getImageData(0,0,size,size).data,B); xn.drawImage(fs[f*2+1],0,y0,W,size,0,0,W,size); const pn=xn.getImageData(0,0,W,size).data; for(let y=0;y<size;y++)for(let x=0;x<size;x++){ const k=B+(y*size+x)*4,s=(y*W+x)*4; o[k]=pn[s];o[k+1]=pn[s+size*4];o[k+2]=pn[s+size*8];o[k+3]=pn[s+size*12]; } } xa.canvas.width=xn.canvas.width=1; if(L>N0)[sprig(),blossom()].forEach((q,i)=>{ const B=(N0+i)*size*size*4; A.set(q.a,B); o.set(q.n,B); });
   const mk=(d,cs)=>{ const t=new THREE.DataArrayTexture(d,size,size,L); t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.colorSpace=cs;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=aniso;t.needsUpdate=true; t.onUpdate=()=>{t.image.data=null;}; return t; };
   return {a:mk(A,THREE.SRGBColorSpace),n:mk(o,THREE.NoColorSpace),bytes:size*size*4*L*2*1.333}; }
 export const TOWN_VERT_P=/*glsl*/`
@@ -14,7 +14,7 @@ export const TOWN_VERT_P=/*glsl*/`
 #endif
 attribute vec4 col; attribute vec4 aux; varying vec4 vC; varying vec3 vT; flat varying vec4 vX; uniform float uTime,uGreen,uBlossom; uniform vec3 uHero;
 #ifdef FAR_TIER
- attribute vec4 iCol; attribute vec4 iAux; uniform float uTile[19];
+ attribute vec4 iCol; attribute vec4 iAux; uniform float uTile[21];
 #endif
 `;
 export const TOWN_FRAG_P=/*glsl*/`varying vec4 vC; varying vec3 vT; flat varying vec4 vX; uniform highp sampler2DArray tA,tN; uniform float uFade; uniform vec3 uFire;
@@ -24,7 +24,7 @@ export function townEdit(o={}){ return (s)=>{ s.vertexShader=s.vertexShader.repl
   .replace('#include <begin_vertex>',`#include <begin_vertex>
    vC=vec4(pow(col.rgb,vec3(2.2)),col.a); vX=aux; vT=vec3(uv,aux.x);
   #ifdef LIT_INST
-   if(aux.z>1.5&&aux.z<2.5)vX.w=iLit*255.;
+   if(aux.z>1.5&&aux.z<2.5){ vX.w=iLit*255.; vC.rgb=mix(vec3(.050,.075,.095),vC.rgb,clamp(iLit,0.,1.)); }
   #endif
   #ifdef TINT_INST
    if(aux.x>12.5&&aux.x<13.5)vC.rgb*=pow(iTint.rgb,vec3(2.2));
@@ -38,13 +38,13 @@ export function townEdit(o={}){ return (s)=>{ s.vertexShader=s.vertexShader.repl
   if(aux.z>3.5&&aux.z<4.5){ vC.rgb=mix(vC.rgb*vec3(.30,.34,.14)+vec3(.03,.04,.01),vC.rgb,uBlossom); }`);
   if(o.vert)s.vertexShader=o.vert(s.vertexShader);
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+TOWN_FRAG_P)
-  .replace('#include <map_fragment>',(o.fade?`{ float bn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(bn>uFade)discard; }\n`:'')+(o.far||o.noDust?'':`if(uCutB.z>.5){ vec2 cd=vWPos.xz-uCutA.xy; if(abs(cd.x*uCutA.z-cd.y*uCutA.w)<uCutB.x&&abs(cd.x*uCutA.w+cd.y*uCutA.z)<uCutB.y&&vWPos.y>.05&&distance(vWPos,uSee.xyz)>.7)discard; }
- if(uSee.w>0.){ vec3 sd=uSee.xyz-cameraPosition,sv=vWPos-cameraPosition; float sl=length(sd); sd/=sl; float sa=dot(sv,sd); if(sa<sl-.7){ float sr=length(sv-sd*sa); float k=max(smoothstep(.6,1.05,sr/(uSee.w*(.3+.7*max(sa,0.)/sl))),step(sl-.7,sa))*smoothstep(1.3,2.1,length(sv)); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=k*1.01-.004)discard; } }\n`)+`vec4 aT=texture(tA,vT); gN=texture(tN,vT); diffuseColor.rgb*=vC.rgb*aT.rgb*1.62;
+  .replace('#include <map_fragment>',(o.noDust||o.far?'':`float A2=1.,bn_=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;\n`)+(o.fade?`A2=min(A2,uFade*1.1+bn_*.24);\n`:'')+(o.far||o.noDust?'':`if(uCutB.z>.5){ vec2 cd=vWPos.xz-uCutA.xy; if(abs(cd.x*uCutA.z-cd.y*uCutA.w)<uCutB.x&&abs(cd.x*uCutA.w+cd.y*uCutA.z)<uCutB.y&&vWPos.y>.05&&distance(vWPos,uSee.xyz)>.7)discard; }
+ if(uSee.w>0.){ vec3 sd=uSee.xyz-cameraPosition,sv=vWPos-cameraPosition; float sl=length(sd); sd/=sl; float sa=dot(sv,sd); if(sa<sl-.7){ float sr=length(sv-sd*sa); float k=smoothstep(.55,1.25,sr/(uSee.w*(.3+.7*max(sa,0.)/sl)))*smoothstep(1.2,2.3,length(sv)); k=max(k,smoothstep(sl-1.0,sl-.7,sa)); A2=min(A2,k>.99?1.:k+bn_*.22); } }\n`)+`vec4 aT=texture(tA,vT); gN=texture(tN,vT); ${o.noDust||o.far?'':`float fw_=max(fwidth(aT.a),.02); if(vX.x>18.5)A2*=clamp((aT.a-(vX.x>19.5?mix(1.08,.45,uBlossom):.45))/fw_+.5,0.,1.); if(A2<.06)discard; diffuseColor.a=A2;`} diffuseColor.rgb*=vC.rgb*aT.rgb*1.62;
    vec3 gW=normalize(inverseTransformDirection(vNormal,viewMatrix)); float du=uDust*smoothstep(.72,1.,gW.y+(gN.w-.5)*.35)*.6+uDust*.22*exp(-max(vWPos.y-1.5,0.)*.35); if(${o.noDust?'false':'vX.y<100.&&vX.z<.5'})diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.42,.20),clamp(du,0.,.8));`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(gN.z*(vX.z>.5&&vX.z<1.5?.18:1.),.06,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vX.y/255.;')
   .replace('#include <normal_fragment_maps>','{ vec2 xy=(gN.xy*2.-1.)*1.05; if(vX.z>.5&&vX.z<1.5)xy*=.1; normal=pn(normal,xy,vT.xy,-vViewPosition); }')
   .replace('#include <emissivemap_fragment>',`if(vX.z>.5&&vX.z<1.5){ float id=vX.w; float on=step(fract(id*.618),.72)*smoothstep(.25+fract(id*.37)*.5,.55+fract(id*.37)*.5,uNight); totalEmissiveRadiance+=vec3(1.7,.86,.30)*on*(.75+.25*gN.w); }
    else if(vX.z>1.5&&vX.z<2.5)totalEmissiveRadiance+=vec3(2.6,1.45,.50)*${o.lit?'(vX.w/255.)':'uLampOn'}*(.55+.75*uNight); else if(vX.z>2.5&&vX.z<3.5)totalEmissiveRadiance+=uFire*(.8+.2*sin(uTime*11.+vWPos.x*9.)*sin(uTime*7.3+vWPos.y*13.)); else if(vX.z>5.5)totalEmissiveRadiance+=vC.rgb*1.4;`)
-  .replace('#include <aomap_fragment>',`float ao_=vC.a; reflectedLight.indirectDiffuse*=ao_*mix(vec3(1.10,1.0,.93),vec3(1.),ao_); reflectedLight.indirectSpecular*=ao_*smoothstep(0.,.6,ao_); reflectedLight.directDiffuse*=mix(.62,1.,ao_);`); if(o.frag)s.fragmentShader=o.frag(s.fragmentShader); }; }
+  .replace('#include <aomap_fragment>',`float ao_=vC.a; reflectedLight.indirectDiffuse*=ao_*mix(vec3(1.10,1.0,.93),vec3(1.),ao_); reflectedLight.indirectSpecular*=ao_*smoothstep(0.,.6,ao_); reflectedLight.directDiffuse*=mix(.62,1.,ao_); reflectedLight.indirectSpecular+=material.specularColor*pL_*metalnessFactor*.75*ao_;`); if(o.frag)s.fragmentShader=o.frag(s.fragmentShader); }; }
 export const fireU={value:new THREE.Color(0,0,0)};
-export function townMat(tex,o={}){ const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:o.side||THREE.FrontSide}); m.userData.u={tA:{value:tex.a},tN:{value:tex.n},uFade:{value:1},uFire:fireU,uTile:{value:TILE},...(o.u||{})}; return patch(m,townEdit(o),'town'+(o.lit?'L':'')+(o.tint?'T':'')+(o.far?'F':'')+(o.fade?'D':'')+(o.key||'')); }
+export function townMat(tex,o={}){ const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:o.side||THREE.FrontSide,alphaToCoverage:!(o.noDust||o.far)}); m.userData.u={tA:{value:tex.a},tN:{value:tex.n},uFade:{value:1},uFire:fireU,uTile:{value:TILE},...(o.u||{})}; return patch(m,townEdit(o),'town'+(o.lit?'L':'')+(o.tint?'T':'')+(o.far?'F':'')+(o.fade?'D':'')+(o.key||'')); }
