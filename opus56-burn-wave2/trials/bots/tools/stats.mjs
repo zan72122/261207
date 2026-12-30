@@ -13,7 +13,7 @@ export const METRICS = {
   ],
   c08: [{ k: 'pop', name: 'かぶが抜けるまで（秒）', kind: '段階', low: true }, { k: 'hits', name: '拍に合った回数', kind: '溜まる物' }, { k: 'best', name: '続けて拍に合った最長', kind: '連鎖' }],
 };
-export const BOT_NAMES = { idle: '放置型', mash: '連打型', curious: '好奇心型', shortest: '最短型', twin: 'ものまね型', late: '時刻ずらし型' };
+export const BOT_NAMES = { idle: '放置型', mash: '連打型', curious: '好奇心型', shortest: '最短型', twin: 'ものまね型', late: 'おくれ型' };
 
 export const load = f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
 const sorted = a => [...a].sort((x, y) => x - y);

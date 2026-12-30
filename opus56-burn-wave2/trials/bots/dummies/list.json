@@ -61,5 +61,10 @@
   "more": [
    "dummies/m01-story/bot.js"
   ]
+ },
+ "c08-nobeat": {
+  "game": "c08",
+  "label": "拍なし",
+  "file": "dummies/c08-nobeat/index.html"
  }
 }

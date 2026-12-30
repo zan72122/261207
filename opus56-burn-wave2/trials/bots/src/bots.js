@@ -34,11 +34,15 @@
       for (;;) yield null;
     },
 
-    // 照合用（時刻ずらし型）：別のボットの手の動きを、場所・長さ・順番・回数はそのままに、押しはじめる時刻だけをでたらめに変えて再生する
+    // 照合用（おくれ型）：別のボットの手の動きを、場所・長さ・順番はそのままに、次に押すまでの間だけを 0〜2割でたらめに延ばして再生する。
+    // 時刻が少しずつ遅れて、ねらった瞬間からずれていく。間が縮むことは無いので、待ち時間中のむだ打ちは増えない
     *late(c) {
-      const S = []; let on = false, free = 0; for (const p of c.log) { if (p) { if (!on) S.push([]); S.at(-1).push(p); } else free++; on = !!p; }
-      const at = S.map(() => c.rnd() * Math.max(0, free - S.length)).sort((a, b) => a - b).map((v, i) => Math.floor(v) + i + 1); // 指を離している時間を、押すあいだへでたらめに配り直す（必ず1コマは離す）
-      let used = 0; for (let i = 0; i < S.length; i++) { for (; used < at[i]; used++) yield null; for (const p of S[i]) yield { x: p[0], y: p[1] }; }
+      let gap = 0, owe = 0;
+      for (const p of c.log) {
+        if (!p) { gap++; yield null; continue; }
+        if (gap) { owe += gap * .2 * c.rnd(); gap = 0; for (; owe >= 1; owe--) yield null; } // 1コマに満たない遅れは、次の間へ持ち越す
+        yield { x: p[0], y: p[1] };
+      }
       for (;;) yield null;
     },
 

@@ -14,6 +14,8 @@ $RUN --out results/extra.jsonl --builds m09-eff10,m09-eff25,m09-eff50,m09-eff75 
 $RUN --out results/extra.jsonl --builds m09-anytap,m09,m01 --bots mash,curious --rate 1 --seeds 1-5
 # 5. 見逃す例：正しい物を押すと決まった一歩だけ進む「一本道」（種 1〜5）
 $RUN --out results/extra.jsonl --builds m01-story --seeds 1-5
-# 6. 誤って疑う例：間合いで遊ぶゲーム（c08）。追加検査の「時刻ずらし型」は、どこでも同じ版にも当てて比べる（種 1〜5）
-$RUN --out results/extra.jsonl --builds c08 --bots idle,mash,curious,shortest,twin,late --seeds 1-5
+# 6. 誤って疑う例：間合いで遊ぶゲーム（c08）と、その拍の判定だけを外した版。追加検査の「おくれ型」は、どこでも同じ版にも当てて比べる（種 1〜5）
+$RUN --out results/extra.jsonl --builds c08,c08-nobeat --bots idle,mash,curious,shortest,twin,late --seeds 1-5
 $RUN --out results/extra.jsonl --builds m09-anytap --bots late --seeds 1-5
+# 7. 一本道版を10分ずつ遊ばせる：180秒では、最短型のほかはほとんどゴールに着かないため（種 1〜5）
+node tools/run.mjs --secs 600 --out results/long.jsonl --builds m01-story --bots mash,curious --seeds 1-5

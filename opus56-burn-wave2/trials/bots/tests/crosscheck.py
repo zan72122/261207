@@ -18,7 +18,7 @@ for b, bots in data.items():
 out = subprocess.run(['node', os.path.join(root, 'tools/judge.mjs'), path] + (['--builds', ','.join(only)] if only else []), capture_output=True, text=True, check=True).stdout.split('\n\n')[0].splitlines()[2:]
 bad = 0
 for line in out:
-    if line.startswith('追加検査'):  # 間合いの点（最短×時刻ずらし）
+    if line.startswith('追加検査'):  # 間合いの点（最短×おくれ）
         b = line.split(' ')[1].split('：')[0]; bots = data[b]; t = median([value([m[k] for m in bots['shortest']], [m[k] for m in bots['late']]) for k in KEYS[b.split('-')[0]]])
         ok = abs(float(line.split('） ')[1].split(' ')[0]) - t) <= .00501; bad += not ok; print('OK ' if ok else 'NG ', b.ljust(14), f'間合いの点 {t:.3f}'); continue
     c = [x.strip().strip('*') for x in line.strip('|').split('|')]; m = mine[c[0]]; touch, pick = max(m[:3]), max(m[3:]); want = [min(touch, pick), touch, pick] + m

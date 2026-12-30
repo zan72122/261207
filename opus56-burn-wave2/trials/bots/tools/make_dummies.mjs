@@ -79,4 +79,8 @@ window.__ADAPTER.shortest = function* (c, tap) {
 };
 `);
 
+// 6. 拍なし：c08 の拍の判定を外し、いつ叩いても「合った」ことにする。数えるのは1拍に最初の1回だけという待ち時間は残る。直すのは js/game.js だけで、ほかは原本を読む
+save('c08-nobeat', 'c08', '拍なし', title(src('c08').replace(/src="js\/(?!game)/g, 'src="../../games/c08/js/'), '拍なし'));
+mkdirSync(join(ROOT, 'dummies/c08-nobeat/js'), { recursive: true }); write(join(ROOT, 'dummies/c08-nobeat/js/game.js'), put(readFileSync(join(ROOT, 'games/c08/js/game.js'), 'utf8'), "q: ae <= 0.11 ? 'perfect' : ae <= 0.21 ? 'good' : 'off'", () => "q: 'perfect'"));
+
 write(join(ROOT, 'dummies/list.json'), JSON.stringify(list, null, 1)); console.log(Object.entries(list).map(([k, v]) => `${k.padEnd(14)} ${v.label}`).join('\n'));
