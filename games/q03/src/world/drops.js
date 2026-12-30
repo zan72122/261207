@@ -13,11 +13,11 @@ export class Drops {
   }
   // 並べ方：ゆるい蛇行の帯＋ところどころに大きなしずく
   lay(track, hue, n, mix = false) {
-    this.list = []; this.track = track; const a = 1.5, L = track.length - 1.6; this.wave = 1 + Math.round(track.length / 11); for (let i = 0; i < n && i < MAX; i++) { const u = (i + .5) / n, s = a + (L - a) * u, big = i % 9 === 5, ph = Math.sin(u * Math.PI * 2 * this.wave * .75 + hue) * .62 * smooth(0, .08, u), f = track.at(s), up = V.norm(V.add(V.mul(f.n, Math.cos(ph)), V.mul(f.b, -Math.sin(ph)))), q = V.add(f.p, V.add(V.mul(f.n, TROUGH.r * (1 - Math.cos(ph))), V.mul(f.b, TROUGH.r * Math.sin(ph)))), h = mix ? i % 7 : hue; this.list.push({ s, ph, p: V.mad(q, up, .24), up, big, st: 0, t: -u * 1.1, hue: h, k: i, x: [0, 0, 0] }); } for (let i = 0; i < MAX; i++) this.m.setColorAt(i, HUE[this.list[i]?.hue ?? 0]); this.m.instanceColor.needsUpdate = true; this.m.count = this.list.length;
+    this.list = []; this.track = track; const a = 1.5, L = track.length - 1.6; this.wave = 1 + Math.round(track.length / 11); for (let i = 0; i < n && i < MAX; i++) { const u = (i + .5) / n, s = a + (L - a) * u, big = i % 9 === 5, ph = big ? (i % 18 === 5 ? .6 : -.6) * (hue % 2 ? -1 : 1) : Math.sin(u * Math.PI * 2 * this.wave * .75 + hue) * .62 * smooth(0, .08, u), f = track.at(s), up = V.norm(V.add(V.mul(f.n, Math.cos(ph)), V.mul(f.b, -Math.sin(ph)))), q = V.add(f.p, V.add(V.mul(f.n, TROUGH.r * (1 - Math.cos(ph))), V.mul(f.b, TROUGH.r * Math.sin(ph)))), h = mix ? i % 7 : hue; this.list.push({ s, ph, p: V.mad(q, up, .24), up, big, st: 0, t: -u * 1.1, hue: h, k: i, x: [0, 0, 0] }); } for (let i = 0; i < MAX; i++) this.m.setColorAt(i, HUE[this.list[i]?.hue ?? 0]); this.m.instanceColor.needsUpdate = true; this.m.count = this.list.length;
   }
   get left() { return this.list.filter(d => d.st === 0).length; } get carried() { return this.list.filter(d => d.st === 1).length; }
-  // 触れたしずくを連れて行く
-  pick(s, ph, reach, cb) { for (const d of this.list) if (d.st === 0 && d.t > 0 && Math.abs(d.s - s) < .5 && Math.abs(d.ph - ph) * TROUGH.r < reach) { d.st = 1; d.t = 0; d.x = d.p.slice(); d.from = d.p.slice(); cb(d); } }
+  // 触れたしずくを連れて行く。wide は大きなしずくに届く幅（友だちは0で、とれない）
+  pick(s, ph, reach, wide, cb) { for (const d of this.list) if (d.st === 0 && d.t > 0 && Math.abs(d.s - s) < .5 && Math.abs(d.ph - ph) * TROUGH.r < (d.big ? wide : reach)) { d.st = 1; d.t = 0; d.x = d.p.slice(); d.from = d.p.slice(); cb(d); } }
   // 器へ順に飛ばす
   pour(mouth) { const c = this.list.filter(d => d.st === 1); c.forEach((d, i) => { d.st = 2; d.wait = .12 + i * Math.min(.06, 1.5 / c.length); d.t = 0; d.a = d.x.slice(); d.side = [(this.R() - .5) * 1.1, 1.5 + this.R() * 1.3, (this.R() - .5) * 1.1]; }); this.mouth = mouth; return c.length; }
   // 取り残し：その場ではじけて消える

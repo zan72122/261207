@@ -25,7 +25,7 @@ export class Friends {
   cheer() { for (const f of this.list) f.happy = 2.4 + f.i * .1; }
   poke(f) { f.jump = 1; f.happy = 1; }
   reset() { for (const f of this.list) { f.state = 'away'; f.me.visible = false; } this.trail.length = 0; this.D = 0; this.boardD = null; for (const f of this.list) f.en = 0; }
-  update(dt, ground, resting, camPos, sliding) {
+  update(dt, ground, resting, camPos, sliding, hero) {
     const vD = dt ? (this.D - (this.D0 ?? this.D)) / dt : 0; this.D0 = this.D; let prev = null;
     const M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), order = this.list.filter(f => f.state !== 'away'); let slot = 0;
     for (const f of order) {
@@ -39,6 +39,8 @@ export class Friends {
         else { // 足をそろえて跳ねながらついていく。止まると、姫のまわりに輪になる
           const press = clamp(1 - (this.D - f.d) / (GAP * (k + 1))) * (resting ? 1 : .0), lane = (k % 2 ? 1 : -1) * .34; f.off = (f.off ?? 0) + (press - (f.off ?? 0)) * (1 - Math.exp(-dt * 4)); const l = [Math.cos(a.yaw), 0, -Math.sin(a.yaw)], stair = a.mode === 'climb', q = V.add(a.p, V.mul(l, lane * (stair ? .9 : 1) * (1 - f.off))); q[0] += RING[f.i][0] * f.off; q[2] += RING[f.i][1] * f.off; f.hop += step / (stair ? .5 : .62); const h = Math.abs(Math.sin(f.hop * Math.PI)); const g = stair ? ground(q[0], q[2]) : f.off > .05 || a.mode === 'walk' ? ground(q[0], q[2]) : q[1]; f.gy = f.gy == null || Math.abs(f.gy - g) > 2 ? g : f.gy + (g - f.gy) * (1 - Math.exp(-dt * 16)); if (f.last === 'slide') { f.last = 'walk'; f.jump = .9; f.gy = q[1]; } const go = clamp(f.spd / 1.2); target = [q[0], f.gy + h * (.1 + .05 * go) * go * (1 + (f.happy > 0 ? .5 : 0)), q[2]]; f.p = f.p && V.dist(f.p, target) < 3 ? V.lerp(f.p, target, 1 - Math.exp(-dt * 22)) : target; moving = go; yaw = go > .15 ? a.yaw : Math.atan2(camPos[0] - f.p[0], camPos[2] - f.p[2]) * .8; f.sq += ((1 - h) * .13 * go - f.sq) * .4; if (stair) moving = 1; }
       }
+      // 平らな所では、姫や先にいる友だちと重ならないよう、水平に押し離す
+      if (!sit && f.state !== 'ride' && f.last !== 'slide' && this.at(f.d)?.mode !== 'climb') for (let n = 0; n < 2; n++) for (const o of [hero && { p: hero, r: .56 }, ...order.slice(0, k).filter(o => o.last !== 'slide' && o.state !== 'ride').map(o => ({ p: o.p, r: .46 }))]) { if (!o || Math.abs(o.p[1] - f.p[1]) > .9) continue; let x = f.p[0] - o.p[0], z = f.p[2] - o.p[2], l = Math.hypot(x, z); if (l >= o.r) continue; if (l < .02) { x = Math.cos(f.i * 2.4); z = Math.sin(f.i * 2.4); l = 1; } const e = (o.r - Math.min(l, o.r)) * (1 - Math.exp(-dt * 26)); f.p[0] += x / l * e; f.p[2] += z / l * e; }
       if (f.jump > 0) { f.jump = Math.max(0, f.jump - dt * 1.7); } if (f.happy > 0) f.happy -= dt; const hj = f.happy > 0 && !moving && !sit ? Math.abs(Math.sin((f.happy + f.i * .37) * 5.2)) * .26 : 0; const jy = Math.sin(Math.PI * clamp(1 - f.jump)) * (f.jump > 0 ? .5 : 0) + hj;
       let d = (yaw - f.yaw) % 6.283; if (d > 3.1416) d -= 6.283; if (d < -3.1416) d += 6.283; f.yaw += d * (1 - Math.exp(-dt * 9));
       if (f.state === 'ride') { continue; }
