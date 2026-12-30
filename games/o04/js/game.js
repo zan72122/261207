@@ -22,17 +22,17 @@ function tint(m) { // 絵の具のように混ぜる
 const size = (f, G) => f.i === GIANT ? 1.05 + 1.35 * G : .67 + .61 * Math.pow(G, .85);
 const S = { t: 0, scale: 1, scaleT: 1, count: 0, cycle: 0, tod: 0, todT: 0, fest: 0, festT: 0, chain: null, beat: 0, ripe: 0, touched: false, idle: 0, frames: 0, best: 0, grown: 0, split: 0 };
 const fruits = [], gums = [], halves = [], orns = [], parts = [], flowers = [], ptrs = new Map(), timers = [];
-for (let i = 0; i < 8; i++) { const s = new Soft(), sl = SLOT[i] || [0, -.1]; s.hx = sl[0]; s.hz = sl[1]; fruits.push({ i, s, mesh: g.fruitMesh(), on: false, G: 0, C: 0, ck: [0,1,0], mix: [0,0,0], seed: i*3.7, kind: 0, glow: 0, gT: 0, swell: 0, ripe: false, pop: 0, back: 0, dirty: true, sx: sl[0], sz: sl[1], seen: false, wet: 0, up: false, hop: false, ghost: false, bumpT: 0 }); if (i === GIANT) s.canLift = false; }
+for (let i = 0; i < 8; i++) { const s = new Soft(), sl = SLOT[i] || [0, -.1]; s.hx = sl[0]; s.hz = sl[1]; fruits.push({ i, s, mesh: g.fruitMesh(), on: false, G: 0, C: 0, ck: [0,1,0], mix: [0,0,0], seed: i*3.7, kind: 0, glow: 0, gT: 0, swell: 0, ripe: false, pop: 0, back: 0, dirty: true, sx: sl[0], sz: sl[1], seen: false, born: 0, wet: 0, up: false, hop: false, ghost: false, bumpT: 0 }); if (i === GIANT) s.canLift = false; }
 const top = (() => { let b = 0; for (let i = 0; i < N; i++) if (DIR[i*3+1] > DIR[b*3+1]) b = i; return b; })();
 const mSun = g.sunflower(), mStalk = g.stalk(), mFlower = g.flower(); g.plants(SLOT);
 for (let i = 0; i < 7; i++) flowers.push({ x: (i-3)*2.02 + (i%2?.12:-.1), z: -5.35 - (i%2)*.25, b: 0, v: 0, T: 0, spin: 0, w: 0, nod: 0 });
 const later = (d, f) => timers.push([S.t + d, f]);
 
-function sprout(f, G, S0) { const s = f.s; f.on = true; f.G = G || 0; f.C = 0; f.mix = [0,0,0]; f.mix[Math.random()*3|0] = .26; /* 生まれつきの、ほんのりした色ぐせ */ f.ripe = f.seen = false; f.glow = f.gT = f.swell = 0; f.seed = Math.random()*40; f.kind = f.i === GIANT ? 2 : Math.random() < .55 ? 0 : 1 + (Math.random()*3|0); const sl = SLOT[f.i] || [0,-.1]; f.sx = sl[0]; f.sz = sl[1]; s.hx = f.sx + rnd(-.12,.12); s.hz = f.sz + rnd(-.1,.1); f.wet = 0; f.up = f.hop = f.ghost = f.wetted = false; s.W = weightOf(f);
+function sprout(f, G, S0) { const s = f.s; f.on = true; f.G = G || 0; f.C = 0; f.mix = [0,0,0]; f.born = Math.random()*3|0; f.mix[f.born] = .26; /* 生まれつきの、ほんのりした色ぐせ */ f.ripe = f.seen = false; f.glow = f.gT = f.swell = 0; f.seed = Math.random()*40; f.kind = f.i === GIANT ? 2 : Math.random() < .55 ? 0 : 1 + (Math.random()*3|0); const sl = SLOT[f.i] || [0,-.1]; f.sx = sl[0]; f.sz = sl[1]; s.hx = f.sx + rnd(-.12,.12); s.hz = f.sz + rnd(-.1,.1); f.wet = 0; f.up = f.hop = f.ghost = f.wetted = false; s.W = weightOf(f);
   s.reset(.12); s.St = size(f, f.G); f.rings = null; f.dirty = true; if (S.t > 0) puffs([s.hx, .3, s.hz], [.95,.85,.6], 5, .8); if (S.touched) A.sprout(f.i); }
 
 /* ---- 重さ：育つほど重い。おすと詰まって重く、ひっぱると空気をふくんで軽い。雨をのむと重い ---- */
-function weightOf(f) { if (f.i === GIANT) return 1; const m = f.mix, t = m[0]+m[1]+m[2] || 1; return clamp(.20 + .40*f.G + .45*(m[2]-m[1])/t + .30*f.wet, 0, 1); }
+function weightOf(f) { if (f.i === GIANT) return 1; const m = f.mix, b = k => Math.max(0, m[k] - (k === f.born ? .26 : 0)); /* 生まれつきの色ぐせは、重さに入れない */ return clamp(.20 + .40*f.G + .45*(b(2) - b(1))/Math.max(.4, b(0)+b(1)+b(2)) + .30*f.wet, 0, 1); }
 function drink(f, a) { a = Math.min(a, 1 - f.wet); /* いっぱいになったら、もうのまない。雨だけでは +.07 までしか育たない */ f.wet += a; if (a > 0 && f.G < .98) { f.G = Math.min(.98, f.G + a*.07); f.s.St = size(f, f.G); } }
 function plucked(f) { f.up = true; const s = f.s; A.pluck(s.S, s.W); g.gust = [s.hx, s.hz, .5, 0]; puffs([s.hx, .08, s.hz + .3], lin('#f0d49a'), 5, .8); }
 /* 着地。v=ぶつかった速さ。重いほど、つぶれ・くぼみ・まわりへの響きが大きい */
@@ -97,7 +97,8 @@ function burst(f, k, n) {
   /* 奥の半分：断面を見せてから、ロープへ飛んでいく。大すいかはその場に残る */
   halves.push({ ...base, m: back, p: m.slice(), p0: m.slice(), t: 0, mode: big ? 'stay' : 'fly', slot: big ? -1 : S.count + k, d: big ? 0 : .62 + k*.10, sx: big ? -sp*1.75 : 0, sc: 1, lift: 1 });
   let hi = 0; { const u = g.up[1], w = -g.fw[1]; for (let i = 0; i < N*3; i += 3) { const a = [s.x[i]-m[0], s.x[i+1]-m[1], s.x[i+2]-m[2]]; hi = Math.max(hi, v3.dot(a, g.fw)*-w - v3.dot(a, g.up)*u); } } // うら返して立てたときの足もと
-  halves.push({ ...base, m: front, p: m.slice(), p0: m.slice(), t: 0, mode: 'flip', p1: big ? [sp*2.0, hi*.96, m[2] + 1.3] : [clamp(m[0]*1.05 + rnd(-.35,.35), -5.6, 5.6), hi*.96, m[2] + 1.0 + R*.55], sc: 1, lift: 1, tw: rnd(-.35,.35) });
+  const z1 = Math.min(m[2] + 1.0 + R*.55, 4.3), lx = s.wide(z1, R*1.38, 1.0); // 断面が画面の外へ出ない所に寝かせる
+  halves.push({ ...base, m: front, p: m.slice(), p0: m.slice(), t: 0, mode: 'flip', p1: big ? [sp*2.0, hi*.96, m[2] + 1.3] : [clamp(m[0]*1.05 + rnd(-.35,.35), -lx, lx), hi*.96, z1], sc: 1, lift: 1, tw: rnd(-.35,.35) });
   f.on = false; f.back = 0; S.split++; if (!big) later(.9 + k*.12, () => B.seed(m[0] + rnd(-.4,.4), m[2] + .9, col));
   /* 中身：触り方の割合で、まる・ほし・ハートが決まる */
   const tot = f.mix[0]+f.mix[1]+f.mix[2] || 1, cnt = Math.min(big ? 150 : Math.round((9 + 17*f.G) * (.75 + .05*n)), 300 - gums.length);
@@ -170,7 +171,7 @@ function pick(x, y) {
   const v = 1 - y/g.H*2; if (v < .56) return { k: 'sea', x }; if (S.tod > 1.4) return { k: 'night', x, y }; return { k: g.cloudAt((x/g.W*2-1)*.36 + .5 + B.cl, (v - .56)/.56) > .4 ? 'cloud' : 'sky', x, y };
 }
 const boom = (x, y) => { if (S.t - (S.fwT||0) > .13) { S.fwT = S.t; firework(x/g.W, y < g.H*.33 ? y/g.H : rnd(.06,.27)); } }, late = () => S.fest === 2 && !fruits.some(f => f.on); // 大すいかが割れたあとは、どこを触っても花火
-function jab(p, h) { const s = h.f.s, i = h.i*3, r = g.ray(p.x, p.y); s.impulse(s.x[i] - r[0]*.2, s.x[i+1] - r[1]*.2, s.x[i+2] - r[2]*.2, -3.2, .5); A.pu(s.S, pan(h.f)); } // 割れている最中：つかめないが、へこんで鳴る
+function jab(p, h) { const s = h.f.s, i = h.i*3; s.normals(); const c = s.grab(h.i, g.ray(p.x, p.y)); later(.10, () => s.release(c)); puffs([s.x[i], s.x[i+1], s.x[i+2]], tint(h.f.mix).c, 3, .8); A.pu(s.S, pan(h.f)); } // 割れている最中：つかめないが、いつもと同じだけへこんで、鳴る
 const REG = {
   fruit(p, q) { if (!S.chain && S.fest !== 1) take(p, q.h, false); else jab(p, q.h); }, giant(p, q) { if (!S.chain && S.fest !== 1) take(p, q.h, false); else jab(p, q.h); },
   gum(p) { poke(p, true); if (late()) boom(p.x, p.y); }, half(p, q) { q.hf.kv = 5; A.pu(q.hf.S, 0); puffs([q.hf.p[0], .3, q.hf.p[2] + .4], q.hf.c, 3, .7); if (late()) boom(p.x, p.y); },
@@ -206,7 +207,7 @@ function ghost(dt) {
   if (S.chain || S.fest === 1) { hint(false); return; }
   if (!H.on) { if (ptrs.size) return; H.cool -= dt; if (H.cool > 0) return; const l = fruits.filter(f => f.on && f.s.S > .4); if (!l.length) return; const w = l.filter(f => f.ripe), y = l.filter(f => !f.ripe); H.f = (y.length ? y : w)[(H.n * 3 + 1) % (y.length || w.length)]; H.on = true; H.t = 0; H.b = null; H.pull = H.n % 3 > 0; H.up = H.n % 3 === 2; H.n++; H.el.setAttribute('class', 'on'); }
   H.t += dt; const f = H.f, s = f.s, t = H.t, b = H.b || g.project([s.m[0], s.m[1] + s.S*.12, s.m[2] + s.S*.75]), u = g.H / 1000, R = s.S*g.H/(2*g.tv*b[2]); let dx = 0, dy = 0, press = 0;
-  if (H.pull) { press = t > .55 && t < 2.0 ? 1 : 0; const k = smooth(.7, 1.6, t); const side = b[0] > g.W/2 ? 1 : -1; dx = side * k * .82*R; dy = -k*.12*R; if (H.up) { dx *= .3; dy = -k*Math.min(330*u, b[1] - .20*g.H); } } else { const c = (t - .5) % .62; press = t > .5 && t < 2.2 && c < .24 ? 1 : 0; }
+  if (H.pull) { press = t > .55 && t < 2.0 ? 1 : 0; const k = smooth(.7, 1.6, t); let side = b[0] > g.W/2 ? 1 : -1; if (Math.abs(b[0] + side*.82*R - g.W/2) > g.W*.40) side = -side; /* 端の実は、内がわへひっぱって見せる */ dx = side * k * .82*R; dy = -k*.12*R; if (H.up) { dx *= .3; dy = -k*Math.min(330*u, b[1] - .20*g.H); } } else { const c = (t - .5) % .62; press = t > .5 && t < 2.2 && c < .24 ? 1 : 0; }
   const x = b[0] + dx, y = b[1] + dy; if (press && !H.p.c && f.on) { H.p.x = b[0]; H.p.y = b[1]; const h = hit(b[0], b[1]); if (h && h.f === f) { H.b = b; take(H.p, h); } } if (H.p.c) { H.p.x = x; H.p.y = y; follow(H.p); } if (!press && H.p.c) drop(H.p);
   const W = H.el.clientWidth || 120, off = press ? 0 : 16*u; H.el.style.transform = `translate(${x - W*.44}px,${y - W*.04 + off}px) scale(${press ? .94 : 1})`; if (t > 2.5 || !f.on) { hint(false); H.cool = 1.7; }
 }
@@ -322,11 +323,15 @@ function layout() { const w = innerWidth, h = innerHeight; g.resize(w, h, Math.m
 S.dpr = +(Q.get('dpr') || 1.75);
 
 /* ---- ループ。重い端末では解像度だけ下げる ---- */
-let prev = 0, slow = 0, cnt = 0, was = 0, fixed = false;
+let prev = 0, slow = 0, cnt = 0;
+/* 描く細かさの自動調整。50コマの平均で見る。重い→一段下げる。軽い時間が続く→一段もどす（もどして重くなった回数が2回になったら、もうもどさない）。
+   2段下げても速くならない→細かさのせいではない（省電力で毎秒30回に制限されている時など）ので、もとにもどして固定 */
+const FIT = { from: 0, m: 0, down: 0, easy: 0, up: 0, fail: 0, fixed: false };
+function fit(m) { const F = FIT; if (F.fixed) return; const set = d => { S.dpr = clamp(d, 1, 1.75); layout(); }; if (F.up) F.up--;
+  if (m > .0215) { F.easy = 0; if (F.up) { F.fail++; F.up = 0; } if (!F.down) { F.from = S.dpr; F.m = m; } if (F.down >= 2 && m > F.m*.93) { F.fixed = true; set(F.from); } else if (S.dpr > 1) { F.down++; set(S.dpr - .2); } }
+  else { F.down = 0; if (++F.easy >= 6 && S.dpr < 1.75 && F.fail < 2) { F.easy = 0; F.up = 6; set(S.dpr + .2); } } }
 function frame(now) { if (!api.manual) { requestAnimationFrame(frame); const dt = prev ? (now - prev)/1000 : 1/60; prev = now; update(dt); draw(); S.frames++;
-  if (dt < .5 && !fixed && !Q.has('dpr')) { slow += dt; if (++cnt === 50) { const m = slow/50; api.ms = m*1000; slow = cnt = 0;
-    if (was && m > was*.93) { S.dpr = Math.min(1.75, S.dpr + .2); fixed = true; layout(); } // 下げても速くならない（省電力で毎秒30回に制限されている時など）→ もとの細かさに戻して、もう変えない
-    else if (m > .0215 && S.dpr > 1) { was = m; S.dpr = Math.max(1, S.dpr - .2); layout(); } else was = 0; } } } }
+  if (dt < .5 && !Q.has('dpr')) { slow += dt; if (++cnt === 50) { const m = slow/50; api.ms = m*1000; slow = cnt = 0; fit(m); } } } }
 const api = window.O04 = { S, fruits, gums, halves, orns, parts, ptrs, flowers, g, update, draw, sprout, size, ignite, work, festival, tint, H, B, pick, reg: REG, weightOf, landed, manual: false, resume() { api.manual = false; prev = 0; requestAnimationFrame(frame); } };
 addEventListener('resize', () => { S.dpr = Math.min(S.dpr, 1.75); layout(); }); layout();
 fruits.slice(0, 7).forEach((f, i) => { sprout(f, [.10,.02,.14,.05,.06,.46,.03][i]); f.s.reset(size(f, f.G)); });

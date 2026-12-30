@@ -113,10 +113,17 @@ const DET0 = new Float32Array(TRI.length / 3), MARK = new Uint8Array(N);
 function creased(p) { let n = 0; MARK.fill(0); for (let i = 0; i < TRI.length; i += 3) { const a = TRI[i]*3, b = TRI[i+1]*3, c = TRI[i+2]*3, ax = p[a], ay = p[a+1], az = p[a+2], bx = p[b], by = p[b+1], bz = p[b+2], cx = p[c], cy = p[c+1], cz = p[c+2];
     const D = ax*(by*cz - bz*cy) + ay*(bz*cx - bx*cz) + az*(bx*cy - by*cx), L = (ax*ax + ay*ay + az*az) * (bx*bx + by*by + bz*bz) * (cx*cx + cy*cy + cz*cz), k = DET0[i/3]; if (D <= 0 || D*D < k*k*L) { MARK[TRI[i]] = MARK[TRI[i+1]] = MARK[TRI[i+2]] = 1; n++; } } return n; }
 for (let i = 0; i < TRI.length; i += 3) { const a = TRI[i]*3, b = TRI[i+1]*3, c = TRI[i+2]*3; DET0[i/3] = .12 * (DIR[a]*(DIR[b+1]*DIR[c+2] - DIR[b+2]*DIR[c+1]) + DIR[a+1]*(DIR[b+2]*DIR[c] - DIR[b]*DIR[c+2]) + DIR[a+2]*(DIR[b]*DIR[c+1] - DIR[b+1]*DIR[c])); }
-const UD = new Float32Array(N * 4);
+const EVEN = 5, ROUND = .008, UD = new Float32Array(N * 4);
+function polar(p) { for (let i = 0, j = 0; i < N*3; i += 3, j += 4) { const l = Math.sqrt(p[i]*p[i] + p[i+1]*p[i+1] + p[i+2]*p[i+2]) || 1e-6; UD[j] = p[i]/l; UD[j+1] = p[i+1]/l; UD[j+2] = p[i+2]/l; UD[j+3] = l; } }
+/* 引きずられて片寄った点を、形は変えずに、球の上の均等な並びへ少しもどす。点を動かした先の「中心からの距離」を、まわりの傾きから読む。片寄ったまま育つと、皮がかくばって折れる */
+function even(p, k) { polar(p); for (let j = 0; j < N; j++) { const o = j*4, i = j*3, x = UD[o], y = UD[o+1], z = UD[o+2], r = UD[o+3]; let a = 1e-5, b = 0, c = 0, d = 1e-5, e = 0, f = 1e-5, u = 0, v = 0, w = 0, lo = r, hi = r;
+    for (let h = 0; h < 6; h++) { const n = NB[j*6+h]*4, X = UD[n]-x, Y = UD[n+1]-y, Z = UD[n+2]-z, R = UD[n+3]; a += X*X; b += X*Y; c += X*Z; d += Y*Y; e += Y*Z; f += Z*Z; u += X*(R-r); v += Y*(R-r); w += Z*(R-r); if (R < lo) lo = R; if (R > hi) hi = R; }
+    const A = d*f - e*e, B = c*e - b*f, C = b*e - c*d, D = 1 / (a*A + b*B + c*C), gx = (A*u + B*v + C*w)*D, gy = (B*u + (a*f - c*c)*v + (b*c - a*e)*w)*D, gz = (C*u + (b*c - a*e)*v + (a*d - b*b)*w)*D;
+    let X = x + (DIR[i]-x)*k, Y = y + (DIR[i+1]-y)*k, Z = z + (DIR[i+2]-z)*k; const l = 1 / Math.sqrt(X*X + Y*Y + Z*Z); X *= l; Y *= l; Z *= l; const q = clamp(r + gx*(X-x) + gy*(Y-y) + gz*(Z-z), lo, hi); p[i] = X*q; p[i+1] = Y*q; p[i+2] = Z*q; }
+  /* となりとの段差がきつい所だけ、なだらかに（かどを作らない） */
+  for (let n = 0; n < 2; n++) { polar(p); for (let j = 0; j < N; j++) { let s = 0; for (let h = 0; h < 6; h++) s += UD[NB[j*6+h]*4+3]; const r = UD[j*4+3], c = s/6 - r, t = ROUND*r; if (c > t || c < -t) { const f = 1 + (c > 0 ? c - t : c + t)*.6/r, i = j*3; p[i] *= f; p[i+1] *= f; p[i+2] *= f; } } } }
 function unfold(p, most) { let k = 0; for (; k < most && creased(p); k++) { const g = k < 24 ? .02 : .20; /* 向きだけを、まわりの平均へほぐす。中心からの距離（つのの高さ）は残す。それでも残る折れは、球の上の本来の向きへもどす */
-  for (let i = 0, j = 0; i < N*3; i += 3, j += 4) { const l = Math.sqrt(p[i]*p[i] + p[i+1]*p[i+1] + p[i+2]*p[i+2]) || 1e-6; UD[j] = p[i]/l; UD[j+1] = p[i+1]/l; UD[j+2] = p[i+2]/l; UD[j+3] = l; }
-  for (let j = 0; j < N; j++) if (MARK[j]) { const i = j*3, o = j*4; let x = 0, y = 0, z = 0, r = 0; for (let h = 0; h < 6; h++) { const e = NB[j*6+h]*4; x += UD[e]; y += UD[e+1]; z += UD[e+2]; r += UD[e+3]; }
+  polar(p); for (let j = 0; j < N; j++) if (MARK[j]) { const i = j*3, o = j*4; let x = 0, y = 0, z = 0, r = 0; for (let h = 0; h < 6; h++) { const e = NB[j*6+h]*4; x += UD[e]; y += UD[e+1]; z += UD[e+2]; r += UD[e+3]; }
     x = UD[o]*.4 + x*.1 + DIR[i]*g; y = UD[o+1]*.4 + y*.1 + DIR[i+1]*g; z = UD[o+2]*.4 + z*.1 + DIR[i+2]*g; const l = (UD[o+3]*.994 + r*.001) / Math.sqrt(x*x + y*y + z*z); p[i] = x*l; p[i+1] = y*l; p[i+2] = z*l; } } return k; }
 
 class Soft {
@@ -133,7 +140,7 @@ class Soft {
   reset(S) { this.q.set(DIR); this.S = this.St = S; this.vS = 0; this.contacts.length = 0; this.v.fill(0); this.puff = 0; this.held = 0; this.fy = 0; this.fv = [0, 0, 0]; this.air = this.lifted = false; this.buoy = 0; this.z = this.sag(); this.zv = this.reb = this.hit = 0; this.rest(); this.place(); this.awake = 1; }
   sag() { return this.feel.sag[0] + (this.feel.sag[1] - this.feel.sag[0]) * Math.pow(this.W, 1.6); }
   /* 置ける横はば。手前ほどせまい（画面の外へ出さない） */
-  wide(z) { const e = FEEL.side; return clamp(e[0] + e[1]*this.S + e[2]*z - .93*this.S, 3.3, this.lim[0]); }
+  wide(z, r = .93*this.S, least = 3.3) { const e = FEEL.side; return clamp(e[0] + e[1]*this.S + e[2]*z - r, least, this.lim[0]); }
   /* 体ごと動かす（形は変えない） */
   shift(dx, dy, dz) {
     const { x, lim } = this; const top = Math.max(.3, Math.min(3.4, FEEL.roof[0] + FEEL.roof[1]*this.hz - 1.9*this.S)); if (this.fy + dy < 0) dy = -this.fy; if (dy > 0 && this.fy + dy > top) dy = Math.max(0, top - this.fy);
@@ -309,7 +316,7 @@ class Soft {
       let s = 0; for (let j = 0; j < 6; j++) { const h = NB[n+j]*3+k; s += q[h] - DIR[h]; }
       q[i+k] += (s/6 - (q[i+k] - DIR[i+k])) * Math.min(.5, A * W[i/3] * 1.1);
     }
-    unfold(q, 10); this.rest();
+    even(q, 1 - Math.exp(-EVEN * dt)); unfold(q, 10); this.rest();
   }
   /* 割れ口を作るための、折れのない写し */
   tidy() { const x = this.x.slice(), nor = new Float32Array(N*3), m = this.m; for (let i = 0; i < N*3; i++) x[i] -= m[i%3]; unfold(x, 80); for (let i = 0; i < N*3; i++) x[i] += m[i%3]; this.normals(x, nor); return { x, nor, m }; }
