@@ -1,0 +1,70 @@
+// スカート。入力は姿勢（腰と腿の向き・支えの面・手の位置）だけ。
+// 目標の形（立ち姿⇄座って広がる形）へ布の粒がばねで追いつく。姿勢には何も返さない。
+import * as THREE from 'three';
+import { q as Q, v as V, clamp, lerp, smooth } from '../core/m.js';
+import { J, S } from '../motion/rig.js';
+import { Follow } from './solver.js';
+import { pushCapsule, pushSupport } from './collide.js';
+const NC = 36, NR = 9;                       // 布の粒（周・縦）
+export class Skirt {
+  constructor(spec, material, inner) {
+    this.s = spec; this.sim = new Follow(NC * NR); this.time = 0; this.sit = 0;
+    for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) { const i = r * NC + c, u = r / (NR - 1); this.sim.w[i] = lerp(46, spec.hemW ?? 13, Math.pow(u, .7)); this.sim.z[i] = lerp(.9, spec.hemZ ?? .42, u); }
+    this.outer = this.surface(spec.cols || 108, spec.rows || 30, material); this.inner = inner && this.surface(72, 10, inner); this.meshes = [this.outer.mesh, this.inner?.mesh].filter(Boolean);
+  }
+  surface(cols, rows, mat) {
+    const W = cols + 1, n = W * (rows + 1), g = new THREE.BufferGeometry(), uv = new Float32Array(n * 2), idx = [];
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { uv[(j * W + i) * 2] = i / cols; uv[(j * W + i) * 2 + 1] = 1 - j / rows; }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, d, a, d, b); }
+    const pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3), nor = new THREE.BufferAttribute(new Float32Array(n * 3), 3); pos.usage = nor.usage = THREE.DynamicDrawUsage; g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; return { mesh, cols, rows, W, idx: g.index.array };
+  }
+  goals(P, wp, up) {
+    const s = this.s, HQ = P.q[J.hips], hp = wp[J.hips], g = this.sim.g, pitch = t => { const d = Q.rot(P.q[J[t]], [0, -1, 0]); return Math.atan2(d[2], -d[1]); }, aL = pitch('thighL'), aR = pitch('thighR'), avg = (aL + aR) / 2;
+    const sit = this.sit = smooth(.55, 1.25, avg), kL = V.sub(wp[J.shinL], hp), kR = V.sub(wp[J.shinR], hp), inv = Q.conj(HQ), KL = Q.rot(inv, kL), KR = Q.rot(inv, kR), AL = Q.rot(inv, V.sub(wp[J.footL], hp)), AR = Q.rot(inv, V.sub(wp[J.footR], hp)), legY = (K, A, D) => D < K[2] ? lerp(0, K[1], D / K[2]) : lerp(K[1], A[1], clamp((D - K[2]) / (A[2] - K[2] || 1))); this.dbg = { KL, KR };
+    for (let c = 0; c < NC; c++) {
+      const th = c / NC * Math.PI * 2, sx = Math.sin(th), cz = Math.cos(th), L = s.len(th), Rh = s.hem(th), side = smooth(-.55, .55, sx), leg = lerp(aR, aL, side);
+      for (let r = 0; r < NR; r++) {
+        const u = r / (NR - 1), o = (r * NC + c) * 3, f = s.profile(u), rad = lerp(.09, Rh, f[0]), y = .068 - L * f[1];
+        // 立ち姿：脚の振りの一部だけ布が運ばれる
+        const amt = leg * smooth(.05, .8, u) * (s.follow ?? .5) * (1 - sit), ca = Math.cos(amt), sa = Math.sin(amt); let p = [sx * rad, y * ca - 0 * sa, cz * rad * .94 - y * sa]; p[1] += cz * rad * sa * .35;
+        const legOut = Math.max(0, Math.sin(leg)) * Math.max(0, cz) * u * .1 * (1 - sit); p[2] += legOut;
+        if (sit > 0) { // 座り姿：放射状にふわりと広げる
+          const D = .1 + L * u * lerp(.86, 1, Math.max(0, cz)), fr = smooth(.25, .8, cz), ly = lerp(legY(KR, AR, D * cz), legY(KL, AL, D * cz), side) + .098 + .05 * smooth(.26, .4, D), y0 = lerp(.068, -.098, smooth(0, .42, u)), lap = fr * Math.max(0, ly - y0) * smooth(.0, .12, D), dome = Math.sin(Math.PI * clamp(u * 1.05)) * (s.puff ?? .05), q = [sx * D * .98, y0 + lap + dome * (1 - fr * .6), cz * D]; p = V.lerp(p, q, sit);
+        }
+        const w = Q.rot(HQ, p); g[o] = hp[0] + w[0]; g[o + 1] = hp[1] + w[1]; g[o + 2] = hp[2] + w[2];
+      }
+    }
+  }
+  update(dt, P, wp, B, vel) {
+    this.time += dt; this.goals(P, wp); const s = this.s, wind = P.s[S.wind], T = P.support.t, N = P.support.n, t = this.time, sim = this.sim, fl = s.flutter ?? 1, sit = this.sit;
+    const force = (i, f, o) => { const r = Math.floor(i / NC), u = r / (NR - 1), th = (i % NC) / NC * 6.283, e = u * u * wind * fl, n1 = Math.sin(th * 3 + t * 13 - u * 5) * .5 + Math.sin(th * 5 - t * 19) * .3, bk = .5 - .5 * Math.cos(th), Tk = -6 - 16 * bk, Nk = (2 + 9 * bk) + (8 + 20 * bk) * n1; f[0] = (T[0] * Tk + N[0] * Nk) * e; f[1] = (T[1] * Tk + N[1] * Nk) * e - 2.2 * u; f[2] = (T[2] * Tk + N[2] * Nk) * e; };
+    const ax = wp[J.hips], sup = P.support, collide = (i, x, o) => {
+      if (i < NC) return; const lr = .058 + .012;
+      pushCapsule(x, o, B.thighL[0], B.thighL[1], lr); pushCapsule(x, o, B.thighR[0], B.thighR[1], lr); if (i > NC * 3) { pushCapsule(x, o, B.shinL[0], B.shinL[1], .056); pushCapsule(x, o, B.shinR[0], B.shinR[1], .056); }
+      for (const h of [B.handL, B.handR]) { const dx = x[o] - h[0], dy = x[o + 1] - h[1] + .04, dz = x[o + 2] - h[2], d2 = dx * dx + dy * dy + dz * dz; if (d2 < .0072) { const ix = ax[0] - x[o], iz = ax[2] - x[o + 2], l = Math.hypot(ix, iz) || 1, k = .085 - Math.sqrt(d2); x[o] += ix / l * k; x[o + 2] += iz / l * k; } }
+      pushSupport(x, o, sup, .012);
+    };
+    sim.step(dt, force, collide); this.render(this.outer, false); if (this.inner) this.render(this.inner, true);
+  }
+  render(S0, inner) {
+    const { cols, rows, W, mesh, idx } = S0, s = this.s, X = this.sim.x, pos = mesh.geometry.attributes.position.array, nor = mesh.geometry.attributes.normal.array, cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+    // 腰の軸（ひだの向きの基準）
+    let cx = 0, cy = 0, cz = 0; for (let c = 0; c < NC; c++) { cx += X[c * 3]; cy += X[c * 3 + 1]; cz += X[c * 3 + 2]; } cx /= NC; cy /= NC; cz /= NC;
+    for (let j = 0; j <= rows; j++) {
+      const v = (j / rows) * (inner ? s.innerLen ?? .97 : 1), rr = v * (NR - 1), r1 = Math.min(NR - 2, Math.floor(rr)), rt = rr - r1, R0 = Math.max(0, r1 - 1) * NC, R1 = r1 * NC, R2 = (r1 + 1) * NC, R3 = Math.min(NR - 1, r1 + 2) * NC;
+      for (let i = 0; i <= cols; i++) {
+        const cc = (i % cols) / cols * NC, c1 = Math.floor(cc), ct = cc - c1, a = (c1 + NC - 1) % NC, b = c1 % NC, c = (c1 + 1) % NC, d = (c1 + 2) % NC, o = (j * W + i) * 3; let P = [0, 0, 0];
+        for (let k = 0; k < 3; k++) { const row = R => cr(X[(R + a) * 3 + k], X[(R + b) * 3 + k], X[(R + c) * 3 + k], X[(R + d) * 3 + k], ct); P[k] = cr(row(R0), row(R1), row(R2), row(R3), rt); }
+        const th = (i % cols) / cols * Math.PI * 2, disp = inner ? -.016 - .01 * v : s.ruffle(th, j / rows); let ox = P[0] - cx, oy = (P[1] - cy) * .3 * (1 - this.sit) + (this.sit ? .12 * this.sit : 0), oz = P[2] - cz; const l = Math.hypot(ox, oy, oz) || 1;
+        pos[o] = P[0] + ox / l * disp; pos[o + 1] = P[1] + oy / l * disp; pos[o + 2] = P[2] + oz / l * disp;
+      }
+    }
+    nor.fill(0);
+    for (let k = 0; k < idx.length; k += 3) { const a = idx[k] * 3, b = idx[k + 1] * 3, c = idx[k + 2] * 3, ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const q of [a, b, c]) { nor[q] += nx; nor[q + 1] += ny; nor[q + 2] += nz; } }
+    for (let j = 0; j <= rows; j++) { const a = j * W * 3, b = a + cols * 3; for (let k = 0; k < 3; k++) nor[a + k] = nor[b + k] = nor[a + k] + nor[b + k]; }
+    for (let k = 0; k < nor.length; k += 3) { const l = Math.hypot(nor[k], nor[k + 1], nor[k + 2]) || 1; nor[k] /= l; nor[k + 1] /= l; nor[k + 2] /= l; }
+    mesh.geometry.attributes.position.needsUpdate = mesh.geometry.attributes.normal.needsUpdate = true;
+  }
+  dispose() { for (const m of this.meshes) m.geometry.dispose(); }
+}

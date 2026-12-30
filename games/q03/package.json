@@ -1,0 +1,15 @@
+{
+  "name": "q03-niji-no-suberidai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bake": "node tools/bake.mjs",
+    "build": "node tools/build.mjs",
+    "trial": "node tools/trial.mjs",
+    "shoot": "node tools/shoot.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
