@@ -249,12 +249,12 @@ def outside(sc, nav):
     A = np.linspace(0, TAU, 241); Rm = island_radius(A); t = np.linspace(0, 1, 14); R = lerp(13.04, Rm[:, None], t[None])
     X, Z = np.sin(A)[:, None] * R, np.cos(A)[:, None] * R
     Y = .02 + .10 * smooth(0, .15, t)[None] * (.5 + .5 * fbm3(np.stack([X, 0 * X, Z], -1) * .6, 3, 4)) - YDROP * np.clip((t[None] - .90) / .10, 0, 1) ** 2
-    lob = (R > 13.4); Y = np.where(np.abs((A[:, None] + np.pi) % TAU - np.pi) < 1.15 / np.maximum(R, 1), .012, Y)  # 庭の小道は平ら
+    lob = (R > 13.4); dp = np.minimum(np.abs(X) + 9 * (Z < 0) - 1.45, np.hypot(X, Z - 18.7) - 2.7); Y = np.where(R > Rm[:, None] * .97, Y, lerp(.012, Y, smooth(0, .7, dp)))  # 庭の小道は平ら
     P, UV = skirt(np.stack([X, Y, Z], -1), 2.0); sc.add(grid(P, UV, flip=True), 'meadow', 'lm', density=.75)
     # 小道
-    s = np.linspace(12.9, 21.4, 20); x = np.linspace(-1.12, 1.12, 7); wob = .10 * fbm3(np.stack([s, 0 * s, 0 * s], -1) * .9, 2, 8)
-    P = np.stack(np.broadcast_arrays(x[:, None] * (1 + wob[None]), .034 - .03 * np.abs(x[:, None] / 1.12) ** 6, s[None]), -1); sc.add(grid(P, P[..., [0, 2]] / 2.4, flip=True), 'mossstone', 'lm', density=1.0)
-    a = np.linspace(0, TAU, 49); R = np.linspace(.0, 2.3, 7); P = np.stack([np.sin(a)[:, None] * R[None], .036 - .03 * (R[None] / 2.3) ** 8 + 0 * a[:, None], 18.7 + np.cos(a)[:, None] * R[None]], -1); sc.add(grid(P, P[..., [0, 2]] / 2.4, flip=True), 'mossstone', 'lm', density=1.0)
+    s = np.linspace(12.9, 21.4, 20); x = np.linspace(-1.45, 1.45, 9); wob = .10 * fbm3(np.stack([s, 0 * s, 0 * s], -1) * .9, 2, 8)
+    P = np.stack(np.broadcast_arrays(x[:, None] * (1 + wob[None]), .034 - .03 * np.abs(x[:, None] / 1.45) ** 6, s[None]), -1); sc.add(grid(P, P[..., [0, 2]] / 2.4, flip=True), 'mossstone', 'lm', density=1.0)
+    a = np.linspace(0, TAU, 49); R = np.linspace(.0, 2.66, 8); P = np.stack([np.sin(a)[:, None] * R[None], .036 - .03 * (R[None] / 2.66) ** 8 + 0 * a[:, None], 18.7 + np.cos(a)[:, None] * R[None]], -1); sc.add(grid(P, P[..., [0, 2]] / 2.4, flip=True), 'mossstone', 'lm', density=1.0)
     underside(sc, island_radius, 17.0, 3, -.55)
 
 
@@ -518,9 +518,9 @@ def lawn(sc):
         if abs(np.sin(a) * d) < 1.0 and np.cos(a) > 0 or any(abs((a - k * np.pi / 2 + np.pi) % TAU - np.pi) < .10 for k in (1, 2, 3)): continue
         g.append((np.sin(a) * d, .05 - YDROP * max(0, ((d - 13.04) / (R1 - 13.04) - .90) / .10) ** 2, np.cos(a) * d, r.uniform(.6, 1.15), r.uniform(0, TAU), 0))
     # 小道のふち：石の切れ目に草がかぶさる
-    for i in range(760):
-        z = r.uniform(13.1, 21.5); s = r.choice([-1, 1]); x = s * (1.10 + .10 * np.sin(z * 2.3 + s) + r.normal() * .07); d = np.hypot(x, z - 18.7)
-        if d < 2.42: k = r.uniform(0, TAU); q = 2.26 + r.normal() * .07 + .08 * np.sin(k * 5); x, z = np.sin(k) * q, 18.7 + np.cos(k) * q
+    for i in range(900):
+        z = r.uniform(13.1, 21.5); s = r.choice([-1, 1]); x = s * (1.20 + .10 * np.sin(z * 2.3 + s) + r.normal() * .13); d = np.hypot(x, z - 18.7)
+        if d < 2.5: k = r.uniform(0, TAU); q = 2.38 + r.normal() * .12 + .08 * np.sin(k * 5); x, z = np.sin(k) * q, 18.7 + np.cos(k) * q
         if abs(x) < .98 and z < 21.0: continue
         g.append((x, .035, z, r.uniform(.42, .85), r.uniform(0, TAU), 0))
     for i in range(110): g.append((r.uniform(-1.15, 1.15), .03, 21.38 + r.normal() * .07, r.uniform(.4, .8), r.uniform(0, TAU), 0))

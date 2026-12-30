@@ -12,6 +12,8 @@ export const MATS = {
   leather: { t: 'leather' }, velvet: { t: 'linen', sheen: 1.1, tint: [1.2, 1.2, 1.2] }, linen: { t: 'linen' }, seed: { t: 'sand', tint: [.95, .82, .62] }, paper: { t: 'paper', flat: 1, rough: 1.15 }, globe: { t: 'globe', flat: 1, rough: .5 }, gold: { t: 'brass', metal: 1, metalK: .82, rough: .85, bump: .35, tint: [1.45, 1.28, .92] }, iron: { t: 'iron', flat: 1, rough: .8 }, copper: { t: 'copper' },
   fern: { t: 'fiber', two: 1, trans: .8, bump: .5, tint: [1.35, 1.35, 1.35] }, cap: { t: 'cap', bump: .8, sheen: .25, tint: [1.25, 1.25, 1.25] }, fiber: { t: 'fiber', bump: .9, sheen: .3, tint: [1.2, 1.2, 1.2] }, coral: { t: 'sand', bump: 1.6, sheen: .6, tint: [1.5, 1.55, 1.75] }, shell: { t: 'sand', bump: .35, rough: .5, sheen: .4, two: 1, tint: [1.45, 1.6, 1.85] },
 };
+// 敷石の道がある所（1=庭 2=森 3=星）。向きと中心は tools/model の SPOT と同じ
+const PATHS = { base: { k: 1, a: 0, d: 0, tint: [1, 1, 1] }, forest: { k: 2, a: Math.PI * 1.5, d: 30, tint: [1, 1, 1] }, star: { k: 3, a: Math.PI, d: 30.5, tint: [.52, .66, 1.05] } };
 const CLAMP = new Set(['trim', 'dome_night', 'glass', 'panel', 'net', 'bindings']);
 
 // 図書館の大きな形を、真上から見た 8 方位 × 内外の区画に分ける。画面の外の区画は描かずにすむ
@@ -24,7 +26,7 @@ function sectors(g, m) {
 export class World {
   constructor(R, sky) { this.R = R; this.sky = sky; this.groups = {}; this.nodes = {}; this.tex = {}; this.grow = {}; this.wake = {}; this.waves = [0, 1, 2, 3].map(() => new THREE.Vector4(0, -99, 0, 99)); this.waveI = 0; this.ripples = [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, -99, 0)); this.moonGlow = { value: .35 }; this.show = {}; }
   async load() {
-    const [buf, info] = await Promise.all([A.bin('world.bin'), A.json('world.json')]); this.buf = buf; this.info = info;
+    const [buf, info, stones] = await Promise.all([A.bin('world.bin'), A.json('world.json'), A.bin('stones.bin')]); this.stones = new THREE.DataTexture(new Uint8Array(stones), 256, 256, THREE.RGFormat); this.stones.wrapS = this.stones.wrapT = THREE.RepeatWrapping; this.stones.unpackAlignment = 1; this.stones.needsUpdate = true; this.buf = buf; this.info = info;
     const need = new Set(info.meshes.map((m) => MATS[m.mat]).filter(Boolean).flatMap((m) => [m.t + '_c', m.flat ? null : m.t + '_n'])); need.add('bindings_c'); need.add('bindings_n'); need.add('leather_c'); need.add('leather_n'); need.add('glass_c'); need.add('linen_n'); need.add('linen_c'); need.add('brass_c'); need.add('brass_n'); need.add('paper_c'); need.delete(null);
     const [light] = await Promise.all([A.texture('light.webp', { repeat: false }), ...[...need].map(async (n) => { this.tex[n] = await A.texture(`tex/${n}.webp`, { srgb: n.endsWith('_c'), repeat: !CLAMP.has(n.slice(0, -2)) || n.startsWith('trim'), aniso: 4 }); })]); this.light = light; this.tex.trim_c.wrapT = this.tex.trim_n.wrapT = THREE.ClampToEdgeWrapping;
     this._probe(); this._meshes(); this._books(); this.nature = new Nature(this); return this;
@@ -46,7 +48,7 @@ export class World {
       const node = m.group.startsWith('node:') ? m.group.slice(5) : null, area = node ? null : m.group; let mat;
       const grow = m.anchor && area ? this.growU(area) : null;
       if (m.mat === 'glass') mat = windowGlass(this.tex.glass_c); else if (m.mat === 'lampglass') mat = lampGlass(this.sky.lampOn, grow); else if (m.mat === 'water') mat = waterMaterial(grow, this.ripples); else if (m.mat === 'fall') mat = fallMaterial(grow); else if (m.mat === 'moon') mat = moonMaterial(this.moonGlow);
-      else { const d = MATS[m.mat]; if (!d) { console.warn('no material', m.mat); continue; } mat = stdMaterial({ map: this.tex[d.t + '_c'], nrm: d.flat ? null : this.tex[d.t + '_n'], lm: m.light === 'lm', lightmap: this.light, metal: d.metal, metalK: d.metalK, rough: d.rough, bump: d.bump, sheen: d.sheen, tint: d.tint, two: d.two, trans: d.trans, grow: !!grow, growU: grow, wake: area && area !== 'base' && (m.mat === 'meadow' || m.mat === 'mossstone' || m.mat === 'woodland' || m.mat === 'cliff' || m.mat === 'boulder'), wakeU: this.wakeU((area || '').split('.')[0]) }); }
+      else { const d = MATS[m.mat]; if (!d) { console.warn('no material', m.mat); continue; } const q = m.mat === 'mossstone' && PATHS[(area || '').split('.')[0]], y = q && q.k > 1 ? q.a + Math.PI : 0, stones = q && { k: q.k, map: this.stones, moss: this.tex.meadow_c, tint: new THREE.Vector3(...q.tint), path: new THREE.Vector4(Math.cos(-y), Math.sin(-y), Math.sin(q.a) * q.d, Math.cos(q.a) * q.d) }; mat = stdMaterial({ stones, map: this.tex[d.t + '_c'], nrm: d.flat ? null : this.tex[d.t + '_n'], lm: m.light === 'lm', lightmap: this.light, metal: d.metal, metalK: d.metalK, rough: d.rough, bump: d.bump, sheen: d.sheen, tint: d.tint, two: d.two, trans: d.trans, grow: !!grow, growU: grow, wake: area && area !== 'base' && (m.mat === 'meadow' || m.mat === 'mossstone' || m.mat === 'woodland' || m.mat === 'cliff' || m.mat === 'boulder'), wakeU: this.wakeU((area || '').split('.')[0]) }); }
       for (const g2 of area === 'base' && g.index.count > 30000 ? sectors(g, m) : [g]) { const g = g2, o = new THREE.Mesh(g, mat); o.name = m.group + '/' + m.mat; o.position.set(...m.center); o.scale.setScalar(m.scale); o.userData.mat = m.mat;
       if (node) { const h = this.node(node); h.add(o); o.layers.enable(L_DYN); o.userData.depth = depthMaterial(DEPTH_STATIC); this.R.dynamics.push(o); }
       else {

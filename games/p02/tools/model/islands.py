@@ -45,11 +45,11 @@ def ground(isl, h, radius, mat, tile, density=.8, nr=26, na=120, r0=0.0, tint=No
 def path_strip(isl, pts, w, h, mat, step=0, lift=.022, tile=2.4):
     pts = np.array(pts, float); t = np.linspace(0, 1, 34); k = (len(pts) - 1) * t; i = np.minimum(k.astype(int), len(pts) - 2); f = (k - i)[:, None]
     q = pts.copy(); m = np.gradient(q, axis=0); a, b, c, d = q[i], q[i + 1], m[i], m[i + 1]; C = (2 * f ** 3 - 3 * f ** 2 + 1) * a + (f ** 3 - 2 * f ** 2 + f) * c + (-2 * f ** 3 + 3 * f ** 2) * b + (f ** 3 - f ** 2) * d
-    T = norm(np.gradient(C, axis=0)); N = np.stack([T[:, 1], -T[:, 0]], 1); u = np.linspace(-1, 1, 7); wid = w / 2 * (1 + .14 * fbm3(np.stack([t * 9, 0 * t, 0 * t], 1), 2, 4)); XZ = C[:, None] + N[:, None] * (u[None, :, None] * wid[:, None, None])
+    T = norm(np.gradient(C, axis=0)); N = np.stack([T[:, 1], -T[:, 0]], 1); u = np.linspace(-1, 1, 9); wid = w / 2 * (1 + .14 * fbm3(np.stack([t * 9, 0 * t, 0 * t], 1), 2, 4)); XZ = C[:, None] + N[:, None] * (u[None, :, None] * (wid + .30)[:, None, None])  # 草地にとける余白をつける。石はシェーダーが 1 個ずつ選ぶ
     P = np.stack([XZ[..., 0], h(XZ[..., 0], XZ[..., 1]) + lift - .03 * np.abs(u)[None] ** 6, XZ[..., 1]], -1); isl.add(orient(grid(P, P[..., [0, 2]] / tile), P - np.array([0, 1, 0])), mat, step, 'lm')
     if isl.name != 'sea':   # ふちと終わりに草をかぶせて、石の途中で切れた線を隠す
         g = np.random.default_rng(len(pts) * 7 + int(w * 10)); G = []; n = int(np.linalg.norm(np.diff(C, axis=0), axis=1).sum() * 42)
-        for _ in range(n): j = g.integers(0, 34); s = g.choice([-1, 1]); e = s * wid[j] * (1 + g.normal() * .06) + s * .02; x, z = C[j] + N[j] * e + T[j] * g.uniform(-.15, .15); G.append((x, float(h(np.array(x), np.array(z))), z, g.uniform(.40, .85), g.uniform(0, TAU), int(isl.name == 'star')))
+        for _ in range(n): j = g.integers(0, 34); s = g.choice([-1, 1]); e = s * wid[j] * (1.06 + g.normal() * .11) + s * .02; x, z = C[j] + N[j] * e + T[j] * g.uniform(-.15, .15); G.append((x, float(h(np.array(x), np.array(z))), z, g.uniform(.40, .85), g.uniform(0, TAU), int(isl.name == 'star')))
         for _ in range(60): u_ = g.uniform(-1, 1); x, z = C[-1] + N[-1] * u_ * wid[-1] + T[-1] * g.normal() * .06; G.append((x, float(h(np.array(x), np.array(z))), z, g.uniform(.4, .8), g.uniform(0, TAU), int(isl.name == 'star')))
         isl.edge = getattr(isl, 'edge', []) + G
 

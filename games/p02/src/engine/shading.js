@@ -125,6 +125,19 @@ uniform sampler2D uNrm;
 #endif
 uniform vec4 uK; // rough の倍率, 法線の強さ, 光沢の布, 自分の光
 uniform vec3 uTintC; uniform float uWake;
+#ifdef STONES
+// 道の敷石：中心が道の中に入る石だけをまるごと残し、ほかは草地にする。石が一直線に断ち切られない
+uniform highp sampler2D uStone; uniform sampler2D uMoss; uniform vec4 uPath; uniform vec3 uMossT;
+float inPath(vec2 c){
+ #if STONES == 1
+  return max(min(1.02 - abs(c.x), 21.2 - c.y), 2.14 - length(c - vec2(0., 18.7)));
+ #elif STONES == 2
+  float z = c.y, f = z > 6.5 ? mix(.25, 0., smoothstep(6.5, 9.2, z)) : z > 4.2 ? mix(-.3, .25, smoothstep(4.2, 6.5, z)) : z > 2.2 ? mix(0., -.3, smoothstep(2.2, 4.2, z)) : z > .2 ? mix(.2, 0., smoothstep(.2, 2.2, z)) : mix(-.1, .2, smoothstep(-2.2, .2, z)); return min(.68 - abs(c.x - f), z + 2.15);
+ #else
+  return .74 - abs(c.x);
+ #endif
+}
+#endif
 out vec4 outC;
 mat3 frame(vec3 N, vec3 p, vec2 uv){ vec3 a = dFdx(p), b = dFdy(p); vec2 c = dFdx(uv), d = dFdy(uv); vec3 b2 = cross(b, N), a2 = cross(N, a); vec3 T = b2 * c.x + a2 * d.x, B = b2 * c.y + a2 * d.y; float m = 1. / sqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); return mat3(T * m, B * m, N); }
 void main(){
@@ -143,7 +156,11 @@ void main(){
  #else
   ro = t.b;
  #endif
-  vec2 xy = (t.rg * 2. - 1.) * uK.y; N = normalize(frame(N, vP, vUv) * vec3(xy, 1.));
+  vec2 xy = (t.rg * 2. - 1.) * uK.y;
+#ifdef STONES
+  { vec2 w = vP.xz - uPath.zw, L = vec2(w.x * uPath.x + w.y * uPath.y, w.y * uPath.x - w.x * uPath.y), q = fract(uv) * 256.; ivec2 T = ivec2(q); vec2 o = floor(texelFetch(uStone, T, 0).rg * 255. + .5) - 128., e = (vec2(T) + o + .5 - q) * (2.4 / 256.); if (inPath(L + vec2(e.x, -e.y)) < 0.) { alb = texture(uMoss, vec2(L.x, -L.y) * .5).rgb * vC * uMossT; xy *= .35; ro = .85; } }
+#endif
+  N = normalize(frame(N, vP, vUv) * vec3(xy, 1.));
 #endif
 #ifdef WAKE
   float lu = dot(alb, vec3(.3, .55, .15)); alb = mix(vec3(lu) * vec3(1.35, 1.30, 1.22) + .05, alb, uWake);
@@ -170,8 +187,8 @@ export function program(vert, frag, { defines = {}, uniforms = {}, probe = false
 }
 
 export function stdMaterial(o) {
-  const d = {}; if (o.lm) d.LM = 1; if (o.nrm) d.NMAP = 1; if (o.metal) d.METALPACK = 1; if (o.metalK) d.METALK = o.metalK.toFixed(2); if (o.two) d.TWO = 1; if (o.grow) d.GROW = 1; if (o.wake) d.WAKE = 1; if (o.sway) d.SWAY = o.sway;
-  return program(VERT_STATIC, FRAG_STD, { defines: d, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { uMap: { value: o.map }, uNrm: { value: o.nrm }, uLight: { value: o.lightmap }, uK: { value: new THREE.Vector4(o.rough ?? 1, o.bump ?? 1, o.sheen ?? 0, o.trans ?? 0) }, uTintC: { value: new THREE.Vector3(...(o.tint ?? [1, 1, 1])) }, uGrow: o.growU ?? { value: 1 }, uWake: o.wakeU ?? { value: 1 } } });
+  const d = {}; if (o.lm) d.LM = 1; if (o.nrm) d.NMAP = 1; if (o.metal) d.METALPACK = 1; if (o.metalK) d.METALK = o.metalK.toFixed(2); if (o.two) d.TWO = 1; if (o.grow) d.GROW = 1; if (o.wake) d.WAKE = 1; if (o.sway) d.SWAY = o.sway; if (o.stones) d.STONES = o.stones.k;
+  return program(VERT_STATIC, FRAG_STD, { defines: d, side: o.two ? THREE.DoubleSide : THREE.FrontSide, uniforms: { uMap: { value: o.map }, uNrm: { value: o.nrm }, uLight: { value: o.lightmap }, uK: { value: new THREE.Vector4(o.rough ?? 1, o.bump ?? 1, o.sheen ?? 0, o.trans ?? 0) }, uTintC: { value: new THREE.Vector3(...(o.tint ?? [1, 1, 1])) }, uGrow: o.growU ?? { value: 1 }, uWake: o.wakeU ?? { value: 1 }, ...(o.stones ? { uStone: { value: o.stones.map }, uMoss: { value: o.stones.moss }, uPath: { value: o.stones.path }, uMossT: { value: o.stones.tint } } : {}) } });
 }
 
 // ---- 影 -----------------------------------------------------------------------------------------
