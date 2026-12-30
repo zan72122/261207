@@ -65,7 +65,7 @@ def sprigs(X,gap=.074,lift=.0007,seed=9):
         for sg,h in ((-1,.0001),(0,.0010),(1,.0001)):
             x=ox*c[:,2:3]+(ux[:,None]*T*ln-uy[:,None]*sg*w*wd)*c[:,2:3]; y=oy*c[:,2:3]+(uy[:,None]*T*ln+ux[:,None]*sg*w*wd)*c[:,2:3]; iu=c[:,:1]+x/c[:,3:4]+2; iv=np.clip(c[:,1:2]-y/c[:,4:5],0,m-1); g_=lambda A:np.stack([mc(A[...,e],[iu,iv],order=1,mode='nearest') for e in range(3)],-1); nn=nrm(g_(Nw)); pp.append(g_(Xw)+nn*(lift+h))
         P.append(np.stack(pp,2).reshape(-1,3))
-    P=np.concatenate(P); f=grid_faces(4,3); I=(f[None]+(np.arange(len(P)//12)*12)[:,None,None]).reshape(-1,3); p=P[I]; ar=np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1); I=I[ar>1e-9]; print('小枝',len(c)); C=np.broadcast_to(oklch(.885,.045,62),P.shape); return P,I,vnormals(P,I),C,np.full(len(P),.5)
+    P=np.concatenate(P); f=grid_faces(4,3); I=(f[None]+(np.arange(len(P)//12)*12)[:,None,None]).reshape(-1,3); p=P[I]; ar=np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1); I=I[ar>1e-9]; print('小枝',len(c)); C=np.broadcast_to(oklch(.79,.088,66),P.shape); return P,I,vnormals(P,I),C,np.full(len(P),.5)
 def hidden():
     """衣装に隠れた肌の頂点（間引く前の網に対する印）。基準姿勢の部位で決める：胴衣の上端より下の胴と脚の全部、袖の中の腕"""
     from body import posed; z=np.load(C_+'/skin_full.npz'); R=z['rest'].astype(float); x,y,zz=R.T; J=posed(False)[1].J

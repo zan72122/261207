@@ -16,7 +16,7 @@ M=third_party/meshoptimizer; MO="$M/simplifier.cpp $M/vertexcodec.cpp $M/indexco
 CC="g++ -O3 -march=native -ffast-math -fopenmp -std=c++20 -w"
 compile(){ $CC src/validate.cpp -o "$B/validate" & $CC src/sim.cpp -o "$B/sim" & $CC src/sim_hand.cpp -o "$B/sim_hand" & wait; $CC src/surface.cpp $MO -o "$B/surface" & $CC src/build_scene.cpp $MO -o "$B/build_scene" & $CC src/drop.cpp -o "$B/drop" & wait; }
 if [ "$MODE" = quick ]; then DX0=.05; DX=.05; T0=8; N=60; BL=12; ERR=.005; SPP=48; TM=0; HDX=.006; HT=1.2; HN=54; HB=10; HE=.0006
-else DX0=.04; DX=.02; T0=8; N=70; BL=14; ERR=.004; SPP=128; TM=7.4; HDX=.004; HT=1.6; HN=54; HB=10; HE=.0005; fi
+else DX0=.04; DX=.02; T0=8; N=70; BL=14; ERR=.004; SPP=128; TM=7.4; HDX=.004; HT=2.3; HN=54; HB=10; HE=.0005; fi
 princess(){ [ -f "$PR/V.ok" ] && return; PRINCESS_WORK="$PWD/$PR" bash geo/princess/make.sh; touch "$PR/V.ok"; }
 scene(){ "$B/build_scene" "$W/scene" "$PR" q=0 spp=$SPP; }
 # 水A：粗い粒で流れを育て（A0）、1 粒を 8 粒に割って落ち着かせ（A1）、水車が満ちるまでの長い助走は崖の上の区画だけで済ませ（AU）、合流させてから（A）録画する

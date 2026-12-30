@@ -101,7 +101,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(T
  #elif MAT==10
  {vec4 a=texture(uDet,vL.xy*21.+vL.z*17.),b=texture(uDet,vL.zy*47.+vL.x*23.);float lip=smoothstep(1.2,1.9,vA),por=1.-clamp(vA,0.,1.);vec3 T=normalize(cross(G,vec3(.3,.9,.1))),B=cross(G,T);N=normalize(N+(T*(a.r+b.r-1.)+B*(a.g+b.g-1.))*.05*por);dirK=.25;al*=.96+.08*a.a;ro=mix(.44,.24,lip);{float wh=1.-smoothstep(.05,.13,length(vP-vec3(.39,.80,.73)));ro=mix(ro,.17,wh);al*=1.-.12*wh;}f0=vec3(.032);}
  #elif MAT==11
- {float lace=clamp(vA,0.,1.);vec2 u=vU*vec2(260.,260.);float wv=texture(uDet2,vU*vec2(9.,2.)).b;{vec4 cr=texture(uDet3,vL.xz*1.9+vL.y*1.3);vec3 T=normalize(cross(G,vec3(.1,.2,1.))),B=cross(G,T);N=normalize(N+(T*(cr.r-.5)+B*(cr.g-.5))*.10);}al*=.93+.12*wv;ro=mix(.47,.75,lace);f0=mix(vec3(.040)+al*.07,vec3(.03),lace);tcol=al*.5;trans=mix(.10,.4,lace);}
+ {float lace=clamp(vA,0.,1.);vec2 u=vU*vec2(260.,260.);float wv=texture(uDet2,vU*vec2(9.,2.)).b;{vec4 cr=texture(uDet3,vL.xz*1.9+vL.y*1.3);vec3 T=normalize(cross(G,vec3(.1,.2,1.))),B=cross(G,T);N=normalize(N+(T*(cr.r-.5)+B*(cr.g-.5))*.10);}al*=.93+.12*wv;ro=mix(.56,.78,lace);f0=mix(vec3(.036)+al*.035,vec3(.03),lace);tcol=al*.5;trans=mix(.10,.4,lace);}
  #elif MAT==13
  {ro=.24;f0=mix(al,vec3(1.,.78,.42),.15);al*=.04;}
  #elif MAT==14
@@ -137,9 +137,9 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(T
  float df=mix(1.,clamp(1.+1.25*(dot(N,vD)-dot(G,vD)),.25,1.9),dirK);vec3 irr=vE*df;
  if(dep>0.)irr*=exp(-vec3(1.5,.30,.36)*dep*1.1);
  #if MAT==10
- irr=mix(irr,vec3(dot(irr,vec3(.3,.6,.1)))*vec3(1.10,.98,.94),.55)*1.18;
+ irr=mix(irr,vec3(dot(irr,vec3(.3,.6,.1)))*vec3(1.24,.97,.84),.62)*1.22;
  #elif MAT==15
- irr=vec3(dot(irr,vec3(.3,.6,.1)))*vec3(1.05,1.,.96)*1.25;
+ irr=vec3(dot(irr,vec3(.3,.6,.1)))*vec3(1.13,1.,.86)*2.05;
  #endif
  L+=al*irr+ex;
  vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.);
@@ -150,7 +150,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vP),G=N;if(!gl_FrontFacing&&(T
   #endif
   if(uEnvOn>.5){vec3 R=reflect(-V,N);R=normalize(mix(R,N,ro*ro*.6));vec3 F=f0+(max(vec3(1.-ro),f0)-f0)*pow(1.-nv,5.);L+=env(vP,R,ro)*F*occ;}}
  #if MAT==17
- {vec3 R=reflect(-V,N);float f=fres(vec3(.03),nv).x;oC=vec4(env(vP,R,.05)*f*1.1+sun*pow(max(dot(R,uSun),0.),900.)*14./* 瞳に入れる灯り：姫の正面の明るい空き地を映したもの（目だけに効く） */+vec3(1.,.985,.95)*1.9*smoothstep(.962,.978,dot(R,normalize(vec3(.97,.12,-.10)))),f+.9*smoothstep(.962,.978,dot(R,normalize(vec3(.97,.12,-.10)))));return;}
+ {vec3 R=reflect(-V,N);float f=fres(vec3(.03),nv).x;oC=vec4(env(vP,R,.05)*f*1.1+sun*pow(max(dot(R,uSun),0.),900.)*14./* 瞳に入れる灯り：姫の正面の明るい空き地を映したもの（目だけに効く） */+vec3(1.,.985,.95)*1.9*smoothstep(.972,.986,dot(R,normalize(vec3(.97,.12,-.10)))),f+.9*smoothstep(.972,.986,dot(R,normalize(vec3(.97,.12,-.10)))));return;}
  #endif
  oC=vec4(max(L,0.),1);
  #endif
@@ -210,16 +210,16 @@ vec4 th=texture(uThk,uv);float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,
  // 屈折：曲がった光線の行き先を画面へ投影して背景を拾う。手前の物や画面の外を拾ったら戻す
  float s0=od/cosv-dist;/* 水底に貼りつく裏面は大半を捨ててあるが、消し残りがある。厚みが水底までとほぼ同じなら、捨てた所と同じ扱いにする */bool open_=th.g<-.5||thick>s0-.09;if(open_&&th.g>-.5)thick=clamp(s0,.004,3.);float Lr=min(open_?s0:min(thick,s0),1.2);vec3 Td=refract(-V,N,.7519);vec4 qc=uVP*vec4(vP+Td*Lr*.92,1);
  vec3 T2=Td;bool jet=uFoam<.5&&!open_&&thick<s0*.5;/* 宙に浮く細い水の柱や玉：入る所と出る所で二度曲げる（出口の面は、丸い断面とみなして入口の面から求める） */if(jet){T2=refract(Td,-reflect(N,Td),1.33);if(dot(T2,T2)<.1)T2=Td;qc=uVP*vec4(vP+Td*thick+T2*min(s0,7.),1);}vec2 ru=qc.xy/qc.w*.5+.5;vec2 e2=min(ru,1.-ru);float ed=smoothstep(0.,.03,min(e2.x,e2.y));float ej=qc.w>.05?ed:0.;ru=jet?clamp(ru,.002,.998):mix(uv,clamp(ru,.001,.999),ed);float rz=texture(uDep,ru).r;float rd=lin(rz);if(rd<dist*cosv-.015){/* 曲げた先に手前の物があるとき：真後ろを見る */ru=uv;rz=texture(uDep,uv).r;}
- if(uFoam<.5&&s0<.06&&lin(rz)>od+.05){/* 肌の上の薄い膜：曲げた先が肌を外れたら、真後ろの肌を見る */ru=uv;rz=texture(uDep,uv).r;}
- vec4 wp=uIVP*vec4(vec3(ru,rz)*2.-1.,1);float bd=length(wp.xyz/wp.w-vP);float pth=max(open_?min(bd,min(4.,s0*1.5+.10)):min(thick,bd),.003);
+ if(uFoam<.5&&s0<.06&&lin(rz)>od+.05){/* 肌の上の薄い膜：曲げた先が肌を外れたら、真後ろの肌を見る */ru=uv;rz=texture(uDep,uv).r;}else if(uFoam<.5&&open_)ru=mix(uv,ru,smoothstep(.003,.02,s0));
+ vec4 wp=uIVP*vec4(vec3(ru,rz)*2.-1.,1);if(uFoam>.5&&open_&&N.y>.6&&wp.y/wp.w>vP.y+.02){/* 曲げた先が、水面より上に出ている岩だった：水の中に濡れ岩の照りが浮かんでしまうので、真後ろの水底を見る */ru=uv;rz=texture(uDep,uv).r;wp=uIVP*vec4(vec3(ru,rz)*2.-1.,1);}float bd=length(wp.xyz/wp.w-vP);float pth=max(open_?min(bd,min(4.,s0*1.5+.10)):min(thick,bd),.003);
  vec3 bg=textureLod(uScn,ru,min(2.5,vA*4.)).rgb;if(jet){/* 二度曲げた像だけだと暗い枝のように見える。真後ろの景色と、上から回り込む空の明るさを混ぜる */float sm=1.-smoothstep(.006,.020,thick);vec3 up=env(vP,normalize(vec3(T2.x,abs(T2.y)+.35,T2.z)),.2);bg=mix(mix(env(vP,T2,.08),bg,ej),textureLod(uScn,uv,0.).rgb,.42+.40*sm);bg=mix(bg,up,.14+.06*sm);}
  float sh=shadow(vP,N,2.);vec3 irr=mix(uHor,uZen,.45)*.62;
- vec3 ab=vec3(.82,.15,.19)*uTint;vec3 T=exp(-ab*pth);
+ vec3 ab=(vec3(.82,.15,.19)+.36*smoothstep(.15,1.,s0))*uTint;vec3 T=exp(-ab*pth);
  float nl=dot(N,uSun);vec3 body=lch(.60,.046,190.)*(uSunE*(.3+.7*sh)*.045+irr*.16);vec3 col=bg*T+body*(1.-exp(-pth*.55*uTint));
  // 光を背に受けた薄い水の透け
  float back=pow(clamp(dot(-V,uSun)*.5+.5,0.,1.),4.);col+=lch(.80,.09,178.)*uSunE*sh*back*.05*(1.-exp(-thick*9.));
- float nv=max(dot(N,V),0.);float F=.02+.98*pow(1.-nv,5.);if(uFoam<.5)F=min(1.,F*1.7+.015);vec3 R=reflect(-V,N);R.y=abs(R.y)*.98+.02;
- vec3 eR=env(vP,R,.07);vec3 rf=ssr(vP+N*.02,R,eR);rf=mix(eR,rf,smoothstep(.55,.88,N.y));/* 傾いた面の画面内反射は、離れた物の色を点々と拾うので使わない */vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.);float rgh=.085;
+ float nv=max(dot(N,V),0.);float F=.02+.98*pow(1.-nv,5.);if(uFoam<.5)F=min(1.,F*1.7+.015)*(open_?mix(.2,1.,smoothstep(.004,.03,s0)):1.);vec3 R=reflect(-V,N);R.y=abs(R.y)*.98+.02;
+ vec3 eR=env(vP,R,.07);vec3 rf=ssr(vP+N*.02,R,eR);rf=mix(eR,rf,smoothstep(.55,.88,N.y)*smoothstep(.05,.22,s0)*(1.-smoothstep(1.,2.2,length(vU)))*(uFoam>.5?smoothstep(-.12,-.03,vP.y):1.)/* 段を下った渓流では、波立った面が姫の衣装を細切れに映す */);/* 傾いた面の画面内反射は、離れた物の色を点々と拾うので使わない */vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.);float rgh=.085;
  vec3 sp=uSunE*sh*max(nl,0.)*ggx(nh,rgh)*visS(max(nl,.01),max(nv,.05),rgh)*(.02+.98*pow(1.-max(dot(V,H),0.),5.));sp=min(sp,vec3(26.));if(uFoam<.5)sp*=vec3(.88,1.,1.18);
  /* 落ちる膜は粒より薄く、向きが三角ごとにしか分からない。鏡のような照り返しは針金に見えるので弱める */sp*=1.-.93*uFoam*smoothstep(1.2,2.6,length(vU))*(1.-smoothstep(.55,.85,N.y));
  // 空気：水中の気泡（青みのある乳白）と、水面に集まった泡（粒子の速度で運ばれるレース模様）を分けて重ねる
@@ -233,12 +233,12 @@ vec4 th=texture(uThk,uv);float od=lin(texture(uDep,uv).r);vec3 fw=-vec3(uV[0].z,
  vec3 irF=mix(irr,vec3(dot(irr,vec3(.3,.6,.1)))*vec3(.98,1.,1.03),.55)*mix(.66,1.,sh);/* 日陰の泡：空の青だけで塗ると布に見えるので、まわりの岩や木の照り返しを混ぜて色を抜く */vec3 Lf=uSunE*(sh*clamp((nf+wr)/(1.+wr),0.,1.)*mix(.55,.96,pit)+.05)/PI+irF*(.80+.20*Nf.y)*mix(.70,1.,pit);
  /* 乳白色の濃さに使う深さは、周りの数点でならす。沈んだ岩の輪郭が、水面に線となって出ないように */float tm=min(thick,.8);if(open_){float r_=clamp(.075/dist,.004,.05),a0=hash(gl_FragCoord.xy+3.)*6.28,su_=clamp(s0,0.,.8),w_=1.;for(int i=0;i<6;i++){float a_=a0+float(i)*2.4;vec2 o_=vec2(cos(a_),sin(a_)*uRes.x/uRes.y)*r_*sqrt((float(i)+.7)/6.);float z=lin(texture(uDep,uv+o_).r)/cosv-dist;if(z>0.){su_+=min(z,.8);w_+=1.;}}tm=su_/w_;}
  float milk=(1.-exp(-a2*a2*(1.0+6.5*tm)))*mix(.35,1.,uFoam)*(1.-.78*shal);vec3 mc=mix(lch(.80,.040,195.),lch(.93,.020,205.),clamp(fast*.6+a2*a2*.8,0.,1.));col=mix(col,mc*Lf*(.70+.5*n),milk*.88);
- float cov=max(smoothstep(.05,1.02,a2),fast*smoothstep(.08,.70,a2)*.74);float edge=1.-cov;float sf=mix(mix(mix(.13,.26,fast),.24,shal),.075,pw);cov=mix(cov,smoothstep(.02,.85,a2)*.92,shal);edge=1.-cov;float lace=smoothstep(edge-.05,edge+sf,n*1.16-.10);lace*=smoothstep(.03,.14,a2)*mix(.30,1.,uFoam);/* 細い筋は向こうが透ける */{float tn=1.-exp(-thick*85.);lace*=mix(1.,.15+.85*tn,open_?vf:1.);milk*=mix(1.,tn,open_?vf:1.);}
+ float cov=max(smoothstep(.05,1.02,a2),fast*smoothstep(.08,.70,a2)*.74);float edge=1.-cov;float sf=mix(mix(mix(.13,.26,fast),.20,shal),.075,pw);cov=mix(cov,smoothstep(.02,.95,a2)*.80,shal);edge=1.-cov;float lace=smoothstep(edge-.05,edge+sf,n*1.16-.10);lace*=smoothstep(.03,.14,a2)*mix(.30,1.,uFoam);/* 細い筋は向こうが透ける */{float tn=1.-exp(-thick*85.);lace*=mix(1.,.15+.85*tn,open_?vf:1.);milk*=mix(1.,tn,open_?vf:1.);}
  vec3 foam=mix(lch(.86,.030,215.),lch(.955,.008,205.),pit)*Lf;col=mix(col,foam,lace*.93);float fo=max(lace,milk*.6);
  // 泡の細かい凹凸で、照り返しを散らす
  if(vf>.01){vec3 R2=reflect(-V,Nf);R2.y=abs(R2.y);float F2=.02+.98*pow(1.-max(dot(Nf,V),0.),5.);rf=mix(rf,env(vP,R2,.10),vf);F=mix(F,min(1.,F2*1.9+.03),vf);}
  col=mix(col,rf,F*(1.-fo*.80));col+=sp*(1.-fo*.65);
- /* 肌や布の上の一粒より薄い膜は、縁ほど見えなくする */if(uFoam<.5&&open_){vec3 b0=textureLod(uScn,uv,0.).rgb;float k=smoothstep(.0008,.006,s0);col=mix(b0*.93,col,k)+sp*(1.-k)*.6;}
+ /* 肌や布の上の一粒より薄い膜は、縁ほど見えなくする */if(uFoam<.5&&open_){vec3 b0=textureLod(uScn,uv,0.).rgb;float k=smoothstep(.002,.018,s0);col=mix(b0*.93,col,k)+sp*(1.-k)*.6;}
  oC=vec4(clamp(col,0.,60.),1);}`;
 // 上から見た水面の高さと、水面の網が集める光
 const VS_TOP=`${G_COMMON}
