@@ -13,7 +13,7 @@
 | `shots/` | 実行中の画面 8 枚（加工なし） |
 | `src/` | ソース。`game.js`＝遊びの規則、`meaning.js`＝意味の表、`princess.js` ほか＝見た目 |
 | `tools/export/` | 元作品の C++ からプリンセスを書き出すプログラム |
-| `tests/` | タップとドラッグだけで最後まで遊ぶ自動テストと結果 |
+| `tests/` | `playtest`＝タップとドラッグだけで最後まで遊ぶ／`trap`・`lost`＝石段で閉じ込められない・迷わない／`open`＝通常起動と再開 |
 
 作り直し：`npm install && npm run build && npm test`（テストは Playwright の Chromium を使う）。`npm run map` で意味マップを再生成。
 
