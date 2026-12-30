@@ -54,7 +54,7 @@ const Snd = {
   // ── 第2次で ふえた音 ──
   chord() { return (this.ch || [41, 65, 69, 72]).slice(1); },
   box(li, k, v = .04) { // オルゴール：段が高いほど 高い音。いま流れている 和音の音だけを つかう
-    if (!this.ready) return false; const t = this.t; if (t - (this.boxT ?? -1) < .07) return false; this.boxT = t; const c = this.chord(), m = c[li % 3] + 12 * Math.floor(li / 3) - (li > 8 ? 12 : 0); this.tone(mtof(m), t, { d: .9, v, a: .003 }); this.tone(mtof(m) * 2, t, { d: .28, v: v * .28 }); if (k % 3 === 0) this.tone(mtof(m) * 3, t, { d: .1, v: v * .12 }); return true;
+    if (!this.ready) return false; const t = Math.max(this.t, (this.boxT ?? -1) + .085); if (t - this.t > .3) return false; this.boxT = t; /* 重なったら すこしずつ ずらして ポロロンと鳴らす */ const c = this.chord(), m = c[li % 3] + 12 * Math.floor(li / 3) - (li > 8 ? 12 : 0); this.tone(mtof(m), t, { d: .9, v, a: .003 }); this.tone(mtof(m) * 2, t, { d: .28, v: v * .28 }); if (k % 3 === 0) this.tone(mtof(m) * 3, t, { d: .1, v: v * .12 }); return true;
   },
   ask() { if (!this.ready) return; const t = this.t; [72, 77, 76].forEach((m, i) => this.tone(mtof(m), t + i * .13, { d: .55, v: .05, a: .012 })); },
   yes(i = 0) { if (!this.ready) return; const t = this.t; [69 + i * 3, 72 + i * 2, 77 + i * 2].forEach((m, k) => this.tone(mtof(m), t + k * .07, { bell: 1, d: .9, v: .055 })); },

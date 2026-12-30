@@ -24,7 +24,7 @@ class Candy {
   update(dt, time) {
     this.t += dt; const p = this.p, z = zf(); let sc = this.sz * z * (1 - Math.min(8, Game.guests.length) * .022);
     if (this.st === 'drift') {
-      if ((this.chk -= dt) < 0) { this.chk = rr(1.2, 2.4); if (this.stuck > 1 || spotCost(this.hx, this.hy, .6 * z, this) > 2) { const s = findSpot(.6 * z, this); this.hx = s.x; this.hy = s.y; this.stuck = 0; } } if (Ord.a < .05) this.hx = clamp(this.hx, viewR.x0 + .7, viewR.x1 - .7);
+      if (Ord.a < .02 && (this.chk -= dt) < 0) { this.chk = rr(1.2, 2.4); if (this.stuck > 1 || spotCost(this.hx, this.hy, .6 * z, this) > 2) { const s = findSpot(.6 * z, this); this.hx = s.x; this.hy = s.y; this.stuck = 0; } } if (Ord.a < .05) this.hx = clamp(this.hx, viewR.x0 + .7, viewR.x1 - .7);
       const tx = this.hx + Math.sin(this.t * .37 + this.sz * 40) * .38, ty = this.hy + Math.sin(this.t * .61) * .16; this.v.x += ((tx - p.x) * 1.5 - this.v.x * 2.2) * dt; this.v.y += ((ty - p.y) * 1.5 - this.v.y * 2.2) * dt; this.v.z += ((1.4 - p.z) * 5 - this.v.z * 3) * dt; { const n = Game.layers.length, top = baseY(n), dx = p.x - CAKE.x, ow = 2.15 + .5 * z - clamp(p.y / Math.max(3, top)) * .8; if (n && p.y < top + (Game.star.st === 'float' ? 2.4 : .5) && Math.abs(dx) < ow) { this.v.x += Math.sign(dx || 1) * (ow - Math.abs(dx)) * 7 * dt; if ((tx - CAKE.x) * dx < 0) { this.v.y += 3.2 * dt; this.stuck = (this.stuck ?? 0) + dt; } } } // ケーキの前は あけておく
       p.addScaledVector(this.v, dt);
     } else if (this.st === 'held') { const f = this.f, k = 95; if (!f.ball.includes(this)) this.st = 'drift'; sc *= .74; _a.copy(f.w).add(this.off); for (let i = 0; i < 2; i++) { const h = dt / 2; this.v.x += ((_a.x - p.x) * k - this.v.x * 13) * h; this.v.y += ((_a.y - p.y) * k - this.v.y * 13) * h; this.v.z += ((_a.z - p.z) * k - this.v.z * 13) * h; p.addScaledVector(this.v, h); } }
@@ -186,7 +186,7 @@ function updatePhase(dt, time) {
   const g = Game; g.pt += dt; const n = g.layers.length;
   if (g.phase === 'make') {
     if (g.star.st === 'float' && n >= MAXL && !pointers.size && !Ord.on) { g.auto += dt; if (g.auto > 9) starTo('toTop'); }
-    const want = Math.round(clamp(8 - g.guests.length * .35, 5, 8)), have = g.clouds.filter((c) => c.st === 'drift').length; g.spawnT = (g.spawnT ?? 0) - dt; if (have < want && g.spawnT <= 0) { spawnCandy(); g.spawnT = have < 4 ? .28 : .8; }
+    const want = Math.round(clamp(8 - g.guests.length * .35, 5, 8)), have = g.clouds.filter((c) => c.st === 'drift').length; g.spawnT = (g.spawnT ?? 0) - dt; if (have < want && g.spawnT <= 0 && Ord.a < .02) { spawnCandy(); g.spawnT = have < 4 ? .28 : .8; }
   } else if (g.phase === 'finish') { const all = g.guests.length >= Math.min(n, g.called) && g.guests.every((q) => q.st === 'sit'); if (!g.fly && g.pt > 1.6 && (all || g.pt > 6)) { g.fly = 1; camGoal(); camera.updateMatrixWorld(); shapeRiver(V3(cakeTop.x, cakeTop.y - .02, 0)); starTo('away'); } if (g.fly && g.star.st === 'away' && g.star.t > 1.75) { g.fly = 0; setPhase('river'); river.on = true; river.u.g0.value = 0; river.u.g1.value = 0; river.u.al.value = 1; river.m.visible = true; g.star.st = 'lead'; Snd.river(3.9); } }
   else if (g.phase === 'river') { const u = g.pt / 3.9; river.u.g1.value = sstep(0, 1, Math.min(1, u)) * .4 + Math.min(1, u) * .6; if (u > .955 && g.star.st === 'lead') { starTo('hover'); } if (u >= 1) { river.u.g1.value = 1.05; setPhase('cream'); g.creamN = n - 1; g.layers.forEach((l) => (l.crT = -1)); } }
   else if (g.phase === 'cream') {

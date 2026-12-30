@@ -1,6 +1,9 @@
 'use strict';
 // ───────────────────────── 20. さわる（タップとドラッグだけ） ─────────────────────────
 const pointers = new Map(), _v = V3();
+// さわれる物の名前。意味マップ（SEMANTIC_MAP.md）と1対1。はじめの行は台所、つぎの行は注文の窓口
+const TOUCH = ['cloud', 'bowl', 'baker', 'cake', 'tray', 'star', 'guest', 'ask', 'mini', 'shelf', 'gstar', 'bloom', 'stand', 'house', 'isle', 'lawn', 'sky',
+  'odish', 'oplate', 'oguest', 'obubble', 'omist', 'oback'];
 function toWorld(x, y, z) { _v.set(x / W * 2 - 1, -(y / H) * 2 + 1, .5).unproject(camera).sub(camera.position).normalize(); const t = (z - camera.position.z) / _v.z; return V3().copy(camera.position).addScaledVector(_v, t); }
 function toScreen(p) { _v.copy(p).project(camera); return { x: (_v.x + 1) / 2 * W, y: (1 - _v.y) / 2 * H, z: _v.z }; }
 const pxPer = (p) => H / (2 * Math.tan(camera.fov * Math.PI / 360) * Math.max(1, camera.position.distanceTo(p)));
@@ -110,6 +113,8 @@ async function boot() {
 }
 // 動作確認用（読むだけの状態と、こま送り）。遊びには関わらない
 window.__game = {
+  counts: () => ({ touch: TOUCH, hues: HUES.length, shapes: shapeGeos.length, motifs: motifF.geos.length, layerTypes: LTYPE.length, maxLayers: MAXL, decos: DECOS.length, species: ISLES.reduce((n, o) => n + o.sp.length, 0), seats: GSLOT.length, isles: ISLES.length, shelf: MINI_POS.length, garland: garland.max, rim: rim.N, blooms: BLOOM_MAX, tods: PAL.length, levels: LV.length }),
+  support: () => ({ ...Sup.save(), as: Sup.as, range: Sup.range(), log: Sup.log }),
   shapes: () => shapeJobs(),
   get ready() { return started; }, state: () => { const g = Game; return { phase: g.phase, pt: +g.pt.toFixed(2), layers: g.layers.length, landed: landed(), q: g.q.length, clouds: g.clouds.filter((c) => c.st === 'drift').length, held: g.clouds.filter((c) => c.st === 'held').length, guests: g.guests.length, seated: g.guests.filter((q) => q.st === 'sit').length, leaving: g.leaving.length, decos: g.decos.length, star: g.star.st, tray: g.tray.map((t) => DECOS[t.k].id + t.n).join(' '), sel: g.sel, open: open.size, cycle: g.cycle, cakes: g.cakes, minis: minis.filter(Boolean).length, garland: garland.n, total: { ...g.total }, demo: demo.on, vh: +viewH.toFixed(2), dpr: quality.dpr, time: +time.toFixed(1) }; },
   at: (n, i = 0) => { const g = Game, c = g.clouds.filter((q) => q.st === 'drift'); if (n === 'tray') return trayPos(i); const p = n === 'cloud' ? c[i] && c[i].p : n === 'bowl' ? V3(BOWL.x, BOWL.y + .8, BOWL.z) : n === 'cake' ? V3(cakeTop.x, lerp(STAND_Y, cakeTop.y, .5), 0) : n === 'top' ? cakeTop : n === 'star' ? g.star.p : n === 'guest' ? g.guests[i] && V3(g.guests[i].p.x, g.guests[i].p.y + .7, g.guests[i].p.z) : n === 'baker' ? V3(-2.6, 2.6, 0) : null; return p ? toScreen(p) : null; },

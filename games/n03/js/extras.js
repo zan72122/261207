@@ -10,7 +10,7 @@ class Inst { // 同じ形を まとめて描く
 }
 let motifF = null, bloomF = null; const shapeGeos = [];
 function buildMotifs() {
-  const b = (x, y, sx, sy, c, z = .06, rz = 0, sz = .1) => ball(1, c, [x, y, z], [sx, sy, sz], [0, 0, rz], true), base = () => disc(.5, .1, 0xfffdf8, 0, .4), ring = (n, r, f) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return f(Math.sin(a) * r, Math.cos(a) * r, -a, i); });
+  const tiny = new THREE.SphereGeometry(1, 9, 6), plate = new THREE.CylinderGeometry(.46, .5, .1, 20).rotateX(Math.PI / 2), b = (x, y, sx, sy, c, z = .06, rz = 0, sz = .1) => tinted(tiny, c, TRS([x, y, z], [0, 0, rz], [sx, sy, sz])), base = () => tinted(plate, 0xfffdf8), ring = (n, r, f) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return f(Math.sin(a) * r, Math.cos(a) * r, -a, i); });
   const G = [
     [b(-.12, .08, .17, .17, 0xff6f9c), b(.12, .08, .17, .17, 0xff6f9c), b(-.075, -.07, .21, .115, 0xff6f9c, .06, -.82), b(.075, -.07, .21, .115, 0xff6f9c, .06, .82)],
     [b(0, 0, .16, .16, 0xffc93c), ...ring(5, .18, (x, y, a) => b(x, y, .085, .17, 0xffc93c, .06, a))],

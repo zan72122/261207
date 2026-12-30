@@ -8,7 +8,7 @@ const LV = [ // むずかしさ：えらぶ物、えらぶ数、似た物をま�
 const Sup = {
   off: params.get('sup') === '0', lv: 0, streak: 0, ease: 0, snap: 0, row: 0, as: false, clean: true, used: false, log: [],
   n: { order: 0, done: 0, demo: 0, later: 0, give: 0, miss: 0, offset: 0, hint: 0, snap: 0, snapUse: 0, reduce: 0, up: 0, call: 0, cancel: 0 },
-  rec(k, o) { this.n[k]++; this.log.push({ t: +time.toFixed(1), k, lv: Ord.q && Ord.q.order ? Ord.q.order.lv : this.lv, step: Ord.i, n: Ord.live().length, ...o }); if (this.log.length > 600) this.log.shift(); if (logBox) showLog(); },
+  rec(k, o) { this.n[k]++; this.log.push({ t: +time.toFixed(1), k, lv: Ord.on && Ord.gift ? Ord.gift.lv : this.lv, step: Ord.i, n: Ord.live().length, ...o }); if (this.log.length > 600) this.log.shift(); if (logBox) showLog(); },
   range() { return this.off ? 1 : 1 + .35 * this.snap; }, // 吸いつく範囲の倍率（1 → 1.35 → 1.7 → 2.05）
   open(cut) { this.rec('order'); this.as = cut; this.clean = true; this.used = false; this.row = 0; },
   stumble(kind) { // つまずき：ちがう物をわたした（miss）／とどかなかった（offset）
@@ -42,23 +42,23 @@ const Ord = {
   on: false, st: 'off', t: 0, a: 0, q: null, i: 0, hint: 0, opts: [], made: {}, mine: false, hand: false, busy: 0, idle: 0, wait: 1.6, bub: new Spring(0, 120, 8), plate: new Spring(0, 170, 8), tilt: 0, partS: 1,
   px: (n) => (n === 'plate' ? { x: W * .54, y: H * .535 } : n === 'bubble' ? { x: W * .54, y: H * .225 } : n === 'guest' ? { x: W * .25, y: H * .42 } : { x: W * .86, y: H * .36 }),
   live() { return this.opts.filter((o) => o.st !== 'cut'); },
-  steps() { return LV[this.q.order.lv].steps; }, want() { return this.q.order[this.steps()[this.i]]; },
+  steps() { return LV[this.gift.lv].steps; }, want() { return this.gift[this.steps()[this.i]]; }, // gift：いま つくっている注文
   cut() { // えらぶ数を へらす（ちがう物は ケーキへ とんでいく）
     const l = this.live(); if (l.length <= 2) return false; const bad = l.filter((o) => !o.ok), n = Math.min(l.length - 2, 2); shuffle(bad).slice(0, n).forEach((o, k) => { o.st = 'cut'; o.t = -.35 - k * .16; o.fx = o.x; o.fy = o.y; }); this.busy = Math.max(this.busy, .8); return true;
   },
 };
 function makeOrder() { const lv = Sup.lv, p = topPool(), top = pick(p); let t2 = pick(p); for (let i = 0; i < 20 && t2 === top; i++) t2 = pick(p); return { lv, cloud: Math.floor(rnd() * 7), top, top2: LV[lv].steps.includes('top2') ? t2 : -1 }; }
 function wrongs(kind, v, n, near) { // まちがいの えらび物。はじめのうちは 似ていない物だけ
-  const all = kind === 'cloud' ? [0, 1, 2, 3, 4, 5, 6] : topPool(), sim = kind === 'cloud' ? nearHue : nearTop, o = Ord.q.order, L = shuffle(all.filter((k) => k !== v && !(kind !== 'cloud' && (k === o.top || k === o.top2) && k !== v)));
+  const all = kind === 'cloud' ? [0, 1, 2, 3, 4, 5, 6] : topPool(), sim = kind === 'cloud' ? nearHue : nearTop, o = Ord.gift, L = shuffle(all.filter((k) => k !== v && !(kind !== 'cloud' && (k === o.top || k === o.top2) && k !== v)));
   const a = L.filter((k) => sim(k, v)), b = L.filter((k) => !sim(k, v)), out = near ? [...a.slice(0, 2)] : []; for (const k of [...b, ...a]) { if (out.length >= n) break; if (!out.includes(k) && (near || !out.some((q) => sim(q, k)) || b.length < n + 2)) out.push(k); } for (const k of L) { if (out.length >= n) break; if (!out.includes(k)) out.push(k); } return out.slice(0, n);
 }
 function newStep() {
-  const O = Ord, o = O.q.order, L = LV[o.lv], s = O.steps()[O.i], kind = s === 'cloud' ? 'cloud' : 'top', v = o[s], n = clamp(L.n - Sup.ease, 2, 5); O.hint = 0; O.opts = O.opts.filter((q) => q.st === 'cut'); const vs = shuffle([v, ...wrongs(kind, v, n - 1, L.near)]);
+  const O = Ord, o = O.gift, L = LV[o.lv], s = O.steps()[O.i], kind = s === 'cloud' ? 'cloud' : 'top', v = o[s], n = clamp(L.n - Sup.ease, 2, 5); O.hint = 0; O.opts = O.opts.filter((q) => q.st === 'cut'); const vs = shuffle([v, ...wrongs(kind, v, n - 1, L.near)]);
   vs.forEach((k, j) => O.opts.push({ kind, v: k, ok: k === v, j, st: 'on', s: new Spring(0, 130, 8), d: .12 + j * .09, x: 0, y: 0, hop: 0, hv: 0, t: 0, m: j })); O.busy = .3; O.set = 0;
 }
 function openOrder(q) {
   const O = Ord, g = Game; if (O.on || O.a > .25 || g.phase !== 'make' || q.st !== 'sit' || !q.order) return; for (const p of pointers.values()) { if (p.ball.length) toBowl(p); p.mode = 'none'; }
-  O.on = true; O.st = 'in'; O.t = 0; O.q = q; O.i = 0; O.hint = 0; O.mine = false; O.hand = false; O.idle = 0; O.opts = []; O.bub.x = 0; O.plate.x = 0; const o = q.order, L = LV[o.lv]; O.made = { cloud: L.steps.includes('cloud') ? -1 : o.cloud, top: -1, top2: -1, sw: L.steps.includes('cloud') ? 0 : 1, ts: 0, t2: 0 }; Sup.open(clamp(L.n - Sup.ease, 2, 5) < L.n && !Sup.off); Snd.ask(); q.a.jump(2.4); q.a.setMood('joy', 1); q.bob.v += 2; Snd.voice(q.a.voice[0], q.a.voice[1], .8);
+  O.on = true; O.st = 'in'; O.t = 0; O.backT = 0; O.q = q; O.gift = q.order; O.i = 0; O.hint = 0; O.mine = false; O.hand = false; O.idle = 0; O.opts = []; O.bub.x = 0; O.plate.x = 0; const o = q.order, L = LV[o.lv]; O.made = { cloud: L.steps.includes('cloud') ? -1 : o.cloud, top: -1, top2: -1, sw: L.steps.includes('cloud') ? 0 : 1, ts: 0, t2: 0 }; Sup.open(clamp(L.n - Sup.ease, 2, 5) < L.n && !Sup.off); Snd.ask(); q.a.jump(2.4); q.a.setMood('joy', 1); q.bob.v += 2; Snd.voice(q.a.voice[0], q.a.voice[1], .8);
 }
 function closeOrder() { const O = Ord; O.on = false; O.st = 'out'; O.t = 0; for (const p of pointers.values()) if (p.mode === 'ord') p.o = null; }
 function laterOrder() { Sup.rec('later'); const q = Ord.q; closeOrder(); Ord.wait = 3; Snd.pop(2); if (q) { q.cheer = .8; q.a.setMood('happy', 1); } } // あとで：注文は ふきだしのまま のこる
@@ -110,7 +110,7 @@ function ordDown(p) {
   if (h.kind === 'odish' && O.st === 'pick' && O.busy <= 0) { p.o = h.o; p.over = h.over; h.o.st = 'hold'; h.o.s.v += 3; Snd.pop(h.o.j); return; }
   if (h.kind === 'onear' && O.st === 'pick' && O.busy <= 0 && !demo) { h.o.s.v += 5; h.o.hv = 3; Snd.boing(); Sup.stumble('offset'); return; } // おしい所に さわった
   if (h.kind === 'obubble' || h.kind === 'oguest') { again(); return; } if (h.kind === 'oplate') { O.plate.v += 4; O.ringT = 1.2; Snd.glass(2); fx.burst(oW(p.x, p.y, .6), 6, { types: [1], v: .7, size: .5, g: 0 }); return; }
-  if (h.kind === 'oback' && O.st === 'pick' && O.t > .8 && O.busy <= 0) { p.back = 1; Snd.pop(0); return; } fx.burst(oW(p.x, p.y, .4), 7, { types: [0, 1], v: .8, size: .55, g: 0 }); Snd.poof();
+  if (h.kind === 'oback' && O.st === 'pick' && O.t > .8 && O.busy <= 0) { if (O.backT > 0) { p.back = 1; Snd.pop(0); return; } if (demo) return; O.backT = 5; Game.layers.forEach((l) => (l.sq.v += 5 * Math.exp(-(Game.layers.length - 1 - l.i) * .2))); fx.burst(oW(p.x, p.y, .4), 10, { types: [1, 2], v: 1.2, size: .7, g: 0 }); Snd.glass(4); return; } // 1回目は ケーキが とばりの向こうで はずんで見える。もう1回で もどる fx.burst(oW(p.x, p.y, .4), 7, { types: [0, 1], v: .8, size: .55, g: 0 }); Snd.poof();
 }
 function ordMove(p) { if (p.back && p.far > 40) p.back = 0; const o = p.o; if (!o || o.st !== 'hold') return; if (p.far > 14) { o.drag = 1; o.tx = p.x; o.ty = p.y - oc() * .16; } Ord.idle = 0; }
 function ordUp(p) {
@@ -139,13 +139,13 @@ function updateOrder(dt, time) {
   const w = askOf(); if (!w && !O.on && g.phase === 'make' && g.guests.some((q) => q.st === 'sit' && !q.cup && q.gift === null)) { O.wait -= dt; if (O.wait <= 0) { askNext(); O.wait = 4; } } if (g.phase !== 'make') { for (const q of g.guests) if (q.order) q.order = null; }
   askB.visible = !!(w && w.st === 'sit' && A < .5); if (askB.visible) { w.askT += dt; const s = Math.max(.001, w.askS.step(1, dt)) * zf() * .92 * (1 - A * 2), p = askPos(w, V3()), hop = Math.abs(Math.sin(w.askT * 2.4)) * .05 * (Math.sin(w.askT * .8) > 0 ? 1 : .2); p.y += hop; askB.position.copy(p); askB.scale.set(.80 * s, .88 * s, .42 * s); _cm.compose(_c.set(p.x, p.y - .46 * s, p.z + .34 * s), _q.setFromEuler(_eu.set(.12, Math.sin(time * 1.1) * .3, 0)), _s.set(.66 * s, .66 * s, .66 * s)); drawCup(_cm, full(w.order)); for (let i = 0; i < 2; i++) { const u = .25 + i * .3; if (rnd() < dt * 5) fx.add(V3(lerp(w.p.x, p.x, u), lerp(w.p.y + 1.1, p.y - .2, u), p.z - .2), V3(0, .15, 0), { type: 0, size: .16 + i * .08, life: .6, g: 0, a: .9 }); } }
   ordG.visible = A > .004; if (!ordG.visible) { if (!O.on && O.q) { O.q = null; O.opts = []; } return; }
-  O.t += dt; O.busy = O.busy > 5 ? O.busy : Math.max(0, O.busy - dt); O.ringT = Math.max(0, (O.ringT ?? 0) - dt); O.tilt = damp(O.tilt, 0, 1.6, dt); const q = O.q, o = q.order || O.gift, sink = (1 - A) * H * .42, pos = V3();
+  O.t += dt; O.busy = O.busy > 5 ? O.busy : Math.max(0, O.busy - dt); O.ringT = Math.max(0, (O.ringT ?? 0) - dt); O.backT = Math.max(0, (O.backT ?? 0) - dt); O.tilt = damp(O.tilt, 0, 1.6, dt); const q = O.q, o = q.order || O.gift, sink = (1 - A) * H * .42, pos = V3();
   if (O.st === 'in' && O.t > .75) { O.st = 'pick'; O.t = 0; newStep(); }
   if (O.st === 'fill' && O.t > .62) { O.i++; if (O.i >= O.steps().length) { O.i--; doneOrder(); } else { O.st = 'pick'; O.t = 0; newStep(); } }
   if (O.st === 'thanks') { O.cupT = Math.min(1, O.cupT + dt / .75); if (O.cupT >= 1 && !q.cup) { q.cup = full(O.gift); q.order = null; q.bob.v += 2; } if (O.t > 1.15 && !O.gave) { O.gave = 1; islandCloud(q); } if (O.t > 2.1) { closeOrder(); O.wait = rr(3.5, 5); g.idle = Math.min(g.idle, 1); } }
   if (O.st === 'pick' && !pointers.size) { O.idle += dt; if (O.idle > 5) { O.idle = 0; Sup.rec('call'); again(); } } // さわっていないときは、声をかけるだけ
   // とばり・カウンター
-  const vz = 10.6, vk = 2 * vz * Math.tan(camera.fov * Math.PI / 360); veil.position.set(0, 0, -vz); veil.scale.set(vk * W / H * 1.02, vk * 1.02, 1); veil.material.opacity = A * .66; const n = O.live().length || LV[o ? o.lv : 0].n, sp = O.sp = Math.min(c * 1.42, W * .86 / Math.max(n, 3)), wide = damp(O.wide || sp * n, sp * n, 6, dt); O.wide = wide; oL(W * .5, H - c * .80 + sink, 0, pos); counter.position.copy(pos); counter.scale.set(Math.max(wide, c * 3.4) * k / 5.4, c * k * 1.16, c * k * 1.1);
+  const vz = 10.6, vk = 2 * vz * Math.tan(camera.fov * Math.PI / 360); veil.position.set(0, 0, -vz); veil.scale.set(vk * W / H * 1.02, vk * 1.02, 1); O.peek = damp(O.peek ?? 0, O.backT > 0 ? 1 : 0, 6, dt); veil.material.opacity = A * (.66 - .24 * O.peek); const n = O.live().length || LV[o ? o.lv : 0].n, sp = O.sp = Math.min(c * 1.42, W * .86 / Math.max(n, 3)), wide = damp(O.wide || sp * n, sp * n, 6, dt); O.wide = wide; oL(W * .5, H - c * .80 + sink, 0, pos); counter.position.copy(pos); counter.scale.set(Math.max(wide, c * 3.4) * k / 5.4, c * k * 1.16, c * k * 1.1);
   // えらぶ物
   let j = 0; oDish.forEach((d) => (d.visible = false)); oCloud.forEach((d) => (d.visible = false)); O.opts = O.opts.filter((p) => p.st !== 'gone' && p.st !== 'end');
   for (const p of O.opts) {
