@@ -116,7 +116,7 @@ export class Game {
 
   // --- 段の終わり：崩れた雪が坂になる ---
   stageClear(last) {
-    if (this.mode !== 'play') return; this.mode = 'chain'; this.heldItem = null; this.chain = 0; this.note('stageClear', { stage: this.stage }); this.P.tx = this.stage < 2 ? RAMPS[this.stage].x : .35; this.P.tz = STAGES[this.stage].sled[1] - 2.3; this.P.mode = 'walk'; this.lampsAll();
+    if (this.mode !== 'play') return; this.mode = 'chain'; this.heldItem = null; this.chain = 0; this.note('stageClear', { stage: this.stage }); this.P.tx = [1.5, .45, .35][this.stage]; this.P.tz = STAGES[this.stage].sled[1] - 2.3; this.P.mode = 'walk'; this.lampsAll();
     if (this.stage === 2) return this.finale(last); const hs = this.W.houses.filter(H => H.stage === this.stage).sort((a, b) => Math.abs(a.x - last.x) - Math.abs(b.x - last.x)); hs.forEach((H, i) => this.after(.2 + i * .55, () => this.slide(H, true)));
     const R = RAMPS[this.stage], t0 = .2 + hs.length * .55 + .7; for (const t of this.W.trees) if (t.stage === this.stage && Math.hypot(t.x - R.x, t.z - R.z1) < 3) this.after(t0 - .3, () => this.shakeTree(t));
     this.after(t0, () => { this.audio.play('rumble'); let last = 0; this.tween(1.9, k => { setRamp(this.stage, easeOutCubic(k)); this.shake = Math.max(this.shake, .35 * (1 - k)); if (k - last > .055) { last = k; const z = lerp(R.z1, R.z0, k), x = R.x + this.R.range(-1.2, 1.2); this.fx.snowPuff(x, heightAt(x, z) + .2, z, 3, .9, 1.7); this.fx.chunks(x, heightAt(x, z) + .7, z, 3, { sx: .9, sz: .5, vz: 2.2, sp: 1.2 }); } }, () => { this.audio.play('fanfare', this.stage); for (let i = -2; i <= 2; i++) this.fx.sparkle(R.x + i * .4, heightAt(R.x, (R.z0 + R.z1) / 2) + .5, (R.z0 + R.z1) / 2, 5, .3); this.P.joy = 1.5; this.after(1.0, () => this.travel()); }); });
@@ -152,7 +152,7 @@ export class Game {
         hs.forEach((q, j) => { if (sign[j][2] < f[2]) c += 4 * hit(f, sign[j]) + hit(b, sign[j]); else c += .8 * hit(f, sign[j]); c += (j === i ? 4 : 2) * Math.max(hit(f, face[j]), hit(f, chest[j]), hit(b, chest[j])); }); lands.forEach(q => { c += 1.5 * hit(f, disc(q.x, S.y + .85, q.z, .42)); }); if (c < best) { best = c; H.land = { x: p.x, z: p.z, side: lx < 0 ? -1 : 1, c }; } } lands.push(H.land); });
     });
   }
-  minisTo(s, instant) { const S = STAGES[s]; this.minis.forEach((m, i) => { const side = i % 2 ? 1 : -1, r = i >> 1; m.tx = S.sled[0] + side * (4.25 + (r % 3) * .86); m.tz = S.sled[1] + .25 - Math.floor(r / 3) * .85; m.march = null; if (instant) { m.x = m.tx; m.z = m.tz; m.st = 'idle'; m.k = 1; } else m.st = 'walk'; }); }
+  minisTo(s, instant) { const S = STAGES[s]; this.minis.forEach((m, i) => { const side = i % 2 ? 1 : -1, r = i >> 1; m.tx = S.sled[0] + side * (4.25 + (r % 3) * .86 + (r > 2 ? .43 : 0)); m.tz = S.sled[1] + .25 - Math.floor(r / 3) * .85; m.march = null; if (instant) { m.x = m.tx; m.z = m.tz; m.st = 'idle'; m.k = 1; } else m.st = 'walk'; }); }
 
   // --- 終幕 ---
   finale(last) {
