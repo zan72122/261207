@@ -19,9 +19,9 @@ const Duel = (() => {
       '..O..X.',
       '.X..O..',
       '...X..O',
-      '.OX..X.',
-      '.X..O..',
-      '...O..X'
+      '.OX.X..',
+      '..X.O..',
+      '...O.X.'
     ] }
   ];
   const directions = [[1,0],[0,1],[1,1],[-1,1]];
@@ -99,6 +99,7 @@ const Duel = (() => {
     if (b.best.O.length === goal) b.phase = 'WIN';
     else if (b.best.X.length === goal) b.phase = 'LOSS';
     else if (b.cells.every(c=>c.mark !== '.' && c.mark !== '?')) b.phase = 'DRAW';
+    if (finished(b)) b.aim = null;
   }
   const finished = b => ['WIN','LOSS','DRAW'].includes(b.phase);
   // Reconsider open four-cell segments after each move. A covered cell looks

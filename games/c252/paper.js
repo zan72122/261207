@@ -1,8 +1,8 @@
 const blue=0x1063ee, red=0xf22b4b, graphite=0x333544;
 const field=group(scene), rules=group(field), marks=group(field), grit=group(field), highlight=group(field);
-const grids={};
+
 let stepX,stepY,cellScale;
-const fieldTop=2.36,fieldLeft=-3.79;
+const fieldTop=2.44,fieldLeft=-3.79;
 function place(c) {
   return v3(fieldLeft+(c.x+.5)*stepX,fieldTop-(c.y+.5)*stepY,.025);
 }
@@ -108,14 +108,15 @@ function crumbs(g,n,rand) {
     const radius=rand()*.38;
     const x=Math.cos(a)*radius+.046,y=Math.sin(a)*radius-.066;
     const z=.055+.035*Math.floor(i/7)+rand()*.037;
-    const curl=stroke(g,[0xb6a49d,0x837d82,0xf1ccbb,0xaaa6ae,0xe1dbd3][i%5],
+    const curl=stroke(g,[0xbdbbc2,0x736f78,0xe2dfdf,0xaaa6b3,0xd0ccd0][i%5],
       [[-.077,0,0],[-.014,.029,.017],[.05,.024,0],[.082,-.015,.004]],.026+rand()*.018,6,5);
     curl.position.set(x,y,z);
     curl.rotation.set(rand()*.4,rand()*.37,rand()*TAU);
-    curl.scale.x=.58+rand()*.93;
+    curl.scale.x=.47+rand()*.81;
+    curl.scale.y=.65;
   }
   batch(g);
-  shade(g,0,-.077,.008,.85,.81,.33);
+  shade(g,0,-.077,.008,.85,.81,.19);
 }
 function refresh(b) {
   for(const c of b.cells) {

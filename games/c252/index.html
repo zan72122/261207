@@ -2,17 +2,76 @@
 <html lang="ja">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>えんぴつと けしごむの たたかい</title>
 <style>
 @font-face { font-family:Mochiy; src:url("vendor/mochiy.woff2") format("woff2") }
 body {margin:0; background:#edb46f; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none }
 canvas {width:100%; height:100%; position:absolute; inset:0; touch-action:none }
 </style>
+<link rel="stylesheet" href="controls.css">
 <canvas aria-label="えんぴつと けしごむの たたかい"></canvas>
+<div id="ui">
+  <div id="tools">
+    <button id="pen" aria-label="えんぴつ" aria-pressed="true">
+      <svg viewBox="0 0 64 64"><g transform="rotate(38 32 32)">
+        <rect x="21" y="1" width="22" height="19" rx="6" fill="#ff7280"/>
+        <path fill="#ffb22b" d="M21 15H43V44L32 62 21 44Z"/>
+        <path stroke-width="2" d="M28 17V42M36 17V42"/>
+        <path fill="#ffe9c2" d="M21 44L25 41 29 44 33 41 38 44 41 42 43 44 32 62Z"/>
+        <path fill="#2547a4" d="M28 55H36L32 62Z"/>
+        <rect x="19" y="10" width="26" height="9" rx="2" fill="#c5d6e4"/>
+      </g></svg>
+    </button>
+    <button id="rubber" aria-label="けしごむ" aria-pressed="false">
+      <svg viewBox="0 0 64 64"><g transform="rotate(37 32 32)">
+        <rect x="14" y="6" width="38" height="53" rx="6" fill="#f3ede0"/>
+        <rect x="14" y="6" width="28" height="53" rx="5" fill="#fffdf6"/>
+        <path fill="#165aba" d="M13 19H53V46H13Z"/>
+        <path fill="#52b9ff" d="M13 19H42V46H13Z"/>
+        <path stroke="white" stroke-width="2.5" d="M19 25H36M19 40H36"/>
+        <path stroke="white" stroke-width="3" d="M24 32H31"/>
+      </g></svg>
+    </button>
+  </div>
+  <div id="menu">
+    <button id="sound" aria-label="効果音" aria-pressed="true">
+      <svg viewBox="0 0 64 64"><path fill="#293657" d="M6 24H17L31 11V53L17 40H6Z"/>
+        <g stroke-width="6"><path class="on" d="M41 22Q50 32 41 42M50 14Q66 32 50 50"/>
+        <path class="off" d="M42 24L57 40M57 24L42 40"/></g></svg>
+    </button>
+    <button id="pause" aria-label="ひとやすみ"><svg viewBox="0 0 64 64" fill="#293657">
+      <rect fill="currentColor" x="14" y="11" width="12" height="42" rx="4"/>
+      <rect fill="currentColor" x="38" y="11" width="12" height="42" rx="4"/>
+    </svg></button>
+  </div>
+  <svg id="hint" hidden viewBox="0 0 70 80">
+    <path stroke="#233252" stroke-width="4" stroke-linejoin="round" fill="white"
+      d="M18 48V12C18 1 32 1 32 12V31C32 23 44 23 45 31 46 25 56 28 56 36 61 32 68 37 67 46L62 62 55 70H28Q19 69 6 50C0 42 9 37 18 48Z"/>
+    <rect x="26" y="66" width="34" height="11" rx="4" fill="#569cff" stroke="#243454" stroke-width="4"/>
+  </svg>
+  <div id="actions" hidden>
+    <svg id="reward" viewBox="0 0 100 76">
+      <g stroke="#253052" stroke-width="4" stroke-linejoin="round" fill="#ffbf20">
+        <path d="M29 12H7Q4 42 36 38M71 12H93Q96 42 64 38" fill="none" stroke-width="7"/>
+        <path d="M44 41H56L61 62H39Z"/><rect x="26" y="59" width="48" height="12" rx="5"/>
+        <path id="cup" d="M22 6H78Q77 48 50 50Q23 48 22 6Z"/>
+      </g>
+      <path id="badge" d="M50 10L55 21 67 23 58 31 60 43 50 37 40 43 42 31 33 23 45 21Z" fill="white"/>
+    </svg>
+    <button id="again" aria-label="もういちど"><svg viewBox="0 0 64 64">
+      <path stroke-width="7" d="M12 32A21 21 0 1 1 18 47"/><path fill="currentColor" d="M3 15L13 35 27 18Z"/></svg>
+    </button>
+    <button id="resume" aria-label="つづき"><svg viewBox="0 0 64 64"><path fill="currentColor" d="M18 10L53 32 18 54Z"/></svg></button>
+    <button id="next" aria-label="次のノート"><svg viewBox="0 0 64 64"><path stroke-width="9" d="M9 32H52M34 13L53 32 34 51"/></svg></button>
+  </div>
+</div>
 <script src="vendor/three.js"></script>
 <script src="studio.js"></script>
 <script src="desk.js"></script>
 <script src="rules.js"></script>
 <script src="paper.js"></script>
+<script src="friends.js"></script>
+<script src="feedback.js"></script>
 <script src="play.js"></script>
 </html>

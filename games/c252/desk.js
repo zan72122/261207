@@ -63,7 +63,7 @@ function printing(c,w,h) {
       c.font='400 '+Math.round(span*1.13)+'px Mochiy, sans-serif';
       c.textAlign='center';c.textBaseline='middle';
       const ink='#233454';
-      const color=small?ink:i<4?'#1686f9':i<9?'#ff485f':'#ffb815';
+      const color=small?"#fffaf0":i<4?'#1686f9':i<9?'#ff485f':'#ffb815';
       if(layer<5) {
         c.strokeStyle=['#d0b69395','white',ink,ink,'#fffdf3'][layer];
         c.lineWidth=[48,45,26,24,4][layer];
@@ -157,14 +157,14 @@ function makeDesk() {
   }
   spare(-6.45,3.05,.88,0x32cba3,0x0c996f);
   spare(-6.94,3.25,.96,0xff6755,0xe52b28);
-  paperclip(-5.12,2.91,-.58,0xff627b);
-  paperclip(6.72,-1.62,.86,0x1686d5);
-  paperclip(7.17,-1.85,.45,0xf09126);
-  const notes=group(extras,6.89,4.61,.04);
+  paperclip(-5.34,3.07,-.58,0xff627b);
+  paperclip(6.49,-1.623,.86,0x1686d5);
+  paperclip(6.97,-1.88,.45,0xf09126);
+  const notes=group(extras,7.043,4.06,.04);
   notes.rotation.z=-.34;
   box(notes,0xe99d23,0,0,.02,2.38,2.36,.15,.035);
   box(notes,0xffdd42,0,.02,.119,2.38,2.36,.07,.03);
-  star(notes,0xfd763b,-.75,-.74,.18,.255).rotation.z=.2;
+  star(notes,0xfd763b,-.627,-.78,.18,.255).rotation.z=.2;
   const ruler=group(extras,6.78,-5.12,.08);
   ruler.rotation.z=.48;
   box(ruler,0x149b9a,0,0,.01,5.4,.88,.1,.12);

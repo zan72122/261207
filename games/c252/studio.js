@@ -35,7 +35,7 @@ function mesh(parent, geo, color, x=0,y=0,z=0,cast=true) {
   return m;
 }
 function ball(p,c,x,y,z,rx,ry=rx,rz=rx) {
-  const m=mesh(p,geometry('ball',()=>new T.SphereGeometry(1,20,14)),c,x,y,z);
+  const m=mesh(p,geometry('ball',()=>new T.SphereGeometry(1,16,11)),c,x,y,z);
   m.scale.set(rx,ry,rz);
   return m;
 }
@@ -121,7 +121,7 @@ function surface(p,map,x,y,z,w,h,r=.01) {
   const geo=new T.ShapeGeometry(shape(w,h,r));
   const {position,uv}=geo.attributes;
   for(let i=0;i<position.count;i++) uv.setXY(i,position.getX(i)/w+.5,position.getY(i)/h+.5);
-  return mesh(p,geo,new T.MeshStandardMaterial({map,roughness:1}),x,y,z,false);
+  return mesh(p,geo,new T.MeshLambertMaterial({map}),x,y,z,false);
 }
 const softMap = canvasMap(128,128,c=>{
   const g=c.createRadialGradient(64,64,2,64,64,64);
@@ -161,7 +161,7 @@ const sun=new T.DirectionalLight(0xfff3df,2.04);
 sun.position.set(-5,6,11);
 sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-9,right:9,top:8,bottom:-8,near:.1,far:28});
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(1536,1536);
 sun.shadow.bias=-.0002;
 sun.shadow.normalBias=.015;
 sun.shadow.radius=3;
@@ -179,12 +179,26 @@ function screen(pt) {
   const q=pt.clone().project(camera);
   return {x:(1+q.x)*innerWidth/2,y:(1-q.y)*innerHeight/2};
 }
-let span;
+let span, slowFrames=0, maxRatio;
+function tuneResolution(seconds) {
+  if (seconds<=0 || document.hidden || paused) return;
+  slowFrames=clamp(slowFrames+(seconds>1/27 ? 1 : seconds<1/46 ? -1 : 0),-180,16);
+  const ratio=renderer.getPixelRatio();
+  if(slowFrames>=16) {
+    if(ratio>.76) renderer.setPixelRatio(Math.max(.76,ratio*.8));
+    slowFrames=0;
+  }
+  if(slowFrames<=-180){
+    if(ratio<maxRatio) renderer.setPixelRatio(Math.min(maxRatio,ratio*1.1));
+    slowFrames=0;
+  }
+}
 function resize() {
   camera.aspect=innerWidth/innerHeight;
   span=Math.max(10.42,14.47/camera.aspect);
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.85,2000/Math.max(innerWidth,innerHeight)));
+  maxRatio=Math.min(devicePixelRatio,1.65,1900/Math.max(innerWidth,innerHeight));
+  renderer.setPixelRatio(maxRatio);
   renderer.setSize(innerWidth,innerHeight,false);
 }
 function orbit(t,sway,lean,zoom) {
