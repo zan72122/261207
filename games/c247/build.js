@@ -426,8 +426,8 @@
       t.rotation.y = -a + Math.PI / 2;
       g.add(t);
     }
-    const lampM = new T.MeshStandardMaterial({ color: 0x553311, emissive: 0xff8a1a, emissiveIntensity: 0, roughness: 0.3 });
-    const lamp = mesh(new T.SphereGeometry(r * 0.38, 16, 10), lampM); lamp.position.y = 0.08; lamp.scale.y = 0.6; g.add(lamp);
+    const lampM = new T.MeshStandardMaterial({ color: 0x3a2a1a, emissive: 0xffb020, emissiveIntensity: 0, roughness: 0.3 });
+    const lamp = mesh(new T.SphereGeometry(r * 0.55, 18, 12), lampM); lamp.position.y = 0.1; lamp.scale.y = 0.75; g.add(lamp);
     g.userData.lamp = lampM;
     return g;
   };
@@ -500,14 +500,17 @@
       const x = col ? 0.95 : -0.95, z = -4.6 + row * 1.84;
       const padM = new T.MeshStandardMaterial({ color: 0xf6e7c8, roughness: 0.7, emissive: 0xffe08a, emissiveIntensity: 0 });
       const pad = mesh(padGeo, padM, false, true); pad.position.set(x, 0.38, z); g.add(pad);
-      g.userData.slots.push({ x, y: 0.42, z, padM });
+      const lid = mesh(new T.CylinderGeometry(0.6, 0.64, 0.12, 28), std('slotLid', { color: 0x6d4a2c, roughness: 0.5, metalness: 0.2 }), true, true);
+      lid.position.set(x, 0.46, z); g.add(lid);
+      const knobL = mesh(new T.SphereGeometry(0.13, 12, 8), std('slotKnob', { color: 0xd9b45a, metalness: 0.8, roughness: 0.3 })); knobL.position.set(x, 0.56, z); g.add(knobL);
+      g.userData.slots.push({ x, y: 0.42, z, padM, lid, knobL });
     }
     return g;
   };
   B.tubes = function () {
     const g = new T.Group();
     g.userData.tubes = [];
-    const glass = phys('glass', { color: 0xcfe9ff, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.16, envMapIntensity: 0.5, depthWrite: false, side: T.DoubleSide });
+    const glass = std('glass', { color: 0xbfe3ff, roughness: 0.2, metalness: 0, transparent: true, opacity: 0.13, envMapIntensity: 0.4, depthWrite: false });
     const stand = mesh(new T.BoxGeometry(4.9, 0.3, 1.2), B.woodMat('shelf'), true, true);
     stand.position.set(1.8, 0.15, 0); g.add(stand);
     for (let i = 0; i < 5; i++) {

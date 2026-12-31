@@ -131,6 +131,7 @@
   dropBar.rotation.x = -Math.PI / 2; dropBar.visible = false;
   boardG.add(dropBar);
 
+  const TRAY_S = 1.15;
   function trayPose(i) {
     const s = shelf.userData.slots[i];
     return s;
@@ -147,7 +148,7 @@
       const s = trayPose(i);
       m.position.set(s.x, s.y, s.z);
       m.rotation.set(0, p.type === 'guide' ? Math.PI / 4 : p.type === 'spring' ? Math.PI / 6 : 0, 0);
-      m.scale.setScalar(p.where === 'locked' ? 0.001 : 0.82);
+      m.scale.setScalar(p.where === 'locked' ? 0.001 : TRAY_S);
       m.visible = p.where !== 'locked';
     }
   }
@@ -171,7 +172,7 @@
       const k = inB.indexOf(d);
       m.position.copy(basketPose(k));
       m.rotation.set(0, 0, 0);
-      m.scale.setScalar(0.85);
+      m.scale.setScalar(1.25);
     }
   }
   function relayoutBasket() { S.decos.forEach((d, i) => { if (d.where === 'basket' && !(act && act.type === 'deco' && act.id === i)) attachDeco(i); }); }
@@ -364,6 +365,9 @@
   function knobScreen() { return toScreen(plunger.userData.knob.getWorldPosition(V3())); }
 
   // ---------- input ----------
+  // pull length in whole CSS px over 22% of the screen height (183 px on a 834 px high screen)
+  function pullSpan() { return Math.round(0.22 * window.innerHeight); }
+  function pullRatio(dy) { return Math.max(0, Math.min(1, Math.round(dy) / pullSpan())); }
   let act = null;
   let idleT = 0;
   let placedThisStage = false;
@@ -448,7 +452,7 @@
       if (act.type === 'deco' && act.from === 'frame') S.decoToBasket(act.id);
     }
     if (act.type === 'pull') {
-      const r = Math.max(0, Math.min(1, (act.y - act.sy) / (0.22 * window.innerHeight)));
+      const r = pullRatio(act.y - act.sy);
       if (Math.floor(r * 10) !== Math.floor(act.ratio * 10)) sfx('pull', r);
       act.ratio = r;
     }
@@ -459,7 +463,7 @@
     act = null;
     if (window.__c247 && window.__c247.log) window.__c247.log.push(['up', a.x, a.y]);
     if (a.type === 'pull') {
-      const ratio = cancelled ? 0 : Math.max(0, Math.min(1, (a.y - a.sy) / (0.22 * window.innerHeight)));
+      const ratio = cancelled ? 0 : pullRatio(a.y - a.sy);
       const r = S.launch(ratio);
       if (window.__c247) window.__c247.lastPull = { sx: a.sx, sy: a.sy, ex: a.x, ey: a.y, ratio, result: r };
       if (!r.launched) plungerKick = 0.25;
@@ -528,29 +532,31 @@
       if (bp && onBoardArea(bp.u, bp.v)) {
         const u = bp.u + act.offU, v = bp.v + act.offV;
         boardG.add(m);
-        m.position.set(u, 0.35, -v);
+        m.position.set(u, 0.45, -v);
         m.rotation.set(0, p.type === 'guide' || p.type === 'spring' ? (S.DEFS[p.type].angles[p.ai] * Math.PI) / 180 : 0, 0);
-        m.scale.setScalar(1.05);
-        const ok = S.placeCheck(act.id, u, v) === null;
+        m.scale.setScalar(1.3);
+        const sp = S.findSpot(act.id, u, v);
+        const ok = sp.why === null;
         ringMat.color.setHex(ok ? 0x55ff88 : 0xff4466);
         act.valid = ok;
+        const gu = sp.x, gv = sp.y;
         if (p.type === 'guide' || p.type === 'spring') {
           const d = S.DEFS[p.type];
           dropBar.visible = true;
           dropBar.scale.set(d.len + 0.36, 0.5, 1);
-          dropBar.position.set(u, 0.04, -v);
+          dropBar.position.set(gu, 0.04, -gv);
           dropBar.rotation.set(-Math.PI / 2, 0, (d.angles[p.ai] * Math.PI) / 180);
         } else {
           dropRing.visible = true;
           dropRing.scale.setScalar(S.DEFS[p.type].fp / 0.5);
-          dropRing.position.set(u, 0.04, -v);
+          dropRing.position.set(gu, 0.04, -gv);
         }
       } else {
         const w = tableAt(act.x, act.y, 1.0);
         scene.add(m);
         m.position.copy(w);
         m.rotation.set(0, 0, 0);
-        m.scale.setScalar(0.9);
+        m.scale.setScalar(1.3);
       }
     } else if (act.type === 'deco') {
       const m = decoMesh[act.id];
@@ -582,6 +588,7 @@
       case 'launch': sfx('launch'); launchAnim = 1; break;
       case 'foul': sfx('foul'); plungerKick = 0.4; break;
       case 'out': sfx('out'); break;
+      case 'jam': sfx('nope'); sfx('out'); break;
       case 'pocket': sfx(ev.tulip ? 'tulip' : 'pocket'); flashPocket(ev.id); pendingTube.push({ id: ev.id, t: 0.55 }); if (ev.tulip) burst(60, bw(S.TULIP.x, S.TULIP.y, 0)); break;
       case 'tulip-open': sfx('open'); tulip.userData.flash = 1; break;
       case 'deco': {
@@ -657,8 +664,15 @@
       const k = 1 - Math.max(0, b.wait) / 0.9;
       ball.position.set(b.x + (b.sx - b.x) * Math.min(1, k * 3), K.BR - Math.min(1, k * 1.6) * 0.62, -(b.y + (b.sy - b.y) * Math.min(1, k * 3)));
     } else if (b.state === 'GONE') {
-      const k = 1 - Math.max(0, b.wait) / 0.9;
-      ball.position.set(b.x, K.BR - k * 0.7, -(b.y - k * 0.3));
+      if (S.lastOutcome && S.lastOutcome.id === 'JAM') {
+        // jammed: blink in place, then sink through the board
+        const k = 1 - Math.max(0, b.wait) / 1.2;
+        ball.visible = k > 0.7 || Math.floor(k * 14) % 2 === 0;
+        ball.position.set(b.x, K.BR - Math.max(0, k - 0.7) * 1.6, -b.y);
+      } else {
+        const k = 1 - Math.max(0, b.wait) / 0.9;
+        ball.position.set(b.x, K.BR - k * 0.7, -(b.y - k * 0.3));
+      }
     }
     ball.userData.lx = b.x; ball.userData.ly = b.y;
   }
@@ -676,7 +690,7 @@
       if (p.type === 'wheel') m.userData.rotor.rotation.y = p.th;
       if (u.pop > 0) {
         u.pop = Math.max(0, u.pop - dt * 2.5);
-        const base = p.where === 'board' ? 1 : 0.82;
+        const base = p.where === 'board' ? 1 : TRAY_S;
         const s = base * (1 + Math.sin((1 - u.pop) * Math.PI) * 0.25);
         if (p.where !== 'locked') m.scale.setScalar(Math.max(0.001, u.pop > 0.75 && m.scale.x < 0.1 ? base * (1 - u.pop) * 4 : s));
       }
@@ -692,6 +706,8 @@
     // shelf pads glow where a piece waits
     shelf.userData.slots.forEach((s, i) => {
       const p = S.pieces[i];
+      const locked = p.where === 'locked';
+      s.lid.visible = locked; s.knobL.visible = locked;
       s.padM.emissiveIntensity = p.where === 'tray' ? 0.25 + 0.2 * Math.sin(clock * 3 + i) * (placedThisStage ? 0 : 1) : 0;
     });
   }
@@ -707,7 +723,7 @@
     gears.forEach((g, i) => {
       g.rotation.y = S.GEARS[i].dir * w.th * 2.4;
       const lit = w.accum >= ((i + 1) / 4) * K.WIND_TH || S.tulip.state === 'OPEN';
-      g.userData.lamp.emissiveIntensity += ((lit ? 1.6 : 0) - g.userData.lamp.emissiveIntensity) * Math.min(1, dt * 10);
+      g.userData.lamp.emissiveIntensity += ((lit ? 3.2 : 0) - g.userData.lamp.emissiveIntensity) * Math.min(1, dt * 12);
     });
     tulip.userData.petals.forEach(({ pv, side }) => { pv.rotation.y = side < 0 ? S.tulip.ang : Math.PI - S.tulip.ang; });
     const tr = board.userData.pockets[4].userData.ring;
@@ -758,7 +774,7 @@
     decoMesh.forEach((m, i) => {
       if (!m) return;
       const u = m.userData;
-      if (u.pop > 0) { u.pop = Math.max(0, u.pop - dt * 2); const s = S.decos[i].where === 'basket' ? 0.85 : 1; m.scale.setScalar(s * (1 - u.pop * 0.9 + Math.sin((1 - u.pop) * Math.PI) * 0.4 * u.pop)); }
+      if (u.pop > 0) { u.pop = Math.max(0, u.pop - dt * 2); const s = S.decos[i].where === 'basket' ? 1.25 : 1; m.scale.setScalar(s * (1 - u.pop * 0.9 + Math.sin((1 - u.pop) * Math.PI) * 0.4 * u.pop)); }
       if (u.spin > 0) { u.spin = Math.max(0, u.spin - dt * 1.2); m.rotation.y = (1 - u.spin) * Math.PI * 4; }
       if (S.decos[i].where === 'frame' && S.phase === 'FINALE') m.rotation.y = Math.sin(clock * 3 + i) * 0.5;
     });
@@ -869,9 +885,9 @@
   window.__c247 = {
     S, camera, log: [],
     setManual(v) { manual = !!v; last = performance.now(); },
-    advance(sec, step) { const h = step || 1 / 60; for (let t = 0; t < sec - 1e-9; t += h) update(h); renderer.render(scene, camera); },
+    advance(sec, step, noRender) { const h = step || 1 / 60; for (let t = 0; t < sec - 1e-9; t += h) update(h); if (!noRender) renderer.render(scene, camera); },
     render() { renderer.render(scene, camera); },
-    knobScreen, toScreen: (u, v, h) => toScreen(bw(u, v, h || 0)),
+    knobScreen, pullSpan, toScreen: (u, v, h) => toScreen(bw(u, v, h || 0)),
     trayScreen: (i) => toScreen(pieceMesh[i].getWorldPosition(V3())),
     decoScreen: (i) => toScreen(decoMesh[i].getWorldPosition(V3()).add(V3(0, 0.4, 0))),
     camPos: () => camera.position.toArray().map((v) => +v.toFixed(3)),

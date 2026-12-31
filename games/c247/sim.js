@@ -65,11 +65,11 @@
   })();
 
   const DEFS = {
-    pin: { fp: 0.24, r: 0.07, e: 0.45 },
-    bumper: { fp: 0.5, r: 0.34, e: 0.75, kick: 2.4 },
-    guide: { fp: 0.2, len: 1.7, r: 0.07, e: 0.3, angles: [35, 60, -60, -35] },
-    spring: { fp: 0.24, len: 0.95, r: 0.08, e: 0.4, vout: 7.6, angles: [25, 55, -55, -25] },
-    wheel: { fp: 0.7, len: 0.6, hub: 0.1, r: 0.05, e: 0.4, I: 0.1 },
+    pin: { fp: 0.2, r: 0.07, e: 0.45 },
+    bumper: { fp: 0.42, r: 0.34, e: 0.75, kick: 2.4 },
+    guide: { fp: 0.14, len: 1.7, r: 0.07, e: 0.3, angles: [35, 60, -60, -35] },
+    spring: { fp: 0.17, len: 0.95, r: 0.08, e: 0.4, vout: 7.6, angles: [25, 55, -55, -25] },
+    wheel: { fp: 0.66, len: 0.6, hub: 0.1, r: 0.05, e: 0.4, I: 0.1 },
   };
   const INVENTORY = [
     ['pin', 1], ['pin', 1],
@@ -177,9 +177,9 @@
         if (sy > K.ARC_CY + K.ARC_R) return 'wall';
         if (sx + fp > K.LANE_X - 0.6 && sy > K.LANE_TOP - 0.7 && sy < K.ARC_CY + 1.0) return 'lane';
       }
-      for (const [px, py] of FIELD_PINS) if (distTo(px, py) < fp + 0.09) return 'pin';
+      for (const [px, py] of FIELD_PINS) if (distTo(px, py) < fp + 0.06) return 'pin';
       for (const pk of POCKETS) {
-        if (distTo(pk.x, pk.y) < fp + (pk.tulip ? 0.78 : 0.62)) return 'pocket';
+        if (distTo(pk.x, pk.y) < fp + (pk.tulip ? 0.76 : 0.58)) return 'pocket';
       }
       for (const b of FIXED_BUMPERS) if (distTo(b.x, b.y) < fp + 0.4) return 'bumper';
       if (distTo(WINDMILL.x, WINDMILL.y) < fp + WINDMILL.len + 0.08) return 'windmill';
@@ -197,19 +197,37 @@
       }
       return null;
     }
-    S.placeCheck = function (id, x, y, ai) {
+    // placement snaps to a 0.05 grid; if the exact spot is taken, the nearest free spot within 0.4 is used
+    const q20 = (t) => Math.round(t * 20) / 20;
+    S.findSpot = function (id, x, y, ai) {
       const p = S.pieces[id];
-      return footprintOverlap(p, x, y, ai === undefined ? p.ai : ai);
+      const a = ai === undefined ? p.ai : ai;
+      const x0 = q20(x), y0 = q20(y);
+      if (footprintOverlap(p, x0, y0, a) === null) return { x: x0, y: y0, why: null };
+      const why = footprintOverlap(p, x0, y0, a);
+      for (const r of [0.1, 0.2, 0.3, 0.4]) {
+        let best = null;
+        for (let k = 0; k < 16; k++) {
+          const t = (k / 16) * Math.PI * 2;
+          const cx = q20(x0 + Math.cos(t) * r), cy = q20(y0 + Math.sin(t) * r);
+          if (footprintOverlap(p, cx, cy, a) !== null) continue;
+          const d = Math.hypot(cx - x0, cy - y0);
+          if (!best || d < best.d) best = { x: cx, y: cy, d };
+        }
+        if (best) return { x: best.x, y: best.y, why: null, moved: true };
+      }
+      return { x: x0, y: y0, why };
     };
+    S.placeCheck = function (id, x, y, ai) { return S.findSpot(id, x, y, ai).why; };
     S.place = function (id, x, y) {
       const p = S.pieces[id];
-      const why = footprintOverlap(p, x, y, p.ai);
-      if (why === null) {
-        p.where = 'board'; p.x = x; p.y = y; p.om = 0;
+      const sp = S.findSpot(id, x, y);
+      if (sp.why === null) {
+        p.where = 'board'; p.x = sp.x; p.y = sp.y; p.om = 0;
         emit({ type: 'place', id });
-        return { ok: true };
+        return { ok: true, x: sp.x, y: sp.y };
       }
-      return { ok: false, why };
+      return { ok: false, why: sp.why };
     };
     S.toTray = function (id) {
       const p = S.pieces[id];
@@ -495,9 +513,10 @@
       // stuck or endless
       if (Math.hypot(b.vx, b.vy) < 0.15 && !b.inLane) b.slowT += dt; else b.slowT = 0;
       if (b.slowT > K.STUCK_T || b.t > K.MAX_FLIGHT) {
-        resolveOutcome('OUT', { cond: 'stuck', stuck: true });
-        b.state = 'GONE'; b.wait = 0.9;
-        emit({ type: 'out', stuck: true });
+        // jammed in the player's own construction: the ball is lost, nothing nudges it free
+        resolveOutcome('JAM', { cond: b.slowT > K.STUCK_T ? 'speed<0.15 for ' + K.STUCK_T + 's' : 't>' + K.MAX_FLIGHT });
+        b.state = 'GONE'; b.wait = 1.2;
+        emit({ type: 'jam' });
       }
     }
 
@@ -598,3 +617,17 @@
 
   return { createSim, K, POCKETS, DEFS, INVENTORY };
 });
+
+/* Input → reached-state correspondence (verified with CDP touch input in Chromium, 1194×834 CSS px; see TRACE.md)
+   Fixed state F: stage 3, the 12 pieces placed as in TRACE.md, windmill accum = 2π (tulip OPEN), windmill at rest,
+   ball on the plunger. Input = pull length dy in whole px, ratio = dy / 183, v0 = 9.6 + 8.0 × ratio.
+   dy =  20 → ratio 0.1093, v0 10.474: ball never clears the lane (maxY 6.952 < 8.26) and comes back,
+              x > LANE_X && y <= PLUNGER_Y && vy <= 0                      → FOUL  (ball back on the plunger, not spent)
+   dy = 100 → ratio 0.5464, v0 13.972: lands in the open tulip at t 4.325,
+              tulip.state === 'OPEN' && dist(ball, tulip) < 0.18           → TULIP (petals close, accum = 0, +2 decorations)
+   dy = 183 → ratio 1.0000, v0 17.600: wedged between guide #4 and a field pin at (-1.992, 6.803),
+              speed < 0.15 for 2.6 s                                        → JAM   (ball lost, tulip stays OPEN)
+   dy = 120 → ratio 0.6557, v0 14.846: hits the windmill, falls to the trough, y < 0.42 → OUT (ball lost)
+   Chain A→B→C (same dy = 98 from the stage-3 board with accum = 0, tulip CLOSED):
+     guide #10 in the tray → POCKET 1, windmill untouched, tulip CLOSED
+     guide #10 at (1.2, 7.7) → hits guide t 2.421 → windmill t 3.079 → accum ≥ 2π at t 3.954 → tulip OPEN */
