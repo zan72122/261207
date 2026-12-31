@@ -3,7 +3,7 @@
   'use strict';
   const T = THREE;
   const W = (window.W = {});
-  const HW = (W.HW = 5), HL = (W.HL = 8.5), GW = (W.GW = 2.0);
+  const HW = (W.HW = 5), HL = (W.HL = 8.5), GW = (W.GW = 2.3);
   W.RM = 0.75; W.RN = 0.85; W.R0 = 0.42; W.RB = 0.95;
   W.FLOOR = -2.6;
   W.FLAGS = 12;
@@ -421,7 +421,7 @@
 
   // ---------- particles ----------
   const pgeo = new T.IcosahedronGeometry(1, 0);
-  const sgeo = new T.SphereGeometry(1, 10, 8);
+  const sgeo = new T.SphereGeometry(1, 18, 12);
   const lgeo = new T.PlaneGeometry(1, 0.6);
   const parts = [];
   for (let i = 0; i < 140; i++) {
@@ -448,7 +448,7 @@
       q.life = q.max = (o.life || 0.6) * (0.7 + Math.random() * 0.6);
       q.s0 = o.s0 || (kind === 'smoke' ? 0.25 : 0.08);
       q.s1 = o.s1 != null ? o.s1 : kind === 'smoke' ? 0.8 : 0.02;
-      q.op = o.opacity || (kind === 'smoke' ? 0.7 : 1);
+      q.op = o.opacity || (kind === 'smoke' ? 0.42 : 1);
       const cs = o.colors;
       q.m.color.set(cs ? cs[(Math.random() * cs.length) | 0] : o.color || 0xffffff);
       q.p.position.set(x + (Math.random() - 0.5) * (o.spread || 0), y, z + (Math.random() - 0.5) * (o.spread || 0));
