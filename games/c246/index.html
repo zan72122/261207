@@ -11,14 +11,79 @@
 * { margin:0; padding:0; box-sizing:border-box; touch-action:none; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none }
 body,html { position:fixed; inset:0; overflow:hidden; background:#92dcd0; overscroll-behavior:none }
 canvas { display:block; width:100%; height:100% }
+body { font:900 min(3.8vh,3vw) "Arial Rounded MT Bold", "Trebuchet MS", sans-serif; color:#21587b }
+#hud { position:absolute; top:max(env(safe-area-inset-top),2.7vh); left:max(3.25vw,env(safe-area-inset-left)); right:max(3.25vw,env(safe-area-inset-right)); display:flex; align-items:center; justify-content:space-between; pointer-events:none }
+.bubble { border:.12em solid white; display:flex; justify-content:center; align-items:center; height:1.92em; border-radius:2em; background:linear-gradient(#fffff7,#fff4cf); box-shadow:0 .12em #ebce99,0 .2em .12em #16648438; }
+#score { padding:0 .56em 0 .32em; gap:.16em; letter-spacing:-.035em; }
+#score svg { width:1.5em; height:1.45em; margin-right:.07em; }
+#score small { color:#5791a3; font-weight:900; font-size:.75em }
+#steps { position:absolute; left:50%; transform:translateX(-50%); display:flex; gap:.75em; filter:drop-shadow(0 .125em .02em #18617c40) }
+#steps::before { content:""; height:.29em; width:80%; position:absolute; top:44%; left:10%; background:#fcfff2; border-radius:1em; }
+#steps svg { width:1.92em; height:1.92em; position:relative; fill:#acd8e3; color:#7bbac8; transition:transform .24s ease }
+#steps svg.lit { fill:#ffcf25; color:#f1971c; }
+#steps svg.current { transform:scale(1.14); }
+nav { display:flex; gap:.49em; pointer-events:auto }
+button { font:inherit; width:1.92em; color:#237596; cursor:pointer; }
+button svg { width:63%; height:63%; fill:currentColor; }
+button:active { transform:translateY(.095em); box-shadow:none }
+#mute[aria-pressed="false"] .off,#mute[aria-pressed="true"] .on {display:none}
+#hint,#restart { position:absolute; left:0; top:0; pointer-events:none; }
+#hint { width:2.85em; filter:drop-shadow(0 .11em .07em #16274745); transform-origin:0 0 }
+#restart { display:none; width:2.8em; height:2.8em; pointer-events:auto; transform:translate(-50%,-50%); border:.14em solid white; background:linear-gradient(#ffde4d,#ffb420); color:white; box-shadow:0 .14em #dc7c28,0 .29em .18em #3a484530 }
+#restart.visible {display:flex}
+[hidden]{display:none}
 </style>
 </head>
 <body>
 <canvas id="play" aria-label="ころころ しわけ"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="s" d="M29 9Q32 3 35 9L41 21L55 23Q61 24 57 29L47 39L49 53Q50 59 44 56L32 50L20 56Q14 59 15 53L17 39L7 29Q3 24 9 23L23 21Z"/>
+    <g id="star" stroke-linejoin="round">
+      <use href="#s" stroke="#fffef1" stroke-width="9"/>
+      <use href="#s" stroke="currentColor" stroke-width="3.8" transform="translate(0 1)"/>
+      <path d="M13 27L25 25L31 14" stroke="white" opacity=".68" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>
+    <path id="repeat" d="M8 11a11.8 11.8 0 1 1-1.9 11.4M7.5 4v9h9" stroke="currentColor" fill="none" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+</svg>
+<div id="hud">
+  <div id="score" class="bubble" aria-live="polite">
+    <svg viewBox="0 0 54 48" aria-hidden="true">
+      <circle cx="27" cy="15" r="14" fill="#ffa707"/><circle cx="26" cy="13" r="12" fill="#ffcc23"/>
+      <circle cx="15" cy="31" r="14" fill="#e13c57"/><circle cx="14" cy="29" r="12" fill="#ff6166"/>
+      <circle cx="39" cy="31" r="14" fill="#1973c5"/><circle cx="38" cy="29" r="12" fill="#38aafa"/>
+      <g fill="white"><circle cx="22" cy="9" r="3.4"/><circle cx="10" cy="25" r="3.4"/><circle cx="34" cy="25" r="3.4"/></g>
+    </svg>
+    <span id="total">0</span><small>/</small><small>24</small>
+  </div>
+  <div id="steps" aria-label="段階">
+    <svg viewBox="0 0 64 64"><use href="#star"/></svg>
+    <svg viewBox="0 0 64 64"><use href="#star"/></svg>
+    <svg viewBox="0 0 64 64"><use href="#star"/></svg>
+  </div>
+  <nav>
+    <button id="mute" class="bubble" aria-label="消音" aria-pressed="false">
+      <svg viewBox="0 0 36 36"><path d="M4 12H10L17 5Q20 3 20 7V29Q20 33 17 31L10 24H4Q2 24 2 22V14Q2 12 4 12"/>
+        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.3"><path class="on" d="M25 12Q30 18 25 24M29 7Q38 18 29 29"/><path class="off" d="M25 14L33 22M33 14L25 22"/></g>
+      </svg>
+    </button>
+    <button id="reset" class="bubble" aria-label="最初から"><svg viewBox="0 0 36 36"><use href="#repeat"/></svg></button>
+  </nav>
+</div>
+<svg id="hint" viewBox="0 0 100 108" hidden aria-hidden="true">
+  <g stroke="#23546c" stroke-linejoin="round" stroke-width="4.2">
+    <path fill="#fffdf3" d="M31 81C22 73 11 64 6 53C2 44 9 39 16 42L27 49V15C27 3 43 3 43 15V35C45 25 58 26 59 36C64 28 76 32 76 41C81 35 93 40 92 51C92 67 88 79 81 88H35Z"/>
+    <rect x="31" y="82" width="54" height="20" rx="9" fill="#ffbe24"/>
+  </g><circle cx="72" cy="92" r="3.4" fill="white"/>
+</svg>
+<button id="restart" class="bubble" aria-label="もう一度"><svg viewBox="0 0 36 36"><use href="#repeat"/></svg></button>
 <script src="vendor/three.js"></script>
 <script src="physics.js"></script>
 <script src="toy.js"></script>
 <script src="garden.js"></script>
+<script src="meadow.js"></script>
+<script src="feedback.js"></script>
 <script src="play.js"></script>
 </body>
 </html>

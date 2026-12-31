@@ -1,7 +1,7 @@
 // Small turned, moulded and bent parts used throughout the toy.
 const Toy = (() => {
   const T=THREE, V=T.Vector3, PI=Math.PI;
-  const mats=new Map(), unit=new T.SphereGeometry(1,32,22);
+  const mats=new Map(), unit=new T.SphereGeometry(1,26,16), small=new T.SphereGeometry(1,14,9);
   function paint(c) {
     if(c.isMaterial) return c;
     if(!mats.has(c)) mats.set(c,new T.MeshPhongMaterial({color:c,specular:0x222222,shininess:30}));
@@ -19,13 +19,13 @@ const Toy = (() => {
     return o;
   }
   function oval(p,c,x,y,z,w,h=w,d=w) {
-    const o=mesh(p,unit,c,x,y,z); o.scale.set(w,h,d); return o;
+    const o=mesh(p,Math.max(w,h,d)>.31?unit:small,c,x,y,z); o.scale.set(w,h,d); return o;
   }
   function disc(p,c,x,y,z,r,h,rb=r,n=48) {
     return mesh(p,new T.CylinderGeometry(r,rb,h,n),c,x,y,z);
   }
   function ring(p,c,x,y,z,r,t,depth=1) {
-    const o=mesh(p,new T.TorusGeometry(r,t,12,64),c,x,y,z);
+    const o=mesh(p,new T.TorusGeometry(r,t,t>.12?12:7,56),c,x,y,z);
     o.rotation.x=-PI/2; o.scale.y=depth; return o;
   }
   function tube(p,c,pts,r,closed=false,n=40) {
