@@ -46521,7 +46521,7 @@ console.warn( 'Scripts "build/three.js" and "build/three.min.js" are deprecated 
 				case 'SkinnedMesh':
 
 					geometry = getGeometry( data.geometry );
-				 	material = getMaterial( data.material );
+					material = getMaterial( data.material );
 
 					object = new SkinnedMesh( geometry, material );
 
