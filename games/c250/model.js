@@ -116,15 +116,20 @@ function cartMesh(scene){
     for(let i=0;i<3;i++)box(g,red,s*1.15,.88+i*.2,0,.128,.19,1.82,.03);
     box(g,0xffbc52,0,1.41,s*.947,2.51,.107,.165,.038);
     box(g,0xffbc52,1.18*s,1.41,0,.158,.105,1.88,.04);
-    rod(g,wood,[-.94,.7,.59*s],[-2.013,1.11,.41*s],.073);
-    rod(g,0xf8ab4c,[-1.82,1.036,.443*s],[-2.13,1.155,.39*s],.086);
     for(let side of [-1,1]){
       box(g,0xff962c,.992*s,1.105,.999*side,.145,.66,.083,.022);
       for(let h of [.89,1.31])ball(g,cream,.992*s,h,1.043*side,.034,.034,.021,9);
     }
     rod(g,0x693521,[s*.82,.464,-1.01],[s*.82,.464,1.01],.075);
   }
-  rod(g,wood,[-2.03,1.12,-.422],[-2.03,1.12,.422],.061);
+  // The two hinged shafts can pivot independently of the axle on a bump.
+  cart.shafts=[-1,1].map(sign=>{
+    const shaft=group(scene);
+    cyl(shaft,wood,0,.48,0,.073,.96);
+    cyl(shaft,0xf8ab4c,0,.945,0,.085,.26);
+    bake(shaft);
+    return {shaft,sign};
+  });
   logo(g,0,1.108,1.018,.307);
   bake(g);
   cart.wheels=[];
@@ -138,6 +143,21 @@ function cartMesh(scene){
     bake(w);cart.wheels.push(w);
   }
   return cart;
+}
+const positiveY=new V(0,1,0);
+function grip(cart,pusher,parked){
+  cart.updateMatrixWorld();
+  pusher.root.updateMatrixWorld();
+  for(let i=0;i<2;i++){
+    const {shaft,sign}=cart.shafts[i],hand=pusher.limbs[i].arm;
+    const pin=cart.localToWorld(new V(-.96,.721,.59*sign));
+    const handle=parked?cart.localToWorld(new V(-2.07,.799,.397*sign)):
+                        hand.localToWorld(new V(.616,0,.033*sign));
+    shaft.position.copy(pin);
+    const delta=handle.sub(pin);
+    shaft.scale.y=delta.length();
+    shaft.quaternion.setFromUnitVectors(positiveY,delta.normalize());
+  }
 }
 // Face the positive local X axis. Head, arms, feet and pack have their own pivots.
 function child(parent,little) {
@@ -225,7 +245,8 @@ function stride(k,dist,speed,time,reach=0,wave=0) {
   for(const {leg,arm,s} of k.limbs){
     leg.rotation.z=(run*.832*cycle+.162*(1-run))*s;
     leg.position.y=.646+.11*run*Math.abs(cycle)-.02*run;
-    arm.rotation.z=wave?1.1+sin(time*10+s*.2)*.51:
+    arm.rotation.y=wave?-s*1.36:0;
+    arm.rotation.z=wave?.83+sin(time*10+s*.2)*.27:
       k.little?(-1.05-s*cycle*.812*run+reach*.98):.35+.053*sin(time*3);
   }
 }
