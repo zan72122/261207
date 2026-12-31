@@ -13,14 +13,14 @@
       xs: 1.12, hc: [0, 1.245, 0.06], rh: 0.29, alpha: 0.95, eyeU: 0.42, rimR: 0.02,
       sleeveLen: 0.43, sleeveR: 0.074, strR: 0.0105, tol: 0.085,
       pocket: [0.49, 0.66], hem: 0.4, sleeveOff: [0, 0],
-      cam: { dist: 1.92, y: 0.9 },
+      cam: { dist: 2.3, y: 1.0 },
     },
     B: {
       profile: [[0.0, 0.27], [0.32, 0.27], [0.333, 0.31], [0.342, 0.52], [0.342, 0.76], [0.32, 0.89], [0.27, 0.965], [0.18, 1.02], [0.12, 1.06]],
       xs: 1.12, hc: [0, 1.255, 0.1], rh: 0.355, alpha: 0.88, eyeU: 0.5, rimR: 0.025,
       sleeveLen: 0.56, sleeveR: 0.1, strR: 0.0135, tol: 0.11,
       pocket: [0.36, 0.57], hem: 0.27, sleeveOff: [0.07, -0.04],
-      cam: { dist: 2.45, y: 0.84 },
+      cam: { dist: 2.8, y: 0.95 },
     },
   });
   const NU = 48, NV = 16, NS = 40;
@@ -188,25 +188,21 @@
     }
     hoodRadiusAt() { return this.sz.rh; }
 
-    // path of a hanging string of exposed length L from its eyelet, lying on the chest, piling on the floor
-    hangPath(side, L, t) {
-      const sz = this.sz, E = this.eye[side];
+    // walk a string of length rem down from p: over the chest, then straight down, then along the floor
+    march(p, rem, side, t, pts) {
+      const sz = this.sz;
       const sgn = side === 'L' ? -1 : 1;
-      const pts = [E.clone()];
-      let p = E.clone().add(new V3(0, -0.004, 0.006));
-      pts.push(p.clone());
-      let rem = Math.max(0, L - 0.0072);
       const step = 0.018;
-      let onFloor = false;
+      let onFloor = p.y <= sz.strR + 1e-4;
       let k = 0;
+      p = p.clone();
       while (rem > 1e-5 && k < 400) {
         const h = Math.min(step, rem);
         let next;
         if (!onFloor) {
-          const sway = Math.sin(t * 1.3 + k * 0.08 + sgn) * 0.0012 * k * 0.1;
+          const sway = Math.sin(t * 1.3 + k * 0.08 + sgn) * 0.00012 * k;
           next = new V3(p.x + sgn * 0.0022 + sway, p.y - h, p.z);
-          const zs = surfaceZ(sz, next.y) + sz.strR * 1.6;
-          next.z = Math.max(zs, p.z - h * 0.6);
+          next.z = Math.max(surfaceZ(sz, next.y) + sz.strR * 1.6, p.z - h * 0.6);
           if (next.y < sz.strR) { next.y = sz.strR; onFloor = true; }
           const seg = next.sub(p); seg.multiplyScalar(h / Math.max(1e-6, seg.length()));
           next = p.clone().add(seg);
@@ -216,28 +212,36 @@
         }
         p = next; pts.push(p.clone()); rem -= h; k++;
       }
+      return pts;
+    }
+    // path of a hanging string of exposed length L from its eyelet
+    hangPath(side, L, t) {
+      const E = this.eye[side];
+      const p0 = E.clone().add(new V3(0, -0.004, 0.006));
+      const pts = [E.clone(), p0];
+      this.march(p0, Math.max(0, L - 0.0072), side, t, pts);
       return resample(pts, NS);
     }
-    // path of a held string between its eyelet and the finger point
-    grabPath(side, L, tip) {
+    // path of a string held at arc length l by a finger at F: eyelet→finger (sagging if slack), the rest hangs from F
+    heldPath(side, L, l, F, t) {
       const sz = this.sz, E = this.eye[side];
-      const D = E.distanceTo(tip);
+      const D = E.distanceTo(F);
       const pts = [];
       let C = null;
-      if (D < L - 1e-4) {
-        const s = Math.min(L * 0.5, Math.sqrt((3 * D * (L - D)) / 8));
-        C = E.clone().add(tip).multiplyScalar(0.5).add(new V3(0, -2 * s, 0));
+      if (D < l - 1e-4) {
+        const s = Math.min(l * 0.5, Math.sqrt((3 * D * (l - D)) / 8));
+        C = E.clone().add(F).multiplyScalar(0.5).add(new V3(0, -2 * s, 0));
       }
       for (let i = 0; i <= 30; i++) {
-        const t = i / 30;
+        const u = i / 30;
         let q;
-        if (C) {
-          q = E.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(C, 2 * t * (1 - t)).addScaledVector(tip, t * t);
-        } else q = E.clone().lerp(tip, t);
-        q.z = Math.max(q.z, surfaceZ(sz, q.y) + sz.strR * 1.6);
+        if (C) q = E.clone().multiplyScalar((1 - u) * (1 - u)).addScaledVector(C, 2 * u * (1 - u)).addScaledVector(F, u * u);
+        else q = E.clone().lerp(F, u);
+        if (i < 30) q.z = Math.max(q.z, surfaceZ(sz, q.y) + sz.strR * 1.6);
         if (q.y < sz.strR) q.y = sz.strR;
         pts.push(q);
       }
+      if (L - l > 0.004) this.march(pts[pts.length - 1], L - l, side, t, pts);
       return resample(pts, NS);
     }
 
@@ -249,7 +253,8 @@
         const target = m.lost[side] ? 0 : m[side];
         if (s.shownL === 0 && !s.init) { s.shownL = target; s.init = true; }
         const rate = m.lost[side] ? 5 : 14;
-        s.shownL += (target - s.shownL) * Math.min(1, dt * rate);
+        if (m.grab[side]) s.shownL = target;
+        else s.shownL += (target - s.shownL) * Math.min(1, dt * rate);
         if (m.lost[side] && s.shownL < 0.012) { s.gone = true; }
         if (!m.lost[side]) s.gone = false;
         s.mesh.visible = s.tip.visible = !s.gone;
@@ -257,7 +262,7 @@
         let pts;
         const grab = m.grab[side];
         if (grab) {
-          pts = this.grabPath(side, s.shownL, grab);
+          pts = this.heldPath(side, s.shownL, Math.min(grab.l, s.shownL), grab.F, m.t);
           s.from = pts; s.blend = 0;
         } else {
           pts = this.hangPath(side, s.shownL, m.t);
