@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3a2418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>あげないよ！ トルコアイス</title>
+<link rel="icon" href="data:,">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; touch-action:none; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none }
+  html, body { position:fixed; inset:0; overflow:hidden; background:#3a2418; overscroll-behavior:none }
+  canvas { display:block; width:100%; height:100%; cursor:grab }
+  canvas:active { cursor:grabbing }
+  #hud { position:fixed; inset:0; pointer-events:none }
+  #cones { position:absolute; top:max(12px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; gap:3px; padding:6px 10px; border-radius:18px; background:rgba(40,22,12,.32); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px) }
+  .cone { width:15px; height:22px; display:block }
+  .cone.gap { margin-left:9px }
+  .cone svg { width:100%; height:100% }
+  .cone .w { fill:none; stroke:rgba(255,236,205,.55); stroke-width:1.6; stroke-linejoin:round }
+  .cone .s { fill:none; stroke:rgba(255,236,205,.55); stroke-width:1.6 }
+  .cone.got .w, .cone.star .w { fill:#d99b55; stroke:#a8632b }
+  .cone.got .s { fill:#fbf6ec; stroke:#e0d6c4 }
+  .cone.star .s { fill:#ffe08a; stroke:#e8a93a; filter:drop-shadow(0 0 4px #ffd24a) }
+  .btn { position:absolute; top:max(10px, env(safe-area-inset-top)); width:54px; height:54px; border-radius:50%; border:0; background:rgba(40,22,12,.38); pointer-events:auto; display:grid; place-items:center; backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px) }
+  .btn svg { width:28px; height:28px; stroke:#fff1dc; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round }
+  #mute { left:max(12px, env(safe-area-inset-left)) }
+  #mute .x { display:none }
+  #mute.off .x { display:inline }
+  #mute.off .wave { display:none }
+  #again { right:max(12px, env(safe-area-inset-right)) }
+  #again.pulse { animation:pulse 1.2s ease-in-out infinite; background:rgba(199,40,58,.8) }
+  @keyframes pulse { 50% { transform:scale(1.18) } }
+  /* wordless hints: a finger that offers then snatches, and a tap ring on the tub */
+  .hint { position:absolute; left:0; top:0; width:0; height:0; opacity:0; transition:opacity .4s }
+  .hint.on { opacity:1 }
+  .hint svg { position:absolute; left:-30px; top:-10px; width:60px; height:78px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.35)) }
+  #hint .f { animation:offer 2.4s cubic-bezier(.5,0,.3,1) infinite }
+  @keyframes offer { 0% { transform:translateY(40px) } 45% { transform:translateY(-34px) } 60% { transform:translateY(-34px) } 68% { transform:translateY(44px) } 100% { transform:translateY(40px) } }
+  #hint .trail { animation:trail 2.4s linear infinite }
+  @keyframes trail { 0%,40% { opacity:.0 } 45% { opacity:.8 } 100% { opacity:0 } }
+  #taphint .ring { position:absolute; left:-34px; top:-34px; width:68px; height:68px; border-radius:50%; border:4px solid #fff1dc; animation:ring 1.1s ease-out infinite }
+  @keyframes ring { 0% { transform:scale(.5); opacity:1 } 100% { transform:scale(1.35); opacity:0 } }
+  #taphint svg { left:-14px; top:6px; animation:tapf 1.1s ease-in-out infinite }
+  @keyframes tapf { 0%,100% { transform:translateY(0) } 40% { transform:translateY(-8px) } }
+</style>
+</head>
+<body>
+<canvas id="play" aria-label="あげないよ！ トルコアイス"></canvas>
+<div id="hud">
+  <div id="cones"></div>
+  <button id="mute" class="btn" aria-label="sound"><svg viewBox="0 0 28 28"><path d="M4 11h4l6-5v16l-6-5H4z" fill="#fff1dc"/><path class="wave" d="M18 10c2 2 2 6 0 8M21 7c4 4 4 10 0 14"/><path class="x" d="M18 10l7 8M25 10l-7 8"/></svg></button>
+  <button id="again" class="btn" aria-label="again"><svg viewBox="0 0 28 28"><path d="M22 14a8 8 0 1 1-3-6.3"/><path d="M20 3v5h-5"/></svg></button>
+  <div id="hint" class="hint"><svg viewBox="0 0 60 78"><g class="f"><path class="trail" d="M30 8v40" stroke="#fff1dc" stroke-width="4" stroke-dasharray="4 6" fill="none"/><path d="M26 30V12a4 4 0 0 1 8 0v16l2-1a4 4 0 0 1 4 2l1 1a4 4 0 0 1 5 3v10c0 9-6 15-14 15s-14-6-14-14V36a4 4 0 0 1 8 0z" fill="#fff8ec" stroke="#5a3a22" stroke-width="2.4" stroke-linejoin="round"/></g></svg></div>
+  <div id="taphint" class="hint"><div class="ring"></div><svg viewBox="0 0 60 78"><path d="M26 30V12a4 4 0 0 1 8 0v16l2-1a4 4 0 0 1 4 2l1 1a4 4 0 0 1 5 3v10c0 9-6 15-14 15s-14-6-14-14V36a4 4 0 0 1 8 0z" fill="#fff8ec" stroke="#5a3a22" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
+</div>
+<script src="vendor/three.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/folk.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/play.js"></script>
+</body>
+</html>
