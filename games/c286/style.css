@@ -1,0 +1,53 @@
+*{margin:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+html,body{position:fixed;inset:0;background:#8adcef;overflow:hidden;overscroll-behavior:none}
+body{--u:clamp(.76px,.127vmin,1.38px);--gap:calc(22 * var(--u));--button:calc(59 * var(--u));--bottom:max(var(--gap),env(safe-area-inset-bottom));font-size:var(--u)}
+#world,#effects,#confirm{position:absolute;inset:0;width:100%;height:100%;display:block}
+#effects,#route,#guide{pointer-events:none}
+[hidden]{display:none!important}
+nav,#route,#progress,#confirm{display:flex;align-items:center}
+nav,#route{position:absolute;top:max(var(--gap),env(safe-area-inset-top));height:var(--button)}
+nav{right:max(var(--gap),env(safe-area-inset-right));gap:13em}
+#route{left:max(calc(5em + var(--gap)),env(safe-area-inset-left))}
+#route div,button,#progress{
+ background:linear-gradient(#fffefa 0%,#fff1cf 87%,#ffdb92) padding-box,linear-gradient(#fff8b9,#ffbd53 65%,#d07828) border-box;
+ border:3em solid transparent;
+ box-shadow:0 0 0 1.5em #aa5b2570,inset 0 0 0 2.5em white,0 4em 0 #b76b35,0 7em 8em #57263746;
+}
+#route div,button{position:relative;display:grid;place-items:center;width:var(--button);height:var(--button);border-radius:50%;padding:0;flex:none}
+button{font-size:inherit;color:#864235;cursor:pointer}
+button:active:not(:disabled){transform:translateY(3em) scale(.96)}
+button:focus-visible{outline:3px solid #e92676}
+button svg,#route svg{width:74%;height:74%}
+#route div{width:49em;height:49em}
+#route i{width:22em;height:7em;background:linear-gradient(#fffad9,#ffce60 64%,#c96e27);box-shadow:0 1em 2em #72433d88}
+#route .current{transform:scale(1.29);box-shadow:0 0 0 2em #fff9de,inset 0 0 0 2em white,0 3em 0 2em #da7728,0 6em 8em #803d4d66}
+#route .current:after{content:'';position:absolute;width:9em;height:9em;transform:rotate(45deg);border:2em solid #fff6bc;background:#ff5478;bottom:-9em;box-shadow:1em 1em #b26437}
+#route .locked svg{filter:grayscale(.37);opacity:.63}
+#route .done:after{content:'';width:12em;height:6em;border:solid #fb4474;border-width:0 0 4em 4em;transform:rotate(-45deg);position:absolute;right:-4em;bottom:2em;filter:drop-shadow(0 1em 0 white)}
+#silent,[aria-pressed=false] #waves{display:none}
+[aria-pressed=false] #silent{display:block}
+#progress{position:absolute;bottom:calc(var(--bottom) + 6em);left:50%;transform:translateX(-50%);border-radius:48em;height:62em;padding:0 0 0 20em;gap:16em}
+#slots{display:flex;align-items:center;gap:11em}
+#slots svg{width:33em;height:39em;filter:drop-shadow(0 2em 0 white)}
+#next,#again{height:76em;width:76em;color:white;background:linear-gradient(#ffb1af,#ff668c 46%,#dd2b66 96%) padding-box,linear-gradient(#fff5a1,#ffb13c) border-box}
+#next svg,#again svg{filter:drop-shadow(0 2em 0 #a9274f88)}
+#next{right:-6em}
+#next:disabled{cursor:default;background:linear-gradient(#fffdf1,#ecd6b1) padding-box,linear-gradient(#fff2a8,#e9a73a) border-box;color:#ba936b}
+#next:disabled svg{filter:none;opacity:.68}
+#next:not(:disabled){animation:pulse 1.3s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 4em #fffedf,inset 0 0 0 3em #ffdfb8,0 6em 0 #c0753b,0 0 32em 14em #fff9a7}}
+#confirm{background:#47224377;justify-content:center;gap:32em;backdrop-filter:blur(4px)}
+#confirm button{width:96em;height:96em}
+#effects>*{display:none}
+#effects path{stroke-linejoin:round}
+#ribbon,#hint{fill:none;stroke-linecap:round}
+#hint path{stroke:#fffde4;stroke-width:5;stroke-dasharray:2 13;filter:drop-shadow(0 1px 2px #c44c21)}
+#hint circle{stroke:white;stroke-width:3;filter:drop-shadow(0 1px 3px #ffbd37)}
+#ribbon path:first-child{stroke:#fff9d3;stroke-width:21}
+#ribbon path:nth-child(2){stroke-width:17}
+#ribbon path:last-child{stroke-width:6;stroke-dasharray:1 14}
+#drop,#spill,#guide{filter:drop-shadow(0 4px 5px #71284277)}
+#guide{position:absolute;z-index:2;width:50em;transform:translate(-16%,-12%)}
+#guide svg{width:100%}
+@media (max-height:520px){body{--u:.71px;--gap:12px}}
+body{background:radial-gradient(ellipse at center,#fffef5,#ffe7cc 62%,#f7b3bc)}
