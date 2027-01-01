@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 338 174" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="t" x2="0" y2="1"><stop stop-color="#ff8728"/><stop offset="1" stop-color="#ff442e"/></linearGradient>
+  <linearGradient id="b" x2="0" y2="1"><stop stop-color="#10c8cf"/><stop offset="1" stop-color="#007da5"/></linearGradient>
+  <g id="one">
+    <path transform="rotate(-8 79 65)" d="M52 39Q48 67 59 79Q65 85 74 69M91 41Q102 49 102 65"/>
+    <path transform="rotate(3 134 54)" d="M125 26L125 60C125 83 151 77 160 54M145 29L149 36M158 24L162 30"/>
+    <path transform="rotate(-6 201 52)" d="M190 25L187 75M176 41L192 37L173 63C202 20 230 36 222 60Q220 69 209 72"/>
+    <path transform="rotate(8 265 58)" d="M245 35L277 32L244 61C283 34 298 74 271 80C245 86 251 60 266 72L271 79"/>
+  </g>
+  <g id="two">
+    <path transform="rotate(-12 38 128)" d="M22 112L54 112M38 112V140M18 140H58"/>
+    <path transform="rotate(-5 85 121)" d="M78 99V140Q100 135 111 114"/>
+    <path d="M125 120L139 102Q143 98 147 103L171 130M159 96L162 102M171 90L175 96"/>
+    <path d="M188 115L218 115"/>
+    <path transform="rotate(8 253 121)" d="M250 97L236 114M248 101H276Q269 131 244 142M249 117L263 126"/>
+    <path d="M291 128L319 134"/>
+  </g>
+  <g id="all"><use href="#one"/><use href="#two"/></g>
+</defs>
+<use href="#all" stroke="#166583" stroke-width="30" transform="translate(0 6)"/>
+<use href="#all" stroke="#fffdf0" stroke-width="29"/>
+<use href="#one" stroke="#ce3426" stroke-width="14.5" transform="translate(0 2.8)"/>
+<use href="#one" stroke="url(#t)" stroke-width="14"/>
+<use href="#two" stroke="#045881" stroke-width="14" transform="translate(0 3)"/>
+<use href="#two" stroke="url(#b)" stroke-width="13.5"/>
+<path d="M22 39L26 52L39 55L28 62L27 75L19 64L6 64L16 54Z M310 51L314 63L327 67L315 72L310 86L305 73L294 68L306 64Z" fill="#ffd42a" stroke="#fffcf0" stroke-width="5"/>
+</svg>
